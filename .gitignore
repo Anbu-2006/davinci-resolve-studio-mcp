@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+# local notes and machine-specific reports
+docs/BUILD_STATE.md
+docs/INSTALL_MAP.md
+docs/REA_CONTROL_SURFACES.md
+LIVE_TEST_REPORT.md
+live_results.json
+capabilities.json
+# never commit vendor files or projects
+DaVinciResolveScript.pyi
+*.dll
+*.so
+*.drp
+*.mcpb
