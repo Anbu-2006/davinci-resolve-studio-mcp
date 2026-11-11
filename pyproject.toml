@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "resolve-studio-mcp"
+dynamic = ["version"]
+description = "Safe, self-describing MCP server for DaVinci Resolve Studio 21.x (scripting API, Fusion, effects, grades, interchange)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["mcp", "davinci-resolve", "video-editing", "fusion", "color-grading", "model-context-protocol"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Multimedia :: Video :: Non-Linear Editor",
+]
+dependencies = ["mcp>=1.30,<2"]
+
+[project.optional-dependencies]
+ui = ["pywinauto>=0.6.8; sys_platform == 'win32'"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.6"]
+
+[project.scripts]
+resolve-studio-mcp = "resolve_studio_mcp.server:main"
+resolve-studio-mcp-setup = "resolve_studio_mcp.setup_cli:main"
+resolve-studio-mcp-livetest = "resolve_studio_mcp.livetest:main"
+
+[tool.hatch.version]
+path = "src/resolve_studio_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/resolve_studio_mcp"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/docs/INSTALL_MAP.md", "*.pyi", "*.dll", "*.drp", "/.venv"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["E731", "B008", "SIM105", "E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
