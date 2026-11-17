@@ -1,0 +1,2427 @@
+{
+ "routes": {
+  "A": "public API method",
+  "B": "undocumented live method",
+  "C": "Fusion scripting",
+  "D": "effects API (AddEffect / OFX params)",
+  "E": "DRX / PowerGrade / still import",
+  "F": "DCTL / LUT / Fuse file",
+  "G": "Fusion macro / template file",
+  "H": "interchange file (OTIO, FCPXML, EDL, SRT, DRT)",
+  "I": "native Resolve MCP tool",
+  "J": "keyboard command",
+  "K": "UI Automation",
+  "L": "not reachable"
+ },
+ "features": [
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Scripting API (external, Local/Network)",
+   "edition": "Studio [PDF21, RN21]",
+   "routes": {
+    "I": {
+     "evidence": [
+      "get_scripting_api",
+      "run_script",
+      "search_scripting_api"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "AI Assistants (native MCP, needs MCP-compatible assistant)",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "I": {
+     "evidence": [
+      "get_resolve_status",
+      "launch_resolve",
+      "run_script"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Page switching",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.OpenPage",
+      "Resolve.GetCurrentPage"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Edition check",
+   "edition": "—",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.IsStudio"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Extras Download Manager (AI model packages)",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.GetExtrasPackages",
+      "Resolve.InstallExtrasPackage",
+      "Resolve.UninstallExtrasPackage"
+     ],
+     "status": "documented"
+    },
+    "I": {
+     "evidence": [
+      "install_extras_package",
+      "list_extras_packages"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Project library / projects",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "ProjectManager.CreateProject",
+      "ProjectManager.LoadProject",
+      "ProjectManager.SaveProject",
+      "ProjectManager.CloseProject",
+      "ProjectManager.DeleteProject",
+      "ProjectManager.ArchiveProject",
+      "ProjectManager.ImportProject",
+      "ProjectManager.GetDatabaseList"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Cloud projects",
+   "edition": "Free (Blackmagic Cloud)",
+   "routes": {
+    "A": {
+     "evidence": [
+      "ProjectManager.CreateCloudProject",
+      "ProjectManager.LoadCloudProject",
+      "ProjectManager.ImportCloudProject",
+      "ProjectManager.RestoreCloudProject"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Presets (layout, keyboard, user prefs, burn-in, project settings, render)",
+   "edition": "n/l",
+   "routes": {
+    "C": {
+     "evidence": [
+      "DeltaKeyer",
+      "UltraKeyer"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Project/timeline settings",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.GetSettings",
+      "Timeline.GetSettings"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Keyframe mode",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.GetKeyframeMode",
+      "Resolve.SetKeyframeMode"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "DeltaKeyer",
+      "UltraKeyer"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Timeline/render > UHD, > 60 fps, 96 kHz+",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.SetSettings"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Workflow/MAM integrations (Electron)",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "DaVinci CTL / DCTL",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.ValidateDCTL",
+      "Resolve.EncryptDCTL"
+     ],
+     "status": "documented"
+    },
+    "F": {
+     "evidence": [
+      "Graph.SetLUT",
+      "Resolve.ValidateDCTL",
+      "Project.RefreshLUTList"
+     ],
+     "status": "documented (DCTL/LUT README + stub)"
+    },
+    "I": {
+     "evidence": [
+      "generate_lut",
+      "list_luts",
+      "read_dctl",
+      "write_dctl"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Remote grading / rendering / monitoring host",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Background rendering and analysis",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.DisableBackgroundTasksForCurrentResolveSession"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cross-cutting / application",
+   "feature": "Stereoscopic 3D",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPool.CreateStereoClip",
+      "Timeline.ConvertTimelineToStereo"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Merge3D",
+      "PanoMap"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Media storage browse / add to pool",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaStorage.GetMountedVolumeList",
+      "MediaStorage.GetSubFolderList",
+      "MediaStorage.GetFileList",
+      "MediaStorage.AddItemListToMediaPool",
+      "MediaStorage.RevealInStorage"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Import media / timelines (AAF/XML/EDL)",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPool.ImportMedia",
+      "MediaPool.ImportTimelineFromFile",
+      "MediaPool.ImportFolderFromFile",
+      "Timeline.ImportIntoTimeline"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Bins/folders",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPool.AddSubFolder",
+      "MediaPool.SetCurrentFolder",
+      "MediaPool.MoveFolders",
+      "MediaPool.DeleteFolders",
+      "Folder.GetSubFolderList",
+      "Folder.GetParentFolder"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Clip metadata / properties / colors / flags",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.GetMetadata",
+      "MediaPoolItem.SetClipColor",
+      "MediaPoolItem.AddFlag"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Markers",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.AddMarker",
+      "MediaPoolItem.GetMarkers"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Proxy link / relink",
+   "edition": "Free (optimized media Yes)",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.LinkProxyMedia",
+      "MediaPoolItem.UnlinkProxyMedia",
+      "MediaPoolItem.LinkFullResolutionMedia",
+      "MediaPoolItem.ReplaceClip",
+      "MediaPool.RelinkClips"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Auto sync audio",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPool.AutoSyncAudio"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Multicam clip creation",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPool.CreateMulticamClip"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Media clone tool",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaStorage.StartCloneMedia",
+      "MediaStorage.StopCloneMedia",
+      "MediaStorage.GetCloneStatus",
+      "MediaStorage.SetCloneToolSettings"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Export frame / thumbnails",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.ExportFrame",
+      "MediaPoolItem.ExportThumbnails"
+     ],
+     "status": "documented"
+    },
+    "I": {
+     "evidence": [
+      "get_image",
+      "get_thumbnails"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Audio mapping",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.GetAudioMapping",
+      "MediaPoolItem.SetAudioMapping"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Media page",
+   "feature": "Power bins / smart bins",
+   "edition": "Free",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Photo page",
+   "feature": "Albums, photos",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.GetPhotoAlbumCount",
+      "MediaPool.CreateEmptyPhotoAlbum",
+      "MediaPool.CreatePhotoAlbumFromPhotos",
+      "MediaPool.AddToPhotoAlbum",
+      "PhotoAlbum.GetPhotoList"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Photo page",
+   "feature": "Photo grading / versions / CDL / LUT",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "PhotoAlbumItem.SetCDL",
+      "PhotoAlbumItem.GetCDL",
+      "PhotoAlbumItem.CopyGrades",
+      "PhotoAlbumItem.GetNodeGraph",
+      "PhotoAlbumItem.ExportLUT",
+      "PhotoAlbumItem.AddVersion"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "FileLUT"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "F": {
+     "evidence": [
+      "Graph.SetLUT",
+      "Resolve.ValidateDCTL",
+      "Project.RefreshLUTList"
+     ],
+     "status": "documented (DCTL/LUT README + stub)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade",
+      "generate_lut",
+      "list_luts",
+      "read_dctl",
+      "write_dctl"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Photo page",
+   "feature": "Photo render",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.SetPhotoRenderSettings",
+      "Project.RenderPhotosWithQuickExport"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Photo page",
+   "feature": "Tethered capture",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Cut page",
+   "feature": "Append / build timeline",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPool.AppendToTimeline",
+      "MediaPool.CreateTimelineFromClips",
+      "MediaPool.CreateEmptyTimeline"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cut page",
+   "feature": "Copy attributes (Cut/Edit)",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.CopyAttributes"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Cut page",
+   "feature": "IntelliCut",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Cut page",
+   "feature": "Smart bins view",
+   "edition": "Free",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Tracks (add/delete/name/lock/enable)",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.AddTrack",
+      "Timeline.DeleteTrack",
+      "Timeline.SetTrackName",
+      "Timeline.SetTrackLock",
+      "Timeline.SetTrackEnable"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Dimension.PlanarTracker",
+      "Tracker"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Clip position / trims / move",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.SetPosition",
+      "Timeline.MoveItems"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Delete clips / gaps",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.DeleteClips",
+      "Timeline.DeleteGaps"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Transitions",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.AddTransition",
+      "TimelineItem.SetProperties"
+     ],
+     "status": "documented"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Clip effects",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.GetEffectsList",
+      "TimelineItem.AddEffect",
+      "TimelineItem.GetEffects",
+      "TimelineItem.DeleteEffects"
+     ],
+     "status": "documented"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Speed / retime / fades",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.SetSpeed",
+      "TimelineItem.GetSpeed",
+      "TimelineItem.SetFades"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "TimeSpeed"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Compound clips",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.CreateCompoundClip"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Titles / generators",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.InsertTitleIntoTimeline",
+      "Timeline.InsertGeneratorIntoTimeline",
+      "Timeline.InsertOFXGeneratorIntoTimeline"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "TextPlus"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Markers",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.AddMarker",
+      "TimelineItem.AddMarker"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Takes",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.AddTake",
+      "TimelineItem.SelectTakeByIndex",
+      "TimelineItem.FinalizeTake"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Duplicate timeline / export (AAF/XML/EDL…)",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.DuplicateTimeline",
+      "Timeline.Export"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Output blanking",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.SetOutputBlanking",
+      "TimelineItem.SetOutputBlanking"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Subtitles (manual)",
+   "edition": "Free",
+   "routes": {
+    "C": {
+     "evidence": [
+      "TextPlus"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Multicam flatten",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.FlattenMulticam"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Edit page",
+   "feature": "Multicam SmartSwitch",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.PerformMulticamSmartSwitch",
+      "Timeline.AutoAlignClips"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fusion page",
+   "feature": "Fusion comps on clips",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.AddFusionComp",
+      "TimelineItem.ImportFusionComp",
+      "TimelineItem.ExportFusionComp",
+      "TimelineItem.LoadFusionCompByName",
+      "TimelineItem.GetFusionCompByIndex"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Merge"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fusion page",
+   "feature": "Fusion clip / composition / title into timeline",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.CreateFusionClip",
+      "Timeline.InsertFusionCompositionIntoTimeline",
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Merge",
+      "TextPlus"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fusion page",
+   "feature": "Fusion object model (tools/nodes)",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.Fusion"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Merge"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fusion page",
+   "feature": "Output cache",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.SetFusionOutputCache",
+      "TimelineItem.GetIsFusionOutputCacheEnabled"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Merge"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fusion page",
+   "feature": "Camera tracker, deep image, VR/immersive, Cryptomatte, vector warp, multi-layer",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.Fusion"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Cryptomatte",
+      "DeltaKeyer",
+      "Dimension.CameraTracker",
+      "Dimension.PlanarTracker",
+      "Merge",
+      "Merge3D"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Node graph inspect / label / color / enable / LUT / cache",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.GetNodeGraph",
+      "Graph.GetNumNodes",
+      "Graph.SetNodeLabel",
+      "Graph.SetNodeColor",
+      "Graph.SetNodeEnabled",
+      "Graph.GetNodeEnabled",
+      "Graph.SetLUT",
+      "Graph.GetLUT"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "FileLUT"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "F": {
+     "evidence": [
+      "Graph.SetLUT",
+      "Resolve.ValidateDCTL",
+      "Project.RefreshLUTList"
+     ],
+     "status": "documented (DCTL/LUT README + stub)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade",
+      "generate_lut",
+      "list_luts",
+      "read_dctl",
+      "write_dctl"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "CDL set/get",
+   "edition": "Free (CDL export Yes)",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.SetCDL",
+      "TimelineItem.GetCDL"
+     ],
+     "status": "documented"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Apply DRX grade / reset",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "Graph.ResetAllGrades"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "ColorCorrector"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Copy grades / versions / color groups",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.CopyGrades",
+      "TimelineItem.AddVersion",
+      "TimelineItem.LoadVersionByName",
+      "TimelineItem.AssignToColorGroup",
+      "Project.AddColorGroup"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "ColorCorrector"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Gallery stills / PowerGrades",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.GrabStill",
+      "Timeline.GrabAllStills",
+      "GalleryStillAlbum.ExportStills"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "ColorCorrector"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade",
+      "get_image",
+      "get_thumbnails"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Export LUT",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.ExportLUT"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "FileLUT"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    },
+    "F": {
+     "evidence": [
+      "Graph.SetLUT",
+      "Resolve.ValidateDCTL",
+      "Project.RefreshLUTList"
+     ],
+     "status": "documented (DCTL/LUT README + stub)"
+    },
+    "I": {
+     "evidence": [
+      "describe_grade",
+      "generate_lut",
+      "list_luts",
+      "read_dctl",
+      "write_dctl"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Auto Color",
+   "edition": "**Free** [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.ApplyAutoColor",
+      "TimelineItem.SetAutoColorEnabled",
+      "TimelineItem.GetAutoColorEnabled",
+      "TimelineItem.ClearAutoColor"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "AutoGain"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Shot Matching",
+   "edition": "Free [PDF21]",
+   "routes": {
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Stabilization",
+   "edition": "Free (gyro stab: Free)",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.Stabilize"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "Dimension.PlanarTracker",
+      "Tracker"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Magic Mask",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.CreateMagicMask",
+      "TimelineItem.RegenerateMagicMask"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "MagicMask"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Dolby Vision analysis",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.AnalyzeDolbyVision"
+     ],
+     "status": "documented"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "MultiMaster trim passes",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Spatial/temporal NR, motion blur, most ResolveFX, UltraNR",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "C": {
+     "evidence": [
+      "RemoveNoise",
+      "VectorDenoise",
+      "VectorMotionBlur"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Color page",
+   "feature": "Super Scale",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.SetClipProperty"
+     ],
+     "status": "documented"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Voice Isolation",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.GetVoiceIsolationState",
+      "TimelineItem.GetVoiceIsolationState"
+     ],
+     "status": "documented"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Audio normalization",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.NormalizeAudioLevel",
+      "Timeline.GetNormalizeAudioModes"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Audio level analysis",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.AnalyzeAudioLevels"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Ripple delete silence",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.RippleDeleteSilence"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Fairlight presets",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Resolve.GetFairlightPresets",
+      "Project.ApplyFairlightPresetToCurrentTimeline"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Insert audio at playhead",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.InsertAudioToCurrentTrackAtPlayhead"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Audio classification",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.PerformAudioClassification",
+      "MediaPoolItem.ClearAudioClassification"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Source channel mapping",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.SetSourceAudioChannelMapping"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Dialogue Leveler",
+   "edition": "Free [PDF21]",
+   "routes": {
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Music Remixer, Dialogue Separator/Matcher, Audio Assistant, immersive formats",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "C": {
+     "evidence": [
+      "Merge3D",
+      "PanoMap"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Fairlight page",
+   "feature": "Mixer, buses, automation, ADR",
+   "edition": "Free",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "Deliver page",
+   "feature": "Render queue / settings / formats / codecs",
+   "edition": "Free (≤ UHD, ≤ 60fps)",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.AddRenderJob",
+      "Project.SetRenderSettings",
+      "Project.StartRendering",
+      "Project.GetRenderJobStatus",
+      "Project.GetRenderFormats",
+      "Project.GetRenderCodecs",
+      "Project.SetCurrentRenderFormatAndCodec"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Deliver page",
+   "feature": "Quick Export",
+   "edition": "Free",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.RenderWithQuickExport",
+      "Project.GetRenderWithQuickExportStatus"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Deliver page",
+   "feature": "Audio render formats",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.GetAudioRenderFormats",
+      "Project.GetAudioRenderCodecs"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Deliver page",
+   "feature": "Export current frame / timeline frame",
+   "edition": "n/l",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.ExportCurrentFrameAsStill",
+      "Timeline.ExportFrame",
+      "Timeline.ExportThumbnails"
+     ],
+     "status": "documented"
+    },
+    "I": {
+     "evidence": [
+      "get_image",
+      "get_thumbnails"
+     ],
+     "status": "documented (manifest)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Deliver page",
+   "feature": "Encode plugins, IMF/JPEG2000 unrestricted, HTJ2K/XAVC",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.GetRenderFormats"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "Deliver page",
+   "feature": "Remote rendering",
+   "edition": "Studio [PDF21]",
+   "routes": {
+    "J": {
+     "evidence": [
+      "UI command — needs keyboard catalog from Resolve.ExportKeyboardPreset (live)"
+     ],
+     "status": "candidate"
+    },
+    "K": {
+     "evidence": [
+      "Qt5 UIA exposure unproven"
+     ],
+     "status": "unproven"
+    }
+   },
+   "reachable_by_documented_route": false,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Transcription (audio → text), speaker detection",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Folder.TranscribeAudio",
+      "MediaPoolItem.TranscribeAudio",
+      "MediaPoolItem.GetTranscription",
+      "MediaPoolItem.SetTranscription",
+      "MediaPoolItem.ClearTranscription"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "TextPlus"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Subtitles from audio",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.CreateSubtitlesFromAudio"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "TextPlus"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Voice Isolation",
+   "edition": "Studio",
+   "routes": {
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Smart Reframe",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.SmartReframe"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Auto Color",
+   "edition": "**Free**",
+   "routes": {
+    "C": {
+     "evidence": [
+      "AutoGain"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Scene cut detection",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Timeline.DetectSceneCuts"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "IntelliSearch (needs Extra)",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.AnalyzeForIntellisearch",
+      "Folder.AnalyzeForIntellisearch",
+      "Project.ResetIntellisearchAnalysis"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "SlateID / SlateFinder (needs Extra)",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.AnalyzeForSlate",
+      "Folder.AnalyzeForSlate"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Speech Generator (needs Extra)",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "Project.GenerateSpeech"
+     ],
+     "status": "documented"
+    },
+    "G": {
+     "evidence": [
+      "Timeline.InsertFusionTitleIntoTimeline",
+      "Timeline.InsertFusionGeneratorIntoTimeline",
+      "TimelineItem.ImportFusionComp"
+     ],
+     "status": "documented (Fusion Templates README + stub)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Motion Deblur",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.RemoveMotionBlur",
+      "Folder.RemoveMotionBlur"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Magic Mask",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.CreateMagicMask",
+      "TimelineItem.RegenerateMagicMask"
+     ],
+     "status": "documented"
+    },
+    "C": {
+     "evidence": [
+      "MagicMask"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Multicam SmartSwitch",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "TimelineItem.PerformMulticamSmartSwitch"
+     ],
+     "status": "documented"
+    },
+    "H": {
+     "evidence": [
+      "MediaPool.ImportTimelineFromFile",
+      "Timeline.Export",
+      "MediaPool.ImportMedia"
+     ],
+     "status": "documented (stub: AAF/EDL/XML/FCPXML/DRT/ADL/OTIO)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Audio classification",
+   "edition": "Studio",
+   "routes": {
+    "A": {
+     "evidence": [
+      "MediaPoolItem.PerformAudioClassification",
+      "Folder.PerformAudioClassification"
+     ],
+     "status": "documented"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Super Scale",
+   "edition": "Studio",
+   "routes": {
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Analyzing for People, IntelliScript, IntelliTrack, Speed Warp, Music Editor, Music Beats, Voice Convert, UltraNR, CineFocus, Relight, Depth Map, Face tools",
+   "edition": "Studio",
+   "routes": {
+    "C": {
+     "evidence": [
+      "DepthMap",
+      "Dimension.PlanarTracker",
+      "Relight",
+      "RemoveNoise",
+      "TimeSpeed",
+      "Tracker"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  },
+  {
+   "page": "AI / DaVinci Neural Engine features",
+   "feature": "Gyroscopic Stabilization, Shot Matching, Dialogue Leveler",
+   "edition": "Free",
+   "routes": {
+    "C": {
+     "evidence": [
+      "Dimension.PlanarTracker",
+      "Tracker"
+     ],
+     "status": "tool documented (Fusion Tool Reference); feature mapping INFERRED"
+    },
+    "D": {
+     "evidence": [
+      "TimelineItem.AddEffect",
+      "Resolve.GetEffectsList",
+      "Effect.GetFusionComp"
+     ],
+     "status": "candidate — effect must appear in live Resolve.GetEffectsList"
+    },
+    "E": {
+     "evidence": [
+      "Graph.ApplyGradeFromDRX",
+      "GalleryStillAlbum.ImportStills",
+      "TimelineItem.CopyGrades"
+     ],
+     "status": "INFERRED — grade data carried by DRX/still (route documented, feature mapping inferred)"
+    }
+   },
+   "reachable_by_documented_route": true,
+   "tested": false
+  }
+ ],
+ "fusion_tools_route_C": 415,
+ "fusion_controls_route_C": 4036,
+ "api_methods_route_A": 530,
+ "native_tools_route_I": [
+  "launch_resolve",
+  "get_resolve_status",
+  "get_whats_new",
+  "get_scripting_api",
+  "search_scripting_api",
+  "run_script",
+  "run_script_unsafe",
+  "get_scripting_docs",
+  "list_luts",
+  "read_dctl",
+  "write_dctl",
+  "delete_lut_file",
+  "generate_lut",
+  "list_extras_packages",
+  "install_extras_package",
+  "describe_grade",
+  "get_image",
+  "get_thumbnails"
+ ],
+ "summary": {
+  "features": 103,
+  "reachable": 95,
+  "only_J_or_K": 8,
+  "per_route": {
+   "A": 81,
+   "C": 29,
+   "D": 10,
+   "E": 20,
+   "F": 4,
+   "G": 10,
+   "H": 11,
+   "I": 13,
+   "J": 8,
+   "K": 8
+  }
+ }
+}
