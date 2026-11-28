@@ -1,0 +1,1 @@
+{"mcpServers": {"resolve-studio": {"command": "resolve-studio-mcp", "env": {"RESOLVE_STUDIO_MCP_PROJECTS": "My Project"}}}}
