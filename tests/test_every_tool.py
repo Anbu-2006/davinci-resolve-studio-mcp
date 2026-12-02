@@ -1,0 +1,603 @@
+"""Every tool, every action, on the fake Resolve. Wrong method names, argument counts, types or constants fail here."""
+
+from __future__ import annotations
+
+import typing
+from pathlib import Path
+from typing import Any, Literal
+
+import pytest
+
+from resolve_studio_mcp import registry
+from resolve_studio_mcp.toolsets import advanced, color, fusion
+
+I, P = "<item>", "<photo>"  # replaced by real handles
+CASES: list[tuple[str, dict[str, Any]]] = [
+    ("status", {}),
+    ("guide", {}),
+    ("guide", {"topic": "color"}),
+    ("guide", {"topic": "quirks"}),
+    ("search_features", {"query": "add marker"}),
+    ("get_job_status", {"job": "transcribe"}),
+    ("get_page", {}),
+    ("open_page", {"page": "color"}),
+    ("list_projects", {"details": True}),
+    ("list_projects", {"what": "databases"}),
+    ("list_projects", {"what": "backups"}),
+    *[
+        ("project_manager", {"action": a, **kw})
+        for a, kw in {
+            "create": {"name": "MCP_TEST2"},
+            "load": {"name": "Client film"},
+            "save": {},
+            "close": {},
+            "rename": {"name": "MCP_TEST2"},
+            "export": {"file_path": "<tmp>/p.drp"},
+            "import": {"file_path": "<file>", "name": "MCP_TEST2"},
+            "archive": {"file_path": "<tmp>/p.dra"},
+            "restore": {"file_path": "<file>", "name": "MCP_TEST2"},
+            "delete": {"name": "Client film", "confirm": True},
+            "create_folder": {"name": "f"},
+            "delete_folder": {"name": "f", "confirm": True},
+            "open_folder": {"name": "f"},
+            "parent_folder": {},
+            "root_folder": {},
+            "set_database": {"database": {"DbType": "Disk", "DbName": "x"}, "confirm": True},
+        }.items()
+    ],
+    ("save_project", {}),
+    ("get_project_settings", {"contains": "resolution"}),
+    ("set_project_settings", {"settings": {"timelineResolutionWidth": "1280"}}),
+    ("keyframe_mode", {}),
+    ("keyframe_mode", {"mode": "color"}),
+    # media
+    ("browse_storage", {}),
+    ("browse_storage", {"path": "C:/x"}),
+    ("list_media", {"properties": ["Type"]}),
+    ("list_media", {"folder": "Master/Day 1"}),
+    ("list_media", {"selected_only": True}),
+    ("import_media", {"paths": ["<file>"], "folder": "Day 1"}),
+    ("import_media", {"ranges": [{"media": "<file>", "startFrame": 0, "endFrame": 23}]}),
+    ("import_media", {"sequence": {"FilePath": "C:/s.%04d.exr", "StartIndex": 1, "EndIndex": 9}}),
+    ("import_media", {"bin_file": "<file>"}),
+    (
+        "get_clip",
+        {
+            "clip": "A.mov",
+            "include": ["properties", "metadata", "third_party", "markers", "marks", "flags", "audio_mapping", "transcription", "mattes"],
+        },
+    ),
+    (
+        "set_clip",
+        {
+            "clip": "A.mov",
+            "name": "A2.mov",
+            "properties": {"Comments": "x"},
+            "metadata": {"Scene": "1"},
+            "third_party_metadata": {"k": "v"},
+            "clip_color": "Orange",
+            "add_flags": ["Red"],
+            "clear_flags": True,
+            "mark_in": 1,
+            "mark_out": 9,
+            "clear_marks": True,
+            "audio_mapping": "{}",
+            "transcription": {"language": "en", "segments": []},
+        },
+    ),
+    ("set_clip", {"clip": "A.mov", "clip_color": ""}),
+    *[
+        ("manage_media", {"action": a, "confirm": True, **kw})
+        for a, kw in {
+            "create_bin": {"name": "New", "target": "root"},
+            "delete_bins": {"bins": ["Day 1"]},
+            "move_bins": {"bins": ["Day 1"], "target": "root"},
+            "open_bin": {"bins": ["Day 1"]},
+            "export_bin": {"bins": ["Day 1"], "path": "<tmp>/b.drb"},
+            "refresh": {},
+            "move_clips": {"clips": ["A.mov"], "target": "Day 1"},
+            "delete_clips": {"clips": ["B.mov"]},
+            "select": {"clips": ["A.mov"]},
+            "relink": {"clips": ["A.mov"], "path": "C:/x"},
+            "unlink": {"clips": ["A.mov"]},
+            "replace": {"clips": ["A.mov"], "path": "<file>"},
+            "replace_keep_subclip": {"clips": ["A.mov"], "path": "<file>"},
+            "link_proxy": {"clips": ["A.mov"], "path": "<file>"},
+            "unlink_proxy": {"clips": ["A.mov"]},
+            "link_full_resolution": {"clips": ["A.mov"], "path": "<file>"},
+            "monitor_growing": {"clips": ["A.mov"]},
+            "add_mattes": {"clips": ["A.mov"], "paths": ["<file>"]},
+            "delete_mattes": {"clips": ["A.mov"], "paths": ["m"]},
+            "add_timeline_mattes": {"paths": ["<file>"]},
+            "export_metadata": {"path": "<tmp>/m.csv"},
+        }.items()
+    ],
+    ("get_markers", {}),
+    ("get_markers", {"custom_data": "x"}),
+    ("edit_markers", {"action": "add", "markers": [{"frame": 5, "custom_data": "x"}]}),
+    *[
+        ("edit_markers", {"action": a, "confirm": True, **kw})
+        for a, kw in {"delete_frames": {"frames": [5]}, "delete_color": {"color": "All"}, "delete_custom_data": {"custom_data": "x"}}.items()
+    ],
+    ("sync_clips", {"action": "sync_audio", "clips": ["A.mov", "sound.wav"], "sync_by": "waveform"}),
+    ("sync_clips", {"action": "create_stereo", "clips": ["A.mov", "B.mov"]}),
+    ("sync_clips", {"action": "create_multicam", "clips": ["A.mov", "B.mov"], "name": "MC"}),
+    *[
+        ("analyze_media", {"op": o, "clip": "A.mov", "wait_seconds": 1, "confirm": True})
+        for o in ("transcribe", "clear_transcription", "classify_audio", "clear_classification", "intellisearch", "slate", "remove_motion_blur")
+    ],
+    ("analyze_media", {"op": "transcribe", "folder": "Day 1", "wait_seconds": 1}),
+    # edit
+    ("list_timelines", {}),
+    ("get_timeline", {"settings_contain": "*"}),
+    *[
+        ("manage_timeline", {"action": a, "confirm": True, **kw})
+        for a, kw in {
+            "create": {"name": "T1", "timecode": "01:00:00:00"},
+            "create_from_clips": {"name": "T2", "clips": [{"clip": "A.mov", "in_frame": 0, "out_frame": 24}]},
+            "duplicate": {"name": "T3"},
+            "rename": {"name": "Main2"},
+            "delete": {"timeline": "Main"},
+            "switch": {"timeline": "Main"},
+            "enable": {},
+            "disable": {},
+            "set_start_timecode": {"timecode": "02:00:00:00"},
+            "set_settings": {"settings": {"timelineResolutionWidth": "1080"}},
+            "set_output_blanking": {"settings": {"Top": 10, "Bottom": 10}},
+            "convert_to_stereo": {},
+            "set_marks": {"mark_in": 1, "mark_out": 5},
+            "clear_marks": {},
+        }.items()
+    ],
+    (
+        "append_clips",
+        {"clips": [{"clip": "A.mov", "in_frame": 0, "out_frame": 24}, {"clip": "B.mov", "in_frame": 10, "out_frame": 20}], "new_timeline": "Rough"},
+    ),
+    ("append_clips", {"clips": [{"clip": "sound.wav", "media": "audio"}]}),
+    *[
+        ("manage_tracks", {"action": a, "track_type": "audio", "index": 1, "confirm": True, **kw})
+        for a, kw in {
+            "add": {"name": "Music", "audio_format": "stereo"},
+            "rename": {"name": "Voice"},
+            "lock": {},
+            "unlock": {},
+            "enable": {},
+            "disable": {},
+            "delete": {},
+        }.items()
+    ],
+    (
+        "get_item",
+        {"item": I, "include": ["properties", "timing", "speed", "fades", "effects", "flags", "takes", "audio", "cache", "stereo", "linked"]},
+    ),
+    (
+        "set_item",
+        {
+            "items": [I],
+            "name": "n",
+            "enabled": False,
+            "properties": {"ZoomX": 1.5, "CompositeMode": "screen"},
+            "speed_percent": 50,
+            "fade_in": 5,
+            "fade_out": 5,
+            "trim_start": 3,
+            "trim_end": 3,
+            "start_frame": 100,
+            "track": 1,
+            "clip_color": "Blue",
+            "add_flags": ["Red"],
+            "clear_flags": True,
+            "color_cache": True,
+            "fusion_cache": "on",
+            "output_blanking": {"Top": 1},
+            "burn_in_preset": "x",
+        },
+    ),
+    ("set_item", {"items": ["selected"], "clip_color": "", "output_blanking": {}}),
+    *[
+        ("arrange_items", {"action": a, "items": [I], "confirm": True, **kw})
+        for a, kw in {
+            "delete": {},
+            "ripple_delete": {},
+            "delete_gaps": {},
+            "link": {},
+            "unlink": {},
+            "move": {"start_frame": 500},
+            "compound_clip": {"name": "c"},
+            "fusion_clip": {},
+            "copy_attributes": {"targets": [I], "options": {"allVideoAttributes": {"colorCorrection": True}}},
+            "auto_align": {"options": {"by": "timecode"}},
+            "add_take": {"clip": "B.mov"},
+            "select_take": {"take": 1},
+            "delete_take": {"take": 1},
+            "finalize_take": {},
+            "update_sidecar": {},
+            "flatten_multicam": {},
+            "multicam_smart_switch": {},
+        }.items()
+    ],
+    *[
+        ("insert_element", {"kind": k, "name": "X", **kw})
+        for k, kw in {
+            "title": {},
+            "fusion_title": {"text": "Hi", "style": {"Size": 0.1}, "timecode": "01:00:01:00"},
+            "generator": {},
+            "fusion_generator": {},
+            "ofx_generator": {},
+            "fusion_composition": {},
+        }.items()
+    ],
+    ("playhead", {"timecode": "01:00:01:00"}),
+    ("clip_effects", {"action": "available", "query": "glow"}),
+    ("clip_effects", {"action": "add", "effect": "glow.id", "item": I}),
+    ("clip_effects", {"action": "list", "item": I}),
+    ("clip_effects", {"action": "add_transition", "item": I, "effect": "Cross Dissolve", "category": "simple", "duration": 12}),
+    *[("analyze_timeline", {"op": o, "wait_seconds": 1}) for o in ("scene_cuts", "dolby_vision")],
+    (
+        "analyze_timeline",
+        {
+            "op": "subtitles",
+            "language": "english",
+            "preset": "netflix",
+            "chars_per_line": 32,
+            "line_break": "double",
+            "gap_frames": 2,
+            "wait_seconds": 1,
+        },
+    ),
+    ("reframe_timeline", {"wait_seconds": 5}),
+    ("reframe_timeline", {"smart_reframe": False}),
+    ("timeline_files", {"action": "import", "path": "<file>", "name": "Imported"}),
+    ("timeline_files", {"action": "import_into_current", "path": "<file>"}),
+    *[
+        ("timeline_files", {"action": "export", "format": f})
+        for f in (
+            "drt",
+            "otio",
+            "fcpxml",
+            "xml",
+            "aaf",
+            "edl",
+            "ale",
+            "ale_cdl",
+            "csv",
+            "tab",
+            "hdr10_a",
+            "hdr10_b",
+            "fcpxml_1_8",
+            "fcpxml_1_9",
+            "dolby_vision_2_9",
+            "dolby_vision_4_0",
+            "dolby_vision_5_1",
+        )
+    ],
+    # color
+    ("get_grade", {"item": I}),
+    ("get_grade", {"item": P}),
+    ("get_grade", {"scope": "timeline"}),
+    (
+        "set_grade",
+        {"item": I, "slope": [1.1, 1, 0.9], "saturation": 1.2, "lut": "x.cube", "label": "Look", "enabled": False, "color": "Teal", "cache": "on"},
+    ),
+    ("set_grade", {"item": P, "offset": [0.01, 0, 0]}),
+    *[
+        ("apply_grade", {"action": a, "item": I, "confirm": True, **kw})
+        for a, kw in {
+            "drx": {"path": "<file>", "keyframes": "start_frames"},
+            "copy": {"targets": [I]},
+            "auto_color": {},
+            "auto_color_on": {},
+            "auto_color_off": {},
+            "clear_auto_color": {},
+            "reset": {},
+            "reset_node_colors": {},
+            "arri_cdl_lut": {},
+        }.items()
+    ],
+    *[
+        ("grade_versions", {"action": a, "item": I, "name": "Version 1", "new_name": "v2", "confirm": True})
+        for a in ("list", "add", "load", "rename", "delete")
+    ],
+    ("grade_versions", {"action": "list", "item": P}),
+    ("color_groups", {}),
+    ("color_groups", {"action": "create", "name": "G"}),
+    *[
+        ("gallery", {"action": a, "confirm": True, **kw})
+        for a, kw in {
+            "list": {},
+            "stills": {},
+            "create_album": {"name": "N", "album_type": "powergrades"},
+            "rename_album": {"name": "R"},
+            "open_album": {"album": 1},
+            "grab": {},
+            "grab_all": {},
+            "import": {"paths": ["<file>"]},
+        }.items()
+    ],
+    *[
+        ("luts", {"action": a, "item": I, "confirm": True, **kw})
+        for a, kw in {
+            "refresh": {},
+            "list": {},
+            "install": {"path": "<cube>"},
+            "validate_dctl": {"source": "float3 x"},
+            "encrypt_dctl": {"path": "<file>"},
+            "export_from_grade": {"path": "<tmp>/g.cube"},
+        }.items()
+    ],
+    *[("enhance_clips", {"op": o, "items": [I], "wait_seconds": 1}) for o in ("stabilize", "smart_reframe", "magic_mask", "regenerate_magic_mask")],
+    # fusion
+    ("get_fusion", {"item": I}),
+    ("get_fusion", {"item": P}),
+    ("get_fusion", {"item": "page"}),
+    *[
+        ("fusion_comps", {"action": a, "item": I, "name": "Composition 1", "new_name": "c2", "confirm": True, **kw})
+        for a, kw in {"add": {}, "import": {"path": "<file>"}, "export": {"path": "<tmp>/c.comp"}, "load": {}, "rename": {}, "delete": {}}.items()
+    ],
+    ("edit_fusion", {"op": "add_tool", "item": I, "tool_id": "TextPlus", "new_name": "T"}),
+    ("fusion_tools", {"query": "text"}),
+    ("fusion_tools", {"tool_id": "TextPlus"}),
+    ("install_fusion_template", {"path": "<setting>", "confirm": True}),
+    ("run_fusion_script", {"code": "x=1", "confirm": True}),
+    # fairlight
+    ("get_audio", {}),
+    ("measure_audio", {"item": I}),
+    ("edit_audio", {"action": "voice_isolation", "items": [I], "amount": 60}),
+    ("edit_audio", {"action": "voice_isolation", "track": 1}),
+    ("edit_audio", {"action": "normalize", "items": [I], "mode": "EBU R128", "target_loudness": -23.0}),
+    ("edit_audio", {"action": "remove_silence", "items": [I], "threshold_db": -35, "confirm": True}),
+    ("edit_audio", {"action": "channel_mapping", "items": [I], "mapping": "{}"}),
+    ("edit_audio", {"action": "apply_preset", "preset": "x", "confirm": True}),
+    ("insert_audio_at_playhead", {"path": "<file>"}),
+    ("generate_speech", {"text": "hello", "voice": "v"}),
+    # render
+    *[
+        ("get_render_info", {"what": w, "format": "mp4", "codec": "H264"})
+        for w in ("queue", "options", "formats", "codecs", "resolutions", "photo_presets")
+    ],
+    ("get_render_info", {"what": "formats", "audio_only": True}),
+    (
+        "set_render",
+        {
+            "preset": "H.264 Master",
+            "format": "mp4",
+            "codec": "H264",
+            "file_name": "x",
+            "mode": "single_clip",
+            "mark_in": 86400,
+            "mark_out": 86500,
+            "settings": {"FormatWidth": 1920},
+        },
+    ),
+    ("set_render", {"folder": "<tmp>/r"}),
+    *[("render_jobs", {"action": a, "confirm": True}) for a in ("stop", "delete_all")],
+    ("render_timeline", {"format": "mp4", "codec": "H264", "file_name": "a", "wait_seconds": 10}),
+    ("render_timeline", {"quick_export": "YouTube", "wait_seconds": 10}),
+    # vision
+    ("export_current_frame", {}),
+    ("view_frame", {"timecode": "01:00:02:00"}),
+    ("view_frame", {"target": I, "frame": 3}),
+    ("view_frame", {"target": P}),
+    ("contact_sheet", {"frames": [0, 24]}),
+    ("clip_thumbnail", {}),
+    ("grab_still", {"label": "x"}),
+    ("grab_still", {"all_clips": True}),
+    # photo
+    ("get_photos", {}),
+    ("get_photos", {"photo": P}),
+    *[
+        ("manage_photos", {"action": a, "confirm": True, **kw})
+        for a, kw in {
+            "create_album": {"name": "N", "clips": ["A.mov"]},
+            "open_album": {},
+            "rename_album": {"name": "R"},
+            "add_photos": {"clips": ["A.mov"]},
+            "remove_photos": {"photos": [P]},
+            "grab_still": {},
+            "grab_all_stills": {},
+            "delete_album": {},
+        }.items()
+    ],
+    (
+        "set_photo",
+        {
+            "photos": [P],
+            "name": "n",
+            "rating": 5,
+            "properties": {"CropRatio": "16X9", "Pan": 3.0},
+            "clip_color": "Pink",
+            "add_flags": ["Red"],
+            "clear_flags": True,
+            "burn_in_preset": "b",
+        },
+    ),
+    ("photo_sheet", {"photos": [1]}),
+    ("render_photos", {"action": "settings", "settings": {"Format": "JPEG"}}),
+    ("render_photos", {"action": "quick_export", "preset": "p", "file_name": "f"}),
+    # advanced
+    ("api_describe", {}),
+    ("api_describe", {"object": "Timeline"}),
+    ("api_describe", {"object": "Timeline.AddMarker"}),
+    ("api_call", {"object_path": "project.GetMediaPool.GetRootFolder", "method": "GetName"}),
+    ("api_call", {"object_path": "timeline", "method": "SetName", "args": ["x"]}),
+    ("api_call", {"object_path": "timeline.GetItemListInTrack(video,1)[0]", "method": "GetName"}),
+    *[
+        ("presets", {"kind": k, "action": a, "name": "H.264 Master", "file_path": "<file>" if a == "import" else "<tmp>/x.preset", "confirm": True})
+        for k, t in advanced.PRESETS.items()
+        for a in t
+    ],
+    ("presets", {"kind": "render", "action": "quick_export_on", "name": "n"}),
+    *[("extras_packages", {"action": a, "name": "n", "confirm": True}) for a in ("list", "install", "uninstall")],
+    *[
+        (
+            "cloud_projects",
+            {"action": a, "settings": {"projectName": "MCP_TEST", "projectMediaPath": "C:/x", "syncMode": "none"}, "path": "C:/x", "confirm": True},
+        )
+        for a in ("load", "create", "import", "restore")
+    ],
+    *[("clone_media", {"action": a, "source": "D:/", "targets": ["<tmp>/copy"], "confirm": True}) for a in ("start", "status", "stop")],
+    *[
+        ("resolve_system", {"action": a, "path": "C:/x", "confirm": True})
+        for a in ("version", "high_priority_on", "high_priority_off", "reveal", "reset_intellisearch")
+    ],
+    ("keyboard_command", {"action": "list", "query": "split"}),
+]
+ELSEWHERE = {
+    ("edit_markers", "set_custom_data"),
+    ("clip_effects", "enable"),
+    ("clip_effects", "disable"),
+    ("clip_effects", "reorder"),
+    ("clip_effects", "remove"),
+    ("color_groups", "list"),
+    ("color_groups", "rename"),
+    ("color_groups", "delete"),
+    ("color_groups", "assign"),
+    ("color_groups", "remove"),
+    ("gallery", "export"),
+    ("gallery", "label"),
+    ("gallery", "delete"),
+    ("render_jobs", "add"),
+    ("render_jobs", "start"),
+    ("render_jobs", "delete"),
+    ("edit_fusion", "delete_tool"),
+    ("edit_fusion", "rename_tool"),
+    ("edit_fusion", "set_inputs"),
+    ("edit_fusion", "connect"),
+    ("edit_fusion", "disconnect"),
+    ("edit_fusion", "keyframes"),
+    ("keyboard_command", "press"),
+    ("presets", "quick_export_off"),
+}
+
+
+def fill(value: Any, b: Any, files: dict[str, str]) -> Any:
+    if isinstance(value, dict):
+        return {k: fill(v, b, files) for k, v in value.items()}
+    if isinstance(value, list):
+        return [fill(v, b, files) for v in value]
+    if value == I:
+        return b.item()
+    if value == P:
+        return b.photo()
+    if isinstance(value, str):
+        for mark, path in files.items():
+            value = value.replace(mark, path)
+    return value
+
+
+@pytest.mark.parametrize("name,args", CASES, ids=[f"{n}-{i}" for i, (n, _) in enumerate(CASES)])
+def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, index: Any) -> None:
+    for f in ("media.mov", "look.cube", "title.setting"):
+        (tmp_path / f).write_text("x")
+    monkeypatch.setattr(color, "lut_folder", lambda: tmp_path / "LUT")
+    monkeypatch.setattr(fusion, "template_folder", lambda: tmp_path / "Templates")
+    b = box(projects=["*"])
+    if name in ("fusion_tools", "api_describe", "api_call") and not index.available:
+        pytest.skip("needs Resolve's own documentation")
+    files = {
+        "<file>": str(tmp_path / "media.mov"),
+        "<cube>": str(tmp_path / "look.cube"),
+        "<setting>": str(tmp_path / "title.setting"),
+        "<tmp>": str(tmp_path),
+    }
+    data = b.call(name, **fill(args, b, files))
+    assert data["ok"], data
+
+
+def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
+    tried: dict[str, set[str]] = {}
+    for name, args in CASES:
+        tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
+    missing = []
+    for name, spec in specs.items():
+        if name not in tried and name != "start_resolve":
+            missing.append(name)
+        for p in registry.signature_without_ctx(spec.fn)[0].parameters.values():
+            if p.name in ("action", "op", "kind") and typing.get_origin(p.annotation) is Literal:
+                missing += [(name, o) for o in typing.get_args(p.annotation) if o and o not in tried.get(name, ()) and (name, o) not in ELSEWHERE]
+    assert not missing
+
+
+def test_marker_custom_data(box: Any) -> None:
+    b = box()
+    b.call("edit_markers", action="add", markers=[{"frame": 3, "custom_data": "a"}])
+    assert b.call("edit_markers", action="set_custom_data", frames=[3], custom_data="z")["custom_data"] == "z"
+
+
+def test_effects_on_and_off(box: Any) -> None:
+    b = box()
+    h = b.item()
+    b.call("clip_effects", action="add", item=h, effect="glow.id")
+    assert b.call("clip_effects", action="disable", item=h)["verify"]["status"] == "verified"
+    assert b.call("clip_effects", action="enable", item=h)["verify"]["status"] == "verified"
+    assert b.call("clip_effects", action="reorder", item=h, new_order=1)["verify"]["status"] == "verified"
+    assert b.code("clip_effects", action="remove", item=h) == "CONFIRMATION_REQUIRED"
+    assert b.call("clip_effects", action="remove", item=h, confirm=True)["verify"] == "verified"
+
+
+def test_color_groups(box: Any) -> None:
+    b = box()
+    h = b.item()
+    b.call("color_groups", action="create", name="G")
+    assert b.call("color_groups", action="rename", name="G", new_name="H")["verify"]["status"] == "verified"
+    assert b.call("color_groups", action="assign", name="H", items=[h])["ok"]
+    assert b.call("get_grade", item=h, scope="group_pre")["nodes"]
+    assert b.call("color_groups", action="remove", items=[h])["ok"]
+    assert b.call("color_groups", action="delete", name="H", confirm=True)["groups"] == []
+
+
+def test_gallery_stills(box: Any) -> None:
+    b = box()
+    b.call("gallery", action="grab")
+    assert b.call("gallery", action="label", stills=[1], name="hero")["stills"][0]["label"] == "hero"
+    assert len(b.call("gallery", action="export", stills=[1])["files"]) == 1
+    b.app.gallery_visible = False
+    assert b.code("gallery", action="export", stills=[1], name="again") == "CALL_FAILED"
+    assert b.call("gallery", action="delete", stills=[1], confirm=True)["stills_now"] == 0
+
+
+def test_fusion_building(box: Any, index: Any) -> None:
+    b = box()
+    h = b.item()
+    b.call("edit_fusion", op="add_tool", item=h, tool_id="TextPlus", new_name="T")
+    b.call("edit_fusion", op="add_tool", item=h, tool_id="Merge", new_name="M")
+    assert b.call("edit_fusion", op="set_inputs", item=h, tool_name="T", inputs={"Size": 0.2})["all_verified"]
+    res = b.call("edit_fusion", op="set_inputs", item=h, tool_name="T", inputs={"Misspelled": 1})["results"]
+    assert res["Misspelled"]["status"] == "silent_failure"
+    assert b.call("edit_fusion", op="connect", item=h, tool_name="M", input_id="Foreground", source_tool="T")["verify"] == "verified"
+    assert b.call("edit_fusion", op="disconnect", item=h, tool_name="M", input_id="Foreground")["connected_to"] is None
+    assert (
+        b.call("edit_fusion", op="keyframes", item=h, tool_name="T", input_id="Size", keys={"0": 1, "24": 2})["keys"]["24.0"]["status"] == "verified"
+    )
+    assert b.call("get_fusion", item=h, tool_name="T", inputs=["Size"])["values"]["Size"] == 0.2
+    assert b.call("edit_fusion", op="rename_tool", item=h, tool_name="M", new_name="M2")["renamed"]
+    assert b.code("edit_fusion", op="delete_tool", item=h, tool_name="M2") == "CONFIRMATION_REQUIRED"
+    assert b.call("edit_fusion", op="delete_tool", item=h, tool_name="M2", confirm=True)["deleted"]
+    if index.available:
+        assert b.code("edit_fusion", op="add_tool", item=h, tool_id="Text+") == "BAD_ARGUMENTS"
+
+
+def test_render_queue(box: Any) -> None:
+    b = box()
+    b.call("set_render", folder=str(b.tmp / "r"), file_name="one")
+    job = b.call("render_jobs", action="add")["job_id"]
+    assert b.call("render_jobs", action="start", job_ids=[job])["started"]
+    assert b.code("render_jobs", action="start", job_ids=[job]) == "CONFIRMATION_REQUIRED"  # the file is there now
+    assert b.code("render_jobs", action="delete", job_ids=[job]) == "CONFIRMATION_REQUIRED"
+    assert b.call("render_jobs", action="delete", job_ids=[job], confirm=True)["jobs_left"] == 0
+    assert b.call("presets", kind="render", action="quick_export_off", name="n")["ok"]
+
+
+def test_keyboard_press_needs_resolve_in_front(box: Any) -> None:
+    b = box()
+    pressed: list[str] = []
+    advanced_press, front = advanced.press, advanced.resolve_in_front
+    advanced.press, advanced.resolve_in_front = pressed.append, lambda: False
+    try:
+        assert b.code("keyboard_command", action="press", shortcut="Ctrl+B") == "CONFIRMATION_REQUIRED"
+        assert b.code("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True) == "UI_NOT_FOREGROUND"
+        advanced.resolve_in_front = lambda: True
+        assert b.call("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True)["ok"] and pressed == ["Ctrl+B"]
+        assert b.code("keyboard_command", action="press", shortcut="Ctrl+Banana", confirm=True) == "BAD_ARGUMENTS"
+    finally:
+        advanced.press, advanced.resolve_in_front = advanced_press, front

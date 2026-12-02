@@ -1,114 +1,85 @@
-"""Safety gates: risk classes, confirm tokens with previews, project allowlist, write-path allowlist, audit log."""
+"""Safety rules: project allow-list, read-only mode, write-path allow-list, audit log, known crashers."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import os
 import re
-import threading
 import time
 from pathlib import Path
 from typing import Any
 
-from . import errors as E
 from .config import Config
-from .indexer import cache_dir
+from .errors import ResolveError
+from .handles import is_remote_object
 
-WRITE_METHOD_PREFIX = ("Export", "Save", "Archive", "Encrypt")
-WRITE_METHOD_EXACT = {"SetRenderSettings", "GrabStill", "GrabAllStills"}
-PATH_PARAM = re.compile(r"(path|dir|folder|filename)$", re.I)
-PATH_KEYS = {"TargetDir", "filePath", "exportPath", "path", "outputPath", "folderPath"}
+PATH_PARAM = re.compile(r"(path|dir|dirs|folder|filename|file)$", re.I)
+PATH_KEYS = {"TargetDir", "filePath", "exportPath", "path", "outputPath", "folderPath", "OutputFolder", "FileName"}
+# Text inputs of Fusion tools that run code when the comp renders or is edited.
+SCRIPT_INPUTS = re.compile(r"(Script|Execute|Command)")
 
 
 class Safety:
     def __init__(self, config: Config) -> None:
         self.config = config
-        self._secret = os.urandom(32)
-        self._pending: dict[str, tuple[str, float]] = {}
-        self._lock = threading.Lock()
-        log_dir = (config.cache_dir or cache_dir()) / "logs"
-        log_dir.mkdir(parents=True, exist_ok=True)
-        self.audit_path = log_dir / "audit.jsonl"
+        self.audit_path = config.data_dir / "logs" / "audit.jsonl"
 
-    # ------------------------------------------------------------------ project allowlist
-    def check_project(self, project_name: str | None, risk: str) -> list[str]:
-        if risk == "safe":
-            return []
-        if not self.config.projects:
-            return ["RESOLVE_STUDIO_MCP_PROJECTS is not set: writes are allowed in every project."]
-        if project_name not in self.config.projects:
-            raise E.ResolveStudioError(E.PROJECT_NOT_ALLOWED,
-                                       f"Project '{project_name}' is not in RESOLVE_STUDIO_MCP_PROJECTS.",
-                                       fix=f"Open one of {self.config.projects} or add this project to the list.")
-        return []
-
-    # ------------------------------------------------------------------ confirm tokens
-    @staticmethod
-    def digest(payload: dict[str, Any]) -> str:
-        return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
-
-    def issue(self, payload: dict[str, Any]) -> str:
-        d = self.digest(payload)
-        expiry = time.time() + self.config.token_ttl
-        token = hmac.new(self._secret, f"{d}:{expiry}".encode(), hashlib.sha256).hexdigest()[:24]
-        with self._lock:
-            now = time.time()
-            self._pending = {t: v for t, v in self._pending.items() if v[1] > now}
-            self._pending[token] = (d, expiry)
-        return token
-
-    def require_confirmation(self, payload: dict[str, Any], token: str | None, preview: dict[str, Any]) -> None:
-        """Raise CONFIRMATION_REQUIRED with a preview + token, or consume a valid token."""
-        if token:
-            d = self.digest(payload)
-            with self._lock:
-                entry = self._pending.pop(token, None)
-            if entry is None or entry[1] < time.time():
-                raise E.ResolveStudioError(E.TOKEN_INVALID, "Confirm token unknown, used or expired.",
-                                           fix="Call again without confirm_token to get a fresh preview and token.")
-            if entry[0] != d:
-                raise E.ResolveStudioError(E.TOKEN_INVALID, "Confirm token does not match this exact request.",
-                                           fix="Repeat the identical request (same targets and arguments) with the token.")
+    def check_project(self, name: str | None) -> None:
+        if self.config.project_allowed(name):
             return
-        new_token = self.issue(payload)
-        raise E.ResolveStudioError(E.CONFIRMATION_REQUIRED, "This action is destructive and needs confirmation.",
-                                   fix="Show the preview to the user; if they agree, repeat the identical call with confirm_token.",
-                                   confirm_token=new_token, expires_in_s=int(self.config.token_ttl), preview=preview)
+        listed = ", ".join(self.config.projects) or "none"
+        raise ResolveError("PROJECT_NOT_ALLOWED", f"Project '{name}' may not be changed (allowed: {listed}).")
 
-    # ------------------------------------------------------------------ file writes
+    def check_readonly(self) -> None:
+        if self.config.readonly:
+            raise ResolveError("READONLY", "The server is in read-only mode.")
+
     def check_write_path(self, path: str | os.PathLike) -> Path:
-        p = Path(path).expanduser()
-        resolved = p.resolve() if p.is_absolute() else p.absolute().resolve()
-        for root in self.config.write_roots():
-            try:
-                resolved.relative_to(root)
-                return resolved
-            except ValueError:
-                continue
-        raise E.ResolveStudioError(E.PATH_NOT_ALLOWED, f"Writing to '{resolved}' is not allowed.",
-                                   fix=f"Use a folder under {self.config.output_dir} or add one to RESOLVE_STUDIO_MCP_ALLOWED_DIRS.")
+        resolved = Path(path).expanduser().resolve()
+        if not any(resolved == r or r in resolved.parents for r in self.config.write_roots()):
+            raise ResolveError("PATH_NOT_ALLOWED", f"Writing to '{resolved}' is not allowed.")
+        return resolved
 
-    def check_call_paths(self, method_name: str, method: dict[str, Any] | None, args: list[Any]) -> None:
-        if not (method_name.startswith(WRITE_METHOD_PREFIX) or method_name in WRITE_METHOD_EXACT
-                or method_name in {"ExportFrame", "ExportThumbnails"}):
-            return
-        params = (method or {}).get("params", [])
+    def output_paths(self, params: list[dict[str, Any]], args: list[Any]) -> list[str]:
+        """File or folder paths found in the arguments of an exporting method."""
+        found: list[str] = []
         for i, value in enumerate(args):
             name = params[i]["name"] if i < len(params) else ""
-            if isinstance(value, str) and name and PATH_PARAM.search(name) and name != "inputPath":
-                self.check_write_path(value)
-            if isinstance(value, dict):
-                for k, v in value.items():
-                    if k in PATH_KEYS and isinstance(v, str) and v:
-                        self.check_write_path(v)
+            if isinstance(value, str) and PATH_PARAM.search(name) and name not in ("inputPath", "sourceDir"):
+                found.append(value)
+            elif isinstance(value, list) and name == "targetDirs":
+                found += [v for v in value if isinstance(v, str)]
+            elif isinstance(value, dict):
+                found += [v for k, v in value.items() if k in PATH_KEYS and isinstance(v, str) and v]
+        return found
 
-    # ------------------------------------------------------------------ audit
-    def audit(self, record: dict[str, Any]) -> None:
-        record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **record}
+    def audit(self, **record: Any) -> None:
         try:
+            self.audit_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.audit_path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(record, default=str, ensure_ascii=False) + "\n")
+                fh.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **record}, default=str, ensure_ascii=False) + "\n")
         except OSError:
             pass
+
+
+def crash_guard(cls: str, method: str, args: list[Any]) -> list[str]:
+    """Refuse calls known to crash Resolve 21.x; return warnings for calls known to misbehave (ids: guide topic 'quirks')."""
+    if cls == "MediaPool" and method == "AppendToTimeline":
+        for entry in args[0] if args and isinstance(args[0], (list, tuple)) else args:
+            obj = entry.get("mediaPoolItem") if isinstance(entry, dict) else entry
+            if is_remote_object(obj):
+                try:
+                    kind = str(obj.GetClipProperty("Type") or "")
+                except Exception:  # noqa: BLE001
+                    kind = ""
+                if "subtitle" in kind.lower():
+                    raise ResolveError(
+                        "KNOWN_CRASH",
+                        "Placing a subtitle file on a timeline by script crashes Resolve 21.x.",
+                        "Drag the subtitle clip to a subtitle track by hand, or use analyze_timeline with op=subtitles.",
+                    )
+    if cls == "MediaPool" and method == "AddToPhotoAlbum":
+        return ["AddToPhotoAlbum added nothing on Resolve 21.1.2 and 21.2.0 (quirk photo-album-add); check the photo count."]
+    if cls == "Timeline" and method == "SetSettings" and args and isinstance(args[0], dict) and "useCustomSettings" not in args[0]:
+        return ["Timeline settings only change after useCustomSettings is '1'."]
+    return []

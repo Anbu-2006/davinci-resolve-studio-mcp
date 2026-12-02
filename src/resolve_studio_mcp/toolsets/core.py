@@ -1,0 +1,302 @@
+"""core: connection, help, pages, projects, project settings, backups."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
+
+from .. import __version__, knowledge
+from ..connection import resolve_process_running
+from ..engine import UNTITLED, Ctx
+from ..errors import ResolveError, need
+from ..registry import tool
+from ..serialize import page as paginate
+from .common import JOBS, AsyncCtx, Confirm, job_status, missing, settings_write
+
+Page = Literal["media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"]
+
+
+@tool("core")
+async def status(a: AsyncCtx) -> dict[str, Any]:
+    """Call this first. Shows whether Resolve is connected, its version, the open page, project and timeline, whether the
+    project may be changed, which toolsets are on, and where backups and logs are. Never starts Resolve."""
+    cfg, rt = a.config, a.rt
+
+    def look(c: Ctx) -> dict[str, Any]:
+        proj = c.api(c.pm, "ProjectManager.GetCurrentProject")
+        tl = c.api(proj, "Project.GetCurrentTimeline") if proj else None
+        name = proj.GetName() if proj else None
+        return {
+            "product": c.api(c.app, "Resolve.GetProductName"),
+            "version": c.api(c.app, "Resolve.GetVersionString"),
+            "page": c.api(c.app, "Resolve.GetCurrentPage"),
+            "project": name,
+            "timeline": c.ref(tl, "Timeline"),
+            "project_may_be_changed": bool(name) and cfg.project_allowed(name) and not cfg.readonly,
+        }
+
+    out: dict[str, Any] = {"server": f"resolve-studio-mcp {__version__}", "python": sys.version.split()[0]}
+    try:
+        out["resolve"] = await a.run(look, timeout=10)
+        out["connected"] = True
+    except ResolveError as exc:
+        out["connected"], out["problem"] = False, exc.to_dict()
+        out["resolve_process_running"] = resolve_process_running()
+    out["settings"] = {
+        "allowed_projects": cfg.projects or "none: set RESOLVE_STUDIO_MCP_PROJECTS to allow changes",
+        "readonly": cfg.readonly,
+        "toolsets": list(cfg.toolsets),
+        "api_call": cfg.allow_raw,
+        "fusion_scripts": cfg.enable_script,
+        "keyboard": cfg.enable_ui,
+    }
+    out["folders"] = {"output": str(cfg.output_dir), "backups": str(cfg.data_dir / "backups"), "logs": str(cfg.data_dir / "logs")}
+    out["backups_this_session"] = list(rt.backed_up.values())
+    out["busy"] = rt.conn.busy_info()
+    out["api_methods_known"] = rt.index.stats().get("methods", 0)
+    return out
+
+
+@tool("core")
+async def guide(
+    a: AsyncCtx,
+    topic: Annotated[
+        str,
+        Field(
+            description=(
+                "'' = overview; a page (media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange); a recipe name; "
+                "'quirks' = known Resolve problems; 'docs' = list of Resolve documentation on this PC, or one section id; a feature; "
+                "'Class' or 'Class.Method'; a Fusion tool ID"
+            )
+        ),
+    ] = "",
+) -> dict[str, Any]:
+    """Explains how Resolve and this server work: every page and feature, which tool does it, its options and limits, and
+    step-by-step recipes. Use it when you are not sure how to do something. Works without Resolve running."""
+    return knowledge.lookup(a.rt.index, topic)
+
+
+@tool("core")
+async def search_features(
+    a: AsyncCtx, query: Annotated[str, Field(description="What you want to do, in plain words")], limit: Annotated[int, Field(ge=1, le=50)] = 12
+) -> dict[str, Any]:
+    """Search all Resolve features, API methods, Fusion tools and documentation, and get the tool that does it.
+    Use when you do not know which tool fits. Works without Resolve running."""
+    return {"query": query, "results": a.rt.index.search(query, limit)}
+
+
+@tool("core", title="Job status")
+def get_job_status(c: Ctx, job: Literal["transcribe", "slate", "scene_cuts", "smart_reframe", "subtitles"]) -> dict[str, Any]:
+    """Progress of a long Resolve job started by analyze_media, analyze_timeline or reframe_timeline."""
+    finished, percent, info = job_status(c, job)
+    return {"job": job, "finished": finished, "percent": percent, "status": info, "next": JOBS[job][1] if finished else "Ask again in a few seconds."}
+
+
+@tool("core")
+def get_page(c: Ctx) -> dict[str, Any]:
+    """Which Resolve page is open now (media, cut, edit, fusion, color, fairlight, deliver or photo)."""
+    return {"page": c.api(c.app, "Resolve.GetCurrentPage")}
+
+
+@tool("core")
+def open_page(c: Ctx, page: Page) -> dict[str, Any]:
+    """Switch Resolve to another page. Some actions only work on a certain page. Stop playback first."""
+    c.api(c.app, "Resolve.OpenPage", page)
+    now = c.api(c.app, "Resolve.GetCurrentPage")
+    return {"page": now, "opened": now == page}
+
+
+@tool("core")
+def list_projects(c: Ctx, what: Literal["projects", "databases", "backups"] = "projects", details: bool = False) -> dict[str, Any]:
+    """Projects and folders in the current project folder, the project databases, or the .drp backups this server made.
+    details=true adds dates and notes."""
+    if what == "backups":
+        folder = c.rt.config.data_dir / "backups"
+        files = sorted(folder.glob("*.drp"), key=lambda f: f.stat().st_mtime, reverse=True) if folder.is_dir() else []
+        return {"folder": str(folder), **paginate([{"file": str(f), "bytes": f.stat().st_size} for f in files], 50)}
+    if what == "databases":
+        return {"current": c.api(c.pm, "ProjectManager.GetCurrentDatabase"), "databases": c.api(c.pm, "ProjectManager.GetDatabaseList")}
+    out = {
+        "folder": c.api(c.pm, "ProjectManager.GetCurrentFolder"),
+        "open_project": c.project_name(),
+        "projects": c.api(c.pm, "ProjectManager.GetProjectListInCurrentFolder") or [],
+        "folders": c.api(c.pm, "ProjectManager.GetFolderListInCurrentFolder") or [],
+    }
+    if details:
+        out["details"] = c.json(c.api(c.pm, "ProjectManager.GetProjectAttributesInCurrentFolder"))
+        out["last_modified"] = {n: c.api(c.pm, "ProjectManager.GetProjectLastModifiedTime", n) for n in out["projects"][:100]}
+    return out
+
+
+def leave_project(c: Ctx, why: str) -> None:
+    """Before another project takes over: save the open one if it may be changed, otherwise ask, because unsaved work is lost."""
+    name = c.project_name()
+    if name is None:
+        return
+    if c.rt.config.project_allowed(name) and name != UNTITLED:
+        c.session_backup()
+        c.api(c.pm, "ProjectManager.SaveProject")
+    else:
+        c.ask(why, warning=f"Unsaved changes in '{name}' will be lost, because this server may not save that project.")
+
+
+@tool("core", destructive=True, timeout=300)
+def project_manager(
+    c: Ctx,
+    action: Literal[
+        "create",
+        "load",
+        "save",
+        "close",
+        "rename",
+        "export",
+        "import",
+        "archive",
+        "restore",
+        "delete",
+        "create_folder",
+        "delete_folder",
+        "open_folder",
+        "parent_folder",
+        "root_folder",
+        "set_database",
+    ],
+    name: Annotated[str, Field(description="Project or folder name")] = "",
+    file_path: Annotated[str, Field(description=".drp or .dra file for export, import, archive and restore")] = "",
+    media_path: Annotated[str, Field(description="create: folder for the project's media")] = "",
+    include_stills_and_luts: bool = True,
+    include_media: bool = True,
+    include_render_cache: bool = False,
+    include_proxies: bool = False,
+    database: Annotated[dict[str, Any] | None, Field(description="{DbType: Disk|PostgreSQL, DbName, IpAddress?}")] = None,
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Create, open, save, close, rename, export, import, archive, restore or delete projects, and move between project folders
+    and databases. Only projects on the allow-list can be created, changed or deleted. The open project is saved first when
+    another one takes over. Deleting, and leaving a project that cannot be saved, need confirm=true."""
+    pm, safety = c.pm, c.rt.safety
+    path = str(Path(file_path).expanduser()) if file_path else ""
+    if action in ("create", "import", "restore", "rename", "delete"):
+        name = name or (Path(path).stem if action in ("import", "restore") else "")
+        missing(name=name)
+        safety.check_project(name)
+    if action == "create":
+        leave_project(c, f"create project '{name}'")
+        proj = c.api(pm, "ProjectManager.CreateProject", name, media_path or None)
+        need(proj, "CALL_FAILED", f"Resolve did not create '{name}'.", "Choose a name that is not in use yet.")
+        return {"created": name, "open_project": c.project_name()}
+    if action == "load":
+        missing(name=name)
+        if c.project_name() == name:
+            return {"open_project": name, "already_open": True}
+        leave_project(c, f"open project '{name}'")
+        proj = c.api(pm, "ProjectManager.LoadProject", name, approved=True)
+        need(proj, "NOT_FOUND", f"Resolve could not open '{name}'.", "List the projects and check the folder and the name.")
+        return {"open_project": c.project_name()}
+    if action == "save":
+        c.require_project()
+        return {"saved": c.api(pm, "ProjectManager.SaveProject"), "project": c.project_name()}
+    if action == "close":
+        closing = c.project_name()
+        leave_project(c, f"close project '{closing}'")
+        c.api(pm, "ProjectManager.CloseProject", c.project, approved=True)
+        return {"closed": closing, "open_project": c.project_name()}
+    if action == "rename":
+        return {"renamed": c.put(c.project, "Project.SetName", name)}
+    if action in ("export", "archive"):
+        missing(file_path=path)
+        target = name or need(c.project_name(), "NO_PROJECT", "No project is open in Resolve.")
+        if action == "export":
+            c.api(pm, "ProjectManager.ExportProject", target, path, include_stills_and_luts)
+        else:
+            c.api(pm, "ProjectManager.ArchiveProject", target, path, include_media, include_render_cache, include_proxies)
+        return {"project": target, "file": path, "exists": Path(path).exists()}
+    if action in ("import", "restore"):
+        missing(file_path=path)
+        need(Path(path).exists(), "NOT_FOUND", f"There is no file {path}.")
+        if action == "import":
+            c.api(pm, "ProjectManager.ImportProject", path, name)
+        else:
+            c.api(pm, "ProjectManager.RestoreProject", path, name)
+        return {"imported_as": name, "listed": name in (c.api(pm, "ProjectManager.GetProjectListInCurrentFolder") or [])}
+    if action == "delete":
+        need(c.project_name() != name, "BAD_ARGUMENTS", "The open project cannot be deleted.", "Open another project first.")
+        c.ask(f"delete project '{name}' for good", project_to_delete=name)
+        c.api(pm, "ProjectManager.DeleteProject", name)
+        return {"deleted": name, "still_listed": name in (c.api(pm, "ProjectManager.GetProjectListInCurrentFolder") or [])}
+    if action == "create_folder":
+        missing(name=name)
+        return {"created": c.api(pm, "ProjectManager.CreateFolder", name)}
+    if action == "delete_folder":
+        missing(name=name)
+        c.ask(f"delete project folder '{name}' and every project in it")
+        c.api(pm, "ProjectManager.OpenFolder", name)
+        inside = c.api(pm, "ProjectManager.GetProjectListInCurrentFolder") or []
+        deeper = c.api(pm, "ProjectManager.GetFolderListInCurrentFolder") or []
+        c.api(pm, "ProjectManager.GotoParentFolder")
+        need(not deeper, "BAD_ARGUMENTS", f"Folder '{name}' contains other folders.", "Delete the inner folders first.")
+        for project in inside:
+            safety.check_project(project)
+        return {"deleted": c.api(pm, "ProjectManager.DeleteFolder", name), "projects_in_it": inside}
+    if action == "set_database":
+        missing(database=database)
+        leave_project(c, "switch the project database")
+        c.ask("switch the project database (this closes the open project)", database=database)
+        c.api(pm, "ProjectManager.SetCurrentDatabase", database)
+        return {"database": c.api(pm, "ProjectManager.GetCurrentDatabase")}
+    if action == "open_folder":
+        missing(name=name)
+        c.api(pm, "ProjectManager.OpenFolder", name)
+    elif action == "parent_folder":
+        c.api(pm, "ProjectManager.GotoParentFolder")
+    else:
+        c.api(pm, "ProjectManager.GotoRootFolder")
+    return {"folder": c.api(pm, "ProjectManager.GetCurrentFolder")}
+
+
+@tool("core", write=True)
+def save_project(c: Ctx) -> dict[str, Any]:
+    """Save the open project and keep a .drp copy in the backup folder, so there is always a point to go back to.
+    Restore a copy with project_manager action=import and a new name."""
+    c.rt.safety.check_readonly()
+    c.rt.safety.check_project(need(c.project_name(), "NO_PROJECT", "No project is open in Resolve."))
+    path = c.make_backup("save_project")
+    c.rt.backed_up.setdefault(c.api(c.project, "Project.GetUniqueId"), path)
+    return {"saved": c.project_name(), "backup": path}
+
+
+@tool("core")
+def get_project_settings(
+    c: Ctx, contains: Annotated[str, Field(description="Only settings whose name contains this, e.g. 'resolution'")] = ""
+) -> dict[str, Any]:
+    """Settings of the open project (resolution, frame rate, color management, render cache...)."""
+    settings = c.api(c.project, "Project.GetSettings") or {}
+    return {"project": c.project_name(), "settings": c.json({k: v for k, v in settings.items() if contains.lower() in k.lower()})}
+
+
+@tool("core", write=True)
+def set_project_settings(
+    c: Ctx,
+    settings: Annotated[
+        dict[str, Any],
+        Field(description=("{name: value}, e.g. {'timelineResolutionWidth': '1920', 'timelineFrameRate': '24'}. Names as in get_project_settings.")),
+    ],
+) -> dict[str, Any]:
+    """Change project settings. Each one is written separately and read back, so the result says which ones really changed.
+    The frame rate cannot change once the project has timelines with clips."""
+    return {"results": settings_write(c, c.project, "Project", settings)}
+
+
+MODES = {"all": "KEYFRAME_MODE_ALL", "color": "KEYFRAME_MODE_COLOR", "sizing": "KEYFRAME_MODE_SIZING"}
+
+
+@tool("core", write=True)
+def keyframe_mode(c: Ctx, mode: Literal["", "all", "color", "sizing"] = "") -> dict[str, Any]:
+    """Read (no mode) or choose what keyframes record on the Color page: everything, only color, or only sizing."""
+    if mode:
+        return {"mode": mode, "verify": c.put(c.app, "Resolve.SetKeyframeMode", c.const(MODES[mode]))}
+    now = c.api(c.app, "Resolve.GetKeyframeMode")
+    return {"mode": next((k for k, v in MODES.items() if getattr(c.app, v, None) == now), now)}

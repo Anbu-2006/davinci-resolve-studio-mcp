@@ -28,7 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-INDEX_FORMAT = 2
+INDEX_FORMAT = 3
 
 # ---------------------------------------------------------------------------------------------
 # Install locations (overridable with environment variables)
@@ -79,59 +79,133 @@ def default_paths() -> dict[str, Path]:
 
 
 def cache_dir() -> Path:
-    env = os.environ.get("RESOLVE_STUDIO_MCP_CACHE")
-    if env:
-        return Path(env)
-    if platform.system() == "Windows":
-        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-    elif platform.system() == "Darwin":
-        base = Path.home() / "Library" / "Caches"
-    else:
-        base = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-    return base / "resolve-studio-mcp"
+    from .config import Config
+
+    return Config.from_env().data_dir / "index"
+
+
+def source_stamp(paths: dict[str, Path] | None = None) -> str:
+    """Changes whenever Resolve's scripting stub changes, so an updated Resolve rebuilds the index."""
+    stub = (paths or default_paths())["scripting"] / "DaVinciResolveScript.pyi"
+    if not stub.is_file():
+        return ""
+    st = stub.stat()
+    return f"{st.st_size}-{int(st.st_mtime)}"
 
 
 # ---------------------------------------------------------------------------------------------
 # Risk classification (our own policy, not Blackmagic data)
 # ---------------------------------------------------------------------------------------------
 
-_DESTRUCTIVE_PREFIX = ("Delete", "Clear", "Reset", "Remove", "Uninstall", "Unlink", "Replace", "Quit",
-                       "Close", "Archive", "Restore", "Flatten", "Finalize", "Purge", "RippleDelete")
-_DESTRUCTIVE_EXACT = {"LoadProject", "SetCurrentDatabase", "GotoRootFolder", "GotoParentFolder", "OpenFolder",
-                      "LoadCloudProject", "ImportCloudProject", "RestoreCloudProject", "ApplyGradeFromDRX",
-                      "ResetAllGrades", "LoadUserPreferencesPreset", "LoadKeyboardPreset", "LoadLayoutPreset",
-                      "InstallExtrasPackage", "DeleteGaps", "MoveItems", "ConvertTimelineToStereo",
-                      "ApplyArriCdlLut", "StartRendering", "RenderWithQuickExport", "RenderPhotosWithQuickExport",
-                      "SetProjectSettingsPreset", "ApplyFairlightPresetToCurrentTimeline", "RemoveMotionBlur",
-                      "DisableBackgroundTasksForCurrentResolveSession", "CreateProject", "CreateCloudProject",
-                      "ImportProject", "SetCurrentFolder"}
+# nav: moves the user's view or cursor, changes nothing in the project. export: writes a file, changes nothing in the project.
+_NAV = {
+    "OpenPage",
+    "SetCurrentTimecode",
+    "SetCurrentFolder",
+    "SetCurrentTimeline",
+    "SetCurrentPhotoAlbum",
+    "SetCurrentStillAlbum",
+    "SetSelectedClip",
+    "RefreshFolders",
+    "RefreshLUTList",
+    "GotoRootFolder",
+    "GotoParentFolder",
+    "OpenFolder",
+    "RevealInStorage",
+    "StopRendering",
+    "StopCloneMedia",
+}
+_EXPORT_PREFIX = ("Export", "Archive", "Encrypt")
+_FRAME = {"ExportFrame", "ExportThumbnails", "ExportCurrentFrameAsStill"}  # pictures for the AI to look at: read-only
+_WRITE_EXACT = {"RemoveMotionBlur", "RemoveFromColorGroup", "ClearMarkInOut", "ClearFlags", "ClearClipColor", "ClearAutoColor", "ResetAllNodeColors"}
+_DESTRUCTIVE_PREFIX = (
+    "Delete",
+    "Clear",
+    "Reset",
+    "Remove",
+    "Uninstall",
+    "Unlink",
+    "Replace",
+    "Quit",
+    "Close",
+    "Flatten",
+    "Finalize",
+    "Purge",
+    "RippleDelete",
+)
+_DESTRUCTIVE_EXACT = {
+    "LoadProject",
+    "SetCurrentDatabase",
+    "LoadCloudProject",
+    "CreateCloudProject",
+    "ImportCloudProject",
+    "RestoreCloudProject",
+    "ApplyGradeFromDRX",
+    "ApplyArriCdlLut",
+    "LoadUserPreferencesPreset",
+    "SetProjectSettingsPreset",
+    "InstallExtrasPackage",
+    "ConvertTimelineToStereo",
+    "ApplyFairlightPresetToCurrentTimeline",
+    "DisableBackgroundTasksForCurrentResolveSession",
+    "CopyGrades",
+}
 _SAFE_PREFIX = ("Get", "Is", "List", "Has", "Validate", "Search", "Describe")
-_SAFE_EXACT = {"GetName", "GetVersion", "GetVersionString", "GetProductName", "Fusion"}
+_SAFE_EXACT = {"Fusion"}
+_OVERRIDES = {"AnalyzeAudioLevels": "safe", "UnlinkProxyMedia": "write"}
 
 # Studio-only per Blackmagic's "DaVinci Resolve 21.1 Studio and iPad Features" table (Desktop column)
 # and the Scripting README ("Studio and AI Scripting APIs"). This is a curated fact list, not copied text.
 STUDIO_ONLY = {
-    "TranscribeAudio", "ClearTranscription", "SetTranscription", "CreateSubtitlesFromAudio", "DetectSceneCuts",
-    "SmartReframe", "CreateMagicMask", "RegenerateMagicMask", "SetVoiceIsolationState",
-    "AnalyzeForIntellisearch", "AnalyzeForSlate", "GenerateSpeech",
-    "RemoveMotionBlur", "PerformAudioClassification", "PerformMulticamSmartSwitch", "AnalyzeDolbyVision",
-    "GetExtrasPackages", "InstallExtrasPackage", "UninstallExtrasPackage", "ValidateDCTL", "EncryptDCTL",
+    "TranscribeAudio",
+    "ClearTranscription",
+    "SetTranscription",
+    "CreateSubtitlesFromAudio",
+    "DetectSceneCuts",
+    "SmartReframe",
+    "CreateMagicMask",
+    "RegenerateMagicMask",
+    "SetVoiceIsolationState",
+    "AnalyzeForIntellisearch",
+    "AnalyzeForSlate",
+    "GenerateSpeech",
+    "RemoveMotionBlur",
+    "PerformAudioClassification",
+    "PerformMulticamSmartSwitch",
+    "AnalyzeDolbyVision",
+    "GetExtrasPackages",
+    "InstallExtrasPackage",
+    "UninstallExtrasPackage",
+    "ValidateDCTL",
+    "EncryptDCTL",
 }
 NEEDS_EXTRAS = {"AnalyzeForIntellisearch", "AnalyzeForSlate", "GenerateSpeech"}
 ASYNC_STATUS = {  # 21.1.1: non-blocking analysis/render APIs and their status getters
-    "TranscribeAudio": "GetTranscribeAudioStatus", "AnalyzeForSlate": "GetAnalyzeForSlateStatus",
-    "CreateSubtitlesFromAudio": "GetCreateSubtitlesFromAudioStatus", "DetectSceneCuts": "GetDetectSceneCutsStatus",
-    "SmartReframe": "GetSmartReframeStatus", "RenderWithQuickExport": "GetRenderWithQuickExportStatus",
+    "TranscribeAudio": "GetTranscribeAudioStatus",
+    "AnalyzeForSlate": "GetAnalyzeForSlateStatus",
+    "CreateSubtitlesFromAudio": "GetCreateSubtitlesFromAudioStatus",
+    "DetectSceneCuts": "GetDetectSceneCutsStatus",
+    "SmartReframe": "GetSmartReframeStatus",
+    "RenderWithQuickExport": "GetRenderWithQuickExportStatus",
 }
 
 
 def classify_risk(name: str) -> str:
-    if name in _SAFE_EXACT:
+    """safe | nav | export | write | destructive"""
+    if name in _OVERRIDES:
+        return _OVERRIDES[name]
+    if name in _FRAME or name in _SAFE_EXACT:
         return "safe"
+    if name in _NAV:
+        return "nav"
+    if name in _WRITE_EXACT:
+        return "write"
     if name in _DESTRUCTIVE_EXACT or name.startswith(_DESTRUCTIVE_PREFIX):
         return "destructive"
     if name.startswith(_SAFE_PREFIX):
         return "safe"
+    if name.startswith(_EXPORT_PREFIX):
+        return "export"
     return "write"
 
 
@@ -171,16 +245,21 @@ def parse_pyi(text: str) -> dict[str, Any]:
                             p["optional"] = True
                         params.append(p)
                     if args.vararg:
-                        params.append({"name": "*" + args.vararg.arg, "type": _unparse(args.vararg.annotation),
-                                       "optional": True})
+                        params.append({"name": "*" + args.vararg.arg, "type": _unparse(args.vararg.annotation), "optional": True})
                     sig = f"{item.name}({', '.join(p['name'] + ('?' if p.get('optional') else '') for p in params)})"
-                    methods.append({"name": item.name, "params": params, "returns": _unparse(item.returns),
-                                    "doc": ast.get_docstring(item) or "", "signature": sig})
+                    methods.append(
+                        {
+                            "name": item.name,
+                            "params": params,
+                            "returns": _unparse(item.returns),
+                            "doc": ast.get_docstring(item) or "",
+                            "signature": sig,
+                        }
+                    )
             if any("TypedDict" in b for b in bases):
                 typed_dicts[node.name] = {"fields": fields, "doc": ast.get_docstring(node) or ""}
             else:
-                classes[node.name] = {"doc": ast.get_docstring(node) or "", "constants": [f["name"] for f in fields],
-                                      "methods": methods}
+                classes[node.name] = {"doc": ast.get_docstring(node) or "", "constants": [f["name"] for f in fields], "methods": methods}
         elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
             aliases[node.targets[0].id] = ast.unparse(node.value)
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
@@ -231,8 +310,7 @@ def parse_readme_deprecated(text: str) -> set[str]:
     m = re.search(r"## Deprecated Resolve API Functions(.*?)(\n## |\Z)", text, re.S)
     if not m:
         return set()
-    return set(re.findall(r"^([A-Z][A-Za-z]+)\(", m.group(1), re.M)) | set(
-        re.findall(r"^[A-Za-z]+\.([A-Z][A-Za-z]+)\(", m.group(1), re.M))
+    return set(re.findall(r"^([A-Z][A-Za-z]+)\(", m.group(1), re.M)) | set(re.findall(r"^[A-Za-z]+\.([A-Z][A-Za-z]+)\(", m.group(1), re.M))
 
 
 def parse_fusion_reference(text: str, overview: str | None) -> dict[str, Any]:
@@ -266,8 +344,7 @@ def parse_fusion_reference(text: str, overview: str | None) -> dict[str, Any]:
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) >= 3:
                     ids = re.findall(r"`([^`]+)`", cells[1])
-                    controls.append({"label": cells[0], "ids": ids, "type": cells[2],
-                                     "default": cells[3] if len(cells) > 3 else ""})
+                    controls.append({"label": cells[0], "ids": ids, "type": cells[2], "default": cells[3] if len(cells) > 3 else ""})
         first_para = next((p.strip() for p in body.split("\n\n")[1:] if p.strip() and not p.startswith(("|", "**", "#"))), "")
         tools[script_id] = {
             "name": display,
@@ -336,15 +413,15 @@ def parse_doc_sections(text: str, source: str, max_chars: int = 12000) -> list[d
     sections = []
     if not heads:
         return [{"id": f"{source}#0", "title": source, "level": 1, "text": text[:max_chars]}] if text.strip() else []
-    if heads[0][0] > 0 and "\n".join(lines[:heads[0][0]]).strip():
-        sections.append({"id": f"{source}#intro", "title": f"{source} (intro)", "level": 1,
-                         "text": "\n".join(lines[:heads[0][0]]).strip()[:max_chars]})
+    if heads[0][0] > 0 and "\n".join(lines[: heads[0][0]]).strip():
+        sections.append(
+            {"id": f"{source}#intro", "title": f"{source} (intro)", "level": 1, "text": "\n".join(lines[: heads[0][0]]).strip()[:max_chars]}
+        )
     for n, (i, level, title) in enumerate(heads):
         end = heads[n + 1][0] if n + 1 < len(heads) else len(lines)
-        body = "\n".join(l for l in lines[i + 1:end] if not re.match(r"^\s*[-=]{3,}\s*$", l)).strip()
+        body = "\n".join(l for l in lines[i + 1 : end] if not re.match(r"^\s*[-=]{3,}\s*$", l)).strip()
         slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60] or str(n)
-        sections.append({"id": f"{source}#{slug}", "title": title, "level": level, "text": body[:max_chars],
-                         "truncated": len(body) > max_chars})
+        sections.append({"id": f"{source}#{slug}", "title": title, "level": level, "text": body[:max_chars], "truncated": len(body) > max_chars})
     return sections
 
 
@@ -366,8 +443,7 @@ def build_docs(paths: dict[str, Path], readme_text: str) -> dict[str, Any]:
     ograf_docs = paths["developer"] / "OGraf HTML Templates" / "Documentation"
     if ograf_docs.is_dir():
         for md in sorted(ograf_docs.glob("*.md"))[:20]:
-            docs.setdefault("ograf", []).extend(
-                parse_doc_sections(md.read_text(encoding="utf-8", errors="replace"), f"ograf/{md.stem}"))
+            docs.setdefault("ograf", []).extend(parse_doc_sections(md.read_text(encoding="utf-8", errors="replace"), f"ograf/{md.stem}"))
     ref = paths["fusion_docs"] / "FusionToolReference.md"
     if ref.is_file():  # only the general chapters (conventions, common controls); per-tool data is in fusion.tools
         secs = parse_doc_sections(ref.read_text(encoding="utf-8", errors="replace"), "fusion_reference")
@@ -403,8 +479,8 @@ def build_index(paths: dict[str, Path] | None = None) -> dict[str, Any]:
         raise FileNotFoundError(f"Resolve scripting stub not found: {pyi_path}")
     pyi_text = pyi_path.read_text(encoding="utf-8")
     api = parse_pyi(pyi_text)
-    readme = (paths["scripting"] / "README.md")
-    changelog_p = (paths["scripting"] / "CHANGELOG.md")
+    readme = paths["scripting"] / "README.md"
+    changelog_p = paths["scripting"] / "CHANGELOG.md"
     readme_text = readme.read_text(encoding="utf-8", errors="replace") if readme.is_file() else ""
     changelog = parse_changelog(changelog_p.read_text(encoding="utf-8", errors="replace")) if changelog_p.is_file() else {}
     names = {m["name"] for c in api["classes"].values() for m in c["methods"]}
@@ -433,13 +509,15 @@ def build_index(paths: dict[str, Path] | None = None) -> dict[str, Any]:
     ref = paths["fusion_docs"] / "FusionToolReference.md"
     if ref.is_file():
         overview = paths["fusion_docs"] / "FusionTools.md"
-        fusion = parse_fusion_reference(ref.read_text(encoding="utf-8", errors="replace"),
-                                        overview.read_text(encoding="utf-8", errors="replace") if overview.is_file() else None)
+        fusion = parse_fusion_reference(
+            ref.read_text(encoding="utf-8", errors="replace"), overview.read_text(encoding="utf-8", errors="replace") if overview.is_file() else None
+        )
 
     index = {
         "format": INDEX_FORMAT,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "source": {
+            "stamp": source_stamp(paths),
             "pyi_sha256": hashlib.sha256(pyi_text.encode()).hexdigest(),
             "scripting_changelog_latest": latest,
             "platform": platform.system(),
@@ -455,10 +533,9 @@ def build_index(paths: dict[str, Path] | None = None) -> dict[str, Any]:
             "classes": len(api["classes"]),
             "methods": len(methods_flat),
             "typed_dicts": len(api["typed_dicts"]),
-            "risk": {r: sum(1 for m in methods_flat if m["risk"] == r) for r in ("safe", "write", "destructive")},
+            "risk": {r: sum(1 for m in methods_flat if m["risk"] == r) for r in ("safe", "nav", "export", "write", "destructive")},
             "studio_only": sum(1 for m in methods_flat if m["studio_only"]),
-            "added_by_version": {v: sum(1 for m in methods_flat if m["added_in"] == v)
-                                 for v in sorted({m["added_in"] for m in methods_flat})},
+            "added_by_version": {v: sum(1 for m in methods_flat if m["added_in"] == v) for v in sorted({m["added_in"] for m in methods_flat})},
             "fusion_tools": len(fusion.get("tools", {})),
             "fusion_controls": sum(len(t["controls"]) for t in fusion.get("tools", {}).values()),
         },

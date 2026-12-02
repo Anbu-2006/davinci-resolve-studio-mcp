@@ -1,4 +1,4 @@
-"""Runtime configuration, read once from environment variables (all optional)."""
+"""Settings, read once from environment variables. All are optional."""
 
 from __future__ import annotations
 
@@ -8,17 +8,42 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+TOOLSETS = ("core", "media", "edit", "color", "fusion", "fairlight", "render", "vision", "photo", "advanced")
+DEFAULT_TOOLSETS = ("core", "media", "edit", "color", "render")
+PREFIX = "RESOLVE_STUDIO_MCP_"
+
+
+def _env(name: str) -> str:
+    """Value of RESOLVE_STUDIO_MCP_<name>; an unfilled '${user_config.x}' placeholder counts as empty."""
+    value = os.environ.get(PREFIX + name, "").strip()
+    return "" if value.startswith("${") else value
+
 
 def _flag(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+    return _env(name).lower() in {"1", "true", "yes", "on"}
 
 
 def _float(name: str, default: float) -> float:
     try:
-        value = float(os.environ.get(name, default))
+        value = float(_env(name) or default)
     except ValueError:
         return default
     return value if value > 0 else default
+
+
+def _list(text: str, sep: str = ",") -> list[str]:
+    return [p.strip() for p in text.split(sep) if p.strip()]
+
+
+def default_data_dir() -> Path:
+    """%LOCALAPPDATA%\\resolve-studio-mcp on Windows (backups, logs, index)."""
+    if platform.system() == "Windows":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    elif platform.system() == "Darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / "resolve-studio-mcp"
 
 
 def default_output_dir() -> Path:
@@ -26,50 +51,61 @@ def default_output_dir() -> Path:
     return (docs if docs.is_dir() else Path.home()) / "resolve-studio-mcp"
 
 
+def parse_toolsets(text: str) -> tuple[str, ...]:
+    """'core,media' -> names; 'all' -> everything; unknown names are ignored; core is always on."""
+    names = [n.lower() for n in _list(text)]
+    if not names:
+        return DEFAULT_TOOLSETS
+    if "all" in names:
+        return TOOLSETS
+    return tuple(t for t in TOOLSETS if t in names or t == "core")
+
+
 @dataclass
 class Config:
-    projects: list[str] = field(default_factory=list)          # RESOLVE_STUDIO_MCP_PROJECTS (comma separated)
-    enable_script: bool = False                                 # RESOLVE_STUDIO_MCP_ENABLE_SCRIPT
-    enable_ui: bool = False                                     # RESOLVE_STUDIO_MCP_ENABLE_UI
-    allow_launch: bool = False                                  # RESOLVE_STUDIO_MCP_ALLOW_LAUNCH
-    allow_undocumented: bool = False                            # RESOLVE_STUDIO_MCP_ALLOW_UNDOCUMENTED
-    call_timeout: float = 30.0                                  # RESOLVE_STUDIO_MCP_CALL_TIMEOUT (seconds)
-    output_dir: Path = field(default_factory=default_output_dir)  # RESOLVE_STUDIO_MCP_OUTPUT_DIR
-    allowed_dirs: list[Path] = field(default_factory=list)      # RESOLVE_STUDIO_MCP_ALLOWED_DIRS (os.pathsep separated)
-    cache_dir: Path | None = None                               # RESOLVE_STUDIO_MCP_CACHE
-    ui_rate_per_sec: float = 2.0                                # RESOLVE_STUDIO_MCP_UI_RATE
-    token_ttl: float = 300.0
+    projects: list[str] = field(default_factory=list)  # names the server may change; "*" = any
+    toolsets: tuple[str, ...] = DEFAULT_TOOLSETS
+    readonly: bool = False
+    allow_raw: bool = False  # api_call
+    enable_script: bool = False  # run_fusion_script
+    enable_ui: bool = False  # keyboard_command
+    allow_launch: bool = False  # start_resolve
+    call_timeout: float = 30.0
+    output_dir: Path = field(default_factory=default_output_dir)
+    allowed_dirs: list[Path] = field(default_factory=list)
+    data_dir: Path = field(default_factory=default_data_dir)
+    ui_rate_per_sec: float = 2.0
 
     @classmethod
     def from_env(cls) -> Config:
-        env = os.environ
-        projects = [p.strip() for p in env.get("RESOLVE_STUDIO_MCP_PROJECTS", "").split(",") if p.strip()]
-        out = Path(env["RESOLVE_STUDIO_MCP_OUTPUT_DIR"]) if env.get("RESOLVE_STUDIO_MCP_OUTPUT_DIR") else default_output_dir()
-        allowed = [Path(p) for p in env.get("RESOLVE_STUDIO_MCP_ALLOWED_DIRS", "").split(os.pathsep) if p.strip()]
-        cfg = cls(
-            projects=projects,
-            enable_script=_flag("RESOLVE_STUDIO_MCP_ENABLE_SCRIPT"),
-            enable_ui=_flag("RESOLVE_STUDIO_MCP_ENABLE_UI"),
-            allow_launch=_flag("RESOLVE_STUDIO_MCP_ALLOW_LAUNCH"),
-            allow_undocumented=_flag("RESOLVE_STUDIO_MCP_ALLOW_UNDOCUMENTED"),
-            call_timeout=_float("RESOLVE_STUDIO_MCP_CALL_TIMEOUT", 30.0),
-            output_dir=out,
-            allowed_dirs=allowed,
-            cache_dir=Path(env["RESOLVE_STUDIO_MCP_CACHE"]) if env.get("RESOLVE_STUDIO_MCP_CACHE") else None,
-            ui_rate_per_sec=_float("RESOLVE_STUDIO_MCP_UI_RATE", 2.0),
+        return cls(
+            projects=_list(_env("PROJECTS")),
+            toolsets=parse_toolsets(_env("TOOLSETS")),
+            readonly=_flag("READONLY"),
+            allow_raw=_flag("ALLOW_RAW"),
+            enable_script=_flag("ENABLE_SCRIPT"),
+            enable_ui=_flag("ENABLE_UI"),
+            allow_launch=_flag("ALLOW_LAUNCH"),
+            call_timeout=_float("CALL_TIMEOUT", 30.0),
+            output_dir=Path(_env("OUTPUT_DIR")) if _env("OUTPUT_DIR") else default_output_dir(),
+            allowed_dirs=[Path(p) for p in _list(_env("ALLOWED_DIRS"), os.pathsep)],
+            data_dir=Path(_env("DATA_DIR")) if _env("DATA_DIR") else default_data_dir(),
+            ui_rate_per_sec=_float("UI_RATE", 2.0),
         )
-        return cfg
+
+    def project_allowed(self, name: str | None) -> bool:
+        return "*" in self.projects or (name is not None and name in self.projects)
 
     def write_roots(self) -> list[Path]:
-        """Folders where the server may write files (outputs, backups, renders, exports)."""
-        roots = [self.output_dir, Path(tempfile.gettempdir())] + list(self.allowed_dirs)
-        return [r.resolve() for r in roots]
+        """Folders where the server may write files."""
+        return [r.expanduser().resolve() for r in (self.output_dir, self.data_dir, Path(tempfile.gettempdir()), *self.allowed_dirs)]
 
     def subdir(self, name: str) -> Path:
         path = self.output_dir / name
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    @property
-    def os_name(self) -> str:
-        return platform.system()
+    def data_subdir(self, name: str) -> Path:
+        path = self.data_dir / name
+        path.mkdir(parents=True, exist_ok=True)
+        return path

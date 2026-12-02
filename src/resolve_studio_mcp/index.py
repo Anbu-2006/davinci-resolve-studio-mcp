@@ -8,7 +8,6 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import errors as E
 from . import indexer
 
 API_ROOT_CLASSES = ("Resolve", "ProjectManager", "Project", "MediaPool", "MediaStorage", "Gallery")
@@ -48,33 +47,35 @@ class CapabilityIndex:
                 self._methods[(cls, m["name"])] = m
         self.literals: dict[str, list[str]] = {}
         for name, expr in self.aliases.items():
-            if expr.startswith("Literal["):
+            if expr and expr.startswith("Literal["):
                 self.literals[name] = re.findall(r"'([^']*)'", expr)
-        # live layers (filled after connecting)
-        self.live_methods: dict[str, list[str]] = {}
-        self.effects: dict[str, list[dict[str, Any]]] = {}
-        self.fusion_registry: list[dict[str, Any]] = []
-        self.keyboard_catalog: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------------ loading
     @classmethod
-    def load(cls, cache_dir: Path | None = None, rebuild_if_missing: bool = True) -> CapabilityIndex:
-        cache = cache_dir or indexer.cache_dir()
-        path = cache / "capabilities.json"
+    def load(cls, cache_dir: Path) -> CapabilityIndex:
+        """Cached index if it matches this Resolve; otherwise rebuild. Without Resolve's docs: an empty, still usable index."""
+        path = cache_dir / "capabilities.json"
+        stamp = indexer.source_stamp()
         if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if data.get("format") == indexer.INDEX_FORMAT or not rebuild_if_missing:
-                return cls(data)  # an index written by an older version is rebuilt below
-        if rebuild_if_missing:
             try:
-                data = indexer.build_index()
-                indexer.write_index(data, cache)
-                return cls(data)
-            except FileNotFoundError as exc:
-                raise E.ResolveStudioError(E.INDEX_MISSING, str(exc),
-                                           fix="Install DaVinci Resolve Studio, then run resolve-studio-mcp-setup.") from exc
-        raise E.ResolveStudioError(E.INDEX_MISSING, f"No capability index at {path}",
-                                   fix="Run resolve-studio-mcp-setup to build it.")
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if data.get("format") == indexer.INDEX_FORMAT and data.get("source", {}).get("stamp") == stamp:
+                    return cls(data)
+            except (OSError, json.JSONDecodeError):
+                pass
+        try:
+            data = indexer.build_index()
+        except (FileNotFoundError, OSError, SyntaxError) as exc:
+            return cls({"missing": f"{type(exc).__name__}: {exc}"})
+        try:
+            indexer.write_index(data, cache_dir)
+        except OSError:
+            pass
+        return cls(data)
+
+    @property
+    def available(self) -> bool:
+        return bool(self._methods)
 
     # ------------------------------------------------------------------ API lookups
     def method(self, cls: str, name: str) -> dict[str, Any] | None:
@@ -105,8 +106,7 @@ class CapabilityIndex:
     def feature(self, name: str) -> dict[str, Any] | None:
         n = name.lower().strip()
         feats = self.map.get("features", [])
-        return next((f for f in feats if f["feature"].lower() == n), None) or \
-            next((f for f in feats if n in f["feature"].lower()), None)
+        return next((f for f in feats if f["feature"].lower() == n), None) or next((f for f in feats if n in f["feature"].lower()), None)
 
     def describe_class(self, cls: str) -> dict[str, Any] | None:
         info = self.classes.get(cls)
@@ -115,23 +115,37 @@ class CapabilityIndex:
         groups: dict[str, list[str]] = {}
         for m in info.get("methods", []):
             groups.setdefault(m["risk"], []).append(m["name"])
-        return {"class": cls, "doc": info.get("doc", ""), "constants": info.get("constants", [])[:80],
-                "methods": len(info.get("methods", [])), "by_risk": groups,
-                "obtained_from": sorted({f"{c}.{m['name']}" for c, ci in self.classes.items() for m in ci.get("methods", [])
-                                         if self.kind_from_annotation(m.get("returns")) == cls})[:20]}
+        return {
+            "class": cls,
+            "doc": info.get("doc", ""),
+            "constants": info.get("constants", [])[:80],
+            "methods": len(info.get("methods", [])),
+            "by_risk": groups,
+            "obtained_from": sorted(
+                {
+                    f"{c}.{m['name']}"
+                    for c, ci in self.classes.items()
+                    for m in ci.get("methods", [])
+                    if self.kind_from_annotation(m.get("returns")) == cls
+                }
+            )[:20],
+        }
 
     def risk(self, cls: str, name: str) -> str:
         m = self.method(cls, name)
         return m["risk"] if m else indexer.classify_risk(name)
 
     # ------------------------------------------------------------------ search
-    def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = ("feature", "method", "fusion_tool",
-                                                                              "effect", "command", "doc")) -> list[dict[str, Any]]:
+    def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = ("feature", "method", "fusion_tool", "doc")) -> list[dict[str, Any]]:
         q = _tokens(query)
         ql = query.lower().strip()
         if not q:
             return []
         hits: list[tuple[float, dict[str, Any]]] = []
+
+        from .coverage import tools_by_method
+
+        covered = tools_by_method()
 
         def score(text: str, name: str = "") -> float:
             toks = _tokens(text)
@@ -148,61 +162,84 @@ class CapabilityIndex:
                 s = score(text)
                 if s > 0:
                     routes = sorted(f["routes"])
-                    hits.append((s + 0.3, {"type": "feature", "page": f["page"], "feature": f["feature"],
-                                           "edition": f["edition"], "routes": routes, "best_route": best_route(routes),
-                                           "how": route_how(f["routes"]), "tested": f.get("tested", False)}))
+                    hits.append(
+                        (
+                            s + 0.3,
+                            {
+                                "type": "feature",
+                                "page": f["page"],
+                                "feature": f["feature"],
+                                "edition": f["edition"],
+                                "routes": routes,
+                                "best_route": best_route(routes),
+                                "how": route_how(f["routes"]),
+                                "tested": f.get("tested", False),
+                            },
+                        )
+                    )
         if "method" in kinds:
             for (cls, name), m in self._methods.items():
                 s = score(f"{cls} {name} {m.get('doc', '')[:160]}", name)
                 if s > 0:
-                    hits.append((s, {"type": "method", "method": f"{cls}.{name}", "signature": m["signature"],
-                                     "risk": m["risk"], "studio_only": m["studio_only"], "added_in": m["added_in"],
-                                     "how": f"call(handle=<{cls} handle>, method='{name}', args=[...])"}))
+                    hits.append(
+                        (
+                            s,
+                            {
+                                "type": "method",
+                                "method": f"{cls}.{name}",
+                                "signature": m["signature"],
+                                "risk": m["risk"],
+                                "studio_only": m["studio_only"],
+                                "added_in": m["added_in"],
+                                "tools": list(covered.get(f"{cls}.{name}", ())[:4]) or ["api_call"],
+                            },
+                        )
+                    )
         if "fusion_tool" in kinds:
             for tid, t in self.fusion_tools.items():
                 s = score(f"{tid} {t['name']} {t.get('category') or ''} {t.get('summary', '')[:120]}", t["name"])
                 if s > 0:
-                    hits.append((s * 0.9, {"type": "fusion_tool", "id": tid, "name": t["name"],
-                                           "category": t.get("category"), "controls": len(t.get("controls", [])),
-                                           "how": f"fusion_call(op='add_tool', tool_id='{tid}')"}))
-        if "effect" in kinds:
-            for media, items in self.effects.items():
-                for e in items:
-                    s = score(f"{e.get('name', '')} {e.get('id', '')} {e.get('category', '')}", e.get("name", ""))
-                    if s > 0:
-                        hits.append((s, {"type": "effect", "media": media, **e,
-                                         "how": f"effects(action='add', category='{e.get('category')}', effect_id='{e.get('id')}')"}))
+                    hits.append(
+                        (
+                            s * 0.9,
+                            {
+                                "type": "fusion_tool",
+                                "id": tid,
+                                "name": t["name"],
+                                "category": t.get("category"),
+                                "controls": len(t.get("controls", [])),
+                                "tools": ["edit_fusion", "fusion_tools"],
+                            },
+                        )
+                    )
         if "doc" in kinds:
             for s in self._doc_by_id.values():
                 sc = score(f"{s['title']} {s['title']} {s['text'][:600]}", s["title"])
                 if sc > 0:
-                    hits.append((sc * 0.8, {"type": "doc", "id": s["id"], "title": s["title"],
-                                            "how": f"guide(topic='{s['id']}')"}))
-        if "command" in kinds:
-            for c in self.keyboard_catalog:
-                s = score(f"{c.get('command', '')} {c.get('page', '')}")
-                if s > 0:
-                    hits.append((s * 0.5, {"type": "command", **c, "how": "command(action='run', ...) - needs ENABLE_UI"}))
+                    hits.append((sc * 0.8, {"type": "doc", "id": s["id"], "title": s["title"], "how": f"guide(topic='{s['id']}')"}))
         hits.sort(key=lambda h: -h[0])
         return [h[1] | {"score": round(h[0], 2)} for h in hits[:limit]]
 
     def stats(self) -> dict[str, Any]:
         base = dict(self.data.get("stats", {}))
-        base["live"] = {"effects": {k: len(v) for k, v in self.effects.items()},
-                        "fusion_registry": len(self.fusion_registry), "keyboard_commands": len(self.keyboard_catalog),
-                        "undocumented_methods": sum(len(v) for v in self.live_methods.values())}
         base["capability_map"] = self.map.get("summary", {})
         return base
 
 
 _ROUTE_PREFERENCE = ["A", "C", "D", "E", "F", "G", "H", "I", "B", "J", "K", "L"]
 _ROUTE_TOOL = {
-    "A": "call / batch (or a workflow tool)", "B": "call (needs RESOLVE_STUDIO_MCP_ALLOW_UNDOCUMENTED=1)",
-    "C": "fusion_call", "D": "effects", "E": "grade(action='apply_drx') / import_assets(kind='drx')",
-    "F": "import_assets(kind='lut'|'dctl') + grade(action='set_lut')", "G": "import_assets(kind='fusion_macro') / titles",
-    "H": "import_assets(kind='timeline'|'subtitles')", "I": "not proxied: same public API as route A",
-    "J": "command(action='run') - needs RESOLVE_STUDIO_MCP_ENABLE_UI=1", "K": "command(action='uia_*') - needs [ui] extra",
-    "L": "not reachable",
+    "A": "a tool of the matching toolset (see search_features)",
+    "B": "undocumented: not offered",
+    "C": "edit_fusion, fusion_comps",
+    "D": "clip_effects",
+    "E": "apply_grade action=drx, gallery",
+    "F": "luts action=install, then set_grade lut",
+    "G": "install_fusion_template, then insert_element",
+    "H": "timeline_files, import_media",
+    "I": "the same as A",
+    "J": "keyboard_command (off by default)",
+    "K": "by hand in Resolve",
+    "L": "not possible from outside Resolve",
 }
 
 

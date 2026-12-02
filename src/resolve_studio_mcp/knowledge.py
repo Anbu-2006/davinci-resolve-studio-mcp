@@ -12,7 +12,7 @@ Blackmagic's own documentation is never shipped; it is read from the user's inst
 from __future__ import annotations
 
 import json
-from functools import lru_cache
+from functools import cache, lru_cache
 from importlib import resources
 from typing import Any
 
@@ -23,7 +23,7 @@ def _data_dir():
     return resources.files("resolve_studio_mcp.data")
 
 
-@lru_cache(maxsize=None)
+@cache
 def _md_folder(folder: str) -> dict[str, str]:
     out: dict[str, str] = {}
     try:
@@ -71,19 +71,23 @@ def overview(index: CapabilityIndex | None) -> dict[str, Any]:
     for f in feats:
         by_page[f["page"]] = by_page.get(f["page"], 0) + 1
     return {
-        "start_here": ["status() to check the connection", "state_snapshot() to see the open project",
-                       "capabilities(query='what you want to do') to find the route",
-                       "guide(topic='<page or recipe>') for how a feature works"],
+        "start_here": [
+            "status: is Resolve connected, may the project be changed",
+            "get_timeline and list_media: what is there",
+            "search_features: which tool does it",
+            "guide topic=<page or recipe>: how it works",
+        ],
         "pages": {name: _first_line(md) for name, md in sorted(pages().items())},
         "recipes": {name: _first_line(md) for name, md in sorted(recipes().items())},
         "features_per_page": by_page,
         "quirks": len(quirks()),
         "doc_sources_on_this_machine": {k: len(v) for k, v in (index.docs.items() if index else [])},
-        "safety": ["Writes are checked against RESOLVE_STUDIO_MCP_PROJECTS (if set).",
-                   "Destructive calls return CONFIRMATION_REQUIRED with a preview and confirm_token; show the preview "
-                   "to the user and repeat the identical call with the token. A .drp backup is made first.",
-                   "Workflow tools default to dry_run=true: they return the plan; repeat with dry_run=false.",
-                   "Every write is read back; check result.verify.status (verified / silent_failure / mismatch)."],
+        "safety": [
+            "Only projects in RESOLVE_STUDIO_MCP_PROJECTS can be changed; everything can be read.",
+            "The project is saved and backed up before the first change of a session.",
+            "Deleting and overwriting need confirm=true: without it you get a preview and nothing happens.",
+            "Every change is read back: verified, silent_failure, mismatch or unverifiable.",
+        ],
     }
 
 
@@ -100,8 +104,11 @@ def lookup(index: CapabilityIndex | None, topic: str) -> dict[str, Any]:
     if low == "quirks":
         return {"topic": "quirks", "quirks": quirks()}
     if low == "docs" and index:
-        return {"topic": "docs", "sections": index.doc_topics(),
-                "note": "Read one with guide(topic='<id>'). These come from the Resolve install on this machine."}
+        return {
+            "topic": "docs",
+            "sections": index.doc_topics(),
+            "note": "Read one with guide(topic='<id>'). These come from the Resolve install on this machine.",
+        }
     if index:
         sec = index.doc_section(t)
         if sec:
@@ -121,8 +128,13 @@ def lookup(index: CapabilityIndex | None, topic: str) -> dict[str, Any]:
         feat = index.feature(t)
         if feat:
             routes = sorted(feat["routes"])
-            return {"topic": feat["feature"], "feature": feat, "best_route": best_route(routes),
-                    "how": route_how(feat["routes"]), "quirks": quirks_for(feat["feature"])}
+            return {
+                "topic": feat["feature"],
+                "feature": feat,
+                "best_route": best_route(routes),
+                "how": route_how(feat["routes"]),
+                "quirks": quirks_for(feat["feature"]),
+            }
         hits = index.search(t, limit=10)
         if hits:
             return {"topic": t, "not_exact": True, "closest": hits}
@@ -130,8 +142,21 @@ def lookup(index: CapabilityIndex | None, topic: str) -> dict[str, Any]:
 
 
 def _method_card(index: CapabilityIndex, m: dict[str, Any]) -> dict[str, Any]:
-    card = {k: m.get(k) for k in ("qualified", "signature", "doc", "returns", "risk", "studio_only", "needs_extras",
-                                  "added_in", "async_status", "deprecated_in_readme")}
+    card = {
+        k: m.get(k)
+        for k in (
+            "qualified",
+            "signature",
+            "doc",
+            "returns",
+            "risk",
+            "studio_only",
+            "needs_extras",
+            "added_in",
+            "async_status",
+            "deprecated_in_readme",
+        )
+    }
     card["params"] = m.get("params", [])
     td = {}
     for p in m.get("params", []):
@@ -140,6 +165,9 @@ def _method_card(index: CapabilityIndex, m: dict[str, Any]) -> dict[str, Any]:
                 td[name] = index.typed_dicts[name]
     if td:
         card["typed_dicts"] = td
+    from .coverage import tools_by_method
+
+    card["tools"] = list(tools_by_method().get(m["qualified"], ())) or ["api_call (off by default)"]
     refs = m.get("readme_sections") or []
     if refs:
         card["readme_sections"] = refs

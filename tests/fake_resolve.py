@@ -1,501 +1,1124 @@
-"""A small stateful fake of Resolve. Only what the server calls; behaviours can be broken on purpose per test."""
+"""A fake DaVinci Resolve for tests. No Resolve needed.
+
+Every object knows exactly the methods of its class (tests/fixtures/api_shape.json: names and argument counts only), checks
+how many arguments it gets, and writes each call to App.log. SetX/GetX pairs remember values on their own; everything else
+that matters has an explicit method below. `App.broken` makes methods lie or fail on purpose.
+"""
+
+from __future__ import annotations
+
+import base64
 import itertools
-import tempfile
+import json
 from pathlib import Path
+from typing import Any
 
-from resolve_studio_mcp import indexer
-from resolve_studio_mcp.config import Config
-from resolve_studio_mcp.index import CapabilityIndex
-from resolve_studio_mcp.runtime import Runtime
+from PIL import Image
 
+SHAPE: dict[str, Any] = json.loads((Path(__file__).parent / "fixtures" / "api_shape.json").read_text(encoding="utf-8"))
+CONSTANTS = {name: float(i) for i, name in enumerate(SHAPE["_constants"], 1)}
 _ids = itertools.count(1)
-HERE = Path(__file__).parent
 
 
-class Named:
-    def __init__(self, name):
-        self.name, self.uid = name, f"u{next(_ids)}"
+class Fake:
+    KIND = ""
 
-    def GetName(self):
-        return self.name
+    def __init__(self, app: App, name: str = "") -> None:
+        self.app_, self.name, self.uid, self.state = app, name, f"u{next(_ids)}", {}
 
-    def SetName(self, n):
-        self.name = n
+    def __getattribute__(self, attr: str) -> Any:
+        kind = object.__getattribute__(self, "KIND")
+        if attr.startswith("_") or attr not in SHAPE.get(kind, {}):
+            return object.__getattribute__(self, attr)
+        app = object.__getattribute__(self, "app_")
+        if f"{kind}.{attr}" in app.missing:
+            raise AttributeError(attr)
+        low, high = SHAPE[kind][attr]
+        try:
+            fn = object.__getattribute__(self, attr)
+        except AttributeError:
+
+            def fn(*args: Any) -> Any:
+                return object.__getattribute__(self, "_generic")(attr, args)
+
+        def call(*args: Any) -> Any:
+            if not low <= len(args) <= high:
+                raise TypeError(f"{kind}.{attr} takes {low} to {high} arguments, got {len(args)}")
+            app.log.append((f"{kind}.{attr}", args))
+            how = app.broken.get(f"{kind}.{attr}")
+            if how == "lie":  # says yes, does nothing
+                return True
+            if how == "refuse":
+                return False
+            if isinstance(how, Exception):
+                raise how
+            if callable(how):
+                return how(*args)
+            return fn(*args)
+
+        return call
+
+    def _generic(self, name: str, args: tuple[Any, ...]) -> Any:
+        if name == "GetName":
+            return self.name
+        if name == "SetName":
+            self.name = args[0]
+            return True
+        if name == "GetUniqueId":
+            return self.uid
+        if name.startswith("Set") and args:
+            key = (name[3:], args[:-1] if len(args) > 1 else ())
+            old = self.state.get(key)
+            self.state[key] = {**old, **args[-1]} if isinstance(old, dict) and isinstance(args[-1], dict) else args[-1]
+            return True
+        if name.startswith("Get"):
+            key = (name[3:], args)
+            if key in self.state:
+                return self.state[key]
+            if name.endswith("Status"):
+                return {"JobStatus": "Fertig", "CompletionPercentage": 100, "Error": ""}
+            if name.endswith(("List", "Presets", "Items", "Modes", "Albums", "Mattes", "Effects", "Packages")):
+                return []
+            if name.endswith(("Count", "Index", "Mode")):
+                return 0
+            return {} if name.endswith(("Settings", "Metadata", "Markers", "Properties", "Values", "Params", "InOut")) else None
+        return False if name.startswith("Is") else True
+
+
+class Marked(Fake):
+    def _marks(self) -> dict[int, Any]:
+        return self.state.setdefault("marks", {})
+
+    def AddMarker(self, f: int, color: str, name: str, note: str, dur: int, data: str | None = None) -> bool:
+        if f in self._marks():
+            return False
+        self._marks()[f] = {"color": color, "name": name, "note": note, "duration": dur, "customData": data or ""}
         return True
 
-    def GetUniqueId(self):
-        return self.uid
+    def GetMarkers(self) -> dict[int, Any]:
+        return dict(self._marks())
+
+    def GetMarkerByCustomData(self, d: str) -> dict[str, Any]:
+        return next((m for m in self._marks().values() if m["customData"] == d), {})
+
+    def GetMarkerCustomData(self, f: int) -> str:
+        return self._marks()[f]["customData"]
+
+    def UpdateMarkerCustomData(self, f: int, d: str) -> bool:
+        self._marks()[f]["customData"] = d
+        return True
+
+    def DeleteMarkerAtFrame(self, f: int) -> bool:
+        return self._marks().pop(f, None) is not None
+
+    def DeleteMarkersByColor(self, color: str) -> bool:
+        for f in [f for f, m in self._marks().items() if color in ("All", m["color"])]:
+            del self._marks()[f]
+        return True
+
+    def DeleteMarkerByCustomData(self, d: str) -> bool:
+        for f in [f for f, m in self._marks().items() if m["customData"] == d]:
+            del self._marks()[f]
+        return True
 
 
-class Input:
-    def __init__(self, tool, name):
+class Flagged(Fake):
+    def AddFlag(self, color: str) -> bool:
+        self.state.setdefault("flags", []).append(color)
+        return True
+
+    def GetFlagList(self) -> list[str]:
+        return list(self.state.get("flags", []))
+
+    def ClearFlags(self, color: str) -> bool:
+        self.state["flags"] = []
+        return True
+
+    def ClearClipColor(self) -> bool:
+        self.state[("ClipColor", ())] = ""
+        return True
+
+    def GetClipColor(self) -> str:
+        return self.state.get(("ClipColor", ()), "")
+
+
+def frame_picture(opts: dict[str, Any]) -> dict[str, Any]:
+    Image.new("RGB", (320, 180), (200, 30, 30)).save(opts["filePath"])
+    return {"success": True, "error": "", "width": 320, "height": 180}
+
+
+class Clip(Marked, Flagged):
+    KIND = "MediaPoolItem"
+
+    def __init__(self, app: App, name: str, folder: Folder, kind: str = "Video") -> None:
+        super().__init__(app, name)
+        self.folder, self.props = folder, {"Type": kind, "Usage": "0", "Synced Audio": "", "Proxy": "None", "Duration": "00:00:10:00"}
+        self.answer: Any = True
+
+    def GetParentFolder(self) -> Folder:
+        return self.folder
+
+    def GetClipProperty(self, key: str | None = None) -> Any:
+        return dict(self.props) if key is None else self.props.get(key, "")
+
+    def SetClipProperty(self, key: str, value: Any) -> bool:
+        self.props[key] = value
+        return True
+
+    def TranscribeAudio(self, *a: Any) -> Any:
+        return self.answer
+
+    def ExportFrame(self, frame: int, opts: dict[str, Any] | None = None) -> dict[str, Any]:
+        return frame_picture(opts or {})
+
+    ExportThumbnails = ExportFrame
+
+
+class Folder(Fake):
+    KIND = "Folder"
+
+    def __init__(self, app: App, name: str, parent: Folder | None = None) -> None:
+        super().__init__(app, name)
+        self.parent, self.clips, self.subs = parent, [], []
+
+    def GetParentFolder(self) -> Folder | None:
+        return self.parent
+
+    def GetClipList(self) -> list[Clip]:
+        return list(self.clips)
+
+    def GetSubFolderList(self) -> list[Folder]:
+        return list(self.subs)
+
+    def Export(self, path: str) -> bool:
+        Path(path).write_text("drb")
+        return True
+
+
+class Graph(Fake):
+    KIND = "Graph"
+
+    def GetNumNodes(self) -> int:
+        return 2
+
+    def GetToolsInNode(self, i: int) -> list[str]:
+        return ["Primary Balance"]
+
+    def GetNodeEnabled(self, i: int) -> bool:
+        return self.state.get(("NodeEnabled", (i,)), True)
+
+
+class FxEffect(Fake):
+    KIND = "Effect"
+
+    def __init__(self, app: App, cat: str, fid: str) -> None:
+        super().__init__(app, fid)
+        self.cat, self.comp = cat, Comp() if cat == "fusion" else None
+        self.state[("IsEnabled", ())] = True
+
+    def GetInfo(self) -> dict[str, str]:
+        return {"category": self.cat, "id": self.name, "name": self.name}
+
+    def GetFusionComp(self) -> Any:
+        return self.comp
+
+
+class Graded(Flagged):
+    def _setup(self) -> None:
+        self.fx: list[FxEffect] = []
+        self.comps: dict[str, Comp] = {"Composition 1": Comp()}
+        self.graph, self.group, self.versions = Graph(self.app_), None, {0: ["Version 1"], 1: []}
+        self.auto: bool | None = None
+
+    def AddEffect(self, cat: str, fid: str) -> FxEffect:
+        self.fx.append(FxEffect(self.app_, cat, fid))
+        return self.fx[-1]
+
+    def GetEffects(self, cat: str) -> list[FxEffect]:
+        return [f for f in self.fx if f.cat == cat]
+
+    def DeleteEffects(self, fx: list[FxEffect]) -> bool:
+        self.fx = [f for f in self.fx if f not in fx]
+        return True
+
+    def GetNodeGraph(self, layer: int | None = None) -> Graph:
+        return self.graph
+
+    def SetCDL(self, cdl: dict[str, Any]) -> bool:
+        self.state[("CDL", (cdl["NodeIndex"],))] = cdl
+        return True
+
+    def GetCDL(self, n: int) -> dict[str, Any]:
+        return self.state.get(
+            ("CDL", (n,)), {"NodeIndex": n, "Slope": "1.0 1.0 1.0", "Offset": "0.0 0.0 0.0", "Power": "1.0 1.0 1.0", "Saturation": 1.0}
+        )
+
+    def GetColorGroup(self) -> Any:
+        return self.group
+
+    def AssignToColorGroup(self, g: Any) -> bool:
+        self.group = g
+        return True
+
+    def RemoveFromColorGroup(self) -> bool:
+        self.group = None
+        return True
+
+    def AddVersion(self, name: str, vt: int = 0) -> bool:
+        self.versions[vt].append(name)
+        return True
+
+    def GetVersionNameList(self, vt: int = 0) -> list[str]:
+        return list(self.versions[vt])
+
+    def GetCurrentVersion(self) -> dict[str, Any]:
+        return {"versionName": "Version 1", "versionType": 0}
+
+    def DeleteVersionByName(self, name: str, vt: int = 0) -> bool:
+        self.versions[vt].remove(name)
+        return True
+
+    def GetFusionCompCount(self) -> int:
+        return len(self.comps)
+
+    def GetFusionCompNameList(self) -> list[str]:
+        return list(self.comps)
+
+    def GetFusionCompByIndex(self, i: int) -> Any:
+        return list(self.comps.values())[i - 1] if 0 < i <= len(self.comps) else None
+
+    def GetFusionCompByName(self, n: str) -> Any:
+        return self.comps.get(n)
+
+    def AddFusionComp(self) -> Any:
+        self.comps[f"Composition {len(self.comps) + 1}"] = made = Comp()
+        return made
+
+    def ImportFusionComp(self, path: str) -> Any:
+        return self.AddFusionComp()
+
+    def ExportFusionComp(self, path: str, i: int) -> bool:
+        Path(path).write_text("comp")
+        return True
+
+    def DeleteFusionCompByName(self, n: str) -> bool:
+        del self.comps[n]
+        return True
+
+    def ExportLUT(self, kind: float, path: str) -> bool:
+        Path(path).write_text("lut")
+        return True
+
+    def ApplyAutoColor(self) -> bool:
+        self.auto = True
+        return True
+
+    def GetAutoColorEnabled(self) -> bool | None:
+        return self.auto
+
+    def SetAutoColorEnabled(self, v: bool) -> bool:
+        self.auto = v
+        return True
+
+
+class Item(Graded, Marked):
+    KIND = "TimelineItem"
+
+    def __init__(self, app: App, name: str, start: int, frames: int, clip: Clip | None, track: tuple[str, int]) -> None:
+        super().__init__(app, name)
+        self.start, self.frames, self.clip, self.track, self.linked = start, frames, clip, track, []
+        self._setup()
+        self.state[("ClipEnabled", ())] = True
+        self.state[("Properties", ())] = {"ZoomX": 1.0, "Opacity": 100.0, "CompositeMode": 0.0}
+
+    def GetStart(self, sub: bool = False) -> float:
+        return self.start
+
+    def GetEnd(self, sub: bool = False) -> float:
+        return self.start + self.frames
+
+    def GetDuration(self, sub: bool = False) -> float:
+        return self.frames
+
+    def GetMediaPoolItem(self) -> Any:
+        return self.clip
+
+    def GetTrackTypeAndIndex(self) -> list[Any]:
+        return list(self.track)
+
+    def GetType(self) -> str:
+        return self.track[0]
+
+    def GetLinkedItems(self) -> list[Any]:
+        return self.linked
+
+    def SetLeftOffset(self, v: float, *a: Any) -> bool:
+        self.state[("LeftOffset", ())] = v
+        return True
+
+    def SetRightOffset(self, v: float, *a: Any) -> bool:
+        self.state[("RightOffset", ())] = v
+        return True
+
+    def GetPosition(self, sub: bool = False) -> dict[str, Any]:
+        return {"trackType": self.track[0], "trackIndex": self.track[1], "startFrame": self.start}
+
+    def SetPosition(self, p: dict[str, Any], *a: Any) -> bool:
+        self.start, self.track = int(p.get("startFrame", self.start)), (self.track[0], p.get("trackIndex", self.track[1]))
+        return True
+
+    def SetColorOutputCache(self, v: bool) -> bool:
+        self.state["cc"] = v
+        return True
+
+    def GetIsColorOutputCacheEnabled(self) -> bool:
+        return self.state.get("cc", False)
+
+    def SetFusionOutputCache(self, v: float) -> bool:
+        self.state["fc"] = v
+        return True
+
+    def GetIsFusionOutputCacheEnabled(self) -> Any:
+        return self.state.get("fc", 0)
+
+    def AddTransition(self, o: dict[str, Any]) -> Any:
+        return Item(self.app_, o["type"], self.start, o.get("duration", 24), None, self.track)
+
+    def AddTake(self, clip: Clip, *a: Any) -> bool:
+        self.state.setdefault("takes", []).append(clip)
+        return True
+
+    def GetTakesCount(self) -> int:
+        return len(self.state.get("takes", []))
+
+    def GetTakeByIndex(self, i: int) -> dict[str, Any]:
+        return {"mediaPoolItem": self.state["takes"][i - 1], "startFrame": 0, "endFrame": 10}
+
+    def AnalyzeAudioLevels(self, s: str) -> dict[str, float]:
+        return {"TruePeak": -1.0, "Integrated": -23.0}
+
+    def ExportFrame(self, f: int, opts: dict[str, Any] | None = None) -> dict[str, Any]:
+        return frame_picture(opts or {})
+
+    ExportThumbnails = ExportFrame
+
+
+class Photo(Graded):
+    KIND = "PhotoAlbumItem"
+
+    def __init__(self, app: App, name: str) -> None:
+        super().__init__(app, name)
+        self._setup()
+
+    def ExportFrame(self, opts: dict[str, Any] | None = None) -> dict[str, Any]:
+        return frame_picture(opts or {})
+
+
+class PhotoAlbum(Fake):
+    KIND = "PhotoAlbum"
+
+    def __init__(self, app: App, name: str, photos: list[Photo]) -> None:
+        super().__init__(app, name)
+        self.photos, self.graph = photos, Graph(app)
+
+    def GetPhotoList(self) -> list[Photo]:
+        return list(self.photos)
+
+    def GetCurrentItem(self) -> Any:
+        return self.photos[0] if self.photos else None
+
+    def GetNodeGraph(self) -> Graph:
+        return self.graph
+
+    def DeletePhotos(self, p: list[Photo]) -> bool:
+        self.photos = [x for x in self.photos if x not in p]
+        return True
+
+    def GrabAllStills(self) -> list[Any]:
+        return [Still(self.app_)]
+
+    def ExportThumbnails(self, n: list[int], opts: dict[str, Any] | None = None) -> dict[str, Any]:
+        return frame_picture(opts or {})
+
+
+class Timeline(Marked):
+    KIND = "Timeline"
+
+    def __init__(self, app: App, name: str) -> None:
+        super().__init__(app, name)
+        self.tracks: dict[str, list[list[Item]]] = {"video": [[]], "audio": [[]], "subtitle": []}
+        self.settings = {"useCustomSettings": "0", "timelineFrameRate": 24.0, "timelineResolutionWidth": "1920"}
+        self.tc, self.start_tc, self.graph, self.selected = "01:00:00:00", "01:00:00:00", Graph(app), []
+
+    def GetStartFrame(self) -> int:
+        return 86400
+
+    def GetEndFrame(self) -> int:
+        return 86400 + sum(i.frames for t in self.tracks["video"] for i in t)
+
+    def GetStartTimecode(self) -> str:
+        return self.start_tc
+
+    def GetCurrentTimecode(self) -> str:
+        return self.tc
+
+    def SetCurrentTimecode(self, tc: str) -> bool:
+        self.tc = tc
+        return True
+
+    def GetTrackCount(self, t: str) -> int:
+        return len(self.tracks[t])
+
+    def GetItemListInTrack(self, t: str, i: int) -> list[Item]:
+        return list(self.tracks[t][i - 1])
+
+    def GetTrackName(self, t: str, i: int) -> str:
+        return self.state.get(("TrackName", (t, i)), f"{t} {i}")
+
+    def GetIsTrackEnabled(self, t: str, i: int) -> bool:
+        return self.state.get(("TrackEnable", (t, i)), True)
+
+    def GetIsTrackLocked(self, t: str, i: int) -> bool:
+        return self.state.get(("TrackLock", (t, i)), False)
+
+    def AddTrack(self, t: str, sub: str | None = None) -> bool:
+        self.tracks[t].append([])
+        return True
+
+    def DeleteTrack(self, t: str, i: int) -> bool:
+        self.tracks[t].pop(i - 1)
+        return True
+
+    def GetSettings(self) -> dict[str, Any]:
+        return dict(self.settings)
+
+    def SetSettings(self, s: dict[str, Any]) -> bool:
+        if self.settings["useCustomSettings"] == "1" or "useCustomSettings" in s:  # ignored otherwise, as in Resolve
+            self.settings.update(s)
+        return True
+
+    def GetCurrentVideoItem(self) -> Any:
+        return self.tracks["video"][0][0] if self.tracks["video"][0] else None
+
+    def GetSelectedClips(self) -> list[Item]:
+        return list(self.selected)
+
+    def DeleteClips(self, items: list[Item], ripple: bool = False) -> bool:
+        for lanes in self.tracks.values():
+            for lane in lanes:
+                lane[:] = [i for i in lane if i not in items]
+        for i in items:
+            i.uid = None  # a deleted object no longer answers
+        return True
+
+    def SetClipsLinked(self, items: list[Item], on: bool) -> bool:
+        for i in items:
+            i.linked = [x for x in items if x is not i] if on else []
+        return True
+
+    def MoveItems(self, items: list[Item], p: dict[str, Any], *a: Any) -> bool:
+        return all(i.SetPosition(p) for i in items)
+
+    def _new(self, name: str, frames: int = 48) -> Item:
+        it = Item(self.app_, name, self.GetEndFrame(), frames, None, ("video", 1))
+        self.tracks["video"][0].append(it)
+        return it
+
+    def CreateCompoundClip(self, items: list[Item], info: Any = None) -> Item:
+        return self._new("Compound Clip 1")
+
+    def CreateFusionClip(self, items: list[Item]) -> Item:
+        return self._new("Fusion Clip 1")
+
+    def InsertTitleIntoTimeline(self, n: str) -> Item | None:
+        return self._new(n) if n != "No Such Title" else None
+
+    InsertGeneratorIntoTimeline = InsertFusionGeneratorIntoTimeline = InsertOFXGeneratorIntoTimeline = InsertTitleIntoTimeline
+
+    def InsertFusionCompositionIntoTimeline(self) -> Item:
+        return self._new("Fusion Composition")
+
+    def InsertFusionTitleIntoTimeline(self, n: str) -> Item:
+        it = self._new(n)
+        it.comps["Composition 1"].AddTool("TextPlus")
+        return it
+
+    def DuplicateTimeline(self, name: str) -> Timeline:
+        t = Timeline(self.app_, name)
+        for lane in self.tracks["video"]:
+            t.tracks["video"][0] += [Item(self.app_, i.name, i.start, i.frames, i.clip, ("video", 1)) for i in lane]
+        self.app_.project.timelines.append(t)
+        self.app_.project.current = t
+        return t
+
+    def GetNodeGraph(self) -> Graph:
+        return self.graph
+
+    def GrabStill(self) -> Any:
+        self.app_.gallery.current.stills.append(Still(self.app_))
+        return self.app_.gallery.current.stills[-1]
+
+    def GrabAllStills(self, where: int) -> list[Any]:
+        return [self.GrabStill()]
+
+    def Export(self, path: str, kind: float, sub: float) -> bool:
+        assert isinstance(kind, float) and isinstance(sub, float), "Export needs constants"
+        Path(path).write_text("x")
+        return True
+
+    def ImportIntoTimeline(self, path: str, o: Any = None) -> bool:
+        self._new("from aaf")
+        return True
+
+    def GetNormalizeAudioModes(self) -> list[str]:
+        return ["EBU R128", "Sample Peak Program"]
+
+    def ExportFrame(self, f: int, opts: dict[str, Any] | None = None) -> dict[str, Any]:
+        return frame_picture(opts or {})
+
+    ExportThumbnails = ExportFrame
+
+    def GetCurrentClipThumbnailImage(self) -> dict[str, Any]:
+        return {"width": 2, "height": 2, "format": "RGB 8 bit", "data": base64.b64encode(bytes(12)).decode()}
+
+
+class Still(Fake):
+    KIND = "GalleryStill"
+
+
+class Album(Fake):
+    KIND = "GalleryStillAlbum"
+
+    def __init__(self, app: App, name: str) -> None:
+        super().__init__(app, name)
+        self.stills: list[Still] = []
+
+    def GetStills(self) -> list[Still]:
+        return list(self.stills)
+
+    def GetLabel(self, s: Still) -> str:
+        return s.name
+
+    def SetLabel(self, s: Still, label: str) -> bool:
+        s.name = label
+        return True
+
+    def ImportStills(self, paths: list[str]) -> bool:
+        self.stills += [Still(self.app_) for _ in paths]
+        return True
+
+    def DeleteStills(self, s: list[Still]) -> bool:
+        self.stills = [x for x in self.stills if x not in s]
+        return True
+
+    def ExportStills(self, s: list[Still], folder: str, prefix: str, fmt: str) -> bool:
+        if self.app_.gallery_visible:
+            for n, _ in enumerate(s):
+                (Path(folder) / f"{prefix}_{n}.{fmt}").write_text("x")
+        return self.app_.gallery_visible
+
+
+class Gallery(Fake):
+    KIND = "Gallery"
+
+    def __init__(self, app: App) -> None:
+        super().__init__(app)
+        self.current = Album(app, "Stills 1")
+        self.albums, self.power = [self.current], [Album(app, "PowerGrade 1")]
+
+    def GetAlbumName(self, a: Album) -> str:
+        return a.name
+
+    def SetAlbumName(self, a: Album, n: str) -> bool:
+        a.name = n
+        return True
+
+    def GetCurrentStillAlbum(self) -> Album:
+        return self.current
+
+    def SetCurrentStillAlbum(self, a: Album) -> bool:
+        self.current = a
+        return True
+
+    def GetGalleryStillAlbums(self) -> list[Album]:
+        return list(self.albums)
+
+    def GetGalleryPowerGradeAlbums(self) -> list[Album]:
+        return list(self.power)
+
+    def CreateGalleryStillAlbum(self) -> Album:
+        self.albums.append(Album(self.app_, "Stills 2"))
+        return self.albums[-1]
+
+    def CreateGalleryPowerGradeAlbum(self) -> Album:
+        self.power.append(Album(self.app_, "PowerGrade 2"))
+        return self.power[-1]
+
+
+class Group(Fake):
+    KIND = "ColorGroup"
+
+    def GetClipsInTimeline(self, tl: Any = None) -> list[Any]:
+        return []
+
+    def GetPhotosInPhotoAlbum(self, a: Any = None) -> list[Any]:
+        return []
+
+    def GetPreClipNodeGraph(self) -> Graph:
+        return Graph(self.app_)
+
+    GetPostClipNodeGraph = GetPreClipNodeGraph
+
+
+class Storage(Fake):
+    KIND = "MediaStorage"
+
+    def GetMountedVolumeList(self) -> list[str]:
+        return ["C:\\"]
+
+    def AddTimelineMattesToMediaPool(self, paths: list[str]) -> list[Clip]:
+        return [Clip(self.app_, p, self.app_.project.pool.cur) for p in paths]
+
+    def GetFileList(self, p: str) -> list[str]:
+        return [f"{p}/a.mov"]
+
+    def AddItemListToMediaPool(self, infos: list[dict[str, Any]]) -> list[Clip]:
+        pool = self.app_.project.pool
+        out = [Clip(self.app_, Path(i["media"]).name, pool.cur) for i in infos if not i["media"].endswith(".xyz")]
+        pool.cur.clips += out
+        return out
+
+
+class Pool(Fake):
+    KIND = "MediaPool"
+
+    def __init__(self, app: App) -> None:
+        super().__init__(app)
+        self.root = Folder(app, "Master")
+        self.cur, self.selected = self.root, []
+
+    def GetRootFolder(self) -> Folder:
+        return self.root
+
+    def GetCurrentFolder(self) -> Folder:
+        return self.cur
+
+    def SetCurrentFolder(self, f: Folder) -> bool:
+        self.cur = f
+        return True
+
+    def AddSubFolder(self, parent: Folder, name: str) -> Folder:
+        parent.subs.append(Folder(self.app_, name, parent))
+        return parent.subs[-1]
+
+    def DeleteFolders(self, fs: list[Folder]) -> bool:
+        for f in fs:
+            f.parent.subs.remove(f)
+        return True
+
+    def GetSelectedClips(self) -> list[Clip]:
+        return list(self.selected)
+
+    def ImportMedia(self, infos: list[dict[str, Any]]) -> list[Clip]:
+        out = [Clip(self.app_, Path(i["FilePath"]).name, self.cur) for i in infos]
+        self.cur.clips += out
+        return out
+
+    def ImportFolderFromFile(self, p: str, s: str | None = None) -> bool:
+        return True
+
+    def DeleteClips(self, clips: list[Clip]) -> bool:
+        for c in clips:
+            c.folder.clips.remove(c)
+        return True
+
+    def MoveClips(self, clips: list[Clip], target: Folder) -> bool:
+        for c in clips:
+            c.folder.clips.remove(c)
+            target.clips.append(c)
+            c.folder = target
+        return True
+
+    def ExportMetadata(self, p: str, clips: Any = None) -> bool:
+        Path(p).write_text("csv")
+        return True
+
+    def CreateEmptyTimeline(self, name: str, tc: str | None = None) -> Timeline:
+        t = Timeline(self.app_, name)
+        self.app_.project.timelines.append(t)
+        self.app_.project.current = t
+        return t
+
+    def CreateTimelineFromClips(self, name: str, infos: list[dict[str, Any]]) -> Timeline:
+        t = self.CreateEmptyTimeline(name)
+        self.AppendToTimeline(infos)
+        return t
+
+    def AppendToTimeline(self, infos: list[dict[str, Any]]) -> list[Item]:
+        tl, out = self.app_.project.current, []
+        for i in infos:
+            frames = i["endFrame"] - i["startFrame"] + 1 if "startFrame" in i else 240
+            lane = "audio" if i.get("mediaType") == 2 else "video"
+            it = Item(
+                self.app_, i["mediaPoolItem"].name, i.get("recordFrame", tl.GetEndFrame()), frames, i["mediaPoolItem"], (lane, i.get("trackIndex", 1))
+            )
+            if self.app_.broken.get("drop_appends") != "yes":
+                tl.tracks[lane][i.get("trackIndex", 1) - 1].append(it)
+            out.append(it)
+        return out
+
+    def DeleteTimelines(self, ts: list[Timeline]) -> bool:
+        for t in ts:
+            self.app_.project.timelines.remove(t)
+        return True
+
+    def ImportTimelineFromFile(self, p: str, o: Any = None) -> Timeline:
+        t = self.CreateEmptyTimeline((o or {}).get("timelineName", "Imported"))
+        if not p.endswith("empty.otio"):
+            t._new("shot")
+        return t
+
+    def CreateMulticamClip(self, clips: list[Clip], o: dict[str, Any]) -> list[Clip]:
+        return [Clip(self.app_, "Multicam", self.cur)]
+
+    def CreateStereoClip(self, a: Clip, b: Clip) -> Clip:
+        return Clip(self.app_, "Stereo", self.cur)
+
+    def AutoSyncAudio(self, clips: list[Clip], s: dict[str, Any]) -> bool:
+        for c in clips:
+            c.props["Synced Audio"] = "yes"
+        return True
+
+    def CreateEmptyPhotoAlbum(self, name: str) -> PhotoAlbum:
+        self.app_.project.albums.append(PhotoAlbum(self.app_, name, []))
+        return self.app_.project.albums[-1]
+
+    def CreatePhotoAlbumFromPhotos(self, name: str, clips: list[Clip]) -> PhotoAlbum:
+        a = self.CreateEmptyPhotoAlbum(name)
+        a.photos = [Photo(self.app_, c.name) for c in clips]
+        return a
+
+    def DeletePhotoAlbums(self, albums: list[PhotoAlbum]) -> bool:
+        for a in albums:
+            self.app_.project.albums.remove(a)
+        return True
+
+
+class Project(Fake):
+    KIND = "Project"
+
+    def __init__(self, app: App, name: str) -> None:
+        super().__init__(app, name)
+        self.pool, self.current = Pool(app), Timeline(app, "Main")
+        self.timelines, self.albums = [self.current], [PhotoAlbum(app, "Album 1", [Photo(app, "p1.jpg")])]
+        self.settings = {
+            "timelineFrameRate": 24.0,
+            "timelineResolutionWidth": "1920",
+            "timelineResolutionHeight": "1080",
+            "colorScienceMode": "davinciYRGB",
+        }
+        self.jobs: list[dict[str, Any]] = []
+        self.render: dict[str, Any] = {}
+        self.groups: list[Group] = []
+        self.rendering = 0
+
+    def GetMediaPool(self) -> Pool:
+        return self.pool
+
+    def GetGallery(self) -> Gallery:
+        return self.app_.gallery
+
+    def GetCurrentTimeline(self) -> Timeline | None:
+        return self.current
+
+    def SetCurrentTimeline(self, t: Timeline) -> bool:
+        self.current = t
+        return True
+
+    def GetTimelineCount(self) -> int:
+        return len(self.timelines)
+
+    def GetTimelineByIndex(self, i: int) -> Timeline:
+        return self.timelines[i - 1]
+
+    def GetPhotoAlbumCount(self) -> int:
+        return len(self.albums)
+
+    def GetPhotoAlbumByIndex(self, i: int) -> PhotoAlbum:
+        return self.albums[i - 1]
+
+    def GetCurrentPhotoAlbum(self) -> PhotoAlbum | None:
+        return self.albums[0] if self.albums else None
+
+    def GetSettings(self) -> dict[str, Any]:
+        return dict(self.settings)
+
+    def SetSettings(self, s: dict[str, Any]) -> bool:
+        if "timelineFrameRate" in s and self.current and self.current.GetCurrentVideoItem():
+            return False  # locked once there are clips
+        self.settings.update(s)
+        return True
+
+    def GetColorGroupsList(self) -> list[Group]:
+        return list(self.groups)
+
+    def AddColorGroup(self, n: str) -> Group:
+        self.groups.append(Group(self.app_, n))
+        return self.groups[-1]
+
+    def DeleteColorGroup(self, g: Group) -> bool:
+        self.groups.remove(g)
+        return True
+
+    def GetRenderPresetList(self) -> list[str]:
+        return ["H.264 Master", "YouTube - 1080p"]
+
+    def LoadRenderPreset(self, n: str) -> bool:
+        return n in self.GetRenderPresetList()
+
+    def GetRenderFormats(self) -> dict[str, str]:
+        return {"MP4": "mp4", "QuickTime": "mov"}
+
+    def GetCurrentRenderFormatAndCodec(self) -> dict[str, str]:
+        return self.state.get("fc", {"format": "mov", "codec": "ProRes422HQ"})
+
+    def SetCurrentRenderFormatAndCodec(self, f: str, c: str) -> bool:
+        self.state["fc"] = {"format": f, "codec": c}
+        return True
+
+    def SetRenderSettings(self, s: dict[str, Any]) -> bool:
+        if s.get("CustomName") == "":
+            return False
+        self.render.update(s)
+        return True
+
+    def AddRenderJob(self) -> str:
+        if not self.render.get("TargetDir"):
+            return ""
+        jid = f"job{next(_ids)}"
+        self.jobs.append(
+            {
+                "JobId": jid,
+                "RenderJobName": jid,
+                "TimelineName": self.current.name,
+                "TargetDir": self.render["TargetDir"],
+                "OutputFilename": self.render.get("CustomName", "out") + ".mp4",
+            }
+        )
+        return jid
+
+    def GetRenderJobList(self) -> list[dict[str, Any]]:
+        return list(self.jobs)
+
+    def DeleteRenderJob(self, jid: str) -> bool:
+        self.jobs = [j for j in self.jobs if j["JobId"] != jid]
+        return True
+
+    def DeleteAllRenderJobs(self) -> bool:
+        self.jobs = []
+        return True
+
+    def StartRendering(self, ids: list[str], inter: bool = False) -> bool:
+        self.rendering = self.app_.render_steps
+        for j in self.jobs:
+            if j["JobId"] in ids:
+                Path(j["TargetDir"], j["OutputFilename"]).write_bytes(b"video")
+        return self.app_.broken.get("start_returns") != "False"
+
+    def IsRenderingInProgress(self) -> bool:
+        self.rendering = max(0, self.rendering - 1)
+        return self.rendering > 0
+
+    def GetRenderJobStatus(self, jid: str) -> dict[str, Any]:
+        return {"JobStatus": "Rendern" if self.rendering else "Fertig", "CompletionPercentage": 50 if self.rendering else 100}
+
+    def ExportCurrentFrameAsStill(self, path: str) -> bool:
+        Image.new("RGB", (3840, 2160), (10, 120, 60)).save(path)
+        return True
+
+    def GenerateSpeech(self, s: dict[str, Any], tc: str | None = None) -> Any:
+        return Clip(self.app_, "speech.wav", self.pool.cur)
+
+
+class PM(Fake):
+    KIND = "ProjectManager"
+
+    def __init__(self, app: App) -> None:
+        super().__init__(app)
+        self.names, self.folder = ["MCP_TEST", "Client film"], ""
+
+    def GetCurrentProject(self) -> Project | None:
+        return self.app_.project
+
+    def GetProjectListInCurrentFolder(self) -> list[str]:
+        return list(self.names)
+
+    def CreateProject(self, n: str, p: str | None = None) -> Project | None:
+        if n in self.names:
+            return None
+        self.names.append(n)
+        self.app_.project = Project(self.app_, n)
+        return self.app_.project
+
+    def LoadProject(self, n: str) -> Project | None:
+        if n not in self.names:
+            return None
+        self.app_.project = Project(self.app_, n)
+        return self.app_.project
+
+    def CloseProject(self, p: Project) -> bool:
+        self.app_.project = None
+        return True
+
+    def DeleteProject(self, n: str) -> bool:
+        self.names.remove(n)
+        return True
+
+    def ImportProject(self, p: str, n: str | None = None) -> bool:
+        self.names.append(n)
+        return True
+
+    RestoreProject = ImportProject
+
+    def ExportProject(self, n: str, p: str, w: bool = True) -> bool:
+        Path(p).write_text("drp")
+        return True
+
+    def ArchiveProject(self, n: str, p: str, *a: Any) -> bool:
+        Path(p).write_text("dra")
+        return True
+
+
+class App(Fake):
+    KIND = "Resolve"
+
+    def __init__(self, project: str = "MCP_TEST", product: str = "DaVinci Resolve Studio") -> None:
+        self.log: list[tuple[str, tuple[Any, ...]]] = []
+        self.broken: dict[str, Any] = {}
+        self.missing: set[str] = set()
+        self.gallery_visible, self.render_steps, self.page, self.product = True, 3, "edit", product
+        super().__init__(self, "Resolve")
+        self.gallery, self.pm = Gallery(self), PM(self)
+        self.project: Project | None = None
+        self.project = Project(self, project)
+        root = self.project.pool.root
+        day = Folder(self, "Day 1", root)
+        root.subs.append(day)
+        root.clips += [Clip(self, "A.mov", root), Clip(self, "B.mov", root), Clip(self, "sound.wav", root, "Audio")]
+        day.clips.append(Clip(self, "C.mov", day))
+        root.clips.append(Clip(self, "words.srt", root, "Subtitle"))
+        self.project.pool.AppendToTimeline(
+            [{"mediaPoolItem": root.clips[0]}, {"mediaPoolItem": root.clips[1]}, {"mediaPoolItem": root.clips[2], "mediaType": 2}]
+        )
+        self.project.current.selected = [self.project.current.tracks["video"][0][0]]
+        self.log.clear()
+
+    def __getattr__(self, name: str) -> Any:
+        if name in CONSTANTS and name not in self.__dict__.get("missing", ()):
+            return CONSTANTS[name]
+        raise AttributeError(name)
+
+    def GetProjectManager(self) -> PM:
+        return self.pm
+
+    def GetMediaStorage(self) -> Storage:
+        return Storage(self)
+
+    def GetProductName(self) -> str:
+        return self.product
+
+    def GetVersionString(self) -> str:
+        return "21.2.0.6"
+
+    def GetVersion(self) -> list[Any]:
+        return [21, 2, 0, 6, ""]
+
+    def GetCurrentPage(self) -> str:
+        return self.page
+
+    def OpenPage(self, p: str) -> bool:
+        self.page = p
+        return True
+
+    def GetEffectsList(self, m: str | None = None) -> list[dict[str, str]]:
+        return [{"category": "ofx", "id": "glow.id", "name": "Glow"}, {"category": "fusion", "id": "blur.id", "name": "Blur"}]
+
+    def ValidateDCTL(self, src: str) -> str | None:
+        return "syntax error" if "BAD" in src else None
+
+    def GetCurrentKeyboardPreset(self) -> str:
+        return "DaVinci Resolve"
+
+    def ExportKeyboardPreset(self, n: str, p: str) -> bool:
+        Path(p).write_text("Split Clip\tCtrl+B\nPlay\tSpace\n")
+        return True
+
+    def ExportLayoutPreset(self, n: str, p: str) -> bool:
+        Path(p).write_text("x")
+        return True
+
+    def Fusion(self) -> Any:
+        return type("FusionApp", (), {"GetCurrentComp": lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]})()
+
+
+# ------------------------------------------------------------------------------------------- Fusion
+class FInput:
+    def __init__(self, tool: FTool, name: str) -> None:
         self.tool, self.name = tool, name
 
-    def GetConnectedOutput(self):
+    def GetConnectedOutput(self) -> Any:
         src = self.tool.links.get(self.name)
         return type("Out", (), {"GetTool": lambda s: src})() if src else None
 
-    def GetAttrs(self):
+    def GetAttrs(self) -> dict[str, str]:
         return {"INPS_ID": self.name, "INPS_Name": self.name, "INPS_DataType": "Number"}
 
 
-class Tool:
-    def __init__(self, comp, reg):
-        self.comp, self.attrs = comp, {"TOOLS_Name": f"{reg}1", "TOOLS_RegID": reg}
-        self.vals, self.keys, self.links, self.ignore = {}, {}, {}, set()
+class FTool:
+    def __init__(self, comp: Comp, reg: str) -> None:
+        self.comp, self.vals, self.keys, self.links = comp, {}, {}, {}
+        self.attrs = {"TOOLS_Name": f"{reg}{sum(t.attrs['TOOLS_RegID'] == reg for t in comp.tools) + 1}", "TOOLS_RegID": reg}
 
-    def GetAttrs(self):
+    def GetAttrs(self) -> dict[str, str]:
         return dict(self.attrs)
 
-    def SetAttrs(self, a):
+    def SetAttrs(self, a: dict[str, str]) -> None:
         self.attrs.update(a)
 
-    def SetInput(self, i, v, t=None):
-        assert not self.comp.locked, "value written under Lock()"
-        if i in self.ignore:
-            return
-        (self.vals if t is None else self.keys.setdefault(i, {})).__setitem__(i if t is None else t, v)
+    def SetInput(self, i: str, v: Any, t: float | None = None) -> None:
+        if i != "Misspelled":  # Fusion ignores unknown ids without an error
+            (self.vals if t is None else self.keys.setdefault(i, {}))[i if t is None else t] = v
 
-    def GetInput(self, i, t=None):
+    def GetInput(self, i: str, t: float | None = None) -> Any:
         return self.vals.get(i) if t is None else self.keys.get(i, {}).get(t)
 
-    def GetInputList(self):
-        return {1: Input(self, "Size"), 2: Input(self, "StyledText")}
+    def GetInputList(self) -> dict[int, FInput]:
+        return {1: FInput(self, "Size"), 2: FInput(self, "StyledText")}
 
-    def AddModifier(self, i, m):
+    def AddModifier(self, i: str, m: str) -> bool:
         return True
 
-    def ConnectInput(self, i, src):
+    def ConnectInput(self, i: str, src: Any) -> bool:
         self.links[i] = src
-        setattr(self, i, Input(self, i))
+        setattr(self, i, FInput(self, i))
         return True
 
-    def Delete(self):
+    def Delete(self) -> None:
         self.comp.tools.remove(self)
 
 
 class Comp:
-    def __init__(self):
-        self.tools, self.locked = [], False
+    def __init__(self) -> None:
+        self.tools: list[FTool] = []
+        self.ran: list[str] = []
 
-    def Lock(self):
-        self.locked = True
+    def AddTool(self, reg: str, *a: Any) -> FTool:
+        self.tools.append(FTool(self, reg))
+        return self.tools[-1]
 
-    def Unlock(self):
-        self.locked = False
-
-    def AddTool(self, reg, *a):
-        t = Tool(self, reg)
-        self.tools.append(t)
-        return t
-
-    def GetToolList(self, sel):
+    def GetToolList(self, selected: bool) -> dict[int, FTool]:
         return dict(enumerate(self.tools, 1))
 
-
-class Effect:
-    def __init__(self, cat, eid):
-        self.cat, self.eid, self.on = cat, eid, True
-        self.comp = Comp() if cat == "fusion" else None
-
-    def GetInfo(self):
-        return {"category": self.cat, "id": self.eid}
-
-    def GetIsEnabled(self):
-        return self.on
-
-    def SetIsEnabled(self, v):
-        self.on = v
-        return True
-
-    def GetFusionComp(self):
-        return self.comp
-
-
-class Graph:
-    def __init__(self):
-        self.lut, self.label = {}, {}
-
-    def GetNumNodes(self):
-        return 1
-
-    def SetLUT(self, i, p):
-        self.lut[i] = p
-        return True
-
-    def GetLUT(self, i):
-        return self.lut.get(i, "")
-
-    def SetNodeLabel(self, i, v):
-        self.label[i] = v
-        return True
-
-    def GetNodeLabel(self, i):
-        return self.label.get(i, "")
-
-    def ApplyGradeFromDRX(self, p, mode, al=False):
-        return True
-
-
-class Item(Named):
-    def __init__(self, name, start=0, end=24):
-        super().__init__(name)
-        self.s, self.e, self.fx, self.cdl, self.comps, self.graph = start, end, [], {}, [Comp()], Graph()
-        self.silence_calls = 0
-
-    def GetStart(self):
-        return self.s
-
-    def GetEnd(self):
-        return self.e
-
-    def GetEffects(self, cat):
-        return [f for f in self.fx if f.cat == cat]
-
-    def AddEffect(self, cat, eid):
-        f = Effect(cat, eid)
-        self.fx.append(f)
-        return f
-
-    def DeleteEffects(self, fx):
-        self.fx = [f for f in self.fx if f not in fx]
-        return True
-
-    def SetCDL(self, c):
-        self.cdl[c["NodeIndex"]] = c
-        return True
-
-    def GetCDL(self, i):
-        return self.cdl.get(i, {"Slope": "1 1 1", "Offset": "0 0 0", "Power": "1 1 1", "Saturation": 1.0})
-
-    def GetNodeGraph(self, layer=None):
-        return self.graph
-
-    def GetFusionCompCount(self):
-        return len(self.comps)
-
-    def GetFusionCompByIndex(self, i):
-        return self.comps[i - 1] if i <= len(self.comps) else None
-
-    def SmartReframe(self):
-        return True
-
-    def AddFusionComp(self):
-        self.comps.append(Comp())
-        return self.comps[-1]
-
-    def ExportFrame(self, f, o):
-        return Timeline.ExportFrame(self, f, o)
-
-    def RippleDeleteSilence(self, o=None):
-        self.silence_calls += 1
-        return True
-
-    def AnalyzeAudioLevels(self, s):
-        return {"TruePeak": -3.0, "Integrated": -23.0}
-
-
-class Clip(Named):
-    type = "Video"
-    transcribe_result = True
-
-    def GetClipProperty(self, k):
-        return self.type if k == "Type" else getattr(self, "props", {}).get(k, "")
-
-    def SetClipProperty(self, k, v):
-        self.props = {**getattr(self, "props", {}), k: v}
-        return True
-
-    def TranscribeAudio(self, sp=None):
-        return self.transcribe_result
-
-    def AnalyzeForSlate(self, c):
-        self.slate = c
-        return True
-
-
-class Folder(Named):
-    def __init__(self, name):
-        super().__init__(name)
-        self.clips, self.subs = [], []
-
-    def GetClipList(self):
-        return self.clips
-
-    def GetSubFolderList(self):
-        return self.subs
-
-
-class Timeline(Named):
-    def __init__(self, name):
-        super().__init__(name)
-        self.video, self.markers, self.settings = [], {}, {"useCustomSettings": "0"}
-        self.tc, self.set_log, self.drop_name = "01:00:00:00", [], False
-
-    def SetName(self, n):
-        if not self.drop_name:
-            self.name = n
-        return True
-
-    def GetTrackCount(self, t):
-        return 1 if t == "video" else 0
-
-    def GetTrackName(self, t, i):
-        return f"{t}{i}"
-
-    def GetItemListInTrack(self, t, i):
-        return list(self.video) if t == "video" else []
-
-    def GetStartFrame(self):
-        return 0
-
-    def GetEndFrame(self):
-        return sum(i.e - i.s for i in self.video)
-
-    def GetMarkers(self):
-        return dict(self.markers)
-
-    def AddMarker(self, f, c, n, note, d, cd=None):
-        if f in self.markers:
-            return False
-        self.markers[f] = {"color": c, "name": n, "note": note, "duration": d, "customData": cd}
-        return True
-
-    def DeleteMarkerAtFrame(self, f):
-        return self.markers.pop(f, None) is not None
-
-    def GetSettings(self):
-        return dict(self.settings)
-
-    def SetSettings(self, s):
-        self.set_log.append(dict(s))
-        if self.settings["useCustomSettings"] != "1" and "useCustomSettings" not in s:
-            return True  # silently ignored, like the real thing
-        self.settings.update(s)
-        return True
-
-    def GetCurrentTimecode(self):
-        return self.tc
-
-    def SetCurrentTimecode(self, t):
-        self.tc = t
-        return True
-
-    def DuplicateTimeline(self, n):
-        t = Timeline(n)
-        t.video = [Item(i.name, i.s, i.e) for i in self.video]
-        self.project.timelines.append(t)
-        t.project = self.project
-        return t
-
-    def InsertFusionTitleIntoTimeline(self, n):
-        it = Item(n)
-        it.comps[0].AddTool("TextPlus")
-        self.video.append(it)
-        return it
-
-    def CreateSubtitlesFromAudio(self, s=None):
-        return True
-
-    def DetectSceneCuts(self):
-        return True
-
-    def NormalizeAudioLevel(self, i, o):
-        return True
-
-    def GetNormalizeAudioModes(self):
-        return ["Sample Peak Program"]
-
-    def Export(self, f, t, s):
-        assert isinstance(t, float) and isinstance(s, float)
-        Path(f).write_text("x")
-        return True
-
-    def ExportFrame(self, f, o):
-        Path(o["filePath"]).write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 20)
-        return {"success": True, "width": 16, "height": 9}
-
-
-class Pool:
-    def __init__(self, project):
-        self.p, self.root, self.drop_append = project, Folder("Master"), False
-        self.cur = self.root
-
-    def GetRootFolder(self):
-        return self.root
-
-    def GetCurrentFolder(self):
-        return self.cur
-
-    def SetCurrentFolder(self, f):
-        self.cur = f
-        return True
-
-    def CreateEmptyTimeline(self, n):
-        if any(t.name == n for t in self.p.timelines):
-            return None
-        t = Timeline(n)
-        t.project = self.p
-        self.p.timelines.append(t)
-        return t
-
-    def AppendToTimeline(self, infos):
-        out = [Item(i["mediaPoolItem"].name, i["startFrame"], i["endFrame"] + 1) for i in infos]
-        if self.drop_append:
-            return out  # claims success, places nothing
-        self.p.cur.video += out
-        return out
-
-    def ImportMedia(self, infos):
-        out = [Clip(Path(i["FilePath"]).name) for i in infos]
-        self.cur.clips += out
-        return out
-
-    def CreateMulticamClip(self, c, o):
-        return [Clip("multicam")]
-
-
-class Project(Named):
-    def __init__(self, name):
-        super().__init__(name)
-        self.timelines, self.jobs, self.settings, self.status = [], [], {"timelineFrameRate": 24.0}, {}
-        self.cur = Timeline("Main")
-        self.cur.project = self
-        self.timelines.append(self.cur)
-        self.pool, self.started, self.jobs_deleted = Pool(self), [], 0
-
-    def GetTimelineCount(self):
-        return len(self.timelines)
-
-    def GetTimelineByIndex(self, i):
-        return self.timelines[i - 1]
-
-    def GetCurrentTimeline(self):
-        return self.cur
-
-    def SetCurrentTimeline(self, t):
-        self.cur = t
-        return True
-
-    def GetMediaPool(self):
-        return self.pool
-
-    def GetSettings(self):
-        return dict(self.settings)
-
-    def SetSettings(self, s):
-        self.settings.update(s)
-        return True
-
-    def GetRenderJobList(self):
-        return self.jobs
-
-    def SetRenderSettings(self, s):
-        self.render = s
-        return s.get("CustomName") != ""
-
-    def AddRenderJob(self):
-        self.jobs.append({"JobId": "j1", "TargetDir": self.render["TargetDir"], "OutputFilename": "o.mov"})
-        return "j1"
-
-    def DeleteAllRenderJobs(self):
-        self.jobs_deleted += 1
-        return True
-
-    def GetRenderJobStatus(self, j):
-        return {"JobStatus": "Concluso", "CompletionPercentage": 100}
-
-    def IsRenderingInProgress(self):
-        return False
-
-    def StartRendering(self, ids, inter=False):
-        self.started.append(ids)
-        return True
-
-    def GetRenderPresetList(self):
-        return ["H.264 Master"]
-
-    def GetColorGroupsList(self):
-        return []
-
-    def GetTranscribeAudioStatus(self):
-        return self.status
-
-    GetSmartReframeStatus = GetDetectSceneCutsStatus = GetTranscribeAudioStatus
-    GetAnalyzeForSlateStatus = GetCreateSubtitlesFromAudioStatus = GetTranscribeAudioStatus
-
-
-class PM:
-    def __init__(self, project):
-        self.project, self.exports, self.deleted, self.imported = project, [], [], []
-
-    def GetCurrentProject(self):
-        return self.project
-
-    def ExportProject(self, n, p, w=True):
-        Path(p).write_text("drp")
-        self.exports.append(p)
-        return True
-
-    def ImportProject(self, p, n=None):
-        self.imported.append(n)
-        return True
-
-    def DeleteProject(self, n):
-        self.deleted.append(n)
-        return True
-
-    def GetProjectListInCurrentFolder(self):
-        return ["TEST"]
-
-
-class App:
-    EXPORT_OTIO, EXPORT_NONE, MARKER_BLUE = 1.0, 2.0, 3.0
-
-    def __init__(self, project="TEST", product="DaVinci Resolve Studio"):
-        self.pm, self.product, self.dctl_error = PM(Project(project)), product, None
-
-    def GetProjectManager(self):
-        return self.pm
-
-    def GetProductName(self):
-        return self.product
-
-    def GetVersionString(self):
-        return "21.2.0"
-
-    def GetCurrentPage(self):
-        return "edit"
-
-    def GetEffectsList(self, m=None):
-        return [{"category": "fusion", "id": "Blur", "name": "Blur"}, {"category": "ofx", "id": "x.Glow", "name": "Glow"}]
-
-    def ValidateDCTL(self, src):
-        return self.dctl_error
-
-
-def make_index(tmp):
-    """Build an index from the synthetic stub plus tiny synthetic docs."""
-    s = Path(tmp) / "Developer" / "Scripting"
-    f = Path(tmp) / "Developer" / "Fusion"
-    d = Path(tmp) / "Developer" / "DaVinciCTL"
-    for p in (s, f, d):
-        p.mkdir(parents=True, exist_ok=True)
-    (s / "DaVinciResolveScript.pyi").write_text((HERE / "fixtures" / "synthetic_stub.pyi").read_text(encoding="utf-8"))
-    (s / "README.md").write_text("# Guide\nintro\n## Markers\nUse AddMarker(frame) to mark a spot.\n")
-    (s / "CHANGELOG.md").write_text("## 21.2\nAdded:\n- Added Timeline.DetectSceneCuts\n")
-    (d / "README.txt").write_text("Basics\n------\nA DCTL is a small program.\n")
-    (f / "FusionToolReference.md").write_text(
-        "# Conventions\nUse IDs.\n\n## Text+ (`TextPlus`)\n\nMakes text.\n\n| Control | ID | Type | Default |\n|---|---|---|---|\n"
-        "| Size | `Size` | Number | 0.08 |\n")
-    paths = {"app": Path(tmp) / "app", "developer": Path(tmp) / "Developer", "scripting": s, "fusion_docs": f,
-             "lib": Path(tmp) / "none"}
-    return CapabilityIndex(indexer.build_index(paths))
-
-
-def make_runtime(tmp=None, app=None, **cfg):
-    tmp = tmp or tempfile.mkdtemp(prefix="rsmcp_test_")
-    app = app or App()
-    config = Config(output_dir=Path(tmp) / "out", cache_dir=Path(tmp) / "cache", **cfg)
-    rt = Runtime(config, make_index(tmp), lambda: app)
-    return rt, app
+    def Execute(self, code: str) -> str:
+        self.ran.append(code)
+        return "ok"

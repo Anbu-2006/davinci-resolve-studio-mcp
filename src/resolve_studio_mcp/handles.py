@@ -1,216 +1,120 @@
-"""Stable handles for Resolve objects.
+"""Short, stable names for Resolve objects.
 
-All methods here run on the connection's worker thread (they touch Resolve objects).
-
-* Aliases (``resolve``, ``pm``, ``project``, ``pool``, ``timeline``, ``storage``, ``gallery``, ``fusion``,
-  ``root_folder``, ``current_folder``) are resolved fresh on every use.
-* Kinds with ``GetUniqueId`` get stable ids (``tl:<uid>``) and are re-located by uid when the cached object is stale.
-* Other objects keep a locator (parent handle + method + args + element index) and are re-fetched on every use,
-  which also covers objects Resolve invalidates (e.g. a Graph after ``ApplyGradeFromDRX``).
+A handle is '<prefix>:<unique id>', for example 'ti:3f2c…'. Nothing has to be remembered for it to work: if the cached
+object is gone, the object is found again by its unique id, even after the server or Resolve restarted.
 """
 
 from __future__ import annotations
 
-import itertools
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Iterator
 from typing import Any
 
-from . import errors as E
+from .errors import ResolveError
 
 PREFIX = {
-    "Resolve": "resolve", "ProjectManager": "pm", "Project": "proj", "MediaPool": "pool", "MediaStorage": "storage",
-    "Gallery": "gallery", "Timeline": "tl", "TimelineItem": "ti", "MediaPoolItem": "mpi", "Folder": "fld",
-    "Graph": "graph", "ColorGroup": "cg", "GalleryStillAlbum": "album", "GalleryStill": "still", "Effect": "fx",
-    "PhotoAlbum": "palb", "PhotoAlbumItem": "pai", "FusionComp": "comp", "Fusion": "fusion",
+    "Timeline": "tl",
+    "TimelineItem": "ti",
+    "MediaPoolItem": "mpi",
+    "Folder": "fld",
+    "PhotoAlbum": "pal",
+    "PhotoAlbumItem": "pai",
+    "Project": "proj",
 }
-UID_KINDS = {"Project", "Timeline", "TimelineItem", "MediaPoolItem", "Folder"}
-PRIMITIVES = (str, int, float, bool, type(None), bytes)
-
-
-def _pm(app: Any) -> Any:
-    return app.GetProjectManager()
-
-
-def _project(app: Any) -> Any:
-    proj = _pm(app).GetCurrentProject()
-    if not proj:
-        raise E.ResolveStudioError(E.NOT_FOUND, "No project is open in Resolve.", fix="Open a project in Resolve.")
-    return proj
-
-
-def _timeline(app: Any) -> Any:
-    tl = _project(app).GetCurrentTimeline()
-    if not tl:
-        raise E.ResolveStudioError(E.NOT_FOUND, "The current project has no current timeline.",
-                                   fix="Create or open a timeline (call 'MediaPool.CreateEmptyTimeline').")
-    return tl
-
-
-ALIASES: dict[str, tuple[str, Callable[[Any], Any]]] = {
-    "resolve": ("Resolve", lambda app: app),
-    "pm": ("ProjectManager", _pm),
-    "project": ("Project", _project),
-    "pool": ("MediaPool", lambda app: _project(app).GetMediaPool()),
-    "timeline": ("Timeline", _timeline),
-    "storage": ("MediaStorage", lambda app: app.GetMediaStorage()),
-    "gallery": ("Gallery", lambda app: _project(app).GetGallery()),
-    "fusion": ("Fusion", lambda app: app.Fusion()),
-    "root_folder": ("Folder", lambda app: _project(app).GetMediaPool().GetRootFolder()),
-    "current_folder": ("Folder", lambda app: _project(app).GetMediaPool().GetCurrentFolder()),
-}
+KIND = {v: k for k, v in PREFIX.items()}
+TRACK_TYPES = ("video", "audio", "subtitle")
 
 
 def is_remote_object(value: Any) -> bool:
-    return not isinstance(value, (*PRIMITIVES, list, tuple, dict))
+    return not isinstance(value, (str, int, float, bool, type(None), bytes, list, tuple, dict))
 
 
-@dataclass
-class Entry:
-    obj: Any
-    kind: str
-    uid: str | None = None
-    locator: tuple | None = None  # (parent_handle, method, args, element_key)
-
-
-class HandleTable:
-    def __init__(self) -> None:
-        self._entries: dict[str, Entry] = {}
-        self._counter = itertools.count(1)
-
-    def __len__(self) -> int:
-        return len(self._entries)
-
-    def clear(self) -> None:
-        self._entries.clear()
-
-    # ------------------------------------------------------------------ registration
-    def register(self, obj: Any, kind: str | None, locator: tuple | None = None) -> str:
-        kind = kind or "Object"
-        prefix = PREFIX.get(kind, "obj")
-        uid = None
-        if kind in UID_KINDS:
-            try:
-                uid = str(obj.GetUniqueId())
-            except Exception:  # noqa: BLE001
-                uid = None
-        if uid:
-            handle = f"{prefix}:{uid}"
-        else:
-            # reuse an existing ephemeral handle for the same locator
-            if locator is not None:
-                for h, e in self._entries.items():
-                    if e.locator == locator and e.kind == kind:
-                        e.obj = obj
-                        return h
-            handle = f"{prefix}#{next(self._counter)}"
-        self._entries[handle] = Entry(obj=obj, kind=kind, uid=uid, locator=locator)
-        return handle
-
-    # ------------------------------------------------------------------ lookup
-    def kind_of(self, handle: str) -> str | None:
-        if handle in ALIASES:
-            return ALIASES[handle][0]
-        entry = self._entries.get(handle)
-        return entry.kind if entry else None
-
-    def get(self, handle: str, app: Any) -> tuple[Any, str]:
-        if handle in ALIASES:
-            kind, getter = ALIASES[handle]
-            obj = getter(app)
-            if obj is None:
-                raise E.ResolveStudioError(E.NOT_FOUND, f"'{handle}' is not available right now.")
-            return obj, kind
-        entry = self._entries.get(handle)
-        if entry is None:
-            raise E.ResolveStudioError(E.HANDLE_UNKNOWN, f"Unknown handle '{handle}'.",
-                                       fix="Use a handle returned by an earlier call, or an alias: " + ", ".join(ALIASES))
-        if entry.uid:
-            try:
-                if str(entry.obj.GetUniqueId()) == entry.uid:
-                    return entry.obj, entry.kind
-            except Exception:  # noqa: BLE001
-                pass
-            obj = relocate(app, entry.kind, entry.uid)
-            if obj is None:
-                raise E.ResolveStudioError(E.HANDLE_STALE, f"{entry.kind} '{handle}' no longer exists.",
-                                           fix="It may have been deleted; look it up again with find or state_snapshot.")
-            entry.obj = obj
-            return obj, entry.kind
-        if entry.locator is not None:
-            obj = self._refetch(entry, app)
-            if obj is not None:
-                entry.obj = obj
-                return obj, entry.kind
-            raise E.ResolveStudioError(E.HANDLE_STALE, f"{entry.kind} '{handle}' could not be re-fetched.",
-                                       fix="Fetch it again from its parent object.")
-        return entry.obj, entry.kind
-
-    def _refetch(self, entry: Entry, app: Any) -> Any:
-        parent_handle, method, args, key = entry.locator  # type: ignore[misc]
-        try:
-            parent, _ = self.get(parent_handle, app)
-            value = getattr(parent, method)(*args)
-        except E.ResolveStudioError:
-            return None
-        except Exception:  # noqa: BLE001
-            return None
-        if key is None:
-            return value
-        try:
-            if isinstance(value, dict):
-                return value.get(key, value.get(str(key)))
-            return value[key]
-        except (IndexError, KeyError, TypeError):
-            return None
-
-
-# ---------------------------------------------------------------------- re-location by unique id
-def _walk_folders(folder: Any):
+def walk_folders(folder: Any) -> Iterator[Any]:
     yield folder
     for sub in folder.GetSubFolderList() or []:
-        yield from _walk_folders(sub)
+        yield from walk_folders(sub)
 
 
-def _timelines(project: Any):
+def timelines(project: Any) -> Iterator[Any]:
     for i in range(1, int(project.GetTimelineCount() or 0) + 1):
         tl = project.GetTimelineByIndex(i)
         if tl:
             yield tl
 
 
-def _items(timeline: Any):
-    for track_type in ("video", "audio", "subtitle"):
-        for idx in range(1, int(timeline.GetTrackCount(track_type) or 0) + 1):
-            yield from timeline.GetItemListInTrack(track_type, idx) or []
+def photo_albums(project: Any) -> Iterator[Any]:
+    count = getattr(project, "GetPhotoAlbumCount", None)
+    for i in range(1, int(count() or 0) + 1) if callable(count) else ():
+        album = project.GetPhotoAlbumByIndex(i)
+        if album:
+            yield album
 
 
-def relocate(app: Any, kind: str, uid: str) -> Any:
+def track_items(timeline: Any) -> Iterator[tuple[str, int, Any]]:
+    for tt in TRACK_TYPES:
+        for idx in range(1, int(timeline.GetTrackCount(tt) or 0) + 1):
+            for item in timeline.GetItemListInTrack(tt, idx) or []:
+                yield tt, idx, item
+
+
+def uid(obj: Any) -> str | None:
     try:
-        project = _project(app)
-        if kind == "Project":
-            return project if str(project.GetUniqueId()) == uid else None
-        if kind == "Timeline":
-            return next((t for t in _timelines(project) if str(t.GetUniqueId()) == uid), None)
-        if kind == "TimelineItem":
-            current = project.GetCurrentTimeline()
-            order = [current] + [t for t in _timelines(project) if not current or t.GetUniqueId() != current.GetUniqueId()]
-            for tl in order:
-                if tl:
-                    for item in _items(tl):
-                        if str(item.GetUniqueId()) == uid:
-                            return item
-            return None
-        root = project.GetMediaPool().GetRootFolder()
-        for folder in _walk_folders(root):
-            if kind == "Folder" and str(folder.GetUniqueId()) == uid:
-                return folder
-            if kind == "MediaPoolItem":
-                for clip in folder.GetClipList() or []:
-                    if str(clip.GetUniqueId()) == uid:
-                        return clip
-    except E.ResolveStudioError:
-        return None
+        return str(obj.GetUniqueId()) or None
     except Exception:  # noqa: BLE001
         return None
-    return None
+
+
+class HandleTable:
+    def __init__(self) -> None:
+        self._cache: dict[str, Any] = {}
+
+    def clear(self) -> None:
+        self._cache.clear()
+
+    def register(self, obj: Any, kind: str) -> str | None:
+        u = uid(obj)
+        if u is None or kind not in PREFIX:
+            return None
+        handle = f"{PREFIX[kind]}:{u}"
+        self._cache[handle] = obj
+        return handle
+
+    @staticmethod
+    def kind_of(handle: Any) -> str | None:
+        return KIND.get(handle.split(":", 1)[0]) if isinstance(handle, str) and ":" in handle else None
+
+    def get(self, handle: str, project: Any) -> Any:
+        kind = self.kind_of(handle)
+        if kind is None:
+            raise ResolveError("NOT_FOUND", f"'{handle}' is not a handle.")
+        wanted = handle.split(":", 1)[1]
+        obj = self._cache.get(handle)
+        if obj is not None and uid(obj) == wanted:
+            return obj
+        obj = find_by_uid(project, kind, wanted)
+        if obj is None:
+            self._cache.pop(handle, None)
+            raise ResolveError("HANDLE_STALE", f"{kind} '{handle}' is not in the open project.")
+        self._cache[handle] = obj
+        return obj
+
+
+def find_by_uid(project: Any, kind: str, wanted: str) -> Any:
+    def match(objs: Any) -> Any:
+        return next((o for o in objs if uid(o) == wanted), None)
+
+    if kind == "Project":
+        return project if uid(project) == wanted else None
+    if kind == "Timeline":
+        return match(timelines(project))
+    if kind == "TimelineItem":
+        current = project.GetCurrentTimeline()
+        order = ([current] if current else []) + [t for t in timelines(project) if not current or uid(t) != uid(current)]
+        return next((found for tl in order if (found := match(i for _, _, i in track_items(tl)))), None)
+    if kind == "PhotoAlbum":
+        return match(photo_albums(project))
+    if kind == "PhotoAlbumItem":
+        return match(p for a in photo_albums(project) for p in a.GetPhotoList() or [])
+    folders = walk_folders(project.GetMediaPool().GetRootFolder())
+    if kind == "Folder":
+        return match(folders)
+    return match(c for f in folders for c in f.GetClipList() or [])

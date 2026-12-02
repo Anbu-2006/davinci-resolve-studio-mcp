@@ -1,0 +1,286 @@
+"""fusion: compositions on clips, their tools and inputs, templates, and (switched off by default) Fusion scripts."""
+
+from __future__ import annotations
+
+import os
+import platform
+import shutil
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
+
+from ..engine import Ctx
+from ..errors import ResolveError, need
+from ..registry import tool
+from ..serialize import page as paginate
+from .common import GRADED, AsyncCtx, Confirm, missing
+from .fusion_ops import plain, read_input, reg_id, set_inputs, tool_named, tools_of, write_input
+
+Where = Annotated[
+    str, Field(description="Timeline clip or photo handle; 'current' = clip under the playhead; 'page' = the comp open on the Fusion page")
+]
+NAMESPACE = "resolve-studio-mcp"
+
+
+def comp_of(c: Ctx, item: str, comp: str = "", effect: int = 0) -> Any:
+    if item == "page":
+        fusion = c.api(c.app, "Resolve.Fusion")
+        return need(fusion and fusion.GetCurrentComp(), "NOT_FOUND", "No composition is open.", "Open the Fusion page on a clip first.")
+    it, kind = c.any(item, GRADED)
+    if effect:
+        found = c.api(it, "TimelineItem|PhotoAlbumItem.GetEffects", "fusion", kind=kind) or []
+        need(1 <= effect <= len(found), "NOT_FOUND", f"There is no Fusion effect number {effect} on this clip.")
+        return need(c.api(found[effect - 1], "Effect.GetFusionComp"), "NOT_FOUND", "This effect has no Fusion composition.")
+    if comp and not comp.isdigit():
+        got = c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompByName", comp, kind=kind)
+    else:
+        got = c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompByIndex", int(comp or 1), kind=kind)
+    return need(got, "NOT_FOUND", "This clip has no such Fusion composition.", "Add one with fusion_comps action=add.")
+
+
+@tool("fusion")
+def get_fusion(
+    c: Ctx,
+    item: Where = "current",
+    comp: Annotated[str, Field(description="Composition name or number; empty = the first")] = "",
+    effect: Annotated[int, Field(description="Look inside Fusion effect number N instead of a composition")] = 0,
+    tool_name: Annotated[str, Field(description="Also list the inputs of this tool with their values")] = "",
+    inputs: Annotated[list[str], Field(description="Only these input IDs")] = [],
+    time: float | None = None,  # noqa: B006
+    limit: int = 80,
+    cursor: int = 0,
+) -> dict[str, Any]:
+    """Look inside Fusion: the compositions of a clip, the tools in one of them, and the inputs and values of a tool."""
+    out: dict[str, Any] = {}
+    if item != "page":
+        it, kind = c.any(item, GRADED)
+        out = {
+            **(c.ref(it, kind) or {}),
+            "comps": c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind),
+            "comp_count": c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompCount", kind=kind),
+        }
+        if not effect and not out["comp_count"]:
+            return out
+    cp = comp_of(c, item, comp, effect)
+    tools = tools_of(cp)
+    out["tools"] = [{"name": n, "id": reg_id(t)} for n, t in tools.items()]
+    if tool_name:
+        t = tool_named(cp, tool_name)
+        if inputs:
+            out["values"] = {i: plain(read_input(t, i, time)) for i in inputs}
+        else:
+            raw = t.GetInputList() or {}
+            rows = []
+            for inp in raw.values() if isinstance(raw, dict) else raw:
+                at = inp.GetAttrs() or {}
+                rows.append({"id": at.get("INPS_ID"), "name": at.get("INPS_Name"), "type": at.get("INPS_DataType")})
+            out["inputs"] = paginate(rows, limit, cursor)
+    return out
+
+
+@tool("fusion", destructive=True)
+def fusion_comps(
+    c: Ctx,
+    action: Literal["add", "import", "export", "load", "rename", "delete"],
+    item: Where = "current",
+    name: Annotated[str, Field(description="Composition name for load, rename and delete")] = "",
+    new_name: str = "",
+    path: Annotated[str, Field(description=".comp or .setting file for import and export")] = "",
+    index: int = 1,
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Fusion compositions of a timeline clip or photo: add an empty one, import or export a .comp file, load (make active), rename or
+    delete. Deleting needs confirm=true. Only import files you trust: compositions can contain scripts."""
+    it, kind = c.any(item, GRADED)
+    before = int(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompCount", kind=kind) or 0)
+    if action == "add":
+        need(c.api(it, "TimelineItem|PhotoAlbumItem.AddFusionComp", kind=kind), "CALL_FAILED", "The composition was not added.")
+    elif action == "import":
+        missing(path=path)
+        need(Path(path).is_file(), "NOT_FOUND", f"There is no file {path}.")
+        need(c.api(it, "TimelineItem|PhotoAlbumItem.ImportFusionComp", path, kind=kind), "CALL_FAILED", "The composition was not imported.")
+    elif action == "export":
+        missing(path=path)
+        c.api(it, "TimelineItem|PhotoAlbumItem.ExportFusionComp", path, index, kind=kind)
+        return {"file": path, "exists": Path(path).is_file()}
+    else:
+        missing(name=name)
+        if action == "load":
+            c.api(it, "TimelineItem|PhotoAlbumItem.LoadFusionCompByName", name, kind=kind)
+        elif action == "rename":
+            missing(new_name=new_name)
+            c.api(it, "TimelineItem|PhotoAlbumItem.RenameFusionCompByName", name, new_name, kind=kind)
+        else:
+            c.ask("delete a Fusion composition", clip=c.api(it, "TimelineItem|PhotoAlbumItem.GetName", kind=kind), composition=name)
+            c.api(it, "TimelineItem|PhotoAlbumItem.DeleteFusionCompByName", name, kind=kind)
+    return {
+        "comps": c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind),
+        "count_before": before,
+        "count_now": c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompCount", kind=kind),
+    }
+
+
+@tool("fusion", destructive=True)
+def edit_fusion(
+    c: Ctx,
+    op: Literal["add_tool", "delete_tool", "rename_tool", "set_inputs", "connect", "disconnect", "keyframes"],
+    item: Where = "current",
+    comp: str = "",
+    effect: int = 0,
+    tool_id: Annotated[str, Field(description="add_tool: script ID such as TextPlus, Merge, Transform, Blur (see fusion_tools)")] = "",
+    tool_name: Annotated[str, Field(description="Name of the tool in this composition")] = "",
+    new_name: str = "",
+    inputs: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description=(
+                "set_inputs: {InputID: value}. Number; list choice = number from 0; point = [x, y] from 0 to 1; color = one input per channel such as Red1"
+            )
+        ),
+    ] = None,
+    input_id: Annotated[
+        str, Field(description="connect, disconnect, keyframes: input of tool_name, e.g. Background, Foreground, EffectMask, Size")
+    ] = "",
+    source_tool: Annotated[str, Field(description="connect: the tool whose output goes in")] = "",
+    keys: Annotated[dict[str, Any] | None, Field(description="keyframes: {frame: value}")] = None,
+    time: float | None = None,
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Build and change a Fusion composition: add, rename or delete tools, set inputs (each is read back), connect tools, add keyframes.
+    Keep MediaIn connected through to MediaOut, and check the picture with view_frame. Deleting a tool needs confirm=true."""
+    c.require_project()
+    c.rt.safety.check_readonly()
+    cp = comp_of(c, item, comp, effect)
+    c.rt.safety.audit(call=f"fusion.{op}", project=c.project_name(), tool=tool_name or tool_id)
+    if op == "add_tool":
+        missing(tool_id=tool_id)
+        known = c.rt.index.fusion_tools
+        need(
+            not known or tool_id in known or "." in tool_id,
+            "BAD_ARGUMENTS",
+            f"Unknown Fusion tool '{tool_id}'.",
+            "Search the right ID with fusion_tools.",
+        )
+        have = set(tools_of(cp))
+        t = need(cp.AddTool(tool_id, -32768, -32768), "CALL_FAILED", f"Fusion did not add '{tool_id}'.")
+        if new_name:
+            t.SetAttrs({"TOOLS_Name": new_name})
+        return {"added": sorted(set(tools_of(cp)) - have), "tools": sorted(tools_of(cp))}
+    missing(tool_name=tool_name)
+    t = tool_named(cp, tool_name)
+    if op == "delete_tool":
+        c.ask("delete a Fusion tool", tool=tool_name)
+        t.Delete()
+        return {"deleted": tool_name not in tools_of(cp), "tools": sorted(tools_of(cp))}
+    if op == "rename_tool":
+        missing(new_name=new_name)
+        t.SetAttrs({"TOOLS_Name": new_name})
+        return {"renamed": new_name in tools_of(cp)}
+    if op == "set_inputs":
+        missing(inputs=inputs)
+        res = set_inputs(c, t, inputs or {}, time)
+        return {"results": res, "all_verified": all(r["status"] == "verified" for r in res.values())}
+    missing(input_id=input_id)
+    if op in ("connect", "disconnect"):
+        if op == "connect":
+            missing(source_tool=source_tool)
+        src = tool_named(cp, source_tool) if op == "connect" else None
+        done = t.ConnectInput(input_id, src)
+        try:
+            output = getattr(t, input_id).GetConnectedOutput()
+            now = (output.GetTool().GetAttrs() or {}).get("TOOLS_Name") if output else None
+            check = "verified" if now == (source_tool or None) else "mismatch"
+        except Exception:  # noqa: BLE001
+            now, check = None, "unverifiable"
+        return {"accepted": bool(done), "connected_to": now, "verify": check}
+    missing(keys=keys)
+    frames = {float(k): v for k, v in (keys or {}).items()}
+    point = any(isinstance(v, (list, tuple, dict)) for v in frames.values())
+    if not t.AddModifier(input_id, "PolyPath" if point else "BezierSpline"):
+        t[input_id] = cp.PolyPath() if point else cp.BezierSpline()
+    from ..engine import same
+
+    for frame, value in sorted(frames.items()):
+        write_input(t, input_id, value, frame)
+    return {
+        "keys": {str(f): {"status": "verified" if same(v, read_input(t, input_id, f)) else "mismatch"} for f, v in frames.items()},
+        "note": "Fusion also keeps a key at the current frame.",
+    }
+
+
+@tool("fusion")
+async def fusion_tools(
+    a: AsyncCtx,
+    query: str = "",
+    tool_id: Annotated[str, Field(description="Show one tool with all its inputs")] = "",
+    limit: int = 40,
+    cursor: int = 0,
+) -> dict[str, Any]:
+    """Search the Fusion tools of this Resolve: script IDs, what they do, and every input ID with type and default."""
+    tools = a.rt.index.fusion_tools
+    need(tools, "INDEX_MISSING", "The Fusion tool list was not found on this PC.")
+    if tool_id:
+        return {"id": tool_id, **need(tools.get(tool_id), "NOT_FOUND", f"There is no Fusion tool '{tool_id}'.")}
+    q = query.lower()
+    rows = [
+        {"id": i, "name": t["name"], "category": t.get("category"), "inputs": len(t.get("controls", []))}
+        for i, t in tools.items()
+        if q in f"{i} {t['name']} {t.get('category') or ''} {t.get('summary', '')}".lower()
+    ]
+    return paginate(rows, limit, cursor)
+
+
+def template_folder() -> Path:
+    home = Path.home()
+    if platform.system() == "Windows":
+        return (
+            Path(os.environ.get("APPDATA") or home / "AppData" / "Roaming")
+            / "Blackmagic Design"
+            / "DaVinci Resolve"
+            / "Support"
+            / "Fusion"
+            / "Templates"
+            / "Edit"
+        )
+    if platform.system() == "Darwin":
+        return home / "Library" / "Application Support" / "Blackmagic Design" / "DaVinci Resolve" / "Fusion" / "Templates" / "Edit"
+    return home / ".local" / "share" / "DaVinciResolve" / "Fusion" / "Templates" / "Edit"
+
+
+@tool("fusion", destructive=True)
+def install_fusion_template(
+    c: Ctx,
+    path: Annotated[str, Field(description="A .setting or .drfx file")],
+    category: Literal["Titles", "Transitions", "Generators", "Effects"] = "Titles",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Copy a Fusion title, transition, generator or effect template into your personal template folder. Needs confirm=true, and a
+    restart of Resolve before it shows up. Only install files you trust: templates can contain scripts."""
+    src = Path(path)
+    need(src.is_file() and src.suffix.lower() in (".setting", ".drfx"), "NOT_FOUND", "Give an existing .setting or .drfx file.")
+    dest = template_folder() / category / NAMESPACE / src.name
+    c.ask("copy a template into your Resolve template folder", file=str(src), to=str(dest), replaces_existing_file=dest.exists())
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dest)
+    c.rt.safety.audit(event="install_template", path=str(dest))
+    return {"installed": str(dest), "next": f"Restart Resolve, then use insert_element with name='{src.stem}'."}
+
+
+@tool("fusion", destructive=True, gate="enable_script", timeout=120)
+def run_fusion_script(
+    c: Ctx,
+    code: Annotated[str, Field(description="Lua code; 'comp' is the composition")],
+    item: Where = "page",
+    comp: str = "",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Run a Lua script inside a Fusion composition. Only offered when RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1; needs confirm=true each time.
+    Prefer edit_fusion."""
+    if not c.rt.config.enable_script:
+        raise ResolveError("FEATURE_DISABLED", "Fusion scripts are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1 and restart the server.")
+    c.require_project()
+    cp = comp_of(c, item, comp)
+    c.ask("run a script in Fusion", code=code[:4000])
+    c.rt.safety.audit(event="fusion_script", project=c.project_name(), code=code[:4000])
+    return {"result": plain(cp.Execute(code)), "tools": sorted(tools_of(cp))}

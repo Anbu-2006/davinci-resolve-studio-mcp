@@ -1,150 +1,306 @@
-"""resolve-studio-mcp-setup: check the machine, build the local index, print client configuration.
+"""resolve-studio-mcp-setup: check this PC, print ready-to-paste settings for AI apps, and (only if asked) install them.
 
-It never edits client configuration files and never launches Resolve. `--probe` connects to an already running
-Resolve and makes read-only calls only (product, version, current project name).
+Without an --install flag nothing is changed except the server's own index. It never starts Resolve.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import shutil
+import subprocess
 import sys
+import tempfile
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, indexer
+from . import __version__, bootstrap, indexer
+from .config import DEFAULT_TOOLSETS, TOOLSETS, Config, parse_toolsets
+from .connection import Connection, resolve_process_running
+from .errors import ResolveError
+
+NAME = "resolve-studio"
+REPO = "https://github.com/Anbu-2006/davinci-resolve-studio-mcp"
 
 
-def _check(paths: dict[str, Path]) -> list[dict[str, Any]]:
-    rows = []
-
-    def row(name: str, ok: bool | None, detail: str, fix: str = "") -> None:
-        rows.append({"check": name, "ok": ok, "detail": detail, **({"fix": fix} if fix and not ok else {})})
-
-    v = sys.version_info
-    row("python", (3, 10) <= v[:2] <= (3, 12), f"{platform.python_implementation()} {v.major}.{v.minor}.{v.micro} "
-        f"{platform.architecture()[0]}", "Use 64-bit Python 3.10-3.12 (Resolve's scripting library is built for these).")
-    row("resolve_app", paths["app"].exists(), str(paths["app"]), "Install DaVinci Resolve Studio 21.x or set "
-        "RESOLVE_STUDIO_MCP_APP_DIR.")
-    row("scripting_library", paths["lib"].is_file(), str(paths["lib"]), "Set RESOLVE_SCRIPT_LIB to fusionscript.dll/.so.")
+# ------------------------------------------------------------------------------------ checks
+def checks(paths: dict[str, Path]) -> list[dict[str, Any]]:
+    problem = bootstrap.python_problem()
     stub = paths["scripting"] / "DaVinciResolveScript.pyi"
-    row("scripting_stub", stub.is_file(), str(stub), "Resolve 21.x ships this file; set RESOLVE_SCRIPT_API to its folder.")
-    ref = paths["fusion_docs"] / "FusionToolReference.md"
-    row("fusion_reference", ref.is_file(), str(ref), "Optional: Fusion tool catalog falls back to the live registry.")
-    row("ffprobe", shutil.which("ffprobe") is not None, shutil.which("ffprobe") or "not on PATH",
-        "Optional: install ffmpeg so render_and_verify can check output files.")
-    try:
-        import pywinauto  # type: ignore[import-not-found]  # noqa: F401
-        ui = True
-    except ImportError:
-        ui = False
-    row("ui_extra", ui if platform.system() == "Windows" else None, "pywinauto installed" if ui else "not installed",
-        "Optional: pip install 'resolve-studio-mcp[ui]' for command(action='uia_tree').")
-    return rows
+    return [
+        {"check": "Python", "ok": problem is None, "detail": f"{sys.version.split()[0]} {platform.architecture()[0]}",
+         "fix": "Install 64-bit Python 3.12 and install this package with it."},
+        {"check": "Resolve", "ok": paths["app"].exists(), "detail": str(paths["app"]), "fix": "Install DaVinci Resolve Studio 21."},
+        {"check": "Scripting library", "ok": paths["lib"].is_file(), "detail": str(paths["lib"]),
+         "fix": "Install DaVinci Resolve Studio, or set RESOLVE_SCRIPT_LIB to fusionscript.dll."},
+        {"check": "API file", "ok": stub.is_file(), "detail": str(stub), "fix": "Update to Resolve Studio 21.1 or newer, which includes this file."},
+        {"check": "ffprobe (optional)", "ok": shutil.which("ffprobe") is not None or None, "detail": shutil.which("ffprobe") or "not found",
+         "fix": "Install ffmpeg if you want finished renders to be inspected."},
+    ]
 
 
-def _client_config(python_cmd: str | None) -> dict[str, Any]:
-    exe = shutil.which("resolve-studio-mcp")
-    command = [exe] if exe else (python_cmd or sys.executable, "-m", "resolve_studio_mcp.server")
-    command = list(command)
-    env = {"RESOLVE_STUDIO_MCP_PROJECTS": "<comma separated project names the AI may change>"}
-    return {
-        "claude_code": "claude mcp add resolve-studio --scope user "
-                       + " ".join(f"-e {k}=\"{v}\"" for k, v in env.items()) + " -- " + " ".join(command),
-        "json": {"mcpServers": {"resolve-studio": {"command": command[0], "args": command[1:], "env": env}}},
-        "uvx": {"mcpServers": {"resolve-studio": {"command": "uvx", "args": ["--python", "3.12", "resolve-studio-mcp"],
-                                                  "env": env}}},
-        "optional_env": {
-            "RESOLVE_STUDIO_MCP_ENABLE_UI": "1 = allow keyboard commands (command tool)",
-            "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "1 = add the confirmed `script` tool",
-            "RESOLVE_STUDIO_MCP_ALLOW_LAUNCH": "1 = status(action='launch') may start Resolve",
-            "RESOLVE_STUDIO_MCP_ALLOW_UNDOCUMENTED": "1 = allow methods missing from the 21.x stub",
-            "RESOLVE_STUDIO_MCP_OUTPUT_DIR": "where backups, frames and renders go",
-            "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": "extra folders the server may write to (os.pathsep separated)",
-            "RESOLVE_STUDIO_MCP_CALL_TIMEOUT": "seconds per Resolve call (default 30)",
-        },
-    }
-
-
-def _probe() -> dict[str, Any]:
-    from .config import Config
-    from .connection import Connection
+def probe() -> dict[str, Any]:
+    """Ask a running Resolve for version and project name. If Resolve is closed, nothing of it is loaded."""
+    if resolve_process_running() is False:
+        return {"ok": False, "error": ResolveError("RESOLVE_NOT_RUNNING", "DaVinci Resolve is not running.").to_dict()}
     conn = Connection(Config.from_env())
+
+    def read(app: Any) -> dict[str, Any]:
+        proj = app.GetProjectManager().GetCurrentProject()
+        return {"product": app.GetProductName(), "version": app.GetVersionString(), "project": proj.GetName() if proj else None}
+
     try:
-        def read(app: Any) -> dict[str, Any]:
-            proj = app.GetProjectManager().GetCurrentProject()
-            return {"product": app.GetProductName(), "version": app.GetVersionString(),
-                    "project": proj.GetName() if proj else None}
         return {"ok": True, **conn.call(read, "probe", timeout=15)}
-    except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": getattr(exc, "to_dict", lambda: {"message": str(exc)})()}
+    except ResolveError as exc:
+        return {"ok": False, "error": exc.to_dict()}
     finally:
         conn.shutdown()
 
 
-def _verdict(report: dict[str, Any]) -> dict[str, Any]:
-    """One clear answer: READY, or the single thing to fix first."""
-    for r in report["checks"]:
-        if r["ok"] is False and r["check"] in ("python", "resolve_app", "scripting_library", "scripting_stub"):
-            return {"ready": False, "problem": f"{r['check']}: {r['detail']}", "fix": r.get("fix", "")}
-    idx = report.get("index") or {}
-    if "error" in idx:
-        return {"ready": False, "problem": idx["error"], "fix": "Install DaVinci Resolve Studio 21.x."}
-    if "probe" not in report:
-        return {"ready": False, "problem": "Resolve was not checked (--no-probe).", "fix": "Run again without --no-probe."}
-    probe = report.get("probe") or {}
-    if not probe.get("ok"):
-        err = probe.get("error", {})
-        return {"ready": False, "problem": err.get("message", "Resolve did not answer"),
-                "fix": err.get("fix", "Start DaVinci Resolve Studio and open a project."), "code": err.get("code")}
-    if not probe.get("project"):
+def verdict(rows: list[dict[str, Any]], found: dict[str, Any] | None) -> dict[str, Any]:
+    """One clear answer: READY, or the first thing to fix."""
+    for r in rows:
+        if r["ok"] is False:
+            return {"ready": False, "problem": f"{r['check']}: {r['detail']}", "fix": r["fix"]}
+    if found is None:
+        return {"ready": False, "problem": "Resolve was not asked (--no-probe).", "fix": "Run again without --no-probe."}
+    if not found["ok"]:
+        return {"ready": False, "problem": found["error"]["message"], "fix": found["error"]["fix"], "code": found["error"]["code"]}
+    if not found.get("project"):
         return {"ready": False, "problem": "Resolve is running but no project is open.", "fix": "Open or create a project."}
-    return {"ready": True, "resolve": f"{probe['product']} {probe['version']}", "project": probe["project"]}
+    return {"ready": True, "resolve": f"{found['product']} {found['version']}", "project": found["project"]}
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="resolve-studio-mcp-setup", description=__doc__.splitlines()[0])
-    ap.add_argument("--no-index", action="store_true", help="skip building the capability index")
-    ap.add_argument("--no-probe", action="store_true", help="do not connect to a running Resolve")
-    ap.add_argument("--json", action="store_true", help="machine-readable output")
+# ------------------------------------------------------------------------------------ settings for AI apps
+def server_command() -> list[str]:
+    """Absolute path of the installed program (AI apps do not search PATH reliably)."""
+    exe = "resolve-studio-mcp.exe" if platform.system() == "Windows" else "resolve-studio-mcp"
+    beside = Path(sys.executable).parent / exe
+    for candidate in (beside, Path(sys.executable).parent / "Scripts" / exe):
+        if candidate.is_file():
+            return [str(candidate.absolute())]
+    found = shutil.which("resolve-studio-mcp")
+    return [str(Path(found).absolute())] if found else [sys.executable, "-m", "resolve_studio_mcp.server"]
+
+
+def server_env(projects: str, toolsets: str) -> dict[str, str]:
+    return {"RESOLVE_STUDIO_MCP_PROJECTS": projects, "RESOLVE_STUDIO_MCP_TOOLSETS": toolsets}
+
+
+def entry(command: list[str], env: dict[str, str]) -> dict[str, Any]:
+    return {"command": command[0], "args": command[1:], "env": env}
+
+
+def toml_text(value: str) -> str:
+    return f"'{value}'" if "'" not in value else json.dumps(value, ensure_ascii=False)
+
+
+def claude_code_command(command: list[str], env: dict[str, str]) -> list[str]:
+    """The name comes first, because -e takes several values and would swallow it."""
+    return ["mcp", "add", NAME, "--scope", "user", "--transport", "stdio", *[x for k, v in env.items() for x in ("-e", f"{k}={v}")], "--", *command]
+
+
+def quoted(args: list[str]) -> str:
+    """For PowerShell. '--' is quoted because PowerShell drops a bare one."""
+    return " ".join("'--'" if a == "--" else ('"' + a + '"' if any(ch in a for ch in " =,;&|*()") or not a else a) for a in args)
+
+
+def client_settings(command: list[str], env: dict[str, str]) -> dict[str, dict[str, str]]:
+    plain = entry(command, env)
+    stdio = {"type": "stdio", **plain}
+    pretty = lambda d: json.dumps(d, indent=2, ensure_ascii=False)  # noqa: E731
+    codex = [f"[mcp_servers.{NAME}]", f"command = {toml_text(command[0])}", f"args = [{', '.join(toml_text(a) for a in command[1:])}]",
+             "startup_timeout_sec = 60", "tool_timeout_sec = 600", "", f"[mcp_servers.{NAME}.env]", *[f"{k} = {toml_text(v)}" for k, v in env.items()]]
+    home = Path.home()
+    return {
+        "Claude desktop app": {"where": str(claude_desktop_config()), "text": pretty({"mcpServers": {NAME: plain}}),
+                               "note": "Or run this program with --install-claude-desktop, or install the .mcpb file."},
+        "Claude Code": {"where": "PowerShell", "text": "claude " + quoted(claude_code_command(command, env)), "note": "Or use --install-claude-code."},
+        "Cursor (Grok Build)": {"where": str(home / ".cursor" / "mcp.json"), "text": pretty({"mcpServers": {NAME: plain}}), "note": ""},
+        "VS Code": {"where": str(home / ".copilot" / "mcp-config.json"), "text": pretty({"mcpServers": {NAME: {**stdio, "tools": ["*"]}}}),
+                    "note": "Older VS Code: put the same entry in .vscode/mcp.json, with 'servers' instead of 'mcpServers' and without 'tools'."},
+        "Codex": {"where": str(home / ".codex" / "config.toml"), "text": "\n".join(codex), "note": ""},
+        "Gemini CLI": {"where": str(home / ".gemini" / "settings.json"), "text": pretty({"mcpServers": {NAME: {**plain, "timeout": 600000}}}), "note": ""},
+    }
+
+
+# ------------------------------------------------------------------------------------ installing
+def claude_desktop_candidates() -> list[Path]:
+    """Claude Desktop has used several places in 2026; an existing file wins, newest first."""
+    local, roaming = Path(os.environ.get("LOCALAPPDATA", "")), Path(os.environ.get("APPDATA", ""))
+    if platform.system() == "Darwin":
+        return [Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"]
+    if platform.system() != "Windows":
+        return [Path.home() / ".config" / "Claude" / "claude_desktop_config.json"]
+    packages = local / "Packages"
+    store = list(packages.glob("Claude_*/LocalCache/Roaming/Claude")) if packages.is_dir() else []
+    return [folder / "claude_desktop_config.json" for folder in (roaming / "Claude", *store, local / "Claude-Data")]
+
+
+def claude_desktop_config() -> Path:
+    found = [p for p in claude_desktop_candidates() if p.is_file()]
+    return max(found, key=lambda p: p.stat().st_mtime) if found else claude_desktop_candidates()[0]
+
+
+def merge_json(path: Path, name: str, server: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
+    """(new text, the entry it replaces). Everything else in the file is kept. Unreadable files are refused."""
+    data: Any = {}
+    if path.is_file() and path.read_text(encoding="utf-8-sig").strip():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"{path} is not valid JSON ({exc}). Nothing was changed. Correct the file first.") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+        raise SystemExit(f"{path} does not look like a settings file. Nothing was changed.")
+    old = data.get("mcpServers", {}).get(name)
+    return json.dumps({**data, "mcpServers": {**data.get("mcpServers", {}), name: server}}, indent=2, ensure_ascii=False) + "\n", old
+
+
+def backup(path: Path) -> Path | None:
+    if not path.is_file():
+        return None
+    copy = path.with_name(f"{path.name}.backup-{time.strftime('%Y%m%d-%H%M%S')}")
+    n = 1
+    while copy.exists():
+        n += 1
+        copy = path.with_name(f"{path.name}.backup-{time.strftime('%Y%m%d-%H%M%S')}-{n}")
+    shutil.copy2(path, copy)
+    return copy
+
+
+def yes(question: str, ask: Callable[[str], str]) -> bool:
+    try:
+        return ask(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def install_claude_desktop(command: list[str], env: dict[str, str], path: Path | None = None, ask: Callable[[str], str] = input) -> bool:
+    path = path or claude_desktop_config()
+    server = entry(command, env)
+    text, old = merge_json(path, NAME, server)
+    print(f"\nClaude desktop app: {path}")
+    others = [p for p in claude_desktop_candidates() if p.is_file() and p != path]
+    if others:
+        print("  Other settings files exist too (use --claude-desktop-config to choose):", *others, sep="\n    ")
+    print(f"  {'replace' if old else 'add'} the entry '{NAME}':\n  " + json.dumps(server, ensure_ascii=False))
+    if not yes("Write this? Other servers are kept and a backup is made.", ask):
+        print("  Nothing was changed.")
+        return False
+    copy = backup(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".rsmcp_", suffix=".json")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+    print(f"  Written. Backup: {copy or 'not needed (new file)'}. Quit Claude completely and start it again.")
+    return True
+
+
+def claude_program() -> str | None:
+    """The real claude program. A .cmd wrapper would break values with special characters."""
+    for name in ("claude.exe", "claude"):
+        found = shutil.which(name)
+        if found and (platform.system() != "Windows" or found.lower().endswith(".exe")):
+            return found
+    wrapper = shutil.which("claude.cmd") or shutil.which("claude")
+    if wrapper and platform.system() == "Windows":
+        inside = Path(wrapper).parent / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+        return str(inside) if inside.is_file() else None
+    return wrapper
+
+
+def run_claude(program: str, args: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([program, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, stdin=subprocess.DEVNULL)
+
+
+def install_claude_code(command: list[str], env: dict[str, str], ask: Callable[[str], str] = input, program: str | None = None,
+                        settings: Path | None = None) -> bool:
+    program = program or claude_program()
+    args = claude_code_command(command, env)
+    print("\nClaude Code (all your projects):\n  claude " + quoted(args))
+    if not program:
+        print("  The claude program was not found. Run the line above in PowerShell yourself.")
+        return False
+    exists = run_claude(program, ["mcp", "get", NAME]).returncode == 0
+    if exists:
+        print(f"  A server named '{NAME}' is there already and will be replaced.")
+    if not yes("Run this? A backup of your Claude settings is made.", ask):
+        print("  Nothing was changed.")
+        return False
+    copy = backup(settings or Path.home() / ".claude.json")
+    if exists:
+        run_claude(program, ["mcp", "remove", NAME, "--scope", "user"])
+    res = run_claude(program, args)
+    if res.returncode != 0:
+        print(f"  It did not work: {(res.stderr or res.stdout).strip()[:500]}\n  Your settings before this are in {copy}.")
+        return False
+    print(f"  Done. Backup: {copy or 'not needed'}. Start a new Claude Code session to use it.")
+    return True
+
+
+# ------------------------------------------------------------------------------------ main
+def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(prog="resolve-studio-mcp-setup", description=(__doc__ or "").splitlines()[0])
+    ap.add_argument("--projects", default="", help="projects the AI may change, comma separated (for example MCP_TEST); * = all")
+    ap.add_argument("--toolsets", default=",".join(DEFAULT_TOOLSETS), help=f"from: {', '.join(TOOLSETS)}; or all")
+    ap.add_argument("--install-claude-desktop", action="store_true", help="add the server to the Claude desktop app (asks first, makes a backup)")
+    ap.add_argument("--install-claude-code", action="store_true", help="add the server to Claude Code (asks first, makes a backup)")
+    ap.add_argument("--claude-desktop-config", type=Path, help="settings file of the Claude desktop app, if the found one is wrong")
+    ap.add_argument("--no-probe", action="store_true", help="do not ask a running Resolve anything")
+    ap.add_argument("--no-index", action="store_true", help="do not build the index")
+    ap.add_argument("--json", action="store_true", help="output for programs")
     args = ap.parse_args(argv)
+    unknown = [t for t in args.toolsets.split(",") if t.strip() and t.strip().lower() not in (*TOOLSETS, "all")]
+    if unknown:
+        ap.error(f"unknown toolset(s): {', '.join(unknown)}")
+    toolsets = "all" if "all" in args.toolsets.lower() else ",".join(parse_toolsets(args.toolsets))
 
+    bootstrap.setup_environment()
     paths = indexer.default_paths()
-    report: dict[str, Any] = {"version": __version__, "checks": _check(paths)}
+    report: dict[str, Any] = {"version": __version__, "checks": checks(paths)}
     if not args.no_index:
         try:
             data = indexer.build_index(paths)
-            report["index"] = {"path": str(indexer.write_index(data)), **data["stats"]}
-        except FileNotFoundError as exc:
+            report["index"] = {"file": str(indexer.write_index(data)), "methods": data["stats"]["methods"], "fusion_tools": data["stats"]["fusion_tools"]}
+        except (OSError, SyntaxError) as exc:
             report["index"] = {"error": str(exc)}
-    if not args.no_probe:
-        report["probe"] = _probe()
-    report["client_config"] = _client_config(None)
-    report["verdict"] = _verdict(report)
+    report["verdict"] = verdict(report["checks"], None if args.no_probe else probe())
+    command, env = server_command(), server_env(args.projects, toolsets)
+    report["clients"] = client_settings(command, env)
 
     if args.json:
-        print(json.dumps(report, indent=1, default=str))
+        print(json.dumps(report, indent=1, default=str, ensure_ascii=False))
     else:
-        print(f"resolve-studio-mcp {__version__} setup\n")
+        print(f"resolve-studio-mcp {__version__}\n")
         for r in report["checks"]:
-            mark = "ok " if r["ok"] else ("-- " if r["ok"] is None else "!! ")
-            print(f"  {mark}{r['check']:<18} {r['detail']}" + (f"\n       fix: {r['fix']}" if r.get("fix") else ""))
-        idx = report.get("index")
+            print(f"  {'ok' if r['ok'] else ('--' if r['ok'] is None else '!!')}  {r['check']:<20} {r['detail']}")
+        idx = report.get("index", {})
         if idx:
-            print("\nIndex:", json.dumps(idx, default=str) if "error" in idx else
-                  f"{idx['path']} ({idx.get('methods')} methods, {idx.get('fusion_tools')} Fusion tools, "
-                  f"{idx.get('doc_sections')} doc sections)")
+            print(f"  ..  Index                {idx.get('error') or str(idx['methods']) + ' API methods, ' + str(idx['fusion_tools']) + ' Fusion tools'}")
         v = report["verdict"]
-        ok_line = f"READY ({v.get('resolve')}, project '{v.get('project')}')" if v["ready"] else None
-        bad_line = None if v["ready"] else f"NOT READY - {v['problem']}\n  Fix: {v['fix']}"
-        print("\nRESULT: " + (ok_line or bad_line))
-        print("\nAdd to Claude Code (edit the project list first):\n  " + report["client_config"]["claude_code"])
-        print("\nOther clients (JSON):\n" + json.dumps(report["client_config"]["json"], indent=1))
-        print("\nThis command changed nothing except the index cache. It does not edit client config files.")
-    bad = [r for r in report["checks"] if r["ok"] is False and r["check"] in ("python", "scripting_library", "scripting_stub")]
-    return 0 if report["verdict"]["ready"] else (1 if bad else 3)
+        print("\nRESULT: " + (f"READY ({v['resolve']}, project '{v['project']}')" if v["ready"] else f"NOT READY - {v['problem']}\n  Fix: {v['fix']}"))
+        if not args.projects:
+            print("\nNo project is allowed yet, so the AI can look but not change anything. Add --projects \"MCP_TEST\" to allow one.")
+        if not (args.install_claude_desktop or args.install_claude_code):
+            for name, c in report["clients"].items():
+                print(f"\n--- {name}: {c['where']}\n{c['text']}" + (f"\n({c['note']})" if c["note"] else ""))
+            print("\nIf the file already has an mcpServers part, add only the resolve-studio entry to it. Nothing was changed by this program.")
+    ok = True
+    if args.install_claude_desktop:
+        ok = install_claude_desktop(command, env, args.claude_desktop_config, ask) and ok
+    if args.install_claude_code:
+        ok = install_claude_code(command, env, ask) and ok
+    if args.install_claude_desktop or args.install_claude_code:
+        return 0 if ok else 1
+    return 0 if report["verdict"]["ready"] else 3
 
 
 if __name__ == "__main__":
