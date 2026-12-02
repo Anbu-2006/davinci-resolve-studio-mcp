@@ -49,14 +49,17 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         "allowed_projects": cfg.projects or "none: set RESOLVE_STUDIO_MCP_PROJECTS to allow changes",
         "readonly": cfg.readonly,
         "toolsets": list(cfg.toolsets),
-        "api_call": cfg.allow_raw,
         "fusion_scripts": cfg.enable_script,
+        "network": cfg.enable_network,
         "keyboard": cfg.enable_ui,
     }
     out["folders"] = {"output": str(cfg.output_dir), "backups": str(cfg.data_dir / "backups"), "logs": str(cfg.data_dir / "logs")}
     out["backups_this_session"] = list(rt.backed_up.values())
     out["busy"] = rt.conn.busy_info()
     out["api_methods_known"] = rt.index.stats().get("methods", 0)
+    out["api_file"] = {"found": rt.index.available}
+    if not rt.index.available:
+        out["api_file"]["fix"] = "Install DaVinci Resolve Studio 21.1 or newer; until then most tools cannot run."
     return out
 
 
@@ -67,7 +70,7 @@ async def guide(
         str,
         Field(
             description=(
-                "'' = overview; a page (media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange); a recipe name; "
+                "'' = overview; a page (media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange); a recipe name; a skill such as 'edit-plan' or 'skill:captions'; "
                 "'quirks' = known Resolve problems; 'docs' = list of Resolve documentation on this PC, or one section id; a feature; "
                 "'Class' or 'Class.Method'; a Fusion tool ID"
             )
@@ -80,7 +83,7 @@ async def guide(
 
 
 @tool("core")
-async def search_features(
+async def capabilities(
     a: AsyncCtx, query: Annotated[str, Field(description="What you want to do, in plain words")], limit: Annotated[int, Field(ge=1, le=50)] = 12
 ) -> dict[str, Any]:
     """Search all Resolve features, API methods, Fusion tools and documentation, and get the tool that does it.
@@ -89,7 +92,7 @@ async def search_features(
 
 
 @tool("core", title="Job status")
-def get_job_status(c: Ctx, job: Literal["transcribe", "slate", "scene_cuts", "smart_reframe", "subtitles"]) -> dict[str, Any]:
+def async_jobs(c: Ctx, job: Literal["transcribe", "slate", "scene_cuts", "smart_reframe", "subtitles"]) -> dict[str, Any]:
     """Progress of a long Resolve job started by analyze_media, analyze_timeline or reframe_timeline."""
     finished, percent, info = job_status(c, job)
     return {"job": job, "finished": finished, "percent": percent, "status": info, "next": JOBS[job][1] if finished else "Ask again in a few seconds."}
@@ -176,7 +179,7 @@ def project_manager(
 ) -> dict[str, Any]:
     """Create, open, save, close, rename, export, import, archive, restore or delete projects, and move between project folders
     and databases. Only projects on the allow-list can be created, changed or deleted. The open project is saved first when
-    another one takes over. Deleting, and leaving a project that cannot be saved, need confirm=true."""
+    another one takes over. Deleting, and leaving a project that cannot be saved, need the user's agreement."""
     pm, safety = c.pm, c.rt.safety
     path = str(Path(file_path).expanduser()) if file_path else ""
     if action in ("create", "import", "restore", "rename", "delete"):
@@ -258,12 +261,12 @@ def project_manager(
 
 
 @tool("core", write=True)
-def save_project(c: Ctx) -> dict[str, Any]:
+def project_backup(c: Ctx) -> dict[str, Any]:
     """Save the open project and keep a .drp copy in the backup folder, so there is always a point to go back to.
     Restore a copy with project_manager action=import and a new name."""
     c.rt.safety.check_readonly()
     c.rt.safety.check_project(need(c.project_name(), "NO_PROJECT", "No project is open in Resolve."))
-    path = c.make_backup("save_project")
+    path = c.make_backup("project_backup")
     c.rt.backed_up.setdefault(c.api(c.project, "Project.GetUniqueId"), path)
     return {"saved": c.project_name(), "backup": path}
 

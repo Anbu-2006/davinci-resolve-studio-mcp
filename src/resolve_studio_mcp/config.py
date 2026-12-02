@@ -8,8 +8,24 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-TOOLSETS = ("core", "media", "edit", "color", "fusion", "fairlight", "render", "vision", "photo", "advanced")
-DEFAULT_TOOLSETS = ("core", "media", "edit", "color", "render")
+TOOLSETS = (
+    "core",
+    "edit",
+    "media",
+    "color",
+    "fusion",
+    "fairlight",
+    "render",
+    "vision",
+    "photo",
+    "interchange",
+    "analysis",
+    "ingest",
+    "overlay",
+    "ui",
+    "advanced",
+)
+DEFAULT_TOOLSETS = ("core", "edit")  # always there; the rest comes with activate_toolset
 PREFIX = "RESOLVE_STUDIO_MCP_"
 
 
@@ -52,13 +68,13 @@ def default_output_dir() -> Path:
 
 
 def parse_toolsets(text: str) -> tuple[str, ...]:
-    """'core,media' -> names; 'all' -> everything; unknown names are ignored; core is always on."""
+    """'core,media' -> names; 'all' -> everything; unknown names are ignored; core and edit are always on."""
     names = [n.lower() for n in _list(text)]
     if not names:
         return DEFAULT_TOOLSETS
     if "all" in names:
         return TOOLSETS
-    return tuple(t for t in TOOLSETS if t in names or t == "core")
+    return tuple(t for t in TOOLSETS if t in names or t in DEFAULT_TOOLSETS)
 
 
 @dataclass
@@ -66,15 +82,16 @@ class Config:
     projects: list[str] = field(default_factory=list)  # names the server may change; "*" = any
     toolsets: tuple[str, ...] = DEFAULT_TOOLSETS
     readonly: bool = False
-    allow_raw: bool = False  # api_call
     enable_script: bool = False  # run_fusion_script
     enable_ui: bool = False  # keyboard_command
     allow_launch: bool = False  # start_resolve
+    enable_network: bool = False  # fetch_media, stock, model downloads
     call_timeout: float = 30.0
     output_dir: Path = field(default_factory=default_output_dir)
     allowed_dirs: list[Path] = field(default_factory=list)
     data_dir: Path = field(default_factory=default_data_dir)
     ui_rate_per_sec: float = 2.0
+    token_ttl: float = 300.0
 
     @classmethod
     def from_env(cls) -> Config:
@@ -82,10 +99,10 @@ class Config:
             projects=_list(_env("PROJECTS")),
             toolsets=parse_toolsets(_env("TOOLSETS")),
             readonly=_flag("READONLY"),
-            allow_raw=_flag("ALLOW_RAW"),
             enable_script=_flag("ENABLE_SCRIPT"),
             enable_ui=_flag("ENABLE_UI"),
             allow_launch=_flag("ALLOW_LAUNCH"),
+            enable_network=_flag("ENABLE_NETWORK"),
             call_timeout=_float("CALL_TIMEOUT", 30.0),
             output_dir=Path(_env("OUTPUT_DIR")) if _env("OUTPUT_DIR") else default_output_dir(),
             allowed_dirs=[Path(p) for p in _list(_env("ALLOWED_DIRS"), os.pathsep)],

@@ -91,7 +91,7 @@ def fusion_comps(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Fusion compositions of a timeline clip or photo: add an empty one, import or export a .comp file, load (make active), rename or
-    delete. Deleting needs confirm=true. Only import files you trust: compositions can contain scripts."""
+    delete. Deleting needs the user's agreement. Only import files you trust: compositions can contain scripts."""
     it, kind = c.any(item, GRADED)
     before = int(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompCount", kind=kind) or 0)
     if action == "add":
@@ -148,11 +148,10 @@ def edit_fusion(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Build and change a Fusion composition: add, rename or delete tools, set inputs (each is read back), connect tools, add keyframes.
-    Keep MediaIn connected through to MediaOut, and check the picture with view_frame. Deleting a tool needs confirm=true."""
-    c.require_project()
-    c.rt.safety.check_readonly()
+    Keep MediaIn connected through to MediaOut, and check the picture with export_frame. Deleting a tool needs the user's agreement."""
     cp = comp_of(c, item, comp, effect)
-    c.rt.safety.audit(call=f"fusion.{op}", project=c.project_name(), tool=tool_name or tool_id)
+    if op != "delete_tool":
+        c.changing(f"Fusion {op}", tool=tool_name or tool_id, inputs=inputs, keys=keys)
     if op == "add_tool":
         missing(tool_id=tool_id)
         known = c.rt.index.fusion_tools
@@ -171,6 +170,7 @@ def edit_fusion(
     t = tool_named(cp, tool_name)
     if op == "delete_tool":
         c.ask("delete a Fusion tool", tool=tool_name)
+        c.changing("Fusion delete_tool", tool=tool_name)
         t.Delete()
         return {"deleted": tool_name not in tools_of(cp), "tools": sorted(tools_of(cp))}
     if op == "rename_tool":
@@ -255,7 +255,7 @@ def install_fusion_template(
     category: Literal["Titles", "Transitions", "Generators", "Effects"] = "Titles",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Copy a Fusion title, transition, generator or effect template into your personal template folder. Needs confirm=true, and a
+    """Copy a Fusion title, transition, generator or effect template into your personal template folder. Needs the user's agreement, and a
     restart of Resolve before it shows up. Only install files you trust: templates can contain scripts."""
     src = Path(path)
     need(src.is_file() and src.suffix.lower() in (".setting", ".drfx"), "NOT_FOUND", "Give an existing .setting or .drfx file.")
@@ -275,12 +275,12 @@ def run_fusion_script(
     comp: str = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Run a Lua script inside a Fusion composition. Only offered when RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1; needs confirm=true each time.
+    """Run a Lua script inside a Fusion composition. Only offered when RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1; needs the user's agreement each time.
     Prefer edit_fusion."""
     if not c.rt.config.enable_script:
         raise ResolveError("FEATURE_DISABLED", "Fusion scripts are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1 and restart the server.")
-    c.require_project()
     cp = comp_of(c, item, comp)
     c.ask("run a script in Fusion", code=code[:4000])
+    c.changing("run a script in Fusion")
     c.rt.safety.audit(event="fusion_script", project=c.project_name(), code=code[:4000])
     return {"result": plain(cp.Execute(code)), "tools": sorted(tools_of(cp))}

@@ -103,7 +103,7 @@ def import_media(
     need(paths or ranges or sequence or bin_file, "BAD_ARGUMENTS", "Give paths, ranges, sequence or bin_file.")
     absent = [p for p in [*paths, *([bin_file] if bin_file else []), *[r.get("media", "") for r in ranges]] if not Path(p).expanduser().exists()]
     need(not absent, "NOT_FOUND", f"These do not exist: {absent[:5]}.")
-    c.require_project()
+    c.changing("import media", files=paths[:20], ranges=ranges[:20], sequence=sequence, bin=folder)
     c.api(c.pool, "MediaPool.SetCurrentFolder", c.folder(folder))
     got: list[Any] = []
     if paths:
@@ -258,7 +258,7 @@ def manage_media(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Organize the media pool: create, move, delete, open or export bins; move, delete, select, relink, unlink or replace clips;
-    proxies, full-resolution media, mattes, metadata CSV. Deleting, unlinking and replacing need confirm=true."""
+    proxies, full-resolution media, mattes, metadata CSV. Deleting, unlinking and replacing need the user's agreement."""
     pool = c.pool
     items = c.clips(clips) if clips else []
     folders = [c.folder(b) for b in bins]
@@ -368,7 +368,7 @@ def edit_markers(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Add or delete markers, or change a marker's hidden custom data. Frames count from the start of the timeline or clip.
-    Deleting needs confirm=true. To change a marker's text, delete it and add it again."""
+    Deleting needs the user's agreement. To change a marker's text, delete it and add it again."""
     obj, kind = c.any(target, MARKED)
     before = c.api(obj, "Timeline|TimelineItem|MediaPoolItem.GetMarkers", kind=kind) or {}
     have = {int(float(f)) for f in before}
@@ -467,11 +467,10 @@ async def analyze_media(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Resolve's AI analysis of a clip or bin (Studio): transcribe speech, classify audio, IntelliSearch, find slates, remove motion
-    blur. Some need a package from Resolve's Extras. Transcribe and slate report progress; if not finished in time, ask get_job_status."""
+    blur. Some need a package from Resolve's Extras. Transcribe and slate report progress; if not finished in time, ask async_jobs."""
     job = {"transcribe": "transcribe", "slate": "slate"}.get(op)
 
     def start(c: Ctx) -> Any:
-        c.confirm = confirm
         missing(clip_or_folder=clip or folder)
         obj, kind = (c.clip(clip), "MediaPoolItem") if clip else (c.folder(folder), "Folder")
         if job:

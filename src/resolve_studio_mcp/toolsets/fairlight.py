@@ -61,7 +61,7 @@ def edit_audio(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Change sound: voice isolation on clips or a track (Studio), loudness normalization, cut out silence, clip channel mapping, or
-    apply a saved Fairlight preset to the timeline. remove_silence and apply_preset need confirm=true. Volume and pan: use set_item.
+    apply a saved Fairlight preset to the timeline. remove_silence and apply_preset need the user's agreement. Volume and pan: use set_item.
     Mixer, EQ, dynamics, buses and automation have no script access: save them as a Fairlight preset in Resolve and apply it here."""
     tl = c.timeline(timeline)
     if action == "apply_preset":

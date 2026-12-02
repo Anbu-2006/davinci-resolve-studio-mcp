@@ -20,11 +20,16 @@ LIMIT = 700_000  # bytes; larger pictures are refused by some AI apps
 
 
 class Picture(dict):
-    """A result that carries a picture for the AI next to its facts."""
+    """A result that carries pictures for the AI next to its facts."""
 
     def __init__(self, data: bytes, mime: str, **facts: Any) -> None:
         super().__init__(facts)
-        self.data, self.mime = data, mime
+        self.pictures: list[tuple[bytes, str]] = [(data, mime)] if data else []
+        self.links: list[str] = []
+
+    @property
+    def data(self) -> bytes:
+        return self.pictures[0][0]
 
 
 def shrink(path: Path, max_size: int) -> tuple[bytes, str, int, int]:
@@ -57,10 +62,12 @@ def picture(path: Path, max_size: int, **facts: Any) -> Picture:
         "Open a timeline with a clip under the playhead and try again.",
     )
     data, mime, w, h = shrink(path, max_size)
-    return Picture(data, mime, file=str(path), width=w, height=h, **facts)
+    pic = Picture(data, mime, file=str(path), width=w, height=h, **facts)
+    pic.links.append(str(path))
+    return pic
 
 
-def export_frame(c: Ctx, obj: Any, kind: str, frame: int, max_size: int) -> Path:
+def write_frame(c: Ctx, obj: Any, kind: str, frame: int, max_size: int) -> Path:
     path = frame_file(c, "jpg")
     opts = {"outputType": "file", "filePath": str(path), "encodedImageFormat": "jpg"}
     if "maxDimension" in {f["name"] for f in c.rt.index.typed_dicts.get("ExportFrameOptions", {}).get("fields", [])}:
@@ -90,7 +97,7 @@ def export_current_frame(c: Ctx, max_size: MaxSize = 1280) -> Any:
     while not (path.is_file() and path.stat().st_size) and time.monotonic() < end:
         time.sleep(0.1)
     if not path.is_file() and c.supported(tl, "Timeline", "ExportFrame"):  # second way
-        path = export_frame(c, tl, "Timeline", playhead_offset(c, tl), max_size)
+        path = write_frame(c, tl, "Timeline", playhead_offset(c, tl), max_size)
     return picture(path, max_size, **facts)
 
 
@@ -115,7 +122,7 @@ def playhead_offset(c: Ctx, tl: Any, timecode: str = "") -> int:
 
 
 @tool("vision")
-def view_frame(
+def export_frame(
     c: Ctx,
     target: Annotated[str, Field(description="'timeline', or a handle of a timeline, timeline clip, media pool clip or photo")] = "timeline",
     timecode: Annotated[str, Field(description="For a timeline: the moment to look at, e.g. 01:00:05:00")] = "",
@@ -127,7 +134,7 @@ def view_frame(
     if timecode:
         need(kind == "Timeline", "BAD_ARGUMENTS", "timecode only works with a timeline.", "Use frame for clips.")
         frame = playhead_offset(c, obj, timecode)
-    return picture(export_frame(c, obj, kind, frame, max_size), max_size, target=target, frame=frame)
+    return picture(write_frame(c, obj, kind, frame, max_size), max_size, target=target, frame=frame)
 
 
 @tool("vision")
@@ -139,11 +146,15 @@ def contact_sheet(
 ) -> Any:
     """Many frames in one picture (Resolve 21.2+): a quick look over a whole timeline or clip."""
     obj, kind = c.any(target, ("Timeline", "TimelineItem", "MediaPoolItem"))
+    return sheet_of(c, obj, kind, frames, max_size)
+
+
+def sheet_of(c: Ctx, obj: Any, kind: str, frames: list[int], max_size: int) -> Picture:
     path = frame_file(c, "jpg")
     opts: dict[str, Any] = {"outputType": "file", "filePath": str(path), "encodedImageFormat": "jpg", "maxDimension": max_size}
     res = c.api(obj, "Timeline|TimelineItem|MediaPoolItem.ExportThumbnails", frames, opts, kind=kind) or {}
     need(res.get("success") and path.is_file(), "CALL_FAILED", f"Resolve made no picture: {res.get('error') or 'no reason given'}.")
-    return picture(path, max_size, target=target, frames=frames, columns=res.get("columns"), rows=res.get("rows"))
+    return picture(path, max_size, frames=frames, columns=res.get("columns"), rows=res.get("rows"))
 
 
 @tool("vision")

@@ -24,7 +24,7 @@ Toolset: edit. Frames are timeline frames; a timeline that starts at 01:00:00:00
 | Markers | | `edit_markers action='add' markers=[...]` |
 | Scene cuts, subtitles | AI, Studio | `analyze_timeline op='subtitles'` |
 | Vertical version | copy plus Smart Reframe | `reframe_timeline width=1080 height=1920` |
-| Other apps | AAF, EDL, XML, FCPXML, OTIO, DRT | `timeline_files action='export' format='otio'` |
+| Other apps | AAF, EDL, XML, FCPXML, OTIO, DRT | `interchange action='export' format='otio'` |
 
 ## Not possible by script
 Razor (split), insert, overwrite, replace, fit to fill; choosing the track for a title; keyframes of Inspector values; play and stop;

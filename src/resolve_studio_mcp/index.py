@@ -45,6 +45,7 @@ class CapabilityIndex:
         for cls, info in self.classes.items():
             for m in info.get("methods", []):
                 self._methods[(cls, m["name"])] = m
+        self.constants = {n for c in self.classes.values() for n in c.get("constants", [])}
         self.literals: dict[str, list[str]] = {}
         for name, expr in self.aliases.items():
             if expr and expr.startswith("Literal["):
@@ -191,7 +192,7 @@ class CapabilityIndex:
                                 "risk": m["risk"],
                                 "studio_only": m["studio_only"],
                                 "added_in": m["added_in"],
-                                "tools": list(covered.get(f"{cls}.{name}", ())[:4]) or ["api_call"],
+                                "tools": list(covered.get(f"{cls}.{name}", ())[:4]) or ["call"],
                             },
                         )
                     )
@@ -228,14 +229,14 @@ class CapabilityIndex:
 
 _ROUTE_PREFERENCE = ["A", "C", "D", "E", "F", "G", "H", "I", "B", "J", "K", "L"]
 _ROUTE_TOOL = {
-    "A": "a tool of the matching toolset (see search_features)",
+    "A": "a tool of the matching toolset (see capabilities)",
     "B": "undocumented: not offered",
     "C": "edit_fusion, fusion_comps",
     "D": "clip_effects",
     "E": "apply_grade action=drx, gallery",
     "F": "luts action=install, then set_grade lut",
     "G": "install_fusion_template, then insert_element",
-    "H": "timeline_files, import_media",
+    "H": "interchange, import_media",
     "I": "the same as A",
     "J": "keyboard_command (off by default)",
     "K": "by hand in Resolve",

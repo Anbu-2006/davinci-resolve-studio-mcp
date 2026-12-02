@@ -21,7 +21,14 @@ FIXES: dict[str, str] = {
     "HANDLE_STALE": "The object was deleted or belongs to another project: list the objects again.",
     "BAD_ARGUMENTS": "Correct the arguments and call the tool again.",
     "UNKNOWN_TOOL": "Use a tool from the tool list, or enable its toolset with RESOLVE_STUDIO_MCP_TOOLSETS.",
-    "CONFIRMATION_REQUIRED": "Show the preview to the user and call again with confirm=true if they agree.",
+    "CONFIRMATION_REQUIRED": "Show the plan to the user and, if they agree, repeat the same call with dry_run=false and confirm_token.",
+    "TOKEN_INVALID": "Run the call again with dry_run=true to get a new confirm_token.",
+    "PLAN_MISMATCH": "Run the call again with dry_run=true, because the request or the timeline changed since the plan was made.",
+    "TIMELINE_REQUIRED": "Pass timeline with a handle (tl:...) from list_timelines.",
+    "WRONG_TIMELINE": "Pass the handle of the timeline that holds these clips.",
+    "TRAP": "Read the known limitation, and pass acknowledge_trap=true only if the user accepts it.",
+    "DEPENDENCY_MISSING": "Install the missing program with the command given here, then try again.",
+    "LICENSE_BLOCKED": "Choose other material, or record a licence that allows this use.",
     "PROJECT_NOT_ALLOWED": "Add the project name to RESOLVE_STUDIO_MCP_PROJECTS and restart the server, or open an allowed project.",
     "READONLY": "Remove RESOLVE_STUDIO_MCP_READONLY=1 and restart the server to allow changes.",
     "FEATURE_DISABLED": "Turn the feature on with its environment variable and restart the server.",
@@ -35,22 +42,41 @@ FIXES: dict[str, str] = {
 }
 
 
+RETRYABLE = {"RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE", "RESOLVE_BUSY", "TIMEOUT", "UI_NOT_FOREGROUND", "PLAN_MISMATCH", "TOKEN_INVALID"}
+# the request was stopped by a rule, not by a fault
+BLOCKED = {
+    "CONFIRMATION_REQUIRED",
+    "TOKEN_INVALID",
+    "PLAN_MISMATCH",
+    "PROJECT_NOT_ALLOWED",
+    "READONLY",
+    "FEATURE_DISABLED",
+    "PATH_NOT_ALLOWED",
+    "KNOWN_CRASH",
+    "TRAP",
+    "LICENSE_BLOCKED",
+    "TIMELINE_REQUIRED",
+    "WRONG_TIMELINE",
+    "BACKUP_FAILED",
+}
+
+
 class ResolveError(Exception):
     def __init__(self, code: str, message: str, fix: str = "", **extra: Any) -> None:
         super().__init__(message)
-        self.code, self.message = code, message
+        self.code, self.message, self.retryable = code, message, code in RETRYABLE
         self.fix = fix or FIXES.get(code, FIXES["CALL_FAILED"])
         self.extra = extra
 
     def to_dict(self) -> dict[str, Any]:
-        return {"code": self.code, "message": self.message, "fix": self.fix, **self.extra}
+        return {"code": self.code, "message": self.message, "fix": self.fix, "retryable": self.retryable, **self.extra}
 
 
 class NeedsConfirmation(ResolveError):
     """Raised instead of doing a destructive action; carries a preview of what would change."""
 
     def __init__(self, preview: dict[str, Any]) -> None:
-        super().__init__("CONFIRMATION_REQUIRED", "Nothing was changed yet: this action needs confirm=true.", preview=preview)
+        super().__init__("CONFIRMATION_REQUIRED", "Nothing was deleted or overwritten yet: this needs the user's agreement.", preview=preview)
 
 
 def need(cond: Any, code: str, message: str, fix: str = "") -> Any:

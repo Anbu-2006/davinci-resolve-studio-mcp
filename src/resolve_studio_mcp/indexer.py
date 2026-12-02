@@ -7,9 +7,6 @@ version changes) this module reads, from the user's machine:
 * the Fusion tool reference (``FusionToolReference.md`` / ``FusionTools.md``);
 * the README files of the file-based routes (DCTL, LUT, Fuse, Fusion templates, OGraf, OpenFX,
   codec plugins, workflow integrations);
-* optionally the typed Fusion and UIManager stubs embedded in Resolve's own ``ResolveMCP``
-  launcher (read as a zip archive, never executed),
-
 and writes a JSON index into the user's cache directory. Parsing is static: no file is executed,
 imported or modified. Only the Python standard library is used.
 """
@@ -24,11 +21,10 @@ import platform
 import re
 import sys
 import time
-import zipfile
 from pathlib import Path
 from typing import Any
 
-INDEX_FORMAT = 3
+INDEX_FORMAT = 4
 
 # ---------------------------------------------------------------------------------------------
 # Install locations (overridable with environment variables)
@@ -357,31 +353,6 @@ def parse_fusion_reference(text: str, overview: str | None) -> dict[str, Any]:
     return {"tools": tools, "categories": sorted(set(categories.values()))}
 
 
-def read_native_mcp_resources(app_dir: Path) -> dict[str, Any]:
-    """Read typed Fusion / UIManager stubs embedded in Resolve's own ResolveMCP launcher (zip appended
-    to the executable). Opened as a zip archive only; the executable is never run."""
-    for name in ("ResolveMCP.exe", "ResolveMCP"):
-        exe = app_dir / name
-        if exe.is_file() and zipfile.is_zipfile(exe):
-            out: dict[str, Any] = {"source": str(exe), "stubs": {}}
-            with zipfile.ZipFile(exe) as z:
-                for member in z.namelist():
-                    if member.endswith((".pyi",)) and "/api/" in member:
-                        text = z.read(member).decode("utf-8", "replace")
-                        parsed = parse_pyi(text)
-                        out["stubs"][member.rsplit("/", 1)[-1]] = {
-                            "classes": {k: [m["signature"] for m in v["methods"]] for k, v in parsed["classes"].items()},
-                            "sha256": hashlib.sha256(text.encode()).hexdigest(),
-                        }
-                    if member.endswith("resolve-info.json"):
-                        try:
-                            out["resolve_info"] = json.loads(z.read(member))
-                        except ValueError:
-                            pass
-            return out
-    return {}
-
-
 FILE_ROUTES = {
     # route letter, developer sub-folder, README name, what it reaches
     "dctl": ("F", "DaVinciCTL", "README.txt", "Custom colour transforms / transitions as .dctl files in the LUT folder"),
@@ -525,7 +496,6 @@ def build_index(paths: dict[str, Path] | None = None) -> dict[str, Any]:
         "api": {"classes": api["classes"], "typed_dicts": api["typed_dicts"], "aliases": api["aliases"]},
         "changelog": changelog,
         "fusion": fusion,
-        "native_mcp": read_native_mcp_resources(paths["app"]),
         "file_routes": describe_file_routes(paths["developer"]),
         "docs": docs,
         "stats": {

@@ -10,9 +10,78 @@ import textwrap
 import typing
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
 
 from .config import TOOLSETS, Config
+
+# Which tools are there from the start. Everything else keeps the toolset of its module and is loaded on demand.
+LAYOUT: dict[str, tuple[str, ...]] = {
+    **dict.fromkeys(
+        (
+            "status",
+            "guide",
+            "capabilities",
+            "api_describe",
+            "state_snapshot",
+            "find",
+            "get_timeline",
+            "call",
+            "batch",
+            "async_jobs",
+            "project_manager",
+            "project_backup",
+            "timeline_versions",
+            "export_frame",
+            "edit_plan",
+            "review",
+            "activate_toolset",
+            "export_execution_report",
+            "open_page",
+        ),
+        ("core",),
+    ),
+    **dict.fromkeys(
+        (
+            "manage_timeline",
+            "append_clips",
+            "get_item",
+            "set_item",
+            "arrange_items",
+            "insert_element",
+            "clip_effects",
+            "edit_markers",
+            "analyze_timeline",
+            "reframe_timeline",
+            "get_grade",
+            "set_grade",
+            "edit_audio",
+            "render_timeline",
+            "import_media",
+            "fusion_templates",
+        ),
+        ("edit",),
+    ),
+    "interchange": ("interchange",),
+    "keyboard_command": ("ui",),
+    **dict.fromkeys(
+        (
+            "get_page",
+            "list_projects",
+            "get_project_settings",
+            "set_project_settings",
+            "keyframe_mode",
+            "list_timelines",
+            "manage_tracks",
+            "playhead",
+            "get_markers",
+        ),
+        ("media",),
+    ),
+    "list_media": ("media",),
+    "get_clip": ("media",),
+}
 
 API_NAME = re.compile(r"^[A-Z]\w*(\|[A-Z]\w*)*\.[A-Z]\w+$")
 
@@ -23,19 +92,32 @@ class ToolSpec:
     fn: Callable[..., Any]
     toolsets: tuple[str, ...]
     write: bool = False  # changes Resolve or writes files: hidden in read-only mode
-    destructive: bool = False  # has actions that need confirm=true
+    destructive: bool = False  # has actions that need the user's agreement
     gate: str | None = None  # Config attribute that must be true
     is_async: bool = False  # gets an AsyncCtx (progress, waiting) instead of a Ctx
     timeout: float | None = None
     title: str = ""
     methods: frozenset[str] = field(default_factory=frozenset)
+    tokenless: bool = False  # makes its own plan and token (edit_plan) or changes only the server (activate_toolset)
+
+    @property
+    def on_timeline(self) -> bool:
+        """Can change a timeline, so it needs the timeline's handle."""
+        has = any(m.startswith(("Timeline.", "TimelineItem.", "Graph.", "Effect.")) for m in self.methods)
+        return self.write and (has or "timeline" in inspect.signature(self.fn).parameters)
 
 
 REGISTRY: dict[str, ToolSpec] = {}
 
 
 def tool(
-    *toolsets: str, write: bool = False, destructive: bool = False, gate: str | None = None, timeout: float | None = None, title: str = ""
+    *toolsets: str,
+    write: bool = False,
+    destructive: bool = False,
+    gate: str | None = None,
+    timeout: float | None = None,
+    title: str = "",
+    tokenless: bool = False,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     def wrap(fn: Callable[..., Any]) -> Callable[..., Any]:
         name = fn.__name__
@@ -46,13 +128,14 @@ def tool(
         REGISTRY[name] = ToolSpec(
             name,
             fn,
-            toolsets,
+            LAYOUT.get(name, toolsets),
             write or destructive,
             destructive,
             gate,
             inspect.iscoroutinefunction(fn),
             timeout,
             title or name.replace("_", " ").capitalize(),
+            tokenless=tokenless,
         )
         return fn
 
@@ -61,7 +144,23 @@ def tool(
 
 def load_all() -> dict[str, ToolSpec]:
     """Import every toolset module (fills REGISTRY)."""
-    from .toolsets import advanced, color, core, edit, fairlight, fusion, media, photo, render, vision  # noqa: F401
+    from .toolsets import (  # noqa: F401
+        advanced,
+        color,
+        core,
+        edit,
+        fairlight,
+        fusion,
+        ingest,
+        media,
+        photo,
+        plan,
+        planparts,
+        render,
+        templates,
+        vision,
+        workflow,
+    )
 
     for spec in REGISTRY.values():
         if not spec.methods:
@@ -144,9 +243,31 @@ def api_methods(fn: Callable[..., Any]) -> frozenset[str]:
     return frozenset(out)
 
 
-def signature_without_ctx(fn: Callable[..., Any]) -> tuple[inspect.Signature, dict[str, Any]]:
-    """The tool's parameters with real types, minus the first (context) parameter."""
+TIMELINE = Annotated[str, Field(description="Handle (tl:...) of the timeline to change, from list_timelines or state_snapshot.")]
+DRY_RUN = Annotated[bool, Field(description="true: only show the plan and get a confirm_token. false: do it, together with that token.")]
+TOKEN = Annotated[str, Field(description="From the dry run of exactly this call. Works once, for five minutes.")]
+TRAP = Annotated[bool, Field(description="Only if the user accepted the known problem named in the error TRAP.")]
+FORMAT = Annotated[Literal["concise", "detailed"], Field(description="concise leaves out empty values and shortens long lists.")]
+CONTROL = ("dry_run", "confirm_token", "acknowledge_trap", "response_format")
+
+
+def signature_without_ctx(
+    fn: Callable[..., Any], spec: ToolSpec | None = None, acknowledge: bool = False
+) -> tuple[inspect.Signature, dict[str, Any]]:
+    """The tool's parameters with real types, minus the context parameter, plus the ones every changing tool has."""
     hints = typing.get_type_hints(fn, include_extras=True)
     params = list(inspect.signature(fn).parameters.values())[1:]
-    typed = [p.replace(annotation=hints.get(p.name, Any), kind=inspect.Parameter.KEYWORD_ONLY) for p in params]
+    typed = [p.replace(annotation=hints.get(p.name, Any), kind=inspect.Parameter.KEYWORD_ONLY) for p in params if spec is None or p.name != "confirm"]
+    if spec is not None:
+        kw = inspect.Parameter.KEYWORD_ONLY
+        if spec.on_timeline:
+            typed = [p for p in typed if p.name != "timeline"]
+            typed.append(inspect.Parameter("timeline", kw, default="", annotation=TIMELINE))
+        if spec.write and not spec.tokenless:
+            typed.append(inspect.Parameter("dry_run", kw, default=True, annotation=DRY_RUN))
+            typed.append(inspect.Parameter("confirm_token", kw, default="", annotation=TOKEN))
+            if acknowledge:
+                typed.append(inspect.Parameter("acknowledge_trap", kw, default=False, annotation=TRAP))
+        if not spec.write:
+            typed.append(inspect.Parameter("response_format", kw, default="detailed", annotation=FORMAT))
     return inspect.Signature(typed, return_annotation=Any), {p.name: p.annotation for p in typed}

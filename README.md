@@ -39,27 +39,37 @@ The install flags ask first, make a backup of your settings, and keep all other 
 It shows up under Settings > Extensions.
 
 ## Toolsets
-Choose with `RESOLVE_STUDIO_MCP_TOOLSETS`. Fewer tools leave the AI more room to think.
+The AI starts with about 35 tools and can load more when it needs them (`activate_toolset`). To load more from the start, set
+`RESOLVE_STUDIO_MCP_TOOLSETS`, for example `core,edit,vision,render`, or `all`.
 
-| Toolset | On by default | What it does |
+| Toolset | At the start | What it does |
 |---|---|---|
-| `core` | always | status, help, pages, projects, settings, backups |
-| `media` | yes | import, bins, clip details, markers, sync, transcription |
-| `edit` | yes | timelines, tracks, clips, titles, effects, subtitles, AAF/XML/OTIO |
-| `color` | yes | nodes, CDL, LUTs, versions, groups, gallery |
-| `render` | yes | formats, queue, whole renders with a check of the file |
-| `vision` | no | pictures of the viewer, so the AI can see its work |
-| `fusion` | no | compositions, tools, inputs, keyframes, templates |
-| `fairlight` | no | voice isolation, loudness, silence, speech |
-| `photo` | no | Photo page albums and photos |
-| `advanced` | no | API lookup, presets, Extras, cloud, card copies |
+| `core` | always | status, help, search, projects, backups, edit plans, review, any documented API call |
+| `edit` | always | timelines, tracks, clips, titles, effects, subtitles |
+| `media` | on demand | import, bins, clip details, markers, sync, transcription |
+| `color` | on demand | nodes, CDL, LUTs, versions, groups, gallery, looks |
+| `fusion` | on demand | compositions, tools, inputs, keyframes, templates, zooms |
+| `fairlight` | on demand | voice isolation, loudness, silence, speech |
+| `render` | on demand | formats, queue, whole renders with a check of the file |
+| `vision` | on demand | pictures of the timeline, so the AI can see its work |
+| `photo` | on demand | Photo page albums and photos |
+| `interchange` | on demand | AAF, XML, OTIO, EDL and subtitle files |
+| `analysis` | on demand | speech to text, pauses, scenes, beats, loudness, faces (extra programs needed) |
+| `ingest` | on demand | downloads you have the rights for, stock media, licence list |
+| `overlay` | on demand | transparent motion graphics rendered outside Resolve |
+| `ui` | on demand | key presses, off unless you allow it |
+| `advanced` | on demand | API lookup, presets, Extras, cloud, card copies |
 
-`vision` is worth adding. `all` turns on everything. [docs/API_COVERAGE.md](docs/API_COVERAGE.md) lists every Resolve API method and
-the tool that uses it.
+[docs/API_COVERAGE.md](docs/API_COVERAGE.md) lists every Resolve API method and the tool that uses it.
 
+There are 15 skills for kinds of video (`guide topic='resolve-studio'` lists them; also resources `resolve-studio://skills/...`).
 There are also six resources (`resolve://status`, `resolve://project/current`, `resolve://timeline/current`, `resolve://mediapool/tree`,
 `resolve://render/queue`, `resolve://docs/api`) and five prompts (`rough_cut_from_folder`, `add_subtitles`, `color_match_shots`,
 `export_for_instagram_reel`, `render_youtube_1080p`).
+
+## Extra programs (optional)
+`resolve-studio-mcp-setup doctor` shows what is there. `resolve-studio-mcp-setup --install-tools` installs the analysis packages into
+a Python of their own (about 2 GB, asks first). Motion graphics with transparency need Node.js and `npm install -g hyperframes`.
 
 ## Examples
 - "Check the Resolve status."
@@ -68,31 +78,54 @@ There are also six resources (`resolve://status`, `resolve://project/current`, `
 - "Make the selected shots look like the clip under the playhead."
 - "Make a 9:16 version for Reels and render it."
 
+## What works
+| Area | Way | Checked on a live Resolve |
+|---|---|---|
+| Import, timelines, clips, tracks, markers | Resolve's own API | not yet |
+| Whole edits from one plan | new timeline, compared with the plan | not yet |
+| Titles, zooms, reframing | Fusion | not yet |
+| Color: CDL, LUTs, looks, versions, groups | Resolve's own API | not yet |
+| Sound: voice isolation, loudness | Resolve's own API | not yet |
+| Music under speech | ffmpeg, as a new file | no Resolve needed, tested |
+| Speech to text, scenes, beats, faces | extra packages | tested without the packages |
+| Checks of finished files | ffmpeg | no Resolve needed, tested |
+| Transparent overlays | HyperFrames | not yet |
+
+Results of a live test go to [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).
+
 ## What Resolve does not allow
 Scripts cannot use the razor, insert or overwrite edits, build color nodes, move wheels or curves, use the mixer, change most plugin
 settings, draw Magic Mask strokes or run trackers. The AI is told about these limits (`guide` topic `quirks`).
 
 ## Safety
+- **Plan first.** A change does nothing at first. It returns a plan and a token. The token works once, for five minutes, and only
+  for exactly that plan. If the timeline changed meanwhile, it is refused.
+- **Named timeline.** A change must name its timeline. The server never edits "whatever is open".
 - **Allow-list.** Only projects in `RESOLVE_STUDIO_MCP_PROJECTS` can be changed. An empty list allows no change.
-- **Backup.** Before the first change, the project is saved and copied to `%LOCALAPPDATA%\resolve-studio-mcp\backups`.
-  If that fails, nothing is changed.
-- **Confirm.** Deleting, overwriting and uploading return a preview first and need `confirm=true`.
-- **Read back.** Each answer says `verified`, `silent_failure` (Resolve said yes but nothing changed), `mismatch` or `unverifiable`.
+- **Backup and snapshots.** The project is saved and copied before the first change. Each timeline gets a snapshot before each
+  change. `timeline_versions` shows what changed and can bring an old state back as a new timeline.
+- **New timeline for whole edits.** `edit_plan` always builds a new timeline and leaves yours alone.
+- **Known problems.** Calls that are known to lose work are refused until you accept it.
+- **Read back.** Each answer says `verified`, `silent_failure` (Resolve said yes but nothing changed), `contradiction`,
+  `mismatch` or `unverifiable`.
 - **Files.** Written only to the server's folders and the ones you allow.
-- **Off unless you turn it on:** raw API calls, Fusion scripts, keyboard commands, starting Resolve.
+- **Off unless you turn it on:** Fusion scripts, keyboard commands, starting Resolve. The network is off unless you turn it on.
 
-One thing to know: `confirm=true` is set by the AI. Your AI app should show you each tool call, so read it before you allow it.
+One thing to know: the AI sends the token itself. Your AI app should show you each tool call, so read the plan before you allow it.
 
 ## Settings
 | Variable | Meaning | Default |
 |---|---|---|
 | `RESOLVE_STUDIO_MCP_PROJECTS` | projects that may be changed, separated by commas; `*` = all | none |
-| `RESOLVE_STUDIO_MCP_TOOLSETS` | see above | core,media,edit,color,render |
+| `RESOLVE_STUDIO_MCP_TOOLSETS` | see above | core,edit |
 | `RESOLVE_STUDIO_MCP_READONLY` | `1` removes every tool that changes something | off |
-| `RESOLVE_STUDIO_MCP_ALLOW_RAW` | `1` offers `api_call` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT` | `1` offers `run_fusion_script` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_UI` | `1` offers `keyboard_command` (Windows) | off |
 | `RESOLVE_STUDIO_MCP_ALLOW_LAUNCH` | `1` offers `start_resolve` | off |
+| `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
+| `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY` | your own free keys for `stock` | none |
+| `RESOLVE_STUDIO_MCP_TOOLS_VENV` | Python with the analysis packages | in the data folder |
+| `RESOLVE_STUDIO_MCP_FFMPEG_SKILL` | folder of [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), optional | none |
 | `RESOLVE_STUDIO_MCP_OUTPUT_DIR` | renders, exports, stills | Documents/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_ALLOWED_DIRS` | more folders to write to, separated by `;` | none |
 | `RESOLVE_STUDIO_MCP_DATA_DIR` | backups, logs, index | %LOCALAPPDATA%/resolve-studio-mcp |
@@ -118,8 +151,15 @@ Every error has a code, a message and a one-sentence fix.
 | `AMBIGUOUS` | Use the handle, several objects have this name |
 | `HANDLE_STALE` | The object is gone, list again |
 | `BAD_ARGUMENTS` | Correct the arguments |
-| `UNKNOWN_TOOL` | Turn on the toolset |
-| `CONFIRMATION_REQUIRED` | Show the preview, then use confirm=true |
+| `UNKNOWN_TOOL` | Load the toolset with `activate_toolset` |
+| `CONFIRMATION_REQUIRED` | Show the plan, then repeat with dry_run=false and the token |
+| `TOKEN_INVALID` | The token was used or is too old: make a new plan |
+| `PLAN_MISMATCH` | The request or the timeline changed: make a new plan |
+| `TIMELINE_REQUIRED` | Name the timeline by its handle |
+| `WRONG_TIMELINE` | Use the timeline that holds these clips |
+| `TRAP` | Known problem: go on only if you accept it |
+| `DEPENDENCY_MISSING` | Install the program named in the answer |
+| `LICENSE_BLOCKED` | Use other material, or record a licence that allows it |
 | `PROJECT_NOT_ALLOWED` | Add the project to the allow-list |
 | `READONLY` | Read-only mode is on |
 | `FEATURE_DISABLED` | Turn the feature on with its variable |
@@ -143,5 +183,7 @@ It refuses to run in any other project and writes `LIVE_TEST_REPORT.md`.
 
 ## For developers
 `pip install -e .[dev]`, then `pytest` and `ruff check .`. No Resolve needed. See [AGENTS.md](AGENTS.md) and [docs/DESIGN.md](docs/DESIGN.md).
+
+Licences of everything that is used: [LICENSING.md](LICENSING.md).
 
 MIT licence. Independent project, not made by Blackmagic Design, and it contains no Blackmagic files.

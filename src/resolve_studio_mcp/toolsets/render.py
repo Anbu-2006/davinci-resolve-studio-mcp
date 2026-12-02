@@ -155,9 +155,10 @@ def apply_render_settings(
         missing(mark_in=mark_in, mark_out=mark_out)
         values.update({"SelectAllFrames": False, "MarkIn": mark_in, "MarkOut": mark_out})
     if values:
-        if values.get("TargetDir"):
-            c.rt.safety.check_write_path(values["TargetDir"])
-            Path(values["TargetDir"]).expanduser().mkdir(parents=True, exist_ok=True)
+        if values.get("TargetDir"):  # Resolve accepts a folder that does not exist and then renders nothing
+            target = c.rt.safety.check_write_path(values["TargetDir"])
+            if not c.planning:
+                target.mkdir(parents=True, exist_ok=True)
         c.api(p, "Project.SetRenderSettings", values)
         r["settings"] = values
     return r
@@ -191,7 +192,7 @@ def render_jobs(
     confirm: Confirm = False,  # noqa: B006
 ) -> dict[str, Any]:
     """The render queue: add a job from the current settings, start some or all jobs, stop, or delete jobs. Deleting, and overwriting
-    an existing file, need confirm=true. See progress with get_render_info. render_timeline does everything in one call."""
+    an existing file, need the user's agreement. See progress with get_render_info. render_timeline does everything in one call."""
     p = c.project
     if action == "add":
         job_id = need(c.api(p, "Project.AddRenderJob"), "CALL_FAILED", "No job was added.", "Set a folder with set_render first.")
@@ -244,10 +245,29 @@ async def render_timeline(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Render a timeline from start to finish: settings, queue, start, progress, and a check that the file is really there. If it takes
-    longer than wait_seconds the render goes on; call again with the returned job_id. Overwriting a file needs confirm=true."""
+    longer than wait_seconds the render goes on; call again with the returned job_id."""
+    return await render_steps(
+        a, timeline, preset, format, codec, folder, file_name, mark_in, mark_out, settings, quick_export, upload, job_id, wait_seconds
+    )
 
+
+async def render_steps(
+    a: AsyncCtx,
+    timeline: str,
+    preset: str = "",
+    format: str = "",
+    codec: str = "",
+    folder: str = "",
+    file_name: str = "",
+    mark_in: int | None = None,
+    mark_out: int | None = None,
+    settings: dict[str, Any] | None = None,
+    quick_export: str = "",
+    upload: bool = False,
+    job_id: str = "",
+    wait_seconds: float = 45,
+) -> dict[str, Any]:
     def begin(c: Ctx) -> dict[str, Any]:
-        c.confirm = confirm
         p = c.project
         if c.api(p, "Project.IsRenderingInProgress"):
             raise ResolveError("RESOLVE_BUSY", "Resolve is already rendering.", "Wait for it, or stop it with render_jobs action=stop.")

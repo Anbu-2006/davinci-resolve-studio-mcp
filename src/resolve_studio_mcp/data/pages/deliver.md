@@ -10,10 +10,10 @@ Toolset: render (presets are in advanced).
 | Queue: add, start, stop, delete | `render_jobs action='add'` |
 | Quick Export | `render_timeline quick_export='YouTube'` |
 | Render presets, burn-in presets | `presets kind='render' action='list'` |
-| Timeline files for other apps | `timeline_files action='export' format='xml'` |
+| Timeline files for other apps | `interchange action='export' format='xml'` |
 
 A render that takes longer than wait_seconds goes on in Resolve: call `render_timeline job_id='...'` again.
-An existing file is only overwritten with confirm=true. Uploading also needs confirm=true.
+Overwriting a file and uploading need the user's agreement.
 
 ## Not possible by script
 Reading the current render settings, Render in Place, remote rendering, setting up accounts.

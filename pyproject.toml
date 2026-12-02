@@ -18,7 +18,7 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Topic :: Multimedia :: Video :: Non-Linear Editor",
 ]
-dependencies = ["mcp>=1.30,<2", "pillow>=10"]
+dependencies = ["mcp>=1.30,<2", "pillow>=10", "jsonschema>=4.20"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
@@ -34,7 +34,7 @@ path = "src/resolve_studio_mcp/__init__.py"
 packages = ["src/resolve_studio_mcp"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/docs/BUILD_STATE.md", "/docs/INSTALL_MAP.md", "/docs/REA_CONTROL_SURFACES.md", "*.dll", "*.drp", "/.venv"]
+exclude = ["/docs/BUILD_STATE.md", "/.inventory", "*.dll", "*.drp", "/.venv"]
 
 [tool.ruff]
 line-length = 150

@@ -58,6 +58,9 @@ class Fake:
 
         return call
 
+    def __dir__(self) -> list[str]:
+        return [m for m in SHAPE.get(self.KIND, {}) if f"{self.KIND}.{m}" not in self.app_.missing] + ["name"]
+
     def _generic(self, name: str, args: tuple[Any, ...]) -> Any:
         if name == "GetName":
             return self.name
@@ -357,6 +360,7 @@ class Item(Graded, Marked):
         return True
 
     def SetRightOffset(self, v: float, *a: Any) -> bool:
+        self.frames -= int(v - (self.state.get(("RightOffset", ())) or 0))
         self.state[("RightOffset", ())] = v
         return True
 
@@ -364,7 +368,13 @@ class Item(Graded, Marked):
         return {"trackType": self.track[0], "trackIndex": self.track[1], "startFrame": self.start}
 
     def SetPosition(self, p: dict[str, Any], *a: Any) -> bool:
-        self.start, self.track = int(p.get("startFrame", self.start)), (self.track[0], p.get("trackIndex", self.track[1]))
+        new = (self.track[0], p.get("trackIndex", self.track[1]))
+        for tl in self.app_.project.timelines:
+            lanes = tl.tracks[self.track[0]]
+            if new != self.track and self in lanes[self.track[1] - 1]:
+                lanes[self.track[1] - 1].remove(self)
+                lanes[new[1] - 1].append(self)
+        self.start, self.track = int(p.get("startFrame", self.start)), new
         return True
 
     def SetColorOutputCache(self, v: bool) -> bool:
@@ -454,7 +464,7 @@ class Timeline(Marked):
         return 86400
 
     def GetEndFrame(self) -> int:
-        return 86400 + sum(i.frames for t in self.tracks["video"] for i in t)
+        return max([86400, *(i.start + i.frames for t in self.tracks["video"] for i in t)])
 
     def GetStartTimecode(self) -> str:
         return self.start_tc
@@ -538,9 +548,15 @@ class Timeline(Marked):
     def InsertFusionCompositionIntoTimeline(self) -> Item:
         return self._new("Fusion Composition")
 
-    def InsertFusionTitleIntoTimeline(self, n: str) -> Item:
+    def InsertFusionTitleIntoTimeline(self, n: str) -> Item | None:
+        if n == "No Such Title":
+            return None
         it = self._new(n)
-        it.comps["Composition 1"].AddTool("TextPlus")
+        comp = it.comps["Composition 1"]
+        if n.startswith("RSMCP "):  # one macro with published inputs, the tools inside are hidden
+            comp.AddTool("RSMCP_" + n[6:].replace(" ", ""))
+        else:
+            comp.AddTool("TextPlus")
         return it
 
     def DuplicateTimeline(self, name: str) -> Timeline:
@@ -685,6 +701,8 @@ class Storage(Fake):
     def AddItemListToMediaPool(self, infos: list[dict[str, Any]]) -> list[Clip]:
         pool = self.app_.project.pool
         out = [Clip(self.app_, Path(i["media"]).name, pool.cur) for i in infos if not i["media"].endswith(".xyz")]
+        for c, i in zip(out, infos, strict=False):
+            c.props["File Path"] = i["media"]
         pool.cur.clips += out
         return out
 
@@ -762,8 +780,10 @@ class Pool(Fake):
             it = Item(
                 self.app_, i["mediaPoolItem"].name, i.get("recordFrame", tl.GetEndFrame()), frames, i["mediaPoolItem"], (lane, i.get("trackIndex", 1))
             )
-            if self.app_.broken.get("drop_appends") != "yes":
-                tl.tracks[lane][i.get("trackIndex", 1) - 1].append(it)
+            there = tl.tracks[lane][i.get("trackIndex", 1) - 1]
+            overlap = any(x.start < it.start + it.frames and it.start < x.start + x.frames for x in there)  # dropped without a word, as in Resolve
+            if self.app_.broken.get("drop_appends") != "yes" and not overlap:
+                there.append(it)
             out.append(it)
         return out
 
@@ -1111,6 +1131,7 @@ class Comp:
     def __init__(self) -> None:
         self.tools: list[FTool] = []
         self.ran: list[str] = []
+        self.AddTool("MediaOut").ConnectInput("Input", self.AddTool("MediaIn"))  # as in a new composition
 
     def AddTool(self, reg: str, *a: Any) -> FTool:
         self.tools.append(FTool(self, reg))

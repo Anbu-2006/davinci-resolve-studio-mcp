@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, indexer
+from . import __version__, bootstrap, indexer, mediatools
 from .config import DEFAULT_TOOLSETS, TOOLSETS, Config, parse_toolsets
 from .connection import Connection, resolve_process_running
 from .errors import ResolveError
@@ -278,6 +278,49 @@ def install_claude_code(
     return True
 
 
+# ------------------------------------------------------------------------------------ extra programs
+TOOL_PACKAGES = ["faster-whisper>=1.1", "librosa>=0.10", "scenedetect[opencv]>=0.6.5", "mediapipe>=0.10", "yt-dlp"]
+
+
+def doctor(config: Config) -> list[dict[str, Any]]:
+    """The extra programs: what is there, what it is for, and how to get it."""
+    from .toolsets.ingest import installed
+
+    have = installed(config)
+    rows = [
+        ("ffmpeg and ffprobe", have["ffmpeg"] and have["ffprobe"], "checks of files, proxies, ducking", "winget install --id Gyan.FFmpeg -e"),
+        ("Analysis packages", have["tools_python"], "speech to text, scenes, beats, faces, downloads", "resolve-studio-mcp-setup --install-tools"),
+        (
+            "ffmpeg-skill",
+            have["ffmpeg_skill"],
+            "optional: better silence and loudness tools",
+            f"see {mediatools.SKILL_PAGE} and set RESOLVE_STUDIO_MCP_FFMPEG_SKILL",
+        ),
+        ("Node.js", have["node"], "needed for HyperFrames", "winget install --id OpenJS.NodeJS.LTS -e"),
+        ("HyperFrames", have["hyperframes"], "transparent motion graphics", "npm install -g hyperframes"),
+    ]
+    return [{"check": n, "ok": True if ok else None, "detail": "found" if ok else f"missing ({why})", "fix": fix} for n, ok, why, fix in rows]
+
+
+def install_tools(config: Config, ask: Callable[[str], str] = input) -> bool:
+    """A Python of its own for the analysis packages, so that they never disturb the server."""
+    venv = mediatools.tools_venv(config)
+    uv = shutil.which("uv")
+    python = venv / ("Scripts/python.exe" if platform.system() == "Windows" else "bin/python")
+    make = [uv, "venv", "--python", "3.12", str(venv)] if uv else [sys.executable, "-m", "venv", str(venv)]
+    get = [uv, "pip", "install", "--python", str(python), *TOOL_PACKAGES] if uv else [str(python), "-m", "pip", "install", *TOOL_PACKAGES]
+    print(f"\nAnalysis packages (about 2 GB) into {venv}:\n  " + "\n  ".join(TOOL_PACKAGES))
+    if not yes("Install them from the internet?", ask):
+        print("  Nothing was installed.")
+        return False
+    for cmd in ([] if python.is_file() else [make]) + [get]:
+        if subprocess.run(cmd, stdin=subprocess.DEVNULL, check=False).returncode != 0:
+            print(f"  It did not work: {quoted(cmd)}")
+            return False
+    print("  Done.")
+    return True
+
+
 # ------------------------------------------------------------------------------------ main
 def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> int:
     for stream in (sys.stdout, sys.stderr):
@@ -289,10 +332,14 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     ap.add_argument("--install-claude-desktop", action="store_true", help="add the server to the Claude desktop app (asks first, makes a backup)")
     ap.add_argument("--install-claude-code", action="store_true", help="add the server to Claude Code (asks first, makes a backup)")
     ap.add_argument("--claude-desktop-config", type=Path, help="settings file of the Claude desktop app, if the found one is wrong")
+    ap.add_argument("command", nargs="?", choices=["doctor"], help="doctor: also check the extra programs")
+    ap.add_argument("--install-tools", action="store_true", help="install the analysis packages in their own Python (asks first)")
     ap.add_argument("--no-probe", action="store_true", help="do not ask a running Resolve anything")
     ap.add_argument("--no-index", action="store_true", help="do not build the index")
     ap.add_argument("--json", action="store_true", help="output for programs")
     args = ap.parse_args(argv)
+    if args.install_tools:
+        return 0 if install_tools(Config.from_env(), ask) else 1
     unknown = [t for t in args.toolsets.split(",") if t.strip() and t.strip().lower() not in (*TOOLSETS, "all")]
     if unknown:
         ap.error(f"unknown toolset(s): {', '.join(unknown)}")
@@ -301,6 +348,8 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     bootstrap.setup_environment()
     paths = indexer.default_paths()
     report: dict[str, Any] = {"version": __version__, "checks": checks(paths)}
+    if args.command == "doctor":
+        report["checks"] += doctor(Config.from_env())
     if not args.no_index:
         try:
             data = indexer.build_index(paths)
@@ -332,7 +381,11 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
         )
         if not args.projects:
             print('\nNo project is allowed yet, so the AI can look but not change anything. Add --projects "MCP_TEST" to allow one.')
-        if not (args.install_claude_desktop or args.install_claude_code):
+        if args.command == "doctor":
+            for r in report["checks"]:
+                if not r["ok"]:
+                    print(f"  {r['check']}: {r['fix']}")
+        elif not (args.install_claude_desktop or args.install_claude_code):
             for name, c in report["clients"].items():
                 print(f"\n--- {name}: {c['where']}\n{c['text']}" + (f"\n({c['note']})" if c["note"] else ""))
             print("\nIf the file already has an mcpServers part, add only the resolve-studio entry to it. Nothing was changed by this program.")

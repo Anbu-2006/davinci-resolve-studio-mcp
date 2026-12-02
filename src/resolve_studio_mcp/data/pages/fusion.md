@@ -24,7 +24,7 @@ Text: TextPlus. Combine: Merge (Background, Foreground, Center, Size, ApplyMode)
 PolylineMask (connect to EffectMask). Looks: Blur, Glow, ColorCorrector. Keys: DeltaKeyer, LumaKeyer. Solid: Background.
 
 ## Rules
-Keep MediaIn connected through to MediaOut. Check the picture with `view_frame target='ti:...'`.
+Keep MediaIn connected through to MediaOut. Check the picture with `export_frame target='ti:...'`.
 
 ## Not possible by script
 Magic Mask strokes, running trackers, Object Removal analysis, painting, the kind of keyframe curve, ResolveFX settings on clips.

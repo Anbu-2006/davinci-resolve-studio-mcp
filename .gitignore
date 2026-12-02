@@ -7,8 +7,6 @@ build/
 .ruff_cache/
 # local notes and machine-specific reports
 docs/BUILD_STATE.md
-docs/INSTALL_MAP.md
-docs/REA_CONTROL_SURFACES.md
 LIVE_TEST_REPORT.md
 live_results.json
 capabilities.json
@@ -19,3 +17,6 @@ DaVinciResolveScript.pyi
 *.drp
 *.mcpb
 .claude/
+.inventory/
+.tools-venv/
+ledger.json

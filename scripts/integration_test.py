@@ -2,10 +2,11 @@
 
     python scripts/integration_test.py            # look only
     python scripts/integration_test.py --write    # also make changes inside MCP_TEST
-    python scripts/integration_test.py --write --render
+    python scripts/integration_test.py --write --render --report docs/LIVE_TEST_REPORT.md
 
 It starts the MCP server the way an AI app does and talks to it. It refuses to run unless the open project is named
-MCP_TEST. All changes happen in new timelines named 'RSMCP ...'. Nothing is deleted outside of what it made itself.
+MCP_TEST (or RSMCP_LIVETEST_PROJECT). All changes happen in new timelines named 'RSMCP ...'. Nothing is deleted outside of
+what it made itself. Tools that were not tried are listed as NOT RUN.
 """
 
 from __future__ import annotations
@@ -23,13 +24,30 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-PROJECT = "MCP_TEST"
+PROJECT = os.environ.get("RSMCP_LIVETEST_PROJECT", "MCP_TEST")
 Call = Callable[..., Awaitable[dict[str, Any]]]
 
 
 class Run:
     def __init__(self, call: Call, out: Path) -> None:
-        self.call, self.out, self.results = call, out, []
+        self.raw, self.out, self.results = call, out, []
+        self.timeline = ""
+        self.needs_timeline: set[str] = set()
+        self.all_tools: list[str] = []
+        self.traps: list[dict[str, str]] = []
+
+    async def call(self, tool: str, **args: Any) -> dict[str, Any]:
+        """Dry run, then the real run with its token. The result and the outer answer are put together."""
+        if self.timeline and tool in self.needs_timeline and "timeline" not in args:
+            args["timeline"] = self.timeline
+        data = await self.raw(tool, **args)
+        for _ in range(3):
+            token = data.get("confirm_token")
+            if not token:
+                break
+            data = await self.raw(tool, **args, dry_run=False, confirm_token=token)
+        inner = data.get("result")
+        return {**{k: v for k, v in data.items() if k != "result"}, **(inner if isinstance(inner, dict) else {"result": inner})}
 
     async def test(self, label: str, tool: str, check: Callable[[dict[str, Any]], Any] | None = None, /, **args: Any) -> dict[str, Any]:
         t0 = time.perf_counter()
@@ -46,6 +64,12 @@ class Run:
 
     # ---------------------------------------------------------------- look only
     async def look(self) -> None:
+        await self.test("open timelines", "state_snapshot")
+        await self.test("search", "find", kind="clips")
+        await self.test("names of methods", "capabilities", query="marker")
+        await self.test("title templates", "fusion_templates", action="list")
+        await self.test("looks", "look_library", action="list")
+        await self.test("plan schema", "edit_plan", action="schema")
         await self.test("connected to Studio", "status", lambda d: d["connected"] and "Studio" in d["resolve"]["product"])
         await self.test("guide", "guide", topic="edit")
         await self.test("page", "get_page")
@@ -99,7 +123,7 @@ class Run:
         if clip is None:
             print("ffmpeg was not found, so no test clip could be made: put a clip named rsmcp_test.mov into", self.out)
             return
-        await self.test("backup", "save_project", lambda d: Path(d["backup"]).is_file())
+        await self.test("backup", "project_backup", lambda d: Path(d["backup"]).is_file())
         await self.test("new bin", "manage_media", action="create_bin", name=f"RSMCP {stamp}", target="root")
         got = await self.test("import", "import_media", lambda d: d["count"] == 1, paths=[str(clip)], folder=f"RSMCP {stamp}")
         if not got.get("imported"):
@@ -116,9 +140,12 @@ class Run:
             clips=[{"clip": handle, "in_frame": 0, "out_frame": 48}, {"clip": handle, "in_frame": 96, "out_frame": 144}],
         )
         tl = await self.test("timeline", "get_timeline", lambda d: d["tracks"]["video"][0]["clips"] == 2)
-        item = tl["tracks"]["video"][0]["items"][0]["handle"] if tl.get("tracks") else "current"
+        item = tl["tracks"]["video"][0]["items"][0]["handle"] if tl.get("tracks") else ""
+        if not str(item).startswith("ti:"):
+            return
+        self.timeline = tl["handle"]
         await self.test("markers", "edit_markers", verified, action="add", markers=[{"frame": 10, "color": "Red", "name": "a"}])
-        await self.test("delete marker asks first", "edit_markers", None, action="delete_frames", frames=[10], confirm=True)
+        await self.test("delete marker asks first", "edit_markers", None, action="delete_frames", frames=[10])
         await self.test(
             "zoom",
             "set_item",
@@ -151,12 +178,96 @@ class Run:
             timecode="01:00:05:00",
         )
         await self.test("picture of the viewer", "export_current_frame", lambda d: d["_images"])
-        await self.test("picture of a frame", "view_frame", lambda d: d["_images"], frame=12)
+        await self.test("picture of a frame", "export_frame", lambda d: d["_images"], frame=12)
         await self.test("contact sheet", "contact_sheet", lambda d: d["_images"], frames=[0, 24, 48])
-        await self.test("export OTIO", "timeline_files", lambda d: d["exists"], action="export", format="otio", path=str(self.out / f"t{stamp}.otio"))
+        await self.test("export OTIO", "interchange", lambda d: d["exists"], action="export", format="otio", path=str(self.out / f"t{stamp}.otio"))
         await self.test("vertical copy", "reframe_timeline", None, name=f"RSMCP {stamp} 9x16", smart_reframe=False)
-        await self.test("other project is protected", "project_manager", None, action="delete", name="__does_not_exist__", confirm=True)
+        await self.test("zoom with keyframes", "clip_zoom", verified, item=item, keys=[{"frame": 0, "zoom": 1}, {"frame": 20, "zoom": 1.2}])
+        await self.test("review pictures", "review", lambda d: d["_images"], action="frames", max_pictures=2)
+        await self.test("snapshot", "timeline_versions", lambda d: d["snapshot"], action="snapshot")
+        await self.test("report", "export_execution_report", lambda d: Path(d["file"]).is_file())
+        await self.plan(clip, stamp)
+        await self.measure_traps(handle, item)
+        await self.test("other project is protected", "project_manager", None, action="delete", name="__does_not_exist__")
         self.results[-1]["result"] = "PASS" if "PROJECT_NOT_ALLOWED" in self.results[-1]["why"] else "FAIL"
+
+    async def plan(self, clip: Path, stamp: str) -> None:
+        """A ten-clip plan: validate, dry run, apply, compare; the timeline it is based on must stay as it was."""
+        plan = {
+            "meta": {"plan_version": "1.0", "goal": "live test", "video_type": "other"},
+            "target": {"timeline_name": f"RSMCP {stamp} plan", "fps": 24, "width": 1280, "height": 720, "based_on": self.timeline},
+            "sources": [{"id": "a", "path": str(clip), "fps": 24, "license": {"type": "own"}}],
+            "clips": [
+                {
+                    "id": f"c{n}",
+                    "source": "a",
+                    "src_in": n * 20,
+                    "src_out": n * 20 + 20,
+                    "record": n * 20,
+                    "track": {"type": "video", "index": 1},
+                    "media": "video",
+                    "reason": f"part {n}",
+                }
+                for n in range(10)
+            ],
+            "titles": [{"template": "Text+", "text": "Plan", "start": 10, "duration": 48, "track": 2}],
+            "markers": [{"frame": 100, "name": "middle"}],
+        }
+        dry = await self.test(
+            "plan: dry run", "edit_plan", lambda d: d["confirm_token"] if "confirm_token" in d else d["valid"], action="dry_run", plan=plan
+        )
+        token = dry.get("confirm_token")
+        if token:
+            await self.test(
+                "plan: ten clips applied, original untouched",
+                "edit_plan",
+                lambda d: not d["differences"] and d["original_untouched"],
+                action="apply",
+                plan=plan,
+                confirm_token=token,
+            )
+
+    async def measure_traps(self, clip: str, item: str) -> None:
+        """Write down what Resolve really does. These are measurements, not passes or failures."""
+
+        async def note(trap: str, tool: str, **args: Any) -> dict[str, Any]:
+            d = await self.call(tool, **args)
+            said = json.dumps(
+                d.get("result", d.get("error", {}).get("message") if isinstance(d.get("error"), dict) else d.get("changes")), default=str
+            )
+            self.traps.append({"trap": trap, "found": f"ok={d.get('ok')} {said}"[:300]})
+            return d
+
+        await note("SetPosition with a plain number", "call", object_path=item, method="SetPosition", args=[90000])
+        await note("SetPosition with {'startFrame'}", "call", object_path=item, method="SetPosition", args=[{"startFrame": 90000}])
+        await note(
+            "MoveItems with items and a position",
+            "call",
+            object_path="timeline",
+            method="MoveItems",
+            args=[[{"$handle": item}], {"startFrame": 90100}],
+        )
+        before = await self.call("get_timeline")
+        await note("append over an existing clip", "append_clips", clips=[{"clip": clip, "in_frame": 0, "out_frame": 20, "record_frame": 90105}])
+        after = await self.call("get_timeline")
+        counts = [sum(len(t["items"]) for t in x.get("tracks", {}).get("video", [])) for x in (before, after)]
+        self.traps.append({"trap": "append over an existing clip: clips before and after", "found": str(counts)})
+        await note("ExportFrame at 0", "export_frame", frame=0)
+        await note("ExportFrame at the absolute start frame", "export_frame", frame=86400)
+        await note("SetProperties when keyframes exist", "set_item", items=[item], properties={"ZoomX": 1.5})
+        await note("ExportCurrentFrameAsStill", "export_current_frame")
+        otio = self.out / "trap.otio"
+        await note("export for the import test", "interchange", action="export", format="otio", path=str(otio))
+        await note("ImportTimelineFromFile with a name that exists", "interchange", action="import", path=str(otio))
+        one = await self.call(
+            "append_clips", clips=[{"clip": clip, "in_frame": 0, "out_frame": 24}], new_timeline=f"RSMCP end {time.strftime('%H%M%S')}"
+        )
+        self.traps.append(
+            {
+                "trap": "length of frames 0 to 24 (24 = our reading of endFrame is right)",
+                "found": json.dumps(one.get("items") or one.get("verify"), default=str)[:200],
+            }
+        )
 
     async def first_effect(self) -> str:
         data = await self.call("clip_effects", action="available", limit=500)
@@ -196,18 +307,33 @@ class Run:
             "|---|---|---|---|---|",
         ]
         lines += [f"| {r['test']} | {r['tool']} | {r['result']} | {r['ms']} | {r['why'].replace('|', '/')[:200]} |" for r in self.results]
+        tried = {r["tool"] for r in self.results}
+        lines += [
+            "",
+            "## Measured behaviour",
+            "",
+            "| What | Found |",
+            "|---|---|",
+            *[f"| {t['trap']} | {t['found'].replace('|', '/')} |" for t in self.traps],
+        ]
+        lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(t for t in self.all_tools if t not in tried) or "none"]
         path = self.out / "LIVE_TEST_REPORT.md"
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return path
 
 
-async def run_all(call: Call, out: Path, write: bool, render: bool) -> int:
+async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None) -> int:
     status = await call("status")
+    status = {**status, **(status.get("result") or {})}
     project = (status.get("resolve") or {}).get("project")
     if project != PROJECT:
         print(f"Open (or make) an empty project named {PROJECT} in Resolve first. Now: {project or status.get('problem', {}).get('message')}")
         return 2
     run = Run(call, out)
+    for t in tools or []:
+        run.all_tools.append(t.name)
+        if {"timeline", "dry_run"} <= set(t.inputSchema.get("properties", {})) or t.name == "review":
+            run.needs_timeline.add(t.name)
     await run.look()
     if write:
         await run.write()
@@ -222,6 +348,7 @@ async def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--write", action="store_true", help="also make changes inside MCP_TEST")
     ap.add_argument("--render", action="store_true", help="also render a short file")
+    ap.add_argument("--report", type=Path, help="also copy the report to this file")
     ap.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "livetest")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -246,7 +373,11 @@ async def main() -> int:
             data["_images"] = [c for c in res.content if c.type == "image"]
             return data
 
-        return await run_all(call, args.out, args.write, args.render)
+        code = await run_all(call, args.out, args.write, args.render, (await s.list_tools()).tools)
+        made = args.out / "LIVE_TEST_REPORT.md"
+        if args.report and made.is_file():
+            shutil.copy2(made, args.report)
+        return code
 
 
 if __name__ == "__main__":

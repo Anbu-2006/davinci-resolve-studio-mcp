@@ -1,13 +1,21 @@
 # Changelog
 ## 0.2.0
-- New tools in ten toolsets with typed inputs; resources and prompts; pictures of the viewer.
-- One guarded path for every Resolve call: allow-list, backup before the first change, confirm, read-only mode.
-- Claude desktop extension, Claude Code plugin, setup for six AI apps, optional HTTP on this computer.
-- Tested with a fake Resolve. Not yet checked on a live Resolve.
+- **Plan first.** Every change is a dry run. It gives a plan and a token that works once, for five minutes, for exactly that plan.
+- **Named timeline.** A change names its timeline by its handle. Snapshots before each change, with a list of changes and a way back.
+- **Edit plans.** `edit_plan` checks a JSON plan, builds it as a new timeline and compares the result. `review` looks at the frames.
+- **Media tools.** Speech to text, pauses, filler words, scenes, beats, loudness, faces, proxies, ducking, transparent overlays.
+- **Rights.** Downloads only with confirmed rights; stock media with a licence list and credits. The network is off by default.
+- **Own material.** Six Fusion titles, six looks, zooms with keyframes.
+- **15 skills** for kinds of video, also as MCP resources.
+- About 35 tools at the start, the rest with `activate_toolset`.
+- Known Resolve problems are attached to answers, or refused until they are accepted.
+- Claude desktop extension, Claude Code plugin, setup and `doctor` for six AI apps, optional HTTP on this computer.
+- Fixed: `manage_timeline create_from_clips` used one frame too many.
+- Tested with a stand-in for Resolve. **Not yet checked on a live Resolve.**
 
 Changed from 0.1.0
-- `confirm=true` replaces confirmation tokens. An empty allow-list now allows no change.
-- `call`, `batch` and `script` are gone: use the typed tools, or `api_call` if you turn it on.
+- An empty allow-list now allows no change.
+- The free-form Fusion script tool is off unless you turn it on.
 - Data moved from the old cache folder to `%LOCALAPPDATA%\resolve-studio-mcp`.
 ## 0.1.0
 First version.

@@ -23,10 +23,12 @@ from .common import (
     TimelineRef,
     TrackType,
     Wait,
+    check_track,
     job_begin,
     job_started,
     job_status,
     job_wait,
+    last_frame,
     missing,
     pick,
     settings_write,
@@ -161,7 +163,7 @@ def manage_timeline(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Create, duplicate, rename, delete, open, enable or disable a timeline; change its settings, start timecode, blanking or in/out
-    marks. Deleting and convert_to_stereo need confirm=true. A duplicate becomes the open timeline."""
+    marks. Deleting and convert_to_stereo need the user's agreement. A duplicate becomes the open timeline."""
     if action in ("create", "create_from_clips"):
         missing(name=name)
         need(all(t.GetName() != name for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{name}' already exists.")
@@ -170,7 +172,12 @@ def manage_timeline(
         else:
             missing(clips=clips)
             infos = [
-                pick(mediaPoolItem=c.clip(i["clip"]), startFrame=i.get("in_frame"), endFrame=i.get("out_frame"), recordFrame=i.get("record_frame"))
+                pick(
+                    mediaPoolItem=c.clip(i["clip"]),
+                    startFrame=i.get("in_frame"),
+                    endFrame=last_frame(i.get("out_frame")),
+                    recordFrame=i.get("record_frame"),
+                )
                 for i in clips
             ]
             # Resolve only finds clips that are in the open bin
@@ -250,7 +257,7 @@ def append_clips(
             pick(
                 mediaPoolItem=c.clip(i["clip"]),
                 startFrame=None if a is None else int(a),
-                endFrame=None if b is None else int(b) - 1,
+                endFrame=last_frame(b),
                 trackIndex=i.get("track"),
                 recordFrame=i.get("record_frame"),
                 mediaType={"video": 1, "audio": 2}.get(i.get("media", "")),
@@ -261,7 +268,11 @@ def append_clips(
         tl = need(c.api(c.pool, "MediaPool.CreateEmptyTimeline", new_timeline), "CALL_FAILED", f"Resolve did not create '{new_timeline}'.")
     else:
         tl = c.timeline(timeline)
+    for i in clips if not new_timeline else []:
+        check_track(c, tl, "audio" if i.get("media") == "audio" else "video", i.get("track"))
     c.api(c.project, "Project.SetCurrentTimeline", tl)
+    if new_timeline:
+        c.use_timeline(tl)
 
     def frames() -> int:
         return sum(
@@ -297,7 +308,7 @@ def manage_tracks(
     timeline: TimelineRef = "current",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Add, delete, rename, lock, unlock, enable or disable tracks. Deleting a track (and its clips) needs confirm=true."""
+    """Add, delete, rename, lock, unlock, enable or disable tracks. Deleting a track (and its clips) needs the user's agreement."""
     tl = c.timeline(timeline)
     if action == "add":
         c.api(tl, "Timeline.AddTrack", track_type, audio_format or None)
@@ -440,7 +451,7 @@ def set_item(
     burn_in_preset: str = "",
 ) -> dict[str, Any]:
     """Change timeline clips: on/off, name, zoom, position, crop, opacity, blend mode, speed, fades, trims, track and position, color,
-    flags, cache. Everything is read back. On clips with keyframes the keyframes win: check with view_frame."""
+    flags, cache. Everything is read back. On clips with keyframes the keyframes win: check with export_frame."""
     out = []
     for it in c.items(items):
         r: dict[str, Any] = {}
@@ -459,6 +470,8 @@ def set_item(
             r["trim_start"] = c.put(it, "TimelineItem.SetLeftOffset", trim_start, getter_args=())
         if trim_end is not None:
             r["trim_end"] = c.put(it, "TimelineItem.SetRightOffset", trim_end, getter_args=())
+        if track is not None:
+            check_track(c, c.timeline(), str(c.api(it, "TimelineItem.GetTrackTypeAndIndex")[0]), track)
         if start_frame is not None or track is not None:
             r["position"] = c.put(it, "TimelineItem.SetPosition", pick(startFrame=start_frame, trackIndex=track), getter_args=())
         if clip_color:
@@ -530,7 +543,7 @@ def arrange_items(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Arrange timeline clips: delete (with or without closing the gap), close all gaps, link, unlink, move a group, make compound or
-    Fusion clips, paste attributes, align by sound or timecode, takes, multicam. Deleting actions need confirm=true.
+    Fusion clips, paste attributes, align by sound or timecode, takes, multicam. Deleting actions need the user's agreement.
     Resolve has no script command for the razor: to split, append the same source range twice and trim both with set_item."""
     tl = c.timeline()
     opts = options or {}
@@ -554,6 +567,7 @@ def arrange_items(
         return {"linked": {n: len(c.api(i, "TimelineItem.GetLinkedItems") or []) for n, i in zip(labels, its)}}
     if action == "move":
         need(start_frame is not None or track is not None, "BAD_ARGUMENTS", "Give start_frame or track.")
+        check_track(c, tl, str(c.api(one, "TimelineItem.GetTrackTypeAndIndex")[0]), track)
         c.api(tl, "Timeline.MoveItems", its, pick(startFrame=start_frame, trackIndex=track), move_linked)
         return {"now": [item_row(c, i) for i in its]}
     if action == "compound_clip":
@@ -616,9 +630,10 @@ def insert_element(
     tl = c.timeline()
     if kind != "fusion_composition":
         missing(name=name)
+    if not c.planning:
+        c.changing(f"insert {kind} '{name}'")
     if timecode:
         c.api(tl, "Timeline.SetCurrentTimecode", timecode)
-    c.require_project()
     if kind == "title":
         it = c.api(tl, "Timeline.InsertTitleIntoTimeline", name)
     elif kind == "fusion_title":
@@ -684,7 +699,7 @@ def clip_effects(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Effects and transitions on a timeline clip: list what is installed (available), add, switch on or off, reorder, remove, or add a
-    transition at the start or end. Removing needs confirm=true. A centered transition needs spare media on both clips.
+    transition at the start or end. Removing needs the user's agreement. A centered transition needs spare media on both clips.
     Resolve offers no script access to the settings of ResolveFX and OFX effects; Fusion effects can be edited with edit_fusion."""
     if action == "available":
         rows = c.api(c.app, "Resolve.GetEffectsList", media) or []
@@ -733,7 +748,7 @@ async def analyze_timeline(
     wait_seconds: Wait = 45,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.
-    Reports progress; if it is not finished in time, ask get_job_status."""
+    Reports progress; if it is not finished in time, ask async_jobs."""
 
     def start(c: Ctx) -> Any:
         tl = c.timeline()
@@ -785,6 +800,7 @@ async def reframe_timeline(
         need(all(t.GetName() != label for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{label}' already exists.")
         dup = need(c.api(src, "Timeline.DuplicateTimeline", label), "CALL_FAILED", "The timeline was not duplicated.")
         c.api(c.project, "Project.SetCurrentTimeline", dup)
+        c.use_timeline(dup)
         settings = settings_write(
             c,
             dup,
@@ -801,11 +817,13 @@ async def reframe_timeline(
         return {"timeline": c.ref(dup, "Timeline"), "settings": settings, "clips": clips}
 
     out: dict[str, Any] = {}
+    new_handle = ""
     if not items:
         out = await a.run(prepare, timeout=120, write=True)
         items = [x["handle"] for x in out.pop("clips") if x and "handle" in x]
+        new_handle = out["timeline"]["handle"]
     if not smart_reframe:
-        return {**out, "next": "Check the framing with view_frame."}
+        return {**out, "next": "Check the framing with export_frame."}
     end = time.monotonic() + wait_seconds
     finished_items, failed, total = [], [], len(items)
     left = list(items)
@@ -820,7 +838,7 @@ async def reframe_timeline(
 
         await a.progress(total - len(left), total, f"Smart Reframe {total - len(left) + 1} of {total}")
         try:
-            await a.run(start, timeout=120, write=True)
+            await a.run(start, timeout=120, write=True, on=new_handle)
             ok, _ = await a.wait(lambda c: job_status(c, "smart_reframe"), max(0.0, end - time.monotonic()), "Smart Reframe")
         except ResolveError as exc:
             if exc.code != "CALL_FAILED":
@@ -836,7 +854,7 @@ async def reframe_timeline(
                 "running": handle,
                 "still_to_do": left,
                 "failed": failed,
-                "next": "Ask get_job_status job=smart_reframe; when finished call reframe_timeline again with items=still_to_do.",
+                "next": "Ask async_jobs job=smart_reframe; when finished call reframe_timeline again with items=still_to_do.",
             }
         finished_items.append(handle)
         left.pop(0)
@@ -845,12 +863,12 @@ async def reframe_timeline(
         "reframed": finished_items,
         "failed": failed,
         "still_to_do": left,
-        "next": "Call again with items=still_to_do." if left else "Check the framing with view_frame.",
+        "next": "Call again with items=still_to_do." if left else "Check the framing with export_frame.",
     }
 
 
 @tool("edit", write=True, timeout=300)
-def timeline_files(
+def interchange(
     c: Ctx,
     action: Literal["import", "import_into_current", "export"],
     path: str = "",
@@ -864,7 +882,7 @@ def timeline_files(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Exchange timelines with other apps: import AAF, EDL, XML, FCPXML, DRT, ADL or OTIO as a new timeline, add an AAF to the open one,
-    or export. The answer says what the format loses and how many clips arrived. Overwriting a file needs confirm=true."""
+    or export. The answer says what the format loses and how many clips arrived. Overwriting a file needs the user's agreement."""
     if action == "export":
         need(format in EXPORTS, "BAD_ARGUMENTS", f"Unknown format '{format}'.", f"Use one of: {', '.join(EXPORTS)}.")
         const, ending, lost = EXPORTS[format]

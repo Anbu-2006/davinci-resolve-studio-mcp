@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import deque
 from collections.abc import Callable
 from typing import Any
 
@@ -19,8 +20,12 @@ from .errors import NeedsConfirmation, ResolveError, need
 from .handles import HandleTable, is_remote_object, photo_albums, timelines, track_items, uid, walk_folders
 from .index import CapabilityIndex
 from .indexer import classify_risk
+from .mediatools import Jobs
+from .plans import PlanStop, Tokens
 from .safety import Safety, crash_guard
+from .traps import Ledger
 from .validation import check_call
+from .versions import Store, fingerprint, structure
 
 log = logging.getLogger(__name__)
 UNTITLED = "Untitled Project"
@@ -66,6 +71,12 @@ class Runtime:
         self.support: dict[tuple[str, str], bool] = {}
         self.jobs: dict[str, dict[str, Any]] = {}
         self._generation = 0
+        self.tokens = Tokens(config.token_ttl)
+        self.versions = Store(config)
+        self.traps = Ledger()
+        self.traces: deque[dict[str, Any]] = deque(maxlen=200)
+        self.media = Jobs(config)  # programs outside Resolve
+        self.stock: dict[str, dict[str, Any]] = {}  # results of stock searches
 
     @property
     def index(self) -> CapabilityIndex:
@@ -84,11 +95,20 @@ class Runtime:
 class Ctx:
     """One tool call, on the worker thread. Everything a tool needs from Resolve goes through here."""
 
-    def __init__(self, rt: Runtime, app: Any, *, write: bool = False, confirm: bool = False) -> None:
-        self.rt, self.app, self.write, self.confirm = rt, app, write, confirm
+    def __init__(
+        self, rt: Runtime, app: Any, *, write: bool = False, confirm: bool = False, plan: bool = False, pin: str = "", acknowledge: bool = False
+    ) -> None:
+        self.rt, self.app, self.write, self.confirm, self.planning, self.acknowledge = rt, app, write, confirm, plan, acknowledge
         self.warnings: list[str] = []
+        self.limitations: dict[str, str] = {}
+        self.calls: list[str] = []  # changing calls, for the execution report
         self.backup: str | None = None
+        self.before: dict[str, Any] | None = None  # the pinned timeline before the first change
+        self.snapshot: str | None = None
+        self._members: set[str] | None = None
+        self._ready = False
         rt.enter()
+        self.pinned: Any = self._pin(pin) if pin else None
 
     # ------------------------------------------------------------------ the one call path
     def api(self, target: Any, name: str, *args: Any, kind: str | None = None, allow_false: bool = False, approved: bool = False) -> Any:
@@ -109,7 +129,15 @@ class Ctx:
         check_call(self.rt.index, cls, method, args_list)
         risk = classify_risk(method)
         self._gate(cls, method, risk, args_list, approved)
-        self.warnings += crash_guard(cls, method, args_list)
+        self.warnings += [w for w in crash_guard(cls, method, args_list) if w not in self.warnings]
+        self.limitations.update(self.rt.traps.check(cls, method, self.acknowledge))
+        if self.planning and risk != "safe":
+            if risk == "nav":  # a dry run does not even move the view
+                return True
+            raise PlanStop(f"{cls}.{method}", arguments=serialize.to_json(args_list, None, self.rt.handles), destructive=risk == "destructive")
+        if risk in ("write", "destructive"):
+            self._prepare_timeline(cls)
+            self.calls.append(f"{cls}.{method}")
         t0 = time.perf_counter()
         try:
             result = fn(*args_list)
@@ -132,16 +160,17 @@ class Ctx:
         return result
 
     def supported(self, target: Any, cls: str, method: str) -> bool:
-        """True if this Resolve has the method. Asks the object itself (callable), then Resolve's API file if it is available."""
+        """True if Resolve's API file lists the method and the object's own dir() does not contradict it.
+
+        hasattr() is no use here: Resolve's bridge answers yes for any name.
+        """
         key = (cls, method)
         if key not in self.rt.support:
             index = self.rt.index
-            listed = index.method(cls, method) is not None or not index.has_class(cls)
-            try:
-                has = hasattr(target, method) and callable(getattr(target, method))
-            except Exception:  # noqa: BLE001
-                has = False
-            self.rt.support[key] = has and (listed or not index.available)
+            names = set(dir(target))
+            informative = any(n.startswith("Get") for n in names)
+            listed = index.method(cls, method) is not None or (not index.has_class(cls) and informative)
+            self.rt.support[key] = listed and (not informative or method in names)
         return self.rt.support[key]
 
     def _method(self, target: Any, cls: str, method: str) -> Callable[..., Any]:
@@ -192,16 +221,84 @@ class Ctx:
         self.session_backup()
 
     def session_backup(self) -> None:
+        if self.planning:
+            return
         proj = self.project
         key = uid(proj) or proj.GetName()
         if key not in self.rt.backed_up:
             self.backup = self.make_backup("before first change")
             self.rt.backed_up[key] = self.backup
 
+    def changing(self, what: str, **details: Any) -> None:
+        """Call before a change that does not go through api() (Fusion objects, files). Stops here in a dry run."""
+        self.rt.safety.check_readonly()
+        self.require_project()
+        if self.planning:
+            raise PlanStop(what, **details)
+        self._prepare_timeline("TimelineItem")
+        self.calls.append(what)
+
+    # ------------------------------------------------------------------ the one timeline this call may change
+    def _pin(self, handle: str) -> Any:
+        if self.rt.handles.kind_of(handle) != "Timeline":
+            raise ResolveError("BAD_ARGUMENTS", f"timeline must be a handle (tl:...), not '{handle}'.", "Get it from list_timelines.")
+        return self.rt.handles.get(handle, self.project)
+
+    def state(self) -> Any:
+        """What the dry run and the real run must agree on."""
+        return fingerprint(self.pinned) if self.pinned is not None else None
+
+    def _prepare_timeline(self, cls: str) -> None:
+        """Before the first change: open the pinned timeline in Resolve, check that it really is open, and take a snapshot."""
+        if self._ready or self.pinned is None or cls in ("Resolve", "ProjectManager", "MediaStorage"):
+            return
+        proj = self.project
+        current = proj.GetCurrentTimeline()
+        if current is None or uid(current) != uid(self.pinned):
+            proj.SetCurrentTimeline(self.pinned)
+            current = proj.GetCurrentTimeline()
+        if current is None or uid(current) != uid(self.pinned):
+            raise ResolveError("WRONG_TIMELINE", f"Resolve did not open the timeline '{self.pinned.GetName()}'.")
+        self.before = structure(self.pinned)
+        try:
+            kinds = (self.const("EXPORT_DRT"), self.const("EXPORT_NONE"))
+        except ResolveError:
+            kinds = (None, None)
+        self.snapshot, warning = self.rt.versions.take(self.pinned, "before a change", *kinds)
+        if warning:
+            self.warnings.append(warning)
+        self._ready = True
+
+    def use_timeline(self, tl: Any) -> Any:
+        """A tool that just made a new timeline continues on that one."""
+        self.pinned, self._members, self._ready = tl, None, True
+        self.before = None
+        return tl
+
+    def after(self) -> dict[str, Any] | None:
+        """The pinned timeline now, or None if it is gone."""
+        try:
+            return structure(self.pinned) if self.pinned is not None and uid(self.pinned) else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _member(self, item: Any) -> Any:
+        """In a changing call, a clip must be on the pinned timeline."""
+        if self.write and self.calls is not None:
+            if self.pinned is None:
+                raise ResolveError("TIMELINE_REQUIRED", "A change on a timeline needs the timeline's handle.")
+            if self._members is None or uid(item) not in self._members:
+                self._members = {uid(i) or "" for _, _, i in track_items(self.pinned)}
+            if uid(item) not in self._members:
+                raise ResolveError("WRONG_TIMELINE", f"The clip '{item.GetName()}' is not on the timeline '{self.pinned.GetName()}'.")
+        return item
+
     def make_backup(self, reason: str) -> str:
         """Save the project and export a .drp copy. Any failure stops the change."""
         pm, proj = self.app.GetProjectManager(), self.project
         name = proj.GetName()
+        if self.planning:
+            raise PlanStop("save the project and write a .drp backup", project=name)
         if name == UNTITLED:  # saving it fails, and hangs when Resolve runs without a window
             raise ResolveError("BACKUP_FAILED", "The open project has never been saved under a name.")
         if pm.SaveProject() is False:
@@ -218,7 +315,7 @@ class Ctx:
         return str(path)
 
     def ask(self, action: str, **preview: Any) -> None:
-        """Stop here with a preview unless confirm=true was given. Call it BEFORE the first change of a destructive tool."""
+        """Stop here with a preview unless the user agreed to the plan. Call it BEFORE the first change of a destructive tool."""
         self.rt.safety.check_readonly()
         if not self.confirm:
             raise NeedsConfirmation({"action": action, **preview, "project": self.project_name()})
@@ -245,8 +342,9 @@ class Ctx:
         return self.api(self.app, "Resolve.GetMediaStorage")
 
     def const(self, name: str) -> Any:
-        value = getattr(self.app, name, None)
-        if value is None:
+        known = self.rt.index.constants
+        value = getattr(self.app, name, None) if not known or name in known else None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):  # the bridge makes up callables for unknown names
             raise ResolveError("NOT_SUPPORTED_IN_THIS_VERSION", f"This Resolve has no option '{name}'.")
         return value
 
@@ -268,6 +366,14 @@ class Ctx:
     # ------------------------------------------------------------------ finding objects from what the AI typed
     def timeline(self, which: str | None = None) -> Any:
         proj = self.project
+        if self.write:  # never whatever happens to be open
+            if which in (None, "", "current"):
+                if self.pinned is None:
+                    raise ResolveError("TIMELINE_REQUIRED", "A change on a timeline needs the timeline's handle.")
+                return self.pinned
+            if self.rt.handles.kind_of(which) != "Timeline":
+                raise ResolveError("BAD_ARGUMENTS", f"'{which}' is not a timeline handle (tl:...).", "Get the handle from list_timelines.")
+            return self._pin(which)
         if which in (None, "", "current"):
             return need(self.api(proj, "Project.GetCurrentTimeline"), "NO_TIMELINE", "No timeline is open.")
         if self.rt.handles.kind_of(which) == "Timeline":
@@ -279,7 +385,10 @@ class Ctx:
         out: list[Any] = []
         for w in which if isinstance(which, list) else [which]:
             if w == "selected":
-                out += need(self.api(self.timeline(), "Timeline.GetSelectedClips"), "NOT_FOUND", "Nothing is selected on the timeline.")
+                out += [
+                    self._member(i)
+                    for i in need(self.api(self.timeline(), "Timeline.GetSelectedClips"), "NOT_FOUND", "Nothing is selected on the timeline.")
+                ]
             else:
                 out.append(self.item(w, kinds))
         return out
@@ -289,7 +398,8 @@ class Ctx:
             return need(self.api(self.timeline(), "Timeline.GetCurrentVideoItem"), "NOT_FOUND", "There is no clip under the playhead.")
         kind = self.rt.handles.kind_of(which)
         if kind in kinds:
-            return self.rt.handles.get(which, self.project)
+            found = self.rt.handles.get(which, self.project)
+            return self._member(found) if kind == "TimelineItem" else found
         if kind is None and "TimelineItem" in kinds:
             return self._one([i for _, _, i in track_items(self.timeline()) if i.GetName() == which], f"timeline clip '{which}'")
         raise ResolveError("BAD_ARGUMENTS", f"'{which}' is not a {' or '.join(kinds)} handle.")
@@ -349,6 +459,10 @@ class Ctx:
                 return self.item(which), "TimelineItem"
         if kind not in kinds:
             raise ResolveError("BAD_ARGUMENTS", f"'{which}' must be a handle of: {', '.join(kinds)}.")
+        if kind == "TimelineItem":
+            return self.item(which, kinds), kind
+        if kind == "Timeline" and self.write:
+            return self._pin(which), kind
         return self.rt.handles.get(which, self.project), kind
 
     @staticmethod
@@ -394,13 +508,19 @@ class Ctx:
                 before = get()
             except Exception:  # noqa: BLE001
                 can = False
-        self.api(target, setter, *args, kind=kind)
+        accepted = self.api(target, setter, *args, kind=kind, allow_false=can)
         if not can:
             return {"status": "unverifiable"}
         try:
             after = get()
         except Exception as exc:  # noqa: BLE001
             return {"status": "unverifiable", "reason": str(exc)[:120]}
+        if accepted is False:
+            if not same(want, after):
+                raise ResolveError(
+                    "CALL_FAILED", f"Resolve refused {cls}.{method}.", "Check the value, the open page, and that the track or clip is not locked."
+                )
+            return {"status": "verified" if same(want, before) else "contradiction", "now": self.json(after)}
         if same(want, after):
             return {"status": "verified"}
         shown = {k: after.get(k) for k in want} if isinstance(want, dict) and isinstance(after, dict) else after

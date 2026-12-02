@@ -18,14 +18,21 @@ jobs:
       - run: pip install -e .[dev]
       - run: ruff check .
       - run: pytest -q
-  extension:
+  packages:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: python scripts/build_mcpb.py
+      - run: npx --yes @anthropic-ai/mcpb validate mcpb/manifest.json
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude plugin validate plugins/resolve-studio --strict
+      - run: claude plugin validate . --strict
       - uses: actions/upload-artifact@v4
         with:
           name: claude-desktop-extension

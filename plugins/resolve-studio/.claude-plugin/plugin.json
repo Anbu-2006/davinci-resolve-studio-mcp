@@ -2,23 +2,81 @@
   "name": "resolve-studio",
   "displayName": "Resolve Studio",
   "version": "0.2.0",
-  "description": "Edit, grade and render in DaVinci Resolve Studio, with an allow-list, backups and confirmations",
-  "author": { "name": "resolve-studio-mcp contributors" },
+  "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio, with plans, backups and 15 skills",
+  "author": {
+    "name": "resolve-studio-mcp contributors"
+  },
   "repository": "https://github.com/Anbu-2006/davinci-resolve-studio-mcp",
   "license": "MIT",
-  "keywords": ["davinci-resolve", "video", "editing", "mcp"],
+  "keywords": [
+    "davinci-resolve",
+    "video",
+    "editing",
+    "mcp"
+  ],
   "userConfig": {
     "projects": {
       "type": "string",
       "title": "Projects Claude may change",
-      "description": "Project names, separated by commas. Other projects can only be looked at.",
+      "description": "Project names, separated by commas. * means every project. Other projects can only be looked at.",
       "default": "MCP_TEST"
     },
     "toolsets": {
       "type": "string",
-      "title": "Toolsets",
-      "description": "core, media, edit, color, fusion, fairlight, render, vision, photo, advanced, or all",
-      "default": "core,media,edit,color,render,vision"
+      "title": "Toolsets at the start",
+      "description": "Claude loads more when it needs them. Example: core,edit,render,vision",
+      "default": "core,edit"
+    },
+    "output_dir": {
+      "type": "string",
+      "title": "Folder for renders and exports",
+      "description": "Empty = Documents/resolve-studio-mcp",
+      "default": ""
+    },
+    "allowed_dirs": {
+      "type": "string",
+      "title": "More folders Claude may write to",
+      "description": "Full paths, separated by ; on Windows",
+      "default": ""
+    },
+    "enable_network": {
+      "type": "boolean",
+      "title": "Allow downloads",
+      "description": "Offers downloads and stock media. Off = no network use.",
+      "default": false
+    },
+    "enable_ui": {
+      "type": "boolean",
+      "title": "Allow key presses",
+      "description": "Last resort for things without script access. Windows only.",
+      "default": false
+    },
+    "enable_script": {
+      "type": "boolean",
+      "title": "Allow Fusion scripts",
+      "description": "Lets Claude run code inside Fusion.",
+      "default": false
+    },
+    "pexels_key": {
+      "type": "string",
+      "title": "Pexels key",
+      "description": "Your own free key, for stock video",
+      "default": "",
+      "sensitive": true
+    },
+    "pixabay_key": {
+      "type": "string",
+      "title": "Pixabay key",
+      "description": "Your own free key, for stock video",
+      "default": "",
+      "sensitive": true
+    },
+    "freesound_key": {
+      "type": "string",
+      "title": "Freesound key",
+      "description": "Your own free key, for sounds",
+      "default": "",
+      "sensitive": true
     }
   }
 }

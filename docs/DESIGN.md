@@ -22,7 +22,7 @@
 3. What kind of call is it? `safe`, `nav` (moves the view), `export` (writes a file), `write`, `destructive`.
 4. Read-only mode, write paths, files that would be overwritten.
 5. Is the open project on the allow-list? Save and back it up before its first change.
-6. Destructive: `confirm=true`, otherwise a preview.
+6. Every change: dry run first, then the single-use token of exactly that plan (`plans.py`). Deleting needs a plan that showed the deletion.
 7. Is it a call known to crash Resolve?
 8. Call, log, and write the audit entry.
 

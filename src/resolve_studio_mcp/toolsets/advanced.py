@@ -20,7 +20,7 @@ from ..registry import tool
 from ..serialize import page as paginate
 from .common import AsyncCtx, Confirm, missing
 
-NEVER = {"Quit", "DisableBackgroundTasksForCurrentResolveSession"}  # not through api_call: they disturb the user's whole session
+NEVER = {"Quit", "DisableBackgroundTasksForCurrentResolveSession"}  # not through call: they disturb the user's whole session
 ROOTS = {
     "resolve": "Resolve",
     "project_manager": "ProjectManager",
@@ -62,7 +62,7 @@ def walk_path(c: Ctx, path: str) -> tuple[Any, str]:
             arg = [int(t) if t.lstrip("-").isdigit() else t for t in (x.strip() for x in text.split(","))] if text else []
         need(classify_risk(step) == "safe" and step.startswith("Get"), "BAD_ARGUMENTS", f"'{step}' is not a getter.")
         info = c.rt.index.method(kind, step)
-        obj = getattr_call(c, obj, kind, step, arg)
+        obj = getter(c, obj, kind, step, arg)
         if idx is not None:
             need(isinstance(obj, (list, tuple)) and 0 <= idx < len(obj), "NOT_FOUND", f"There is no element {idx} in {step}.")
             obj = obj[idx]
@@ -70,7 +70,7 @@ def walk_path(c: Ctx, path: str) -> tuple[Any, str]:
     return need(obj, "NOT_FOUND", f"'{path}' leads to nothing."), kind
 
 
-def getattr_call(c: Ctx, obj: Any, kind: str, method: str, args: list[Any]) -> Any:
+def getter(c: Ctx, obj: Any, kind: str, method: str, args: list[Any]) -> Any:
     return c.api(obj, kind + "." + method, *args)
 
 
@@ -96,8 +96,23 @@ async def api_describe(
     return knowledge.lookup(index, object)
 
 
-@tool("advanced", destructive=True, gate="allow_raw", timeout=300)
-def api_call(
+def guard_raw(c: Ctx, kind: str, method: str, args: list[Any]) -> None:
+    """Extra rules for calls the AI composed itself."""
+    risk = classify_risk(method)
+    if risk in ("safe", "nav", "export"):
+        return
+    if kind == "ProjectManager":  # these name their project in the arguments
+        names = [x for x in args if isinstance(x, str) and "\\" not in x and "/" not in x]
+        for n in names[:1] or [c.project_name()]:
+            c.rt.safety.check_project(n)
+    if kind in ("Resolve", "ProjectManager"):
+        c.ask(f"call {kind}.{method}", arguments=c.json(args))
+    if kind in ("Timeline", "TimelineItem", "Graph", "Effect") and c.pinned is None:
+        raise ResolveError("TIMELINE_REQUIRED", f"{kind}.{method} changes a timeline, so its handle is needed.")
+
+
+@tool("advanced", destructive=True, timeout=300)
+def call(
     c: Ctx,
     object_path: Annotated[
         str,
@@ -109,10 +124,8 @@ def api_call(
     args: Annotated[list[Any], Field(description="Arguments in order. Objects: {'$handle': 'ti:...'}; options: {'$const': 'EXPORT_OTIO'}")] = [],  # noqa: B006
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Call any documented Resolve method that has no tool of its own. Only offered when RESOLVE_STUDIO_MCP_ALLOW_RAW=1. All safety rules
-    still apply: allow-list, backup, read-only mode, and confirm=true for anything that deletes or overwrites."""
-    if not c.rt.config.allow_raw:
-        raise ResolveError("FEATURE_DISABLED", "api_call is turned off.", "Set RESOLVE_STUDIO_MCP_ALLOW_RAW=1 and restart the server.")
+    """Call any documented Resolve method. The arguments are checked against Resolve's API file, and all safety rules apply: allow-list,
+    backup, named timeline, dry run and token. Prefer a tool made for the job."""
     need(
         method not in NEVER and not method.startswith("_"), "FEATURE_DISABLED", f"{method} cannot be called from here.", "Do this by hand in Resolve."
     )
@@ -124,16 +137,7 @@ def api_call(
         "Look it up with api_describe.",
     )
     real = c.consts(args)
-    if kind == "ProjectManager":  # these name their project in the arguments
-        names = [x for x in real if isinstance(x, str) and "\\" not in x and "/" not in x]
-        if classify_risk(method) in ("write", "destructive"):
-            for n in names[:1] or [c.project_name()]:
-                c.rt.safety.check_project(n)
-    if classify_risk(method) not in ("safe", "nav", "export"):
-        if kind in ("Resolve", "ProjectManager"):
-            c.ask(f"call {kind}.{method}", arguments=c.json(args))
-        else:
-            c.require_project()
+    guard_raw(c, kind, method, real)
     info = c.rt.index.method(kind, method) or {}
     result = c.api(obj, kind + "." + method, *real, allow_false=True)
     return {"call": f"{kind}.{method}", "result": c.json(result, c.rt.index.kind_from_annotation(info.get("returns")))}
@@ -203,7 +207,7 @@ def presets(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Saved presets of Resolve: window layouts, keyboard, preferences, burn-ins, render presets and project settings. List, load, save,
-    update, delete, import or export; or show a render preset in Quick Export. Everything that changes your Resolve setup needs confirm=true."""
+    update, delete, import or export; or show a render preset in Quick Export. Everything that changes your Resolve setup needs the user's agreement."""
     table = PRESET_METHODS
     if action.startswith("quick_export"):
         need(kind == "render", "BAD_ARGUMENTS", "Only render presets can be shown in Quick Export.")
@@ -234,7 +238,7 @@ def presets(
 
 @tool("advanced", destructive=True)
 def extras_packages(c: Ctx, action: Literal["list", "install", "uninstall"] = "list", name: str = "", confirm: Confirm = False) -> dict[str, Any]:
-    """AI packages of Resolve's Extras (21.2+): list with status, install (a download) or uninstall. Changing them needs confirm=true."""
+    """AI packages of Resolve's Extras (21.2+): list with status, install (a download) or uninstall. Changing them needs the user's agreement."""
     if action != "list":
         missing(name=name)
         c.ask(f"{action} Extras package '{name}'")
@@ -255,7 +259,7 @@ def cloud_projects(
     path: Annotated[str, Field(description="import: .drp file; restore: folder")] = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Blackmagic Cloud projects: open, create, import or restore. Always needs confirm=true, because the open project is closed."""
+    """Blackmagic Cloud projects: open, create, import or restore. Always needs the user's agreement, because the open project is closed."""
     opts = dict(settings)
     if isinstance(opts.get("syncMode"), str):
         opts["syncMode"] = c.enum(opts["syncMode"], "CLOUD_SYNC_")
@@ -286,7 +290,7 @@ def clone_media(
     keep_folder_name: bool = True,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Copy camera cards with checksums (Resolve's Clone Tool). Starting needs confirm=true."""
+    """Copy camera cards with checksums (Resolve's Clone Tool). Starting needs the user's agreement."""
     st = c.storage
     if action == "start":
         missing(source=source, targets=targets)
@@ -441,7 +445,7 @@ def keyboard_command(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Last resort for things without script access, such as the razor: list the keyboard commands of Resolve, or press one shortcut.
-    Only offered when RESOLVE_STUDIO_MCP_ENABLE_UI=1 (Windows). Pressing needs confirm=true and Resolve in front; look at the result afterwards."""
+    Only offered when RESOLVE_STUDIO_MCP_ENABLE_UI=1 (Windows). Pressing needs the user's agreement and Resolve in front; look at the result afterwards."""
     if not c.rt.config.enable_ui:
         raise ResolveError("FEATURE_DISABLED", "Keyboard commands are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_UI=1 and restart the server.")
     if action == "list":
@@ -454,11 +458,11 @@ def keyboard_command(
         return paginate([r for r in rows if query.lower() in r["command"].lower()], 100)
     missing(shortcut=shortcut)
     parse_shortcut(shortcut)
-    c.require_project()
     c.ask("press a keyboard shortcut in Resolve", shortcut=shortcut, page=page or c.api(c.app, "Resolve.GetCurrentPage"))
     if page:
         c.api(c.app, "Resolve.OpenPage", page)
         time.sleep(0.4)
+    c.changing("press a keyboard shortcut", shortcut=shortcut)
     need(resolve_in_front(), "UI_NOT_FOREGROUND", "Resolve is not the window in front.")
     wait = 1.0 / max(c.rt.config.ui_rate_per_sec, 0.1) - (time.monotonic() - _last_press[0])
     if wait > 0:

@@ -69,8 +69,15 @@ def pick(**options: Any) -> dict[str, Any]:
 class AsyncCtx:
     """For long jobs: run steps on the worker thread and report progress in between."""
 
-    def __init__(self, run: Callable[..., Awaitable[Any]], progress: Callable[[float, float | None, str], Awaitable[None]], rt: Any) -> None:
-        self.run, self._progress, self.rt, self.config = run, progress, rt, rt.config
+    def __init__(
+        self,
+        run: Callable[..., Awaitable[Any]],
+        progress: Callable[[float, float | None, str], Awaitable[None]],
+        rt: Any,
+        activate: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
+        planning: bool = False,
+    ) -> None:
+        self.run, self._progress, self.rt, self.config, self.activate, self.planning = run, progress, rt, rt.config, activate, planning
 
     async def progress(self, value: float, total: float | None, message: str) -> None:
         await self._progress(value, total, message)
@@ -93,7 +100,7 @@ JOBS = {  # job -> (status getter, what to check afterwards)
     "transcribe": ("Project.GetTranscribeAudioStatus", "Read the text with get_clip include=['transcription']."),
     "slate": ("Project.GetAnalyzeForSlateStatus", "A 'Detected Slate' marker is added to the clip; the text is not read."),
     "scene_cuts": ("Project.GetDetectSceneCutsStatus", "Check the new cuts with get_timeline."),
-    "smart_reframe": ("Project.GetSmartReframeStatus", "Look at the framing with view_frame."),
+    "smart_reframe": ("Project.GetSmartReframeStatus", "Look at the framing with export_frame."),
     "subtitles": ("Project.GetCreateSubtitlesFromAudioStatus", "Count the subtitle clips with get_timeline."),
 }
 
@@ -120,7 +127,7 @@ def job_begin(c: Ctx, kind: str) -> None:
     """Resolve can only report one job of each kind, so refuse a second one while the first runs."""
     job = c.rt.jobs.get(kind)
     if job and job.get("running") and not job_status(c, kind)[0]:
-        raise ResolveError("RESOLVE_BUSY", f"A {kind} job is still running.", "Ask get_job_status until it is finished, then start the next one.")
+        raise ResolveError("RESOLVE_BUSY", f"A {kind} job is still running.", "Ask async_jobs until it is finished, then start the next one.")
 
 
 def job_started(c: Ctx, kind: str, result: Any) -> None:
@@ -146,16 +153,37 @@ async def job_wait(a: AsyncCtx, kind: str, seconds: float) -> dict[str, Any]:
         "job": kind,
         "finished": finished,
         "status": status,
-        "next": JOBS[kind][1] if finished else f"Still running: call get_job_status with job='{kind}'.",
+        "next": JOBS[kind][1] if finished else f"Still running: call async_jobs with job='{kind}'.",
     }
+
+
+def proper_settings(c: Ctx, cls: str, settings: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
+    """Names in Resolve's own spelling, values as text. Resolve ignores a wrong spelling or a plain number without saying so."""
+    documented = {f["name"] for td in (f"{cls}Settings", "ProjectSettings") for f in c.rt.index.typed_dicts.get(td, {}).get("fields", [])}
+    names = set(current) | documented
+    by_lower = {n.lower(): n for n in names}
+    out: dict[str, Any] = {}
+    unknown = []
+    for key, value in settings.items():
+        name = key if key in names else by_lower.get(key.lower())
+        if name is None and documented:
+            unknown.append(key)
+            continue
+        name = name or key  # without Resolve's API file the full list is not known: try it, the result is read back
+        if isinstance(value, bool):
+            value = "1" if value else "0"
+        elif isinstance(value, (int, float)) and not isinstance(current.get(name), int):
+            value = str(int(value)) if float(value).is_integer() else str(value)
+        out[name] = value
+    need(not unknown, "BAD_ARGUMENTS", f"Unknown setting(s): {unknown}.", "Read the valid names with get_project_settings or get_timeline.")
+    return out
 
 
 def settings_write(c: Ctx, target: Any, cls: str, settings: dict[str, Any], first: str | None = None) -> dict[str, Any]:
     """Write settings one key at a time (Resolve applies them one by one anyway) and read each one back."""
     need(settings, "BAD_ARGUMENTS", "settings is empty.")
     current = c.api(target, "Project|Timeline.GetSettings", kind=cls) or {}
-    unknown = [k for k in settings if current and k not in current and not _known_key(c, cls, k)]
-    need(not unknown, "BAD_ARGUMENTS", f"Unknown setting(s): {unknown}.", "Read the valid names with get_project_settings or get_timeline.")
+    settings = proper_settings(c, cls, settings, current)
     order = ([first] if first in settings else []) + [k for k in settings if k != first]
     result: dict[str, Any] = {}
     for key in order:
@@ -168,7 +196,19 @@ def settings_write(c: Ctx, target: Any, cls: str, settings: dict[str, Any], firs
     return result
 
 
-def _known_key(c: Ctx, cls: str, key: str) -> bool:
-    if not c.rt.index.available:
-        return True
-    return any(f["name"] == key for td in (f"{cls}Settings", "ProjectSettings") for f in c.rt.index.typed_dicts.get(td, {}).get("fields", []))
+def check_track(c: Ctx, tl: Any, track_type: str, track: int | None) -> None:
+    """Resolve puts a clip on track 1 without a word if the track does not exist."""
+    if track is None:
+        return
+    count = int(c.api(tl, "Timeline.GetTrackCount", track_type) or 0)
+    need(
+        1 <= track <= count,
+        "NOT_FOUND",
+        f"There is no {track_type} track {track}; this timeline has {count}.",
+        "Add the track first with manage_tracks.",
+    )
+
+
+def last_frame(out_frame: Any) -> int | None:
+    """Our tools name the first frame that is NOT used; Resolve wants the last one that is. Only this function converts."""
+    return None if out_frame is None else int(out_frame) - 1

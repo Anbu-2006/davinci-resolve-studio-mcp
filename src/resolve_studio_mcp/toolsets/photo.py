@@ -70,7 +70,7 @@ def manage_photos(
     confirm: Confirm = False,  # noqa: B006
 ) -> dict[str, Any]:
     """Photo albums: create (empty or from media pool stills), open, rename, delete, add or remove photos, grab stills. Deleting needs
-    confirm=true. On 21.2 add_photos may add nothing (Resolve bug): create a new album from the photos instead."""
+    the user's agreement. On 21.2 add_photos may add nothing (Resolve bug): create a new album from the photos instead."""
     if action == "create_album":
         missing(name=name)
         made = (
