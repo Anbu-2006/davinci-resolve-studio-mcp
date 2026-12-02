@@ -136,7 +136,7 @@ class Ctx:
                 return True
             raise PlanStop(f"{cls}.{method}", arguments=serialize.to_json(args_list, None, self.rt.handles), destructive=risk == "destructive")
         if risk in ("write", "destructive"):
-            self._prepare_timeline(cls)
+            self._prepare_timeline(cls, method)
             self.calls.append(f"{cls}.{method}")
         t0 = time.perf_counter()
         try:
@@ -248,17 +248,13 @@ class Ctx:
         """What the dry run and the real run must agree on."""
         return fingerprint(self.pinned) if self.pinned is not None else None
 
-    def _prepare_timeline(self, cls: str) -> None:
+    def _prepare_timeline(self, cls: str, method: str = "") -> None:
         """Before the first change: open the pinned timeline in Resolve, check that it really is open, and take a snapshot."""
         if self._ready or self.pinned is None or cls in ("Resolve", "ProjectManager", "MediaStorage"):
             return
-        proj = self.project
-        current = proj.GetCurrentTimeline()
-        if current is None or uid(current) != uid(self.pinned):
-            proj.SetCurrentTimeline(self.pinned)
-            current = proj.GetCurrentTimeline()
-        if current is None or uid(current) != uid(self.pinned):
-            raise ResolveError("WRONG_TIMELINE", f"Resolve did not open the timeline '{self.pinned.GetName()}'.")
+        # Resolve cannot open a disabled timeline, but it can enable one that is not open (measured on 21.2.0.6)
+        if f"{cls}.{method}" != "Timeline.SetIsEnabled":
+            self._open_pinned()
         self.before = structure(self.pinned)
         try:
             kinds = (self.const("EXPORT_DRT"), self.const("EXPORT_NONE"))
@@ -268,6 +264,19 @@ class Ctx:
         if warning:
             self.warnings.append(warning)
         self._ready = True
+
+    def _open_pinned(self) -> None:
+        proj = self.project
+        current = proj.GetCurrentTimeline()
+        if current is None or uid(current) != uid(self.pinned):
+            proj.SetCurrentTimeline(self.pinned)
+            current = proj.GetCurrentTimeline()
+        if current is None or uid(current) != uid(self.pinned):
+            name = self.pinned.GetName()
+            if self.supported(self.pinned, "Timeline", "GetIsEnabled") and self.pinned.GetIsEnabled() is False:
+                fix = "Enable it with manage_timeline action=enable, then repeat the call."
+                raise ResolveError("WRONG_TIMELINE", f"The timeline '{name}' is disabled, so Resolve cannot open it.", fix)
+            raise ResolveError("WRONG_TIMELINE", f"Resolve did not open the timeline '{name}'.")
 
     def open_timeline(self, tl: Any) -> Any:
         """Open a timeline in Resolve and check by its id that this one is open. DuplicateTimeline and others move the open timeline."""

@@ -108,7 +108,8 @@ def insert_audio_at_playhead(
     start_sample: int = 0,
     duration_samples: Annotated[int, Field(description="How much to insert, in samples (48000 = one second at 48 kHz)", gt=0)] = 480000,
 ) -> dict[str, Any]:
-    """Put a sound file on the selected audio track at the playhead."""
+    """Put a sound file on the selected audio track at the playhead. Resolve 21.2.0.6 refused this in every test: use import_media and
+    append_clips with media='audio' instead."""
     need(Path(path).is_file(), "NOT_FOUND", f"There is no file {path}.")
     return {"inserted": c.api(c.project, "Project.InsertAudioToCurrentTrackAtPlayhead", path, start_sample, duration_samples)}
 

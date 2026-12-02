@@ -24,6 +24,9 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).parent))
+from live_rest import ON_PURPOSE, rest  # noqa: E402
+
 PROJECT = os.environ.get("RSMCP_LIVETEST_PROJECT", "MCP_TEST")
 Call = Callable[..., Awaitable[dict[str, Any]]]
 
@@ -58,7 +61,7 @@ class Run:
             result = "PASS" if ok else ("N/A" if data.get("error", {}).get("code") == "NOT_SUPPORTED_IN_THIS_VERSION" else "FAIL")
         except Exception as exc:  # noqa: BLE001
             data, result, why = {}, "ERROR", f"{type(exc).__name__}: {exc}"
-        self.results.append({"test": label, "tool": tool, "result": result, "ms": round((time.perf_counter() - t0) * 1000), "why": why})
+        self.results.append({"test": label, "tool": tool, "result": result, "verify": data.get("verification") or "", "ms": round((time.perf_counter() - t0) * 1000), "why": why})
         print(f"{result:5} {label}" + (f"  {why}" if why else ""))
         return data
 
@@ -316,10 +319,10 @@ class Run:
             "",
             "Counted by the script: " + ", ".join(f"{k} {v}" for k, v in count.items()),
             "",
-            "| Test | Tool | Result | ms | Why |",
-            "|---|---|---|---|---|",
+            "| Test | Tool | Result | Read back | ms | Why |",
+            "|---|---|---|---|---|---|",
         ]
-        lines += [f"| {r['test']} | {r['tool']} | {r['result']} | {r['ms']} | {r['why'].replace('|', '/')[:200]} |" for r in self.results]
+        lines += [f"| {r['test']} | {r['tool']} | {r['result']} | {r.get('verify', '')} | {r['ms']} | {r['why'].replace('|', '/')[:200]} |" for r in self.results]
         tried = {r["tool"] for r in self.results}
         lines += [
             "",
@@ -329,7 +332,10 @@ class Run:
             "|---|---|",
             *[f"| {t['trap']} | {t['found'].replace('|', '/')} |" for t in self.traps],
         ]
-        lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(t for t in self.all_tools if t not in tried) or "none"]
+        left = [t for t in self.all_tools if t not in tried and t not in ON_PURPOSE]
+        lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(left) or "none"]
+        lines += ["", "## Tools left out on purpose (NOT RUN)", "", "| Tool | Why |", "|---|---|"]
+        lines += [f"| {k} | {v} |" for k, v in ON_PURPOSE.items()]
         path = self.out / "LIVE_TEST_REPORT.md"
         path.write_text(self.private("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
         return path
@@ -366,7 +372,7 @@ async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[
         if {"timeline", "dry_run"} <= set(t.inputSchema.get("properties", {})) or t.name == "review":
             run.needs_timeline.add(t.name)
     await run.look()
-    for name, wanted, part in (("changes", write, run.write), ("render", render, run.render)):
+    for name, wanted, part in (("changes", write, run.write), ("other tools", write, lambda: rest(run)), ("render", render, run.render)):
         try:
             if wanted:
                 await part()
@@ -375,7 +381,7 @@ async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[
             print("ERROR", name, exc)
     r = status["resolve"]
     print("\nReport:", run.report(f"{r['product']} {r['version']}"))
-    return 0 if all(x["result"] in ("PASS", "N/A") for x in run.results) else 1
+    return 0 if all(x["result"] in ("PASS", "N/A") or x.get("known") for x in run.results) else 1
 
 
 async def main() -> int:

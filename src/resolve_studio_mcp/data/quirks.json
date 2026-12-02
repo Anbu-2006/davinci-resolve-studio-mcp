@@ -597,6 +597,54 @@
    "what": "ExportFrame counts from 0 at the start of the timeline or clip, while clip positions are absolute timeline frames.",
    "workaround": "Subtract the start frame.",
    "handled": "export_frame and review convert frames in one place."
+  },
+  {
+   "id": "insert-audio-refused",
+   "applies_to": "InsertAudioToCurrentTrackAtPlayhead",
+   "severity": "silent",
+   "methods": [
+    "Project.InsertAudioToCurrentTrackAtPlayhead"
+   ],
+   "level": "note",
+   "what": "Resolve 21.2.0.6 returned False in all 8 tries: on the Edit and Fairlight pages, inside and after the clips, with 1 and 6 seconds.",
+   "workaround": "Import the sound with import_media, then place it with append_clips media='audio' and record_frame.",
+   "handled": "Said in the answer."
+  },
+  {
+   "id": "copy-attributes-options",
+   "applies_to": "CopyAttributes",
+   "severity": "silent",
+   "methods": [
+    "TimelineItem.CopyAttributes"
+   ],
+   "level": "note",
+   "what": "With no options, Resolve 21.2.0.6 says yes and copies nothing. On the Color page it refuses.",
+   "workaround": "Give plain true or false values, such as {opacity: true}. Open the Edit page first.",
+   "handled": "arrange_items refuses unknown, nested and empty options. It opens the Edit page and goes back afterwards."
+  },
+  {
+   "id": "import-order",
+   "applies_to": "AddItemListToMediaPool",
+   "severity": "usage",
+   "methods": [
+    "MediaStorage.AddItemListToMediaPool"
+   ],
+   "level": "note",
+   "what": "The imported clips can come back in another order than the files were given.",
+   "workaround": "Match clips by name or file path, never by position.",
+   "handled": "Answers name every clip."
+  },
+  {
+   "id": "disabled-timeline",
+   "applies_to": "SetIsEnabled SetCurrentTimeline",
+   "severity": "side-effect",
+   "methods": [
+    "Timeline.SetIsEnabled"
+   ],
+   "level": "note",
+   "what": "Resolve cannot open a disabled timeline. Disabling the open timeline leaves no timeline open.",
+   "workaround": "Enable it again with manage_timeline action=enable, then open it with action=switch.",
+   "handled": "Enabling works without opening the timeline."
   }
  ]
 }

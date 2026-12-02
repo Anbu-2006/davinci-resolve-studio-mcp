@@ -212,7 +212,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
             "move": {"start_frame": 500},
             "compound_clip": {"name": "c"},
             "fusion_clip": {},
-            "copy_attributes": {"targets": [I], "options": {"allVideoAttributes": {"colorCorrection": True}}},
+            "copy_attributes": {"targets": [I], "options": {"opacity": True, "colorCorrection": True}},
             "auto_align": {"options": {"by": "timecode"}},
             "add_take": {"clip": "B.mov"},
             "select_take": {"take": 1},

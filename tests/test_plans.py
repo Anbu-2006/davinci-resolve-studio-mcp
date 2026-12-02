@@ -129,7 +129,7 @@ def test_regression_382_408_wrong_timeline(box: Any) -> None:
     assert b.call("set_item", timeline=f"tl:{other.uid}", items=[clip], enabled=True)["error"]["code"] == "WRONG_TIMELINE"
 
 
-def test_dry_runs_and_long_answers_keep_their_promised_format(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_dry_runs_and_long_answers_keep_their_promised_format(box: Any, index: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """An AI app refuses an answer without the promised format, and then the user never sees what it said."""
     import asyncio
 
@@ -145,6 +145,8 @@ def test_dry_runs_and_long_answers_keep_their_promised_format(box: Any, monkeypa
         "status": {},
         "state_snapshot": {},
     }
+    if not index.available:  # without Resolve's API file these two refuse every call
+        del calls["call"], calls["batch"]
     tools = {t.name: t for t in asyncio.run(b.server.list_tools())}
     for limit in (server.MAX_TEXT, 200):  # 200: every answer is too long and is cut off
         monkeypatch.setattr(server, "MAX_TEXT", limit)
@@ -465,3 +467,30 @@ def test_timecodes_go_both_ways() -> None:
     for fps in (29.97, 59.94):
         for frame in (0, 1, 1799, 1800, 1801, 3599, 3600, 17981, 17982, 107892, 215784, 300001):
             assert frame_of(timecode_of(frame, fps, True), fps) == frame, (fps, frame)
+
+
+def test_a_disabled_timeline_can_be_enabled_again(box: Any) -> None:
+    """Resolve cannot open a disabled timeline. Before this was measured, the server could disable one but never bring it back."""
+    b = box()
+    handle = b.tl()
+    off = b.call("manage_timeline", action="disable", timeline=handle)
+    assert off["ok"] and off["verify"]["status"] == "verified" and str(off["open_timeline"]).startswith("none"), off
+    refused = b.call("manage_timeline", action="rename", name="X", timeline=handle)["error"]
+    assert refused["code"] == "WRONG_TIMELINE" and "action=enable" in refused["fix"], refused
+    assert b.call("manage_timeline", action="enable", timeline=handle)["verify"]["status"] == "verified"
+    assert b.call("manage_timeline", action="rename", name="X", timeline=handle)["ok"]
+
+
+def test_copy_attributes_takes_only_plain_options(box: Any) -> None:
+    b = box()
+    base = {"action": "copy_attributes", "items": [b.item()], "targets": [b.item(1)]}
+    for bad in ({"allVideoAttributes": {"colorCorrection": True}}, {"opacity": False}):
+        assert b.code("arrange_items", options=bad, **base) == "BAD_ARGUMENTS", bad
+    assert b.call("arrange_items", options={"opacity": True}, **base)["ok"]
+
+
+def test_copy_attributes_uses_the_edit_page_and_goes_back(box: Any) -> None:
+    b = box()
+    b.app.page = "color"
+    res = b.call("arrange_items", action="copy_attributes", items=[b.item()], targets=[b.item(1)], options={"opacity": True})
+    assert res["ok"] and res["copied"] is True and b.app.page == "color"

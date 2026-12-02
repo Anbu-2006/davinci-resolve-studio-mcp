@@ -426,7 +426,7 @@ def sync_clips(
     keep_video_metadata: bool = False,
     options: Annotated[dict[str, Any] | None, Field(description="create_multicam: more MulticamOptions fields")] = None,
 ) -> dict[str, Any]:
-    """Sync sound to picture, make a multicam clip from several cameras, or join a left and right clip for stereo 3D.
+    """Sync sound to picture, make a multicam clip from several cameras, or join a left and right video for 3D pictures (not for sound; it replaces both clips).
     Sync needs at least one video and one audio clip. Check the result with get_clip ('Synced Audio' property)."""
     items = c.clips(clips)
     need(len(items) >= 2, "BAD_ARGUMENTS", "At least two clips are needed.")
@@ -434,7 +434,13 @@ def sync_clips(
         need(len(items) == 2, "BAD_ARGUMENTS", "Give exactly two clips: left, right.")
         return {
             "clip": c.ref(
-                need(c.api(c.pool, "MediaPool.CreateStereoClip", *items), "CALL_FAILED", "The stereo clip was not created."), "MediaPoolItem"
+                need(
+                    c.api(c.pool, "MediaPool.CreateStereoClip", *items),
+                    "CALL_FAILED",
+                    "The 3D clip was not created.",
+                    "Give two videos, left and right, of the same size and length. Sounds do not work.",
+                ),
+                "MediaPoolItem",
             )
         }
     if action == "create_multicam":

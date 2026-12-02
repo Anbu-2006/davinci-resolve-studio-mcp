@@ -277,6 +277,12 @@ class Graded(Flagged):
     def GetCurrentVersion(self) -> dict[str, Any]:
         return {"versionName": "Version 1", "versionType": 0}
 
+    def RenameVersionByName(self, old: str, new: str, vt: int = 0) -> bool:
+        if old not in self.versions[vt]:
+            return False
+        self.versions[vt][self.versions[vt].index(old)] = new
+        return True
+
     def DeleteVersionByName(self, name: str, vt: int = 0) -> bool:
         self.versions[vt].remove(name)
         return True
@@ -345,6 +351,9 @@ class Item(Graded, Marked):
 
     def GetMediaPoolItem(self) -> Any:
         return self.clip
+
+    def CopyAttributes(self, targets: list[Item], options: dict[str, Any]) -> bool:
+        return self.app_.GetCurrentPage() == "edit"  # as measured on 21.2.0.6
 
     def GetTrackTypeAndIndex(self) -> list[Any]:
         return list(self.track)
@@ -459,6 +468,15 @@ class Timeline(Marked):
         self.tracks: dict[str, list[list[Item]]] = {"video": [[]], "audio": [[]], "subtitle": []}
         self.settings = {"useCustomSettings": "0", "timelineFrameRate": 24.0, "timelineResolutionWidth": "1920"}
         self.tc, self.start_tc, self.graph, self.selected = "01:00:00:00", "01:00:00:00", Graph(app), []
+
+    def GetIsEnabled(self) -> bool:
+        return self.state.get(("IsEnabled", ()), True)
+
+    def SetIsEnabled(self, on: bool) -> bool:
+        self.state[("IsEnabled", ())] = on
+        if not on and self.app_.project.current is self:  # no timeline is open then, as measured on 21.2.0.6
+            self.app_.project.current = None
+        return True
 
     def GetStartFrame(self) -> int:
         return 86400
@@ -817,7 +835,9 @@ class Pool(Fake):
     def CreateMulticamClip(self, clips: list[Clip], o: dict[str, Any]) -> list[Clip]:
         return [Clip(self.app_, "Multicam", self.cur)]
 
-    def CreateStereoClip(self, a: Clip, b: Clip) -> Clip:
+    def CreateStereoClip(self, a: Clip, b: Clip) -> Clip | None:
+        if any(c.props["Type"] == "Audio" or c.name.endswith(".wav") for c in (a, b)):  # it is for 3D pictures, as measured on 21.2.0.6
+            return None
         return Clip(self.app_, "Stereo", self.cur)
 
     def AutoSyncAudio(self, clips: list[Clip], s: dict[str, Any]) -> bool:
@@ -868,6 +888,8 @@ class Project(Fake):
         return self.current
 
     def SetCurrentTimeline(self, t: Timeline) -> bool:
+        if t.state.get(("IsEnabled", ())) is False:  # as measured on 21.2.0.6
+            return False
         self.current = t
         return True
 

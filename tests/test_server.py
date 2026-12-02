@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -514,7 +515,8 @@ def test_live_test_script_on_the_fake(box: Any, tmp_path: Path, monkeypatch: pyt
     sys.path.insert(0, str(ROOT / "scripts"))
     import integration_test
 
-    (tmp_path / "rsmcp_test.mov").write_text("x")
+    if not shutil.which("ffmpeg"):  # with ffmpeg the script makes a real clip itself
+        (tmp_path / "rsmcp_test.mov").write_text("x")
     b = box()
 
     async def call(tool: str, **args: Any) -> dict[str, Any]:

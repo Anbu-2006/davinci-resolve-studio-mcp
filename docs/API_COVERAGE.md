@@ -23,7 +23,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | OpenPage | covered | arrange_items, keyboard_command, luts and 1 more | nav | <=20.x |
-| GetCurrentPage | covered | get_page, keyboard_command, open_page and 2 more | safe | <=20.x |
+| GetCurrentPage | covered | arrange_items, get_page, keyboard_command and 3 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
 | GetVersionString | covered | state_snapshot, status | safe | <=20.x |
@@ -268,7 +268,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetName | covered | (names and handles in every answer) | safe | <=20.x |
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
-| SetIsEnabled | covered | manage_timeline | write | 21.1.2 |
+| SetIsEnabled | covered | clip_zoom, edit_fusion, fusion_templates and 8 more | write | 21.1.2 |
 | GetStartFrame | covered | find, get_timeline, review and 1 more | safe | <=20.x |
 | GetEndFrame | covered | fusion_templates, get_timeline, insert_element and 2 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 11 more | safe | <=20.x |

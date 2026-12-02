@@ -145,7 +145,7 @@ async def analyze(
     key = mediatools.key_of(path, action, options)
     old = mediatools.kept(config, key)
     if old is not None and (action != "proxy" or Path(old["proxy"]).is_file()):
-        return short({"finished": True, "from_memory": True, **old}, cursor, limit)
+        return short({"finished": True, "from_memory": True, **old, "file": mediatools.keep(config, key, old)}, cursor, limit)
 
     def done(data: dict[str, Any]) -> dict[str, Any]:
         data = {"action": action, "source": str(path), **data}

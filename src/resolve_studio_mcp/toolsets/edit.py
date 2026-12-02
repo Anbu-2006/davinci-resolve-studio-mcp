@@ -213,7 +213,9 @@ def manage_timeline(
         missing(name=name)
         return {"verify": c.put(tl, "Timeline.SetName", name)}
     if action in ("enable", "disable"):
-        return {"verify": c.put(tl, "Timeline.SetIsEnabled", action == "enable")}
+        done = c.put(tl, "Timeline.SetIsEnabled", action == "enable")
+        now = c.api(c.project, "Project.GetCurrentTimeline")
+        return {"verify": done, "open_timeline": c.ref(now, "Timeline") if now is not None else "none: open one with action=switch"}
     if action == "set_start_timecode":
         missing(timecode=timecode)
         return {"verify": c.put(tl, "Timeline.SetStartTimecode", timecode)}
@@ -539,7 +541,7 @@ def arrange_items(
         dict[str, Any] | None,
         Field(
             description=(
-                "copy_attributes: e.g. {allVideoAttributes: {colorCorrection: true}}; auto_align: {by: waveform|timecode}; multicam: SmartSwitchSettings; "
+                "copy_attributes: on/off values, e.g. {allVideoAttributes: true} or {opacity: true, colorCorrection: true}; auto_align: {by: waveform|timecode}; multicam: SmartSwitchSettings; "
                 "flatten_multicam: {grade: copy_grade|retain_grade_from_angle}"
             )
         ),
@@ -581,7 +583,21 @@ def arrange_items(
         return {"clip": c.ref(need(c.api(tl, "Timeline.CreateFusionClip", its), "CALL_FAILED", "The Fusion clip was not created."), "TimelineItem")}
     if action == "copy_attributes":
         missing(targets=targets, options=options)
-        return {"copied": c.api(one, "TimelineItem.CopyAttributes", c.items(targets), c.consts(opts)), "from": labels[0]}
+        # Resolve can say yes to wrong options and copy nothing (measured on 21.2.0.6), so they are checked here
+        known = {f["name"] for f in c.rt.index.typed_dicts.get("CopyAttributesOptions", {}).get("fields", [])}
+        wrong = [k for k in opts if known and k not in known]
+        need(not wrong, "BAD_ARGUMENTS", f"Unknown options: {wrong}.", f"Use some of: {', '.join(sorted(known))}.")
+        nested = [k for k, v in opts.items() if k != "keyframeTiming" and not isinstance(v, bool)]
+        need(not nested, "BAD_ARGUMENTS", f"These options must be true or false: {nested}.", "Example: {opacity: true, colorCorrection: true}.")
+        need(any(v is True for v in opts.values()), "BAD_ARGUMENTS", "No option is on, so nothing would be copied.", "Set at least one option to true.")
+        goal, page = c.items(targets), c.api(c.app, "Resolve.GetCurrentPage")
+        if page != "edit":  # on the Color page Resolve refuses (measured on 21.2.0.6)
+            c.api(c.app, "Resolve.OpenPage", "edit")
+        try:
+            return {"copied": c.api(one, "TimelineItem.CopyAttributes", goal, c.consts(opts)), "from": labels[0]}
+        finally:
+            if page and page != "edit":
+                c.api(c.app, "Resolve.OpenPage", page)
     if action == "auto_align":
         by = c.enum(str(opts.get("by", "waveform")), "AUTO_ALIGN_CLIPS_USING_")
         return {"aligned": c.api(tl, "Timeline.AutoAlignClips", its, {"SyncUsing": by}), "now": [item_row(c, i) for i in its]}
