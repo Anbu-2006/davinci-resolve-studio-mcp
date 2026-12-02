@@ -207,9 +207,9 @@
    "id": "insert-no-track",
    "applies_to": "InsertFusionTitleIntoTimeline InsertTitleIntoTimeline InsertGeneratorIntoTimeline InsertFusionGeneratorIntoTimeline",
    "severity": "limitation",
-   "what": "Inserts land on the patched source track at the playhead; no track/position argument. A locked V1 makes the insert fail.",
-   "workaround": "Set the playhead with SetCurrentTimecode, unlock the track, then move the item with SetPosition/MoveItems (21.1.2).",
-   "handled": "insert_element moves the playhead first; move the clip with set_item.",
+   "what": "Inserts land on video track 1 at the playhead, cut the clip there and push all later clips back (measured on 21.2.0.6). There is no track or position argument. A locked V1 makes the insert fail.",
+   "workaround": "Put the playhead after the last clip, insert, then move the new item with SetPosition({startFrame, trackIndex}).",
+   "handled": "insert_element, fusion_templates and edit_plan insert after the last clip and then move the item.",
    "methods": [
     "Timeline.InsertTitleIntoTimeline",
     "Timeline.InsertFusionTitleIntoTimeline",

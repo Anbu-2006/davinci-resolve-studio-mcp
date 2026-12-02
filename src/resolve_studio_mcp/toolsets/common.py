@@ -11,6 +11,7 @@ from pydantic import Field
 
 from ..engine import Ctx
 from ..errors import ResolveError, need
+from ..handles import uid
 
 Confirm = Annotated[bool, Field(description="Set true only after the user agreed to the preview returned without it.")]
 TimelineRef = Annotated[str, Field(description="Timeline handle or exact name; 'current' = the open timeline.")]
@@ -209,6 +210,58 @@ def check_track(c: Ctx, tl: Any, track_type: str, track: int | None) -> None:
     )
 
 
-def last_frame(out_frame: Any) -> int | None:
-    """Our tools name the first frame that is NOT used; Resolve wants the last one that is. Only this function converts."""
-    return None if out_frame is None else int(out_frame) - 1
+def end_frame(out_frame: Any) -> int | None:
+    """Our tools and Resolve both name the first frame that is NOT used. Measured on 21.2.0.6: startFrame 0, endFrame 20 gives 20 frames."""
+    return None if out_frame is None else int(out_frame)
+
+
+def frame_of(timecode: str, fps: float) -> int:
+    """Frame number of a timecode; ';' means drop frame."""
+    h, m, s, f = (int(x) for x in timecode.replace(";", ":").split(":"))
+    base = round(fps)
+    total = ((h * 60 + m) * 60 + s) * base + f
+    if ";" in timecode:
+        minutes = h * 60 + m
+        total -= (base // 15) * (minutes - minutes // 10)
+    return total
+
+
+def timecode_of(frame: int, fps: float, drop: bool = False) -> str:
+    base, frame = round(fps), int(frame)
+    if drop:
+        skip = base // 15
+        tens, rest = divmod(frame, base * 600 - skip * 9)
+        frame += skip * 9 * tens + (skip * ((rest - skip) // (base * 60 - skip)) if rest > skip else 0)
+    s, f = divmod(frame, base)
+    return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}{';' if drop else ':'}{f:02d}"
+
+
+def insert_safely(c: Ctx, tl: Any, insert: Callable[[], Any]) -> Any:
+    """Insert a title or generator after the last clip. At the playhead, Resolve would cut the clip there and push all later clips back
+    (measured on 21.2.0.6). The caller moves the new item to its place afterwards."""
+    fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
+    drop = ";" in str(c.api(tl, "Timeline.GetStartTimecode") or "")
+    end = timecode_of(int(c.api(tl, "Timeline.GetEndFrame")), fps, drop)
+    c.api(tl, "Timeline.SetCurrentTimecode", end)
+    if not c.planning:
+        now = str(c.api(tl, "Timeline.GetCurrentTimecode"))
+        need(
+            now.replace(";", ":") == end.replace(";", ":"),
+            "CALL_FAILED",
+            f"The playhead did not move to the end of the timeline ({end}); it is at {now}.",
+            "Nothing was inserted, so that no clip is cut. Check the timeline's frame rate and timecode.",
+        )
+    return insert()
+
+
+def free_track(c: Ctx, tl: Any, start: int, length: int, skip: Any) -> int:
+    """Lowest video track with nothing on it, or above it, between these frames. Adds a track if there is none."""
+    count = int(c.api(tl, "Timeline.GetTrackCount", "video") or 0)
+    own, top = uid(skip), 0
+    for n in range(1, count + 1):
+        for i in c.api(tl, "Timeline.GetItemListInTrack", "video", n) or []:
+            if uid(i) != own and i.GetStart() < start + length and start < i.GetEnd():
+                top = n
+    if top == count:
+        c.api(tl, "Timeline.AddTrack", "video")
+    return top + 1

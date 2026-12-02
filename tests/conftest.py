@@ -121,6 +121,8 @@ def box(tmp_path: Path, index: CapabilityIndex) -> Any:
     made: list[Box] = []
 
     def make(app: App | None = None, **cfg: Any) -> Box:
+        while len(made) > 3:  # tests that make a server per case: close the old ones, or hundreds of threads stay open
+            made.pop(0).rt.conn.shutdown()
         made.append(Box(tmp_path, index, app, **cfg))
         return made[-1]
 

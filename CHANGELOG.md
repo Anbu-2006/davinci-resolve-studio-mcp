@@ -10,8 +10,9 @@
 - About 35 tools at the start, the rest with `activate_toolset`.
 - Known Resolve problems are attached to answers, or refused until they are accepted.
 - Claude desktop extension, Claude Code plugin, setup and `doctor` for six AI apps, optional HTTP on this computer.
-- Fixed: `manage_timeline create_from_clips` used one frame too many.
-- Tested with a stand-in for Resolve. **Not yet checked on a live Resolve.**
+- First run on a real Resolve (21.2.0.6). It found three problems, all fixed: every placed clip was one frame short; a title cut
+  the clip under it and pushed later clips back; AI apps refused the previews of four tools.
+- Only part of the tools was tried. docs/LIVE_TEST_REPORT.md lists what passed and what was not tried.
 
 Changed from 0.1.0
 - An empty allow-list now allows no change.

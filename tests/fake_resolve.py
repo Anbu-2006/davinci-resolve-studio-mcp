@@ -540,18 +540,34 @@ class Timeline(Marked):
     def CreateFusionClip(self, items: list[Item]) -> Item:
         return self._new("Fusion Clip 1")
 
+    def _insert(self, name: str, frames: int = 48) -> Item:
+        """On video track 1 at the playhead: cuts the clip there and pushes later clips back, as measured on 21.2.0.6."""
+        h, m, s, f = (int(x) for x in self.tc.replace(";", ":").split(":"))
+        at = min(((h * 60 + m) * 60 + s) * 24 + f, self.GetEndFrame())
+        lane = self.tracks["video"][0]
+        for i in list(lane):
+            if i.start < at < i.start + i.frames:
+                lane.append(Item(self.app_, i.name, at + frames, i.start + i.frames - at, i.clip, ("video", 1)))
+                i.frames = at - i.start
+            elif i.start >= at:
+                i.start += frames
+        it = Item(self.app_, name, at, frames, None, ("video", 1))
+        lane.append(it)
+        lane.sort(key=lambda x: x.start)
+        return it
+
     def InsertTitleIntoTimeline(self, n: str) -> Item | None:
-        return self._new(n) if n != "No Such Title" else None
+        return self._insert(n) if n != "No Such Title" else None
 
     InsertGeneratorIntoTimeline = InsertFusionGeneratorIntoTimeline = InsertOFXGeneratorIntoTimeline = InsertTitleIntoTimeline
 
     def InsertFusionCompositionIntoTimeline(self) -> Item:
-        return self._new("Fusion Composition")
+        return self._insert("Fusion Composition")
 
     def InsertFusionTitleIntoTimeline(self, n: str) -> Item | None:
         if n == "No Such Title":
             return None
-        it = self._new(n)
+        it = self._insert(n)
         comp = it.comps["Composition 1"]
         if n.startswith("RSMCP "):  # one macro with published inputs, the tools inside are hidden
             comp.AddTool("RSMCP_" + n[6:].replace(" ", ""))
@@ -775,7 +791,7 @@ class Pool(Fake):
     def AppendToTimeline(self, infos: list[dict[str, Any]]) -> list[Item]:
         tl, out = self.app_.project.current, []
         for i in infos:
-            frames = i["endFrame"] - i["startFrame"] + 1 if "startFrame" in i else 240
+            frames = i["endFrame"] - i["startFrame"] if "startFrame" in i else 240  # endFrame is not used, as measured on 21.2.0.6
             lane = "audio" if i.get("mediaType") == 2 else "video"
             it = Item(
                 self.app_, i["mediaPoolItem"].name, i.get("recordFrame", tl.GetEndFrame()), frames, i["mediaPoolItem"], (lane, i.get("trackIndex", 1))

@@ -151,7 +151,6 @@ def answer(data: dict[str, Any], error: bool = False, structured: bool = False) 
                 "start_of_result": dump(data.get("result"))[:MAX_TEXT],
             }
         )
-        structured = False
     return CallToolResult(content=[TextContent(type="text", text=text)], isError=error, structuredContent=json.loads(text) if structured else None)
 
 
@@ -382,7 +381,8 @@ class ResolveServer(FastMCP):
                             **more,
                         },
                         **more,
-                    }
+                    },
+                    structured=spec.name in OUTPUTS,
                 )
             trace("blocked", None, facts().get("changes", []), "CONFIRMATION_REQUIRED")
             err = ResolveError("CONFIRMATION_REQUIRED", "The plan did not show this: it deletes or overwrites something.", preview=plan)

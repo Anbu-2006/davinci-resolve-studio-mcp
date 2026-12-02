@@ -24,11 +24,14 @@ from .common import (
     TrackType,
     Wait,
     check_track,
+    end_frame,
+    frame_of,
+    free_track,
+    insert_safely,
     job_begin,
     job_started,
     job_status,
     job_wait,
-    last_frame,
     missing,
     pick,
     settings_write,
@@ -175,7 +178,7 @@ def manage_timeline(
                 pick(
                     mediaPoolItem=c.clip(i["clip"]),
                     startFrame=i.get("in_frame"),
-                    endFrame=last_frame(i.get("out_frame")),
+                    endFrame=end_frame(i.get("out_frame")),
                     recordFrame=i.get("record_frame"),
                 )
                 for i in clips
@@ -258,7 +261,7 @@ def append_clips(
             pick(
                 mediaPoolItem=c.clip(i["clip"]),
                 startFrame=None if a is None else int(a),
-                endFrame=last_frame(b),
+                endFrame=end_frame(b),
                 trackIndex=i.get("track"),
                 recordFrame=i.get("record_frame"),
                 mediaType={"video": 1, "audio": 2}.get(i.get("media", "")),
@@ -287,7 +290,7 @@ def append_clips(
     added = frames() - before
     has_video = all(i.get("media") != "audio" for i in clips)
     ranges_known = all(i.get("in_frame") is not None for i in clips)
-    ok = bool(placed) and (not ranges_known or not has_video or abs(added - expected) <= len(clips))
+    ok = bool(placed) and (not ranges_known or not has_video or added == expected)
     return {
         "timeline": c.ref(tl, "Timeline"),
         "placed": c.refs(placed, "TimelineItem")[:200],
@@ -624,31 +627,36 @@ def insert_element(
     style: Annotated[
         dict[str, Any] | None, Field(description="fusion_title: Text+ inputs, e.g. {Size: 0.06, Font: 'Open Sans', Center: [0.5, 0.15], Red1: 1}")
     ] = None,
-    timecode: Annotated[str, Field(description="Where to insert; empty = at the playhead")] = "",
+    timecode: Annotated[str, Field(description="Where it starts; empty = at the playhead")] = "",
+    track: Annotated[int, Field(ge=0, description="Video track; 0 = the first free track above the other clips")] = 0,
 ) -> dict[str, Any]:
-    """Insert a title, generator or empty Fusion composition at the playhead and, for Fusion titles such as Text+, set its text and
-    look. Resolve chooses the track (the selected one); move the clip afterwards with set_item."""
+    """Insert a title, generator or empty Fusion composition and, for Fusion titles such as Text+, set its text and look. It is added
+    after the last clip and then moved to its place, so no other clip is cut or pushed."""
     tl = c.timeline()
+    fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
+    place = frame_of(timecode or str(c.api(tl, "Timeline.GetCurrentTimecode")), fps)
+    if track:
+        check_track(c, tl, "video", track)
     if kind != "fusion_composition":
         missing(name=name)
     if not c.planning:
         c.changing(f"insert {kind} '{name}'")
-    if timecode:
-        c.api(tl, "Timeline.SetCurrentTimecode", timecode)
     if kind == "title":
-        it = c.api(tl, "Timeline.InsertTitleIntoTimeline", name)
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertTitleIntoTimeline", name))
     elif kind == "fusion_title":
-        it = c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", name)
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", name))
     elif kind == "generator":
-        it = c.api(tl, "Timeline.InsertGeneratorIntoTimeline", name)
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertGeneratorIntoTimeline", name))
     elif kind == "fusion_generator":
-        it = c.api(tl, "Timeline.InsertFusionGeneratorIntoTimeline", name)
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertFusionGeneratorIntoTimeline", name))
     elif kind == "ofx_generator":
-        it = c.api(tl, "Timeline.InsertOFXGeneratorIntoTimeline", name)
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertOFXGeneratorIntoTimeline", name))
     else:
-        it = c.api(tl, "Timeline.InsertFusionCompositionIntoTimeline")
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertFusionCompositionIntoTimeline"))
     need(it, "CALL_FAILED", f"Resolve did not insert '{name or kind}'.", "Check the name in the Effects Library and unlock the target track.")
-    out: dict[str, Any] = {"item": item_row(c, it), "track": c.api(it, "TimelineItem.GetTrackTypeAndIndex")}
+    want = {"startFrame": place, "trackIndex": track or free_track(c, tl, place, int(c.api(it, "TimelineItem.GetDuration")), it)}
+    position = c.put(it, "TimelineItem.SetPosition", want, getter_args=())
+    out: dict[str, Any] = {"item": item_row(c, it), "track": c.api(it, "TimelineItem.GetTrackTypeAndIndex"), "position": position}
     if text or style:
         need(kind == "fusion_title", "BAD_ARGUMENTS", "text and style only work with fusion_title.")
         out["text"] = set_title_text(c, it, text, style or {})

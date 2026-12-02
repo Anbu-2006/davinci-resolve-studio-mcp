@@ -19,7 +19,7 @@ from . import fusion_build
 from .engine import Ctx
 from .errors import ResolveError, need
 from .handles import timelines, track_items, uid
-from .toolsets.common import last_frame, pick, settings_write
+from .toolsets.common import end_frame, insert_safely, pick, settings_write, timecode_of
 from .toolsets.fusion_ops import set_title_text
 
 NC = {"cc-by-nc"}
@@ -331,7 +331,7 @@ def build(c: Ctx, plan: dict[str, Any]) -> Built:
         info = {
             "mediaPoolItem": pool[clip["source"]],
             "startFrame": clip["src_in"],
-            "endFrame": last_frame(clip["src_out"]),
+            "endFrame": end_frame(clip["src_out"]),
             "trackIndex": clip["track"]["index"],
             "recordFrame": absolute(start, clip["record"]),
         }
@@ -435,13 +435,11 @@ def reasons(c: Ctx, b: Built, plan: dict[str, Any], tl: Any) -> None:
 
 
 def titles(c: Ctx, b: Built, plan: dict[str, Any], tl: Any, start: int) -> None:
-    fps = float(plan["target"]["fps"])
     for n, x in enumerate(plan.get("titles", [])):
         label = x.get("id", f"title{n + 1}")
         try:
-            c.api(tl, "Timeline.SetCurrentTimecode", timecode(absolute(start, x["start"]), fps))
             name = fusion_build.title_name(x["template"]) if x["template"] in fusion_build.TEMPLATES else x["template"]
-            item = c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", name)
+            item = insert_safely(c, tl, lambda name=name: c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", name))
             if item is None:
                 b.note("title", label, "mismatch", f"Resolve has no title named '{x['template']}'.")
                 continue
@@ -525,10 +523,7 @@ def audio(c: Ctx, b: Built, plan: dict[str, Any], placed: dict[str, Any]) -> Non
         b.note("ducking", "", "unverifiable", "Not made here: use audio_premix and add the file to the plan as an audio clip.")
 
 
-def timecode(frame: int, fps: float) -> str:
-    base = round(fps)
-    s, f = divmod(int(frame), base)
-    return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}:{f:02d}"
+timecode = timecode_of
 
 
 def compare(c: Ctx, plan: dict[str, Any], tl: Any) -> tuple[list[dict[str, Any]], dict[str, int]]:
@@ -538,15 +533,18 @@ def compare(c: Ctx, plan: dict[str, Any], tl: Any) -> tuple[list[dict[str, Any]]
     length = lengths(plan)
     out: list[dict[str, Any]] = []
     used: set[int] = set()
+    rate = {s["id"]: s.get("fps") for s in plan["sources"]}
     for clip in plan["clips"]:
+        same = rate.get(clip["source"]) == plan["target"]["fps"] and clip.get("speed", 1.0) == 1.0
+        slack = 0 if same else 1  # rounding between frame rates
         lane = (clip["track"]["type"], clip["track"]["index"])
-        hit = next((k for k, r in enumerate(real) if k not in used and (r[0], r[1]) == lane and abs(r[2] - clip["record"]) <= 1), None)
+        hit = next((k for k, r in enumerate(real) if k not in used and (r[0], r[1]) == lane and abs(r[2] - clip["record"]) <= slack), None)
         if hit is None:
             out.append({"clip": clip["id"], "problem": "not on the timeline at this place", "wanted": clip["record"]})
             continue
         used.add(hit)
         wanted, got = length[clip["id"]], real[hit][3] - real[hit][2]
-        if abs(wanted - got) > 1:
+        if abs(wanted - got) > slack:
             out.append({"clip": clip["id"], "problem": "other length", "wanted": wanted, "got": got})
     marks = {int(float(k)) for k in c.api(tl, "Timeline.GetMarkers") or {}}
     out += [{"marker": m["frame"], "problem": "missing"} for m in plan.get("markers", []) if m["frame"] not in marks]

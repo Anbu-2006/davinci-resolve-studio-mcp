@@ -13,7 +13,7 @@ from .. import fusion_build, looks
 from ..engine import Ctx, same
 from ..errors import ResolveError, need
 from ..registry import tool
-from .common import Confirm, missing
+from .common import Confirm, frame_of, free_track, insert_safely, missing
 from .fusion import template_folder
 from .fusion_ops import read_input, reg_id, set_inputs, tools_of, write_input
 
@@ -30,8 +30,8 @@ def fusion_templates(
     ] = None,
     params: Annotated[dict[str, Any] | None, Field(description="Other values: {tool: {input: value}}, e.g. {Panel: {TopLeftAlpha: 0.5}}")] = None,
     timecode: str = "",
-    track: Annotated[int, Field(ge=0, description="Move it to this video track afterwards; 0 = leave it")] = 0,
-    start_frame: Annotated[int | None, Field(description="Move it to this timeline frame afterwards")] = None,
+    track: Annotated[int, Field(ge=0, description="Video track; 0 = the first free track above the other clips")] = 0,
+    start_frame: Annotated[int | None, Field(description="Timeline frame where it starts; empty = timecode, or the playhead")] = None,
     item: Annotated[str, Field(description="set_params: the title's handle")] = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
@@ -67,9 +67,10 @@ def fusion_templates(
     if action == "insert":
         tl = c.timeline()
         c.changing(f"insert template {template}", text=text, params=params)
-        if timecode:
-            c.api(tl, "Timeline.SetCurrentTimecode", timecode)
-        it = c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", fusion_build.title_name(template))
+        fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
+        if start_frame is None:
+            start_frame = frame_of(timecode or str(c.api(tl, "Timeline.GetCurrentTimecode")), fps)
+        it = insert_safely(c, tl, lambda: c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", fusion_build.title_name(template)))
         need(
             it,
             "CALL_FAILED",
@@ -77,9 +78,8 @@ def fusion_templates(
             "Run action=install, restart Resolve, and check that the target track is not locked.",
         )
         out = {"item": c.ref(it, "TimelineItem"), "results": fill(c, it, text or {}, params or {})}
-        if track or start_frame is not None:
-            want = {**({"startFrame": start_frame} if start_frame is not None else {}), **({"trackIndex": track} if track else {})}
-            out["position"] = c.put(it, "TimelineItem.SetPosition", want, getter_args=())
+        want = {"startFrame": start_frame, "trackIndex": track or free_track(c, tl, start_frame, int(c.api(it, "TimelineItem.GetDuration")), it)}
+        out["position"] = c.put(it, "TimelineItem.SetPosition", want, getter_args=())
         out["next"] = "Look at it with export_frame. Do not make a compound clip of it: Fusion titles can lose their text."
         return out
     missing(item=item)

@@ -270,11 +270,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
 | SetIsEnabled | covered | manage_timeline | write | 21.1.2 |
 | GetStartFrame | covered | find, get_timeline, review and 1 more | safe | <=20.x |
-| GetEndFrame | covered | get_timeline, review, state_snapshot | safe | <=20.x |
-| GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 9 more | safe | <=20.x |
-| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 8 more | safe | <=20.x |
+| GetEndFrame | covered | fusion_templates, get_timeline, insert_element and 2 more | safe | <=20.x |
+| GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 11 more | safe | <=20.x |
+| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 10 more | safe | <=20.x |
 | GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
-| GetCurrentTimecode | covered | export_current_frame, export_frame, playhead and 1 more | safe | <=20.x |
+| GetCurrentTimecode | covered | export_current_frame, export_frame, fusion_templates and 3 more | safe | <=20.x |
 | SetCurrentTimecode | covered | fusion_templates, insert_element, playhead | nav | <=20.x |
 | GetCurrentVideoItem | covered | analyze_timeline, apply_grade, arrange_items and 29 more | safe | <=20.x |
 | AddMarker | covered | edit_markers, review | write | <=20.x |
@@ -288,7 +288,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentClipThumbnailImage | covered | clip_thumbnail | safe | <=20.x |
 | ExportFrame | covered | export_current_frame, export_frame, review | safe | 21.1.2 |
 | ExportThumbnails | covered | contact_sheet, review | safe | 21.2 |
-| AddTrack | covered | manage_tracks | write | <=20.x |
+| AddTrack | covered | fusion_templates, insert_element, manage_tracks | write | <=20.x |
 | DeleteTrack | covered | manage_tracks | destructive | <=20.x |
 | GetTrackSubType | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | SetTrackEnable | covered | manage_tracks | write | <=20.x |
@@ -310,9 +310,9 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateCompoundClip | covered | arrange_items | write | <=20.x |
 | CreateFusionClip | covered | arrange_items | write | <=20.x |
 | Export | covered | interchange | export | 21.1 |
-| GetSettings | covered | export_current_frame, export_frame, get_timeline and 3 more | safe | <=20.x |
+| GetSettings | covered | export_current_frame, export_frame, fusion_templates and 5 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
-| GetStartTimecode | covered | export_current_frame, export_frame, get_timeline | safe | <=20.x |
+| GetStartTimecode | covered | export_current_frame, export_frame, fusion_templates and 2 more | safe | <=20.x |
 | SetStartTimecode | covered | manage_timeline | write | <=20.x |
 | ImportIntoTimeline | covered | interchange | write | <=20.x |
 | InsertGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
@@ -350,7 +350,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetSourceEndFrame | covered | get_item | safe | <=20.x |
 | GetSourceStartTime | covered | get_item | safe | <=20.x |
 | GetSourceEndTime | covered | get_item | safe | <=20.x |
-| GetDuration | covered | append_clips, get_item | safe | <=20.x |
+| GetDuration | covered | append_clips, fusion_templates, get_item and 1 more | safe | <=20.x |
 | GetLeftOffset | covered | get_item | safe | <=20.x |
 | GetRightOffset | covered | get_item | safe | <=20.x |
 | SetLeftOffset | covered | set_item | write | <=20.x |
@@ -431,7 +431,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetLinkedItems | covered | arrange_items, get_item | safe | <=20.x |
 | GetTrackTypeAndIndex | covered | arrange_items, get_item, insert_element and 1 more | safe | <=20.x |
 | GetPosition | covered | get_item | safe | <=20.x |
-| SetPosition | covered | fusion_templates, set_item | write | <=20.x |
+| SetPosition | covered | fusion_templates, insert_element, set_item | write | <=20.x |
 | GetSourceAudioChannelMapping | covered | get_item | safe | <=20.x |
 | SetSourceAudioChannelMapping | covered | edit_audio | write | 21.1 |
 | GetIsColorOutputCacheEnabled | covered | get_item | safe | <=20.x |

@@ -129,6 +129,32 @@ def test_regression_382_408_wrong_timeline(box: Any) -> None:
     assert b.call("set_item", timeline=f"tl:{other.uid}", items=[clip], enabled=True)["error"]["code"] == "WRONG_TIMELINE"
 
 
+def test_dry_runs_and_long_answers_keep_their_promised_format(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An AI app refuses an answer without the promised format, and then the user never sees what it said."""
+    import asyncio
+
+    import jsonschema
+
+    from resolve_studio_mcp.outputs import OUTPUTS
+
+    b = box()
+    calls = {
+        "call": {"object_path": "timeline", "method": "SetName", "args": ["x"], "timeline": b.tl()},
+        "batch": {"calls": [{"object_path": "timeline", "method": "SetName", "args": ["x"]}], "timeline": b.tl()},
+        "timeline_versions": {"action": "snapshot", "timeline": b.tl()},
+        "status": {},
+        "state_snapshot": {},
+    }
+    tools = {t.name: t for t in asyncio.run(b.server.list_tools())}
+    for limit in (server.MAX_TEXT, 200):  # 200: every answer is too long and is cut off
+        monkeypatch.setattr(server, "MAX_TEXT", limit)
+        for name, args in calls.items():
+            out = b.raw(name, **args)
+            assert not out.isError and out.structuredContent is not None, (name, limit, out.content[0].text[:300])
+            jsonschema.validate(out.structuredContent, tools[name].outputSchema)
+    assert set(calls) <= set(OUTPUTS)
+
+
 def test_duplicate_leaves_the_named_timeline_open(box: Any) -> None:
     """Resolve opens the copy. The server goes back to the timeline of the call; reframe_timeline stays on its copy."""
     b = box()
@@ -406,3 +432,36 @@ def test_no_reading_of_programs() -> None:
     text = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py"))
     for word in ("ResolveMCP.exe", "ghidra", "decompil", "pefile", "capstone"):
         assert word.lower() not in text.lower(), word
+
+
+# ------------------------------------------------------------------------------------ measured on a live Resolve 21.2.0.6
+def test_a_clip_has_exactly_the_frames_asked_for(box: Any) -> None:
+    """Resolve stops just before endFrame. One frame was lost on every clip before this was measured."""
+    b = box()
+    made = b.call("append_clips", new_timeline="Exact", clips=[{"clip": "A.mov", "in_frame": 40, "out_frame": 60}])
+    assert made["verify"] == "verified" and made["frames_added"] == 20
+    info = next(a for n, a in reversed(b.app.log) if n == "MediaPool.AppendToTimeline")[0][0]
+    assert (info["startFrame"], info["endFrame"]) == (40, 60)
+
+
+@pytest.mark.parametrize("kind", ["title", "fusion_title", "generator", "fusion_composition"])
+def test_an_inserted_title_never_moves_other_clips(box: Any, kind: str) -> None:
+    b = box()
+    tl = b.app.project.current
+    before = [(i.name, i.start, i.frames) for i in tl.tracks["video"][0]]
+    middle = tl.tracks["video"][0][0].start + 5
+    tc = f"01:00:{(middle - 86400) // 24:02d}:{(middle - 86400) % 24:02d}"
+    res = b.call("insert_element", kind=kind, name="X", timecode=tc)
+    assert res["ok"] and res["position"]["status"] == "verified", res
+    assert [(i.name, i.start, i.frames) for i in tl.tracks["video"][0]] == before
+    assert [i.start for i in tl.tracks["video"][1]] == [middle]
+
+
+def test_timecodes_go_both_ways() -> None:
+    from resolve_studio_mcp.toolsets.common import frame_of, timecode_of
+
+    assert timecode_of(86410, 24) == "01:00:00:10" and frame_of("01:00:00:10", 24) == 86410
+    assert timecode_of(1800, 29.97, True) == "00:01:00;02" and timecode_of(17982, 29.97, True) == "00:10:00;00"
+    for fps in (29.97, 59.94):
+        for frame in (0, 1, 1799, 1800, 1801, 3599, 3600, 17981, 17982, 107892, 215784, 300001):
+            assert frame_of(timecode_of(frame, fps, True), fps) == frame, (fps, frame)

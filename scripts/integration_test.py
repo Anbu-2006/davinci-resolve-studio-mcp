@@ -190,6 +190,7 @@ class Run:
         await self.measure_traps(handle, item)
         await self.test("other project is protected", "project_manager", None, action="delete", name="__does_not_exist__")
         self.results[-1]["result"] = "PASS" if "PROJECT_NOT_ALLOWED" in self.results[-1]["why"] else "FAIL"
+        print(f"{self.results[-1]['result']:5} ^ being refused is what this test wants")
 
     async def plan(self, clip: Path, stamp: str) -> None:
         """A ten-clip plan: validate, dry run, apply, compare; the timeline it is based on must stay as it was."""
@@ -231,7 +232,11 @@ class Run:
         """Write down what Resolve really does. These are measurements, not passes or failures."""
 
         async def note(trap: str, tool: str, **args: Any) -> dict[str, Any]:
-            d = await self.call(tool, **args)
+            try:
+                d = await self.call(tool, **args)
+            except Exception as exc:  # noqa: BLE001 - write it down and go on
+                self.traps.append({"trap": trap, "found": f"{type(exc).__name__}: {exc}"[:300]})
+                return {}
             said = json.dumps(
                 d.get("result", d.get("error", {}).get("message") if isinstance(d.get("error"), dict) else d.get("changes")), default=str
             )
@@ -292,6 +297,12 @@ class Run:
         )
 
     # ---------------------------------------------------------------- report
+    def private(self, text: str) -> str:
+        """The report is published: no folder of this computer's user in it."""
+        for form in (str(Path.home()), str(Path.home()).replace("\\", "\\\\"), Path.home().as_posix()):
+            text = text.replace(form, "~")
+        return text
+
     def report(self, version: str) -> Path:
         count = {k: sum(r["result"] == k for r in self.results) for k in ("PASS", "FAIL", "ERROR", "N/A")}
         lines = [
@@ -299,7 +310,9 @@ class Run:
             "",
             f"- Date: {time.strftime('%Y-%m-%d %H:%M')}",
             f"- Resolve: {version}",
+            f"- Python: {platform.python_version()}",
             f"- System: {platform.platform()}",
+            f"- Tools tried: {len({r['tool'] for r in self.results} & set(self.all_tools))} of {len(self.all_tools)}",
             "",
             "Counted by the script: " + ", ".join(f"{k} {v}" for k, v in count.items()),
             "",
@@ -318,7 +331,7 @@ class Run:
         ]
         lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(t for t in self.all_tools if t not in tried) or "none"]
         path = self.out / "LIVE_TEST_REPORT.md"
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        path.write_text(self.private("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
         return path
 
 
@@ -353,10 +366,13 @@ async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[
         if {"timeline", "dry_run"} <= set(t.inputSchema.get("properties", {})) or t.name == "review":
             run.needs_timeline.add(t.name)
     await run.look()
-    if write:
-        await run.write()
-    if render:
-        await run.render()
+    for name, wanted, part in (("changes", write, run.write), ("render", render, run.render)):
+        try:
+            if wanted:
+                await part()
+        except Exception as exc:  # noqa: BLE001 - the report is written in any case, and says what stopped it
+            run.results.append({"test": f"{name}: stopped early", "tool": "", "result": "ERROR", "ms": 0, "why": f"{type(exc).__name__}: {exc}"})
+            print("ERROR", name, exc)
     r = status["resolve"]
     print("\nReport:", run.report(f"{r['product']} {r['version']}"))
     return 0 if all(x["result"] in ("PASS", "N/A") for x in run.results) else 1

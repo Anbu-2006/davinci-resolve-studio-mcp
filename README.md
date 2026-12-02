@@ -3,8 +3,8 @@
 Lets an AI assistant work in **DaVinci Resolve Studio 21.2**: edit, grade, caption, reframe and render. Works with the Claude desktop
 app, Claude Code, Cursor, VS Code, Codex and Gemini CLI.
 
-> **Status: beta.** Tested with a fake Resolve only. It has not been checked on a live Resolve yet. Run the
-> [live test](#live-test) on your own computer before you trust it with real work.
+> **Status: beta.** Only part of it was run on a real Resolve. [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md) lists what
+> passed and what was not tried. Run the [live test](#live-test) on your own computer before you trust it with real work.
 
 ## What you need
 - DaVinci Resolve **Studio** 21 (the free edition cannot be controlled from outside)
