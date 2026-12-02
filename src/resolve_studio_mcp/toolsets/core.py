@@ -70,7 +70,7 @@ async def guide(
         str,
         Field(
             description=(
-                "'' = overview; a page (media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange); a recipe name; "
+                "'' = overview; a page (media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange); a recipe name; a skill such as 'edit-plan' or 'skill:captions'; "
                 "'quirks' = known Resolve problems; 'docs' = list of Resolve documentation on this PC, or one section id; a feature; "
                 "'Class' or 'Class.Method'; a Fusion tool ID"
             )

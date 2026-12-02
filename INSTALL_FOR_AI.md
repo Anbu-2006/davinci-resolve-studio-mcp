@@ -88,6 +88,13 @@ everything else.
 
 Set `RESOLVE_STUDIO_MCP_PROJECTS` to `*` and `RESOLVE_STUDIO_MCP_TOOLSETS` to the toolsets in the app's settings for this server.
 
+### Next to Blackmagic's own MCP server
+Resolve 21 has its own MCP server (File > Setup AI Assistants). Both can be connected at the same time, because they are separate programs.
+Use only one of them for a job, so that they do not change the same timeline. This project does not pass calls on to the other one.
+
+### Extra programs (optional)
+`resolve-studio-mcp-setup doctor` shows what is missing. Ask before `resolve-studio-mcp-setup --install-tools` (about 2 GB).
+
 ## 5. Try it
 With Resolve running and a project open, call these tools and show the user the answers:
 1. `status`: shows the Resolve version, the project, and `project_may_be_changed`.

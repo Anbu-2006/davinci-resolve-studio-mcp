@@ -44,6 +44,23 @@ def recipes() -> dict[str, str]:
     return _md_folder("recipes")
 
 
+@cache
+def skills() -> dict[str, str]:
+    """name -> text of the skill; files it refers to are 'name/reference/file.md'."""
+    out: dict[str, str] = {}
+    for entry in _data_dir().joinpath("skills").iterdir():
+        if entry.joinpath("SKILL.md").is_file():
+            out[entry.name] = entry.joinpath("SKILL.md").read_text(encoding="utf-8")
+            ref = entry.joinpath("reference")
+            if ref.is_dir():
+                out.update({f"{entry.name}/reference/{f.name}": f.read_text(encoding="utf-8") for f in ref.iterdir() if f.name.endswith(".md")})
+    return dict(sorted(out.items()))
+
+
+def skill_about(text: str) -> str:
+    return next((line.split(":", 1)[1].strip().strip('"') for line in text.splitlines() if line.startswith("description:")), "")
+
+
 @lru_cache(maxsize=1)
 def quirks() -> list[dict[str, Any]]:
     try:
@@ -79,6 +96,7 @@ def overview(index: CapabilityIndex | None) -> dict[str, Any]:
         ],
         "pages": {name: _first_line(md) for name, md in sorted(pages().items())},
         "recipes": {name: _first_line(md) for name, md in sorted(recipes().items())},
+        "skills": {n: skill_about(t) for n, t in skills().items() if "/" not in n},
         "features_per_page": by_page,
         "quirks": len(quirks()),
         "doc_sources_on_this_machine": {k: len(v) for k, v in (index.docs.items() if index else [])},
@@ -97,6 +115,8 @@ def lookup(index: CapabilityIndex | None, topic: str) -> dict[str, Any]:
     low = t.lower()
     if not t or low in ("overview", "index", "help"):
         return {"topic": "overview", **overview(index)}
+    if low.removeprefix("skill:") in skills() and (low.startswith("skill:") or low not in {**pages(), **recipes()}):
+        return {"topic": f"skill:{low.removeprefix('skill:')}", "markdown": skills()[low.removeprefix("skill:")]}
     if low in pages():
         return {"topic": f"page:{low}", "markdown": pages()[low]}
     if low in recipes():

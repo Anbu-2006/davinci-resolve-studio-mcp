@@ -62,6 +62,7 @@ The AI starts with about 35 tools and can load more when it needs them (`activat
 
 [docs/API_COVERAGE.md](docs/API_COVERAGE.md) lists every Resolve API method and the tool that uses it.
 
+There are 15 skills for kinds of video (`guide topic='resolve-studio'` lists them; also resources `resolve-studio://skills/...`).
 There are also six resources (`resolve://status`, `resolve://project/current`, `resolve://timeline/current`, `resolve://mediapool/tree`,
 `resolve://render/queue`, `resolve://docs/api`) and five prompts (`rough_cut_from_folder`, `add_subtitles`, `color_match_shots`,
 `export_for_instagram_reel`, `render_youtube_1080p`).
@@ -76,6 +77,21 @@ a Python of their own (about 2 GB, asks first). Motion graphics with transparenc
 - "Add English subtitles to this timeline."
 - "Make the selected shots look like the clip under the playhead."
 - "Make a 9:16 version for Reels and render it."
+
+## What works
+| Area | Way | Checked on a live Resolve |
+|---|---|---|
+| Import, timelines, clips, tracks, markers | Resolve's own API | not yet |
+| Whole edits from one plan | new timeline, compared with the plan | not yet |
+| Titles, zooms, reframing | Fusion | not yet |
+| Color: CDL, LUTs, looks, versions, groups | Resolve's own API | not yet |
+| Sound: voice isolation, loudness | Resolve's own API | not yet |
+| Music under speech | ffmpeg, as a new file | no Resolve needed, tested |
+| Speech to text, scenes, beats, faces | extra packages | tested without the packages |
+| Checks of finished files | ffmpeg | no Resolve needed, tested |
+| Transparent overlays | HyperFrames | not yet |
+
+Results of a live test go to [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).
 
 ## What Resolve does not allow
 Scripts cannot use the razor, insert or overwrite edits, build color nodes, move wheels or curves, use the mixer, change most plugin
@@ -167,5 +183,7 @@ It refuses to run in any other project and writes `LIVE_TEST_REPORT.md`.
 
 ## For developers
 `pip install -e .[dev]`, then `pytest` and `ruff check .`. No Resolve needed. See [AGENTS.md](AGENTS.md) and [docs/DESIGN.md](docs/DESIGN.md).
+
+Licences of everything that is used: [LICENSING.md](LICENSING.md).
 
 MIT licence. Independent project, not made by Blackmagic Design, and it contains no Blackmagic files.

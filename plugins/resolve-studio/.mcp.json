@@ -2,11 +2,26 @@
   "mcpServers": {
     "resolve-studio": {
       "type": "stdio",
-      "command": "uvx",
-      "args": ["--python", "3.12", "--from", "git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp", "resolve-studio-mcp"],
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--python",
+        "3.12",
+        "${CLAUDE_PLUGIN_ROOT}/launch.py"
+      ],
       "env": {
         "RESOLVE_STUDIO_MCP_PROJECTS": "${user_config.projects}",
-        "RESOLVE_STUDIO_MCP_TOOLSETS": "${user_config.toolsets}"
+        "RESOLVE_STUDIO_MCP_TOOLSETS": "${user_config.toolsets}",
+        "RESOLVE_STUDIO_MCP_OUTPUT_DIR": "${user_config.output_dir}",
+        "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": "${user_config.allowed_dirs}",
+        "RESOLVE_STUDIO_MCP_ENABLE_NETWORK": "${user_config.enable_network}",
+        "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui}",
+        "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "${user_config.enable_script}",
+        "RESOLVE_STUDIO_MCP_PEXELS_KEY": "${user_config.pexels_key}",
+        "RESOLVE_STUDIO_MCP_PIXABAY_KEY": "${user_config.pixabay_key}",
+        "RESOLVE_STUDIO_MCP_FREESOUND_KEY": "${user_config.freesound_key}",
+        "CLAUDE_PLUGIN_DATA": "${CLAUDE_PLUGIN_DATA}"
       }
     }
   }

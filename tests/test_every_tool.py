@@ -479,8 +479,9 @@ ELSEWHERE = {
 }
 
 
-# tested with every action in test_editplan.py, test_media.py and test_interchange.py
+# tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "plan_parts",
     "analyze",
     "fetch_media",
     "stock",
@@ -529,12 +530,18 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
+    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py"))
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
     missing = []
     for name, spec in specs.items():
         if name in IN_OTHER_FILES:
+            action = registry.signature_without_ctx(spec.fn)[0].parameters.get("action")
+            for o in typing.get_args(action.annotation) if action is not None else ():
+                if f'"{o}"' not in others:
+                    missing.append((name, o))
+            assert f'"{name}"' in others, name
             continue
         if name not in tried and name != "start_resolve":
             missing.append(name)

@@ -12,4 +12,5 @@
 - Parameters: plain types and Literal only. No unions except `X | None = None`.
 - After changing tools: `python -m resolve_studio_mcp.coverage docs/API_COVERAGE.md`, and add each action to `tests/test_every_tool.py`.
 - Guides and recipes are in `src/resolve_studio_mcp/data`; a test checks that they only name real tools.
+- Skills are in `src/resolve_studio_mcp/data/skills`. After changing one: `python scripts/sync_skills.py` (copies them into the plugin).
 - Count with a script, never by hand.

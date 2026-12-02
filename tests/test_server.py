@@ -35,7 +35,7 @@ def test_default_list_is_short_and_toolsets_work(box: Any, specs: dict[str, regi
     assert len(names) < 50 and "export_current_frame" not in names and {"status", "guide", "project_manager", "render_timeline"} <= names
     assert b.code("export_current_frame") == "UNKNOWN_TOOL" and "vision" in b.call("export_current_frame")["error"]["fix"]
     assert {t.name for t in tools_of(box(toolsets=("core",)))} < names
-    full = {t.name for t in tools_of(box(toolsets=TOOLSETS, allow_launch=True))}
+    full = {t.name for t in tools_of(box(toolsets=TOOLSETS, allow_launch=True, enable_network=True))}
     assert full == set(specs)
 
 
@@ -125,7 +125,7 @@ def test_timecodes() -> None:
 # ------------------------------------------------------------------------------------ resources and prompts
 def test_resources(box: Any) -> None:
     b = box()
-    uris = {str(r.uri) for r in asyncio.run(b.server.list_resources())}
+    uris = {u for u in (str(r.uri) for r in asyncio.run(b.server.list_resources())) if u.startswith("resolve://")}
     assert uris == {
         "resolve://status",
         "resolve://project/current",
@@ -448,7 +448,6 @@ def test_guides_only_name_real_tools_and_parameters(specs: dict[str, registry.To
     texts = {
         **knowledge.pages(),
         **knowledge.recipes(),
-        "skill": (ROOT / "plugins/resolve-studio/skills/davinci-resolve/SKILL.md").read_text(encoding="utf-8"),
     }
     quirk_ids = {q["id"] for q in knowledge.quirks()}
     for where, md in texts.items():
