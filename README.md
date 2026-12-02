@@ -20,10 +20,12 @@ windows, the Fairlight mixer, most plugin settings on clips, Magic Mask strokes 
 limits and known Resolve bugs.
 
 ## Install
+Using an AI assistant? Give it [INSTALL_FOR_AI.md](INSTALL_FOR_AI.md).
+
 You need DaVinci Resolve **Studio** 21.x and 64-bit Python 3.10 to 3.12.
 
 ```
-pip install .
+pip install "git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp.git"
 resolve-studio-mcp-setup
 ```
 

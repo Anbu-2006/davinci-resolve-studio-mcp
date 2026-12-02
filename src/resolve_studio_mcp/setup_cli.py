@@ -84,10 +84,30 @@ def _probe() -> dict[str, Any]:
         conn.shutdown()
 
 
+def _verdict(report: dict[str, Any]) -> dict[str, Any]:
+    """One clear answer: READY, or the single thing to fix first."""
+    for r in report["checks"]:
+        if r["ok"] is False and r["check"] in ("python", "resolve_app", "scripting_library", "scripting_stub"):
+            return {"ready": False, "problem": f"{r['check']}: {r['detail']}", "fix": r.get("fix", "")}
+    idx = report.get("index") or {}
+    if "error" in idx:
+        return {"ready": False, "problem": idx["error"], "fix": "Install DaVinci Resolve Studio 21.x."}
+    if "probe" not in report:
+        return {"ready": False, "problem": "Resolve was not checked (--no-probe).", "fix": "Run again without --no-probe."}
+    probe = report.get("probe") or {}
+    if not probe.get("ok"):
+        err = probe.get("error", {})
+        return {"ready": False, "problem": err.get("message", "Resolve did not answer"),
+                "fix": err.get("fix", "Start DaVinci Resolve Studio and open a project."), "code": err.get("code")}
+    if not probe.get("project"):
+        return {"ready": False, "problem": "Resolve is running but no project is open.", "fix": "Open or create a project."}
+    return {"ready": True, "resolve": f"{probe['product']} {probe['version']}", "project": probe["project"]}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="resolve-studio-mcp-setup", description=__doc__.splitlines()[0])
     ap.add_argument("--no-index", action="store_true", help="skip building the capability index")
-    ap.add_argument("--probe", action="store_true", help="connect to a running Resolve (read-only calls)")
+    ap.add_argument("--no-probe", action="store_true", help="do not connect to a running Resolve")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
@@ -99,9 +119,10 @@ def main(argv: list[str] | None = None) -> int:
             report["index"] = {"path": str(indexer.write_index(data)), **data["stats"]}
         except FileNotFoundError as exc:
             report["index"] = {"error": str(exc)}
-    if args.probe:
+    if not args.no_probe:
         report["probe"] = _probe()
     report["client_config"] = _client_config(None)
+    report["verdict"] = _verdict(report)
 
     if args.json:
         print(json.dumps(report, indent=1, default=str))
@@ -115,13 +136,15 @@ def main(argv: list[str] | None = None) -> int:
             print("\nIndex:", json.dumps(idx, default=str) if "error" in idx else
                   f"{idx['path']} ({idx.get('methods')} methods, {idx.get('fusion_tools')} Fusion tools, "
                   f"{idx.get('doc_sections')} doc sections)")
-        if "probe" in report:
-            print("\nProbe:", json.dumps(report["probe"], default=str))
+        v = report["verdict"]
+        ok_line = f"READY ({v.get('resolve')}, project '{v.get('project')}')" if v["ready"] else None
+        bad_line = None if v["ready"] else f"NOT READY - {v['problem']}\n  Fix: {v['fix']}"
+        print("\nRESULT: " + (ok_line or bad_line))
         print("\nAdd to Claude Code (edit the project list first):\n  " + report["client_config"]["claude_code"])
         print("\nOther clients (JSON):\n" + json.dumps(report["client_config"]["json"], indent=1))
         print("\nThis command changed nothing except the index cache. It does not edit client config files.")
     bad = [r for r in report["checks"] if r["ok"] is False and r["check"] in ("python", "scripting_library", "scripting_stub")]
-    return 1 if bad else 0
+    return 0 if report["verdict"]["ready"] else (1 if bad else 3)
 
 
 if __name__ == "__main__":
