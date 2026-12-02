@@ -205,3 +205,8 @@ def check_track(c: Ctx, tl: Any, track_type: str, track: int | None) -> None:
         f"There is no {track_type} track {track}; this timeline has {count}.",
         "Add the track first with manage_tracks.",
     )
+
+
+def last_frame(out_frame: Any) -> int | None:
+    """Our tools name the first frame that is NOT used; Resolve wants the last one that is. Only this function converts."""
+    return None if out_frame is None else int(out_frame) - 1

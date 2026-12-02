@@ -245,10 +245,10 @@ class ResolveServer(FastMCP):
 
     async def execute(self, spec: registry.ToolSpec, kwargs: dict[str, Any]) -> CallToolResult:
         rt, t0, execution_id = self.rt, time.perf_counter(), "x-" + uuid.uuid4().hex[:10]
-        args = {k: v for k, v in kwargs.items() if k not in registry.CONTROL}
-        dry_run, token = bool(kwargs.get("dry_run", True)), str(kwargs.get("confirm_token") or "")
-        two_steps = spec.write and not spec.tokenless
         own = set(inspect.signature(spec.fn).parameters)
+        args = {k: v for k, v in kwargs.items() if k not in registry.CONTROL or k in own}
+        two_steps = spec.write and not spec.tokenless
+        dry_run, token = bool(kwargs.get("dry_run", True)), str(kwargs.get("confirm_token") or "") if two_steps else ""
         pin = str(args.get("timeline") or "") if spec.write else ""
         if pin == "current":
             pin = ""
@@ -271,7 +271,7 @@ class ResolveServer(FastMCP):
                     rt,
                     app,
                     write=write and spec.write,
-                    confirm=bool(claim and claim.destructive) or (spec.tokenless and write),
+                    confirm=bool(claim and claim.destructive),
                     plan=planning,
                     pin=(on or pin) if write else "",
                     acknowledge=bool(kwargs.get("acknowledge_trap")),

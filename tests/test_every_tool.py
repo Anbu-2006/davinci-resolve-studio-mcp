@@ -291,7 +291,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
         ("apply_grade", {"action": a, "item": I, "confirm": True, **kw})
         for a, kw in {
             "drx": {"path": "<file>", "keyframes": "start_frames"},
-            "copy": {"targets": [I]},
+            "copy": {"targets": [I], "acknowledge_trap": True},
             "auto_color": {},
             "auto_color_on": {},
             "auto_color_off": {},
@@ -479,6 +479,10 @@ ELSEWHERE = {
 }
 
 
+# tested with every action in test_editplan.py, test_media.py and test_interchange.py
+IN_OTHER_FILES = {"edit_plan", "review", "fusion_templates", "clip_zoom", "look_library"}
+
+
 def fill(value: Any, b: Any, files: dict[str, str]) -> Any:
     if isinstance(value, dict):
         return {k: fill(v, b, files) for k, v in value.items()}
@@ -519,6 +523,8 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
     missing = []
     for name, spec in specs.items():
+        if name in IN_OTHER_FILES:
+            continue
         if name not in tried and name != "start_resolve":
             missing.append(name)
         for p in registry.signature_without_ctx(spec.fn)[0].parameters.values():

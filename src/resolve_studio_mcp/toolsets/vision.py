@@ -146,11 +146,15 @@ def contact_sheet(
 ) -> Any:
     """Many frames in one picture (Resolve 21.2+): a quick look over a whole timeline or clip."""
     obj, kind = c.any(target, ("Timeline", "TimelineItem", "MediaPoolItem"))
+    return sheet_of(c, obj, kind, frames, max_size)
+
+
+def sheet_of(c: Ctx, obj: Any, kind: str, frames: list[int], max_size: int) -> Picture:
     path = frame_file(c, "jpg")
     opts: dict[str, Any] = {"outputType": "file", "filePath": str(path), "encodedImageFormat": "jpg", "maxDimension": max_size}
     res = c.api(obj, "Timeline|TimelineItem|MediaPoolItem.ExportThumbnails", frames, opts, kind=kind) or {}
     need(res.get("success") and path.is_file(), "CALL_FAILED", f"Resolve made no picture: {res.get('error') or 'no reason given'}.")
-    return picture(path, max_size, target=target, frames=frames, columns=res.get("columns"), rows=res.get("rows"))
+    return picture(path, max_size, frames=frames, columns=res.get("columns"), rows=res.get("rows"))
 
 
 @tool("vision")

@@ -78,6 +78,31 @@ def triple(v: list[float] | None) -> str | None:
     return " ".join(str(float(x)) for x in v)
 
 
+def set_cdl(c: Ctx, it: Any, kind: str, node: int, values: dict[str, Any]) -> dict[str, Any]:
+    """Write CDL numbers and read them back. Values left out keep what they are."""
+    can_read = c.supported(it, kind, "GetCDL")
+    now = (c.api(it, "TimelineItem|PhotoAlbumItem.GetCDL", node, kind=kind) if can_read else None) or {}
+    saturation = values.get("saturation")
+    cdl = {
+        "NodeIndex": node,
+        "Slope": triple(values.get("slope")) or now.get("Slope", "1.0 1.0 1.0"),
+        "Offset": triple(values.get("offset")) or now.get("Offset", "0.0 0.0 0.0"),
+        "Power": triple(values.get("power")) or now.get("Power", "1.0 1.0 1.0"),
+        "Saturation": float(saturation if saturation is not None else now.get("Saturation", 1.0)),
+    }
+    c.api(it, "TimelineItem|PhotoAlbumItem.SetCDL", cdl, kind=kind)
+    if not can_read:
+        return {"status": "unverifiable"}
+    after = c.api(it, "TimelineItem|PhotoAlbumItem.GetCDL", node, kind=kind) or {}
+
+    def nums(d: dict[str, Any]) -> list[float]:
+        return [round(float(x), 3) for k in ("Slope", "Offset", "Power") for x in str(d.get(k, "")).split()] + [
+            round(float(d.get("Saturation", 1)), 3)
+        ]
+
+    return {"status": "verified" if nums(cdl) == nums(after) else "mismatch", "now": c.json(after)}
+
+
 @tool("color", write=True)
 def set_grade(
     c: Ctx,
@@ -101,27 +126,7 @@ def set_grade(
     if any(v is not None for v in (slope, offset, power, saturation)):
         need(scope == "clip", "BAD_ARGUMENTS", "CDL numbers can only be set with scope=clip.")
         it, kind = c.any(item, GRADED)
-        can_read = c.supported(it, kind, "GetCDL")
-        now = (c.api(it, "TimelineItem|PhotoAlbumItem.GetCDL", node, kind=kind) if can_read else None) or {}
-        cdl = {
-            "NodeIndex": node,
-            "Slope": triple(slope) or now.get("Slope", "1.0 1.0 1.0"),
-            "Offset": triple(offset) or now.get("Offset", "0.0 0.0 0.0"),
-            "Power": triple(power) or now.get("Power", "1.0 1.0 1.0"),
-            "Saturation": float(saturation if saturation is not None else now.get("Saturation", 1.0)),
-        }
-        c.api(it, "TimelineItem|PhotoAlbumItem.SetCDL", cdl, kind=kind)
-        if can_read:
-            after = c.api(it, "TimelineItem|PhotoAlbumItem.GetCDL", node, kind=kind) or {}
-
-            def nums(d: dict[str, Any]) -> list[float]:
-                return [round(float(x), 3) for k in ("Slope", "Offset", "Power") for x in str(d.get(k, "")).split()] + [
-                    round(float(d.get("Saturation", 1)), 3)
-                ]
-
-            r["cdl"] = {"status": "verified" if nums(cdl) == nums(after) else "mismatch", "now": c.json(after)}
-        else:
-            r["cdl"] = {"status": "unverifiable"}
+        r["cdl"] = set_cdl(c, it, kind, node, {"slope": slope, "offset": offset, "power": power, "saturation": saturation})
     if any(v is not None for v in (lut, label, enabled, color)) or cache:
         graph = graph_of(c, item, scope, layer)
         count = int(c.api(graph, "Graph.GetNumNodes") or 0)
@@ -158,7 +163,7 @@ def apply_grade(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Replace a whole grade: apply a saved .drx grade, copy a grade to other clips, auto color, reset, or apply ARRI CDL and LUT.
-    Actions that overwrite a grade need confirm=true. Tip: add a color version first (grade_versions) to keep the old grade."""
+    Actions that overwrite a grade need the user's agreement. Tip: add a color version first (grade_versions) to keep the old grade."""
     it, kind = c.any(item, GRADED)
     label = c.api(it, "TimelineItem|PhotoAlbumItem.GetName", kind=kind)
     if action == "copy":
@@ -201,7 +206,7 @@ def grade_versions(
     version_type: Annotated[Literal["local", "remote"], Field(description="Photos only have remote versions")] = "local",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Color versions of a clip: list, add (keeps the current grade safe), load, rename or delete. Deleting needs confirm=true."""
+    """Color versions of a clip: list, add (keeps the current grade safe), load, rename or delete. Deleting needs the user's agreement."""
     it, kind = c.any(item, GRADED)
     vt: tuple[Any, ...] = () if kind == "PhotoAlbumItem" else ({"local": 0, "remote": 1}[version_type],)
     if action != "list":
@@ -238,7 +243,7 @@ def color_groups(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Color groups: list with their clips, create, rename, delete, put clips in or take clips out. Grade a group's shared nodes with
-    set_grade scope=group_pre or group_post. Deleting needs confirm=true."""
+    set_grade scope=group_pre or group_post. Deleting needs the user's agreement."""
     if action in ("assign", "remove"):
         missing(items=items)
         group = group_named(c, name) if action == "assign" else None
@@ -303,7 +308,7 @@ def gallery(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """The gallery: list still and PowerGrade albums, look inside, create or rename albums, grab stills, import, export (with grade as
-    .drx), label or delete stills. Export only works while the Gallery panel is visible on the Color page. Deleting needs confirm=true."""
+    .drx), label or delete stills. Export only works while the Gallery panel is visible on the Color page. Deleting needs the user's agreement."""
     gal = c.gallery
     if action == "create_album":
         made = c.api(gal, "Gallery.CreateGalleryStillAlbum") if album_type == "stills" else c.api(gal, "Gallery.CreateGalleryPowerGradeAlbum")
@@ -397,7 +402,7 @@ def luts(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """LUTs and DCTLs: refresh Resolve's list, see installed files, install a .cube or .dctl into Resolve's LUT folder, check DCTL code,
-    encrypt a DCTL, or export a grade as a LUT (Color page). Installing copies a file into Resolve's shared LUT folder: needs confirm=true."""
+    encrypt a DCTL, or export a grade as a LUT (Color page). Installing copies a file into Resolve's shared LUT folder: needs the user's agreement."""
     if action == "refresh":
         return {"refreshed": c.api(c.project, "Project.RefreshLUTList")}
     root = lut_folder()

@@ -207,7 +207,7 @@ def presets(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Saved presets of Resolve: window layouts, keyboard, preferences, burn-ins, render presets and project settings. List, load, save,
-    update, delete, import or export; or show a render preset in Quick Export. Everything that changes your Resolve setup needs confirm=true."""
+    update, delete, import or export; or show a render preset in Quick Export. Everything that changes your Resolve setup needs the user's agreement."""
     table = PRESET_METHODS
     if action.startswith("quick_export"):
         need(kind == "render", "BAD_ARGUMENTS", "Only render presets can be shown in Quick Export.")
@@ -238,7 +238,7 @@ def presets(
 
 @tool("advanced", destructive=True)
 def extras_packages(c: Ctx, action: Literal["list", "install", "uninstall"] = "list", name: str = "", confirm: Confirm = False) -> dict[str, Any]:
-    """AI packages of Resolve's Extras (21.2+): list with status, install (a download) or uninstall. Changing them needs confirm=true."""
+    """AI packages of Resolve's Extras (21.2+): list with status, install (a download) or uninstall. Changing them needs the user's agreement."""
     if action != "list":
         missing(name=name)
         c.ask(f"{action} Extras package '{name}'")
@@ -259,7 +259,7 @@ def cloud_projects(
     path: Annotated[str, Field(description="import: .drp file; restore: folder")] = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Blackmagic Cloud projects: open, create, import or restore. Always needs confirm=true, because the open project is closed."""
+    """Blackmagic Cloud projects: open, create, import or restore. Always needs the user's agreement, because the open project is closed."""
     opts = dict(settings)
     if isinstance(opts.get("syncMode"), str):
         opts["syncMode"] = c.enum(opts["syncMode"], "CLOUD_SYNC_")
@@ -290,7 +290,7 @@ def clone_media(
     keep_folder_name: bool = True,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Copy camera cards with checksums (Resolve's Clone Tool). Starting needs confirm=true."""
+    """Copy camera cards with checksums (Resolve's Clone Tool). Starting needs the user's agreement."""
     st = c.storage
     if action == "start":
         missing(source=source, targets=targets)
@@ -445,7 +445,7 @@ def keyboard_command(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Last resort for things without script access, such as the razor: list the keyboard commands of Resolve, or press one shortcut.
-    Only offered when RESOLVE_STUDIO_MCP_ENABLE_UI=1 (Windows). Pressing needs confirm=true and Resolve in front; look at the result afterwards."""
+    Only offered when RESOLVE_STUDIO_MCP_ENABLE_UI=1 (Windows). Pressing needs the user's agreement and Resolve in front; look at the result afterwards."""
     if not c.rt.config.enable_ui:
         raise ResolveError("FEATURE_DISABLED", "Keyboard commands are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_UI=1 and restart the server.")
     if action == "list":

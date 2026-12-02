@@ -38,14 +38,14 @@ You may go on while Resolve is closed. The server connects when Resolve runs.
    for example `"MCP_TEST,My Film"`.
 2. Which AI app should I connect?
 
-Even with all projects allowed, the server saves and backs up a project before its first change, and asks before it deletes or overwrites.
+Even with all projects allowed, the server saves and backs up a project before its first change, and shows a plan before every change.
 
 ## 4. Connect the AI app
 Do only the part for the user's app. Afterwards the user must quit the app completely and start it again.
 
 ### Claude Code
 ```
-resolve-studio-mcp-setup --projects "*" --toolsets core,media,edit,color,render,vision --install-claude-code
+resolve-studio-mcp-setup --projects "*" --toolsets core,edit,render,vision --install-claude-code
 ```
 It shows the change and asks `[y/N]`. Show it to the user and answer `y` if they agree. It makes a backup first.
 Check: `claude mcp get resolve-studio`. Remove: `claude mcp remove resolve-studio --scope user`.
@@ -58,7 +58,7 @@ Or use the plugin, which also teaches Claude how to work in Resolve. Type this i
 
 ### Claude desktop app
 ```
-resolve-studio-mcp-setup --projects "*" --toolsets core,media,edit,color,render,vision --install-claude-desktop
+resolve-studio-mcp-setup --projects "*" --toolsets core,edit,render,vision --install-claude-desktop
 ```
 It shows the file and the change, asks `[y/N]`, makes a backup, and keeps all other servers. If it names the wrong file, open
 Settings > Developer > Edit Config in Claude to see the right one, and add `--claude-desktop-config "full path"`.
@@ -68,7 +68,7 @@ allowed projects in its settings. It shows up under Settings > Extensions.
 
 ### Cursor, VS Code, Codex, Gemini CLI
 ```
-resolve-studio-mcp-setup --projects "*" --toolsets core,media,edit,color,render,vision
+resolve-studio-mcp-setup --projects "*" --toolsets core,edit,render,vision
 ```
 It prints the exact text for each app. Make a backup of the app's settings file, then add only the `resolve-studio` entry and keep
 everything else.
@@ -98,7 +98,7 @@ With Resolve running and a project open, call these tools and show the user the 
 | Problem | Fix |
 |---|---|
 | The server does not show up | Use the full path to `resolve-studio-mcp.exe` in the settings, and restart the app completely |
-| A tool is missing | Add its toolset to `--toolsets`, or use `all`, and connect again |
+| A tool is missing | Ask the AI to call `activate_toolset`, or add the toolset to `--toolsets` |
 | `PROJECT_NOT_ALLOWED` | Add the exact project name, or `*`, to the projects and restart the app |
 | Anything else | Read the `fix` in the answer. Logs are in `%LOCALAPPDATA%\resolve-studio-mcp\logs` |
 

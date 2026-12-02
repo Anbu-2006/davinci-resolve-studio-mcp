@@ -92,7 +92,7 @@ class ToolSpec:
     fn: Callable[..., Any]
     toolsets: tuple[str, ...]
     write: bool = False  # changes Resolve or writes files: hidden in read-only mode
-    destructive: bool = False  # has actions that need confirm=true
+    destructive: bool = False  # has actions that need the user's agreement
     gate: str | None = None  # Config attribute that must be true
     is_async: bool = False  # gets an AsyncCtx (progress, waiting) instead of a Ctx
     timeout: float | None = None
@@ -144,7 +144,21 @@ def tool(
 
 def load_all() -> dict[str, ToolSpec]:
     """Import every toolset module (fills REGISTRY)."""
-    from .toolsets import advanced, color, core, edit, fairlight, fusion, media, photo, render, vision, workflow  # noqa: F401
+    from .toolsets import (  # noqa: F401
+        advanced,
+        color,
+        core,
+        edit,
+        fairlight,
+        fusion,
+        media,
+        photo,
+        plan,
+        render,
+        templates,
+        vision,
+        workflow,
+    )
 
     for spec in REGISTRY.values():
         if not spec.methods:

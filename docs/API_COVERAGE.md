@@ -9,24 +9,24 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 524 |
 | Not covered | 6 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 78 |
+| Tools | 89 |
 
 ## Resolve (44 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | analyze_media, analyze_timeline, api_call and 63 more | safe | <=20.x |
-| GetMediaStorage | covered | api_call, browse_storage, clone_media and 3 more | safe | <=20.x |
+| GetProjectManager | covered | analyze_media, analyze_timeline, append_clips and 72 more | safe | <=20.x |
+| GetMediaStorage | covered | batch, browse_storage, call and 4 more | safe | <=20.x |
 | Fusion | covered | edit_fusion, get_fusion, run_fusion_script | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | OpenPage | covered | arrange_items, keyboard_command, luts and 1 more | nav | <=20.x |
-| GetCurrentPage | covered | get_page, keyboard_command, open_page and 1 more | safe | <=20.x |
+| GetCurrentPage | covered | get_page, keyboard_command, open_page and 2 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
-| GetVersionString | covered | status | safe | <=20.x |
+| GetVersionString | covered | state_snapshot, status | safe | <=20.x |
 | GetProductName | covered | status | safe | <=20.x |
 | IsStudio | covered | resolve_system | safe | <=20.x |
 | GetExtrasPackages | covered | extras_packages | safe | 21.2 |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | analyze_media, analyze_timeline, api_call and 61 more | safe | <=20.x |
+| GetCurrentProject | covered | analyze_media, analyze_timeline, append_clips and 70 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -102,16 +102,16 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | analyze_media, api_call, append_clips and 28 more | safe | <=20.x |
-| GetCurrentTimeline | covered | analyze_timeline, api_call, append_clips and 39 more | safe | <=20.x |
-| SetCurrentTimeline | covered | append_clips, manage_timeline, reframe_timeline and 1 more | nav | <=20.x |
+| GetMediaPool | covered | analyze_media, append_clips, apply_grade and 33 more | safe | <=20.x |
+| GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 48 more | safe | <=20.x |
+| SetCurrentTimeline | covered | append_clips, manage_timeline, reframe_timeline and 2 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
 | GetTimelineByIndex | covered | list_timelines | safe | <=20.x |
 | GetPhotoAlbumCount | covered | get_photos | safe | <=20.x |
 | GetPhotoAlbumByIndex | covered | get_photos | safe | <=20.x |
 | GetCurrentPhotoAlbum | covered | color_groups, get_photos, manage_photos and 1 more | safe | <=20.x |
 | SetCurrentPhotoAlbum | covered | manage_photos | nav | <=20.x |
-| GetGallery | covered | api_call, gallery, grab_still | safe | <=20.x |
+| GetGallery | covered | batch, call, gallery and 2 more | safe | <=20.x |
 | GetName | covered | (used by every tool) | safe | <=20.x |
 | SetName | covered | project_manager | write | 20.2 |
 | GetProjectSettingsPresetList | covered | presets | safe | <=20.x |
@@ -121,27 +121,27 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | UpdateProjectSettingsPreset | covered | presets | write | <=20.x |
 | ExportProjectSettingsPreset | covered | presets | export | <=20.x |
 | ImportProjectSettingsPreset | covered | presets | write | <=20.x |
-| GetRenderJobList | covered | get_render_info, render_jobs, render_timeline | safe | <=20.x |
+| GetRenderJobList | covered | get_render_info, render_jobs, render_timeline and 2 more | safe | <=20.x |
 | GetRenderPresetList | covered | get_render_info, presets | safe | <=20.x |
-| LoadRenderPreset | covered | presets, render_timeline, set_render | write | <=20.x |
+| LoadRenderPreset | covered | presets, render_timeline, review and 1 more | write | <=20.x |
 | SaveAsNewRenderPreset | covered | presets | write | <=20.x |
 | DeleteRenderPreset | covered | presets | destructive | <=20.x |
 | UpdateRenderPreset | covered | presets | write | 21.1 |
 | SetQuickExportEnabledForRenderPreset | covered | presets | write | 21.1 |
-| StartRendering | covered | render_jobs, render_timeline | write | <=20.x |
+| StartRendering | covered | render_jobs, render_timeline, review | write | <=20.x |
 | StopRendering | covered | render_jobs | nav | <=20.x |
-| IsRenderingInProgress | covered | get_render_info, render_jobs, render_timeline | safe | <=20.x |
-| AddRenderJob | covered | render_jobs, render_timeline | write | <=20.x |
-| DeleteRenderJob | covered | render_jobs, render_timeline | destructive | <=20.x |
+| IsRenderingInProgress | covered | get_render_info, render_jobs, render_timeline and 2 more | safe | <=20.x |
+| AddRenderJob | covered | render_jobs, render_timeline, review | write | <=20.x |
+| DeleteRenderJob | covered | render_jobs, render_timeline, review | destructive | <=20.x |
 | DeleteAllRenderJobs | covered | render_jobs | destructive | <=20.x |
-| SetRenderSettings | covered | render_timeline, set_render | write | 21.0.4 |
+| SetRenderSettings | covered | render_timeline, review, set_render | write | 21.0.4 |
 | GetRenderResolutions | covered | get_render_info | safe | <=20.x |
-| GetSettings | covered | get_project_settings, manage_timeline, reframe_timeline and 1 more | safe | <=20.x |
+| GetSettings | covered | get_project_settings, manage_timeline, reframe_timeline and 2 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
-| GetRenderJobStatus | covered | get_render_info, render_timeline | safe | <=20.x |
+| GetRenderJobStatus | covered | get_render_info, render_timeline, review | safe | <=20.x |
 | GetQuickExportRenderPresets | covered | get_render_info | safe | <=20.x |
-| RenderWithQuickExport | covered | render_timeline | write | 21.1.1 |
-| GetRenderWithQuickExportStatus | covered | get_render_info, render_timeline | safe | <=20.x |
+| RenderWithQuickExport | covered | render_timeline, review | write | 21.1.1 |
+| GetRenderWithQuickExportStatus | covered | get_render_info, render_timeline, review | safe | <=20.x |
 | GetPhotoQuickExportRenderPresets | covered | get_render_info | safe | <=20.x |
 | SetPhotoRenderSettings | covered | render_photos | write | <=20.x |
 | RenderPhotosWithQuickExport | covered | render_photos | write | <=20.x |
@@ -149,12 +149,12 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetAudioRenderFormats | covered | get_render_info | safe | 21.1 |
 | GetRenderCodecs | covered | get_render_info | safe | <=20.x |
 | GetAudioRenderCodecs | covered | get_render_info | safe | 21.1 |
-| GetCurrentRenderFormatAndCodec | covered | get_render_info, render_timeline, set_render | safe | <=20.x |
-| SetCurrentRenderFormatAndCodec | covered | render_timeline, set_render | write | <=20.x |
+| GetCurrentRenderFormatAndCodec | covered | get_render_info, render_timeline, review and 1 more | safe | <=20.x |
+| SetCurrentRenderFormatAndCodec | covered | render_timeline, review, set_render | write | <=20.x |
 | GetCurrentRenderMode | covered | get_render_info | safe | <=20.x |
-| SetCurrentRenderMode | covered | render_timeline, set_render | write | <=20.x |
-| RefreshLUTList | covered | luts | nav | <=20.x |
-| GetUniqueId | covered | resolve_system, save_project | safe | <=20.x |
+| SetCurrentRenderMode | covered | render_timeline, review, set_render | write | <=20.x |
+| RefreshLUTList | covered | look_library, luts | nav | <=20.x |
+| GetUniqueId | covered | project_backup, resolve_system | safe | <=20.x |
 | InsertAudioToCurrentTrackAtPlayhead | covered | insert_audio_at_playhead | write | <=20.x |
 | LoadBurnInPreset | covered | presets | write | <=20.x |
 | ExportCurrentFrameAsStill | covered | export_current_frame | safe | <=20.x |
@@ -164,11 +164,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | ApplyFairlightPresetToCurrentTimeline | covered | edit_audio | destructive | 20.2.2 |
 | ResetIntellisearchAnalysis | covered | resolve_system | destructive | <=20.x |
 | GenerateSpeech | covered | generate_speech | write | 21.0 |
-| GetTranscribeAudioStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
-| GetAnalyzeForSlateStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
-| GetSmartReframeStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
-| GetDetectSceneCutsStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
-| GetCreateSubtitlesFromAudioStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
+| GetTranscribeAudioStatus | covered | analyze_media, analyze_timeline, async_jobs and 2 more | safe | <=20.x |
+| GetAnalyzeForSlateStatus | covered | analyze_media, analyze_timeline, async_jobs and 2 more | safe | <=20.x |
+| GetSmartReframeStatus | covered | analyze_media, analyze_timeline, async_jobs and 2 more | safe | <=20.x |
+| GetDetectSceneCutsStatus | covered | analyze_media, analyze_timeline, async_jobs and 2 more | safe | <=20.x |
+| GetCreateSubtitlesFromAudioStatus | covered | analyze_media, analyze_timeline, async_jobs and 2 more | safe | <=20.x |
 
 ## MediaPool (32 of 32)
 
@@ -178,11 +178,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentFolder | covered | analyze_media, import_media, list_media and 1 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
 | SetCurrentFolder | covered | import_media, manage_media, manage_timeline | nav | <=20.x |
-| GetRootFolder | covered | analyze_media, api_call, append_clips and 26 more | safe | <=20.x |
+| GetRootFolder | covered | analyze_media, append_clips, apply_grade and 30 more | safe | <=20.x |
 | CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
 | AppendToTimeline | covered | append_clips | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, manage_timeline | write | <=20.x |
-| ImportTimelineFromFile | covered | timeline_files | write | <=20.x |
+| ImportTimelineFromFile | covered | interchange, timeline_versions | write | <=20.x |
 | DeleteTimelines | covered | manage_timeline | destructive | <=20.x |
 | CreateEmptyPhotoAlbum | covered | manage_photos | write | <=20.x |
 | CreatePhotoAlbumFromPhotos | covered | manage_photos | write | <=20.x |
@@ -204,7 +204,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
 | AutoSyncAudio | covered | sync_clips | write | <=20.x |
-| GetSelectedClips | covered | analyze_media, api_call, append_clips and 25 more | safe | 21.0.4 |
+| GetSelectedClips | covered | analyze_media, append_clips, apply_grade and 27 more | safe | 21.0.4 |
 | SetSelectedClip | covered | manage_media | nav | <=20.x |
 
 ## MediaPoolItem (49 of 49)
@@ -223,8 +223,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetMediaId | covered | get_clip | safe | <=20.x |
 | AddMarker | covered | edit_markers | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
-| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
-| ExportThumbnails | covered | contact_sheet | safe | 21.2 |
+| ExportFrame | covered | export_current_frame, export_frame, review | safe | 21.1.2 |
+| ExportThumbnails | covered | contact_sheet, review | safe | 21.2 |
 | DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
 | GetMarkers | covered | edit_markers, get_clip, get_markers | safe | <=20.x |
@@ -266,35 +266,35 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
 | GetName | covered | (names and handles in every answer) | safe | <=20.x |
-| SetName | covered | manage_timeline | write | 20.2 |
+| SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
 | SetIsEnabled | covered | manage_timeline | write | 21.1.2 |
-| GetStartFrame | covered | get_timeline | safe | <=20.x |
-| GetEndFrame | covered | get_timeline | safe | <=20.x |
-| GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 7 more | safe | <=20.x |
-| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 7 more | safe | <=20.x |
+| GetStartFrame | covered | find, get_timeline, review and 1 more | safe | <=20.x |
+| GetEndFrame | covered | get_timeline, review, state_snapshot | safe | <=20.x |
+| GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 9 more | safe | <=20.x |
+| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 8 more | safe | <=20.x |
 | GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
-| GetCurrentTimecode | covered | export_current_frame, playhead, view_frame | safe | <=20.x |
-| SetCurrentTimecode | covered | insert_element, playhead | nav | <=20.x |
-| GetCurrentVideoItem | covered | analyze_timeline, api_call, apply_grade and 25 more | safe | <=20.x |
-| AddMarker | covered | edit_markers | write | <=20.x |
+| GetCurrentTimecode | covered | export_current_frame, export_frame, playhead and 1 more | safe | <=20.x |
+| SetCurrentTimecode | covered | fusion_templates, insert_element, playhead | nav | <=20.x |
+| GetCurrentVideoItem | covered | analyze_timeline, apply_grade, arrange_items and 29 more | safe | <=20.x |
+| AddMarker | covered | edit_markers, review | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
-| GetMarkers | covered | edit_markers, get_markers | safe | <=20.x |
+| GetMarkers | covered | edit_markers, find, get_markers and 2 more | safe | <=20.x |
 | GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
 | UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |
 | GetMarkerCustomData | covered | edit_markers | safe | <=20.x |
 | GetCurrentClipThumbnailImage | covered | clip_thumbnail | safe | <=20.x |
-| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
-| ExportThumbnails | covered | contact_sheet | safe | 21.2 |
+| ExportFrame | covered | export_current_frame, export_frame, review | safe | 21.1.2 |
+| ExportThumbnails | covered | contact_sheet, review | safe | 21.2 |
 | AddTrack | covered | manage_tracks | write | <=20.x |
 | DeleteTrack | covered | manage_tracks | destructive | <=20.x |
-| GetTrackSubType | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| GetTrackSubType | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | SetTrackEnable | covered | manage_tracks | write | <=20.x |
-| GetIsTrackEnabled | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| GetIsTrackEnabled | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | SetTrackLock | covered | manage_tracks | write | <=20.x |
-| GetIsTrackLocked | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| GetIsTrackLocked | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | DeleteClips | covered | arrange_items | destructive | <=20.x |
 | DeleteGaps | covered | arrange_items | destructive | 21.1.2 |
 | SetClipsLinked | covered | arrange_items | write | <=20.x |
@@ -302,25 +302,25 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | NormalizeAudioLevel | covered | edit_audio | write | 21.1 |
 | AutoAlignClips | covered | arrange_items | write | 21.1 |
 | GetNormalizeAudioModes | covered | get_audio | safe | 21.1 |
-| GetTrackName | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| GetTrackName | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | SetTrackName | covered | manage_tracks | write | <=20.x |
 | DuplicateTimeline | covered | manage_timeline, reframe_timeline | write | <=20.x |
-| GrabStill | covered | gallery, grab_still | write | <=20.x |
+| GrabStill | covered | gallery, grab_still, look_library | write | <=20.x |
 | GrabAllStills | covered | gallery, grab_still | write | <=20.x |
 | CreateCompoundClip | covered | arrange_items | write | <=20.x |
 | CreateFusionClip | covered | arrange_items | write | <=20.x |
-| Export | covered | timeline_files | export | 21.1 |
-| GetSettings | covered | export_current_frame, get_timeline, manage_timeline and 3 more | safe | <=20.x |
+| Export | covered | interchange | export | 21.1 |
+| GetSettings | covered | export_current_frame, export_frame, get_timeline and 3 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
-| GetStartTimecode | covered | export_current_frame, get_timeline, view_frame | safe | <=20.x |
+| GetStartTimecode | covered | export_current_frame, export_frame, get_timeline | safe | <=20.x |
 | SetStartTimecode | covered | manage_timeline | write | <=20.x |
-| ImportIntoTimeline | covered | timeline_files | write | <=20.x |
+| ImportIntoTimeline | covered | interchange | write | <=20.x |
 | InsertGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
 | InsertFusionGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
 | InsertFusionCompositionIntoTimeline | covered | insert_element | write | <=20.x |
 | InsertOFXGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
 | InsertTitleIntoTimeline | covered | insert_element | write | <=20.x |
-| InsertFusionTitleIntoTimeline | covered | insert_element | write | <=20.x |
+| InsertFusionTitleIntoTimeline | covered | fusion_templates, insert_element | write | <=20.x |
 | CreateSubtitlesFromAudio | covered | analyze_timeline | write | 21.1.1 |
 | GetUniqueId | covered | get_timeline | safe | <=20.x |
 | DetectSceneCuts | covered | analyze_timeline | write | 21.1.1 |
@@ -340,12 +340,12 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetType | covered | get_item | safe | 21.1 |
+| GetType | covered | get_item, review | safe | 21.1 |
 | AddTransition | covered | clip_effects | write | 21.1 |
-| GetName | covered | apply_grade, arrange_items, clip_effects and 3 more | safe | <=20.x |
+| GetName | covered | apply_grade, arrange_items, clip_effects and 4 more | safe | <=20.x |
 | SetName | covered | set_item | write | 20.2 |
-| GetStart | covered | analyze_timeline, arrange_items, edit_audio and 8 more | safe | <=20.x |
-| GetEnd | covered | analyze_timeline, arrange_items, edit_audio and 8 more | safe | <=20.x |
+| GetStart | covered | analyze_timeline, arrange_items, edit_audio and 9 more | safe | <=20.x |
+| GetEnd | covered | analyze_timeline, arrange_items, edit_audio and 9 more | safe | <=20.x |
 | GetSourceStartFrame | covered | get_item | safe | <=20.x |
 | GetSourceEndFrame | covered | get_item | safe | <=20.x |
 | GetSourceStartTime | covered | get_item | safe | <=20.x |
@@ -355,11 +355,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetRightOffset | covered | get_item | safe | <=20.x |
 | SetLeftOffset | covered | set_item | write | <=20.x |
 | SetRightOffset | covered | set_item | write | <=20.x |
-| GetFusionCompCount | covered | fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompCount | covered | clip_zoom, fusion_comps, get_fusion | safe | <=20.x |
 | GetFusionCompNameList | covered | fusion_comps, get_fusion | safe | <=20.x |
-| GetFusionCompByIndex | covered | edit_fusion, get_fusion, insert_element and 1 more | safe | <=20.x |
+| GetFusionCompByIndex | covered | clip_zoom, edit_fusion, fusion_templates and 3 more | safe | <=20.x |
 | GetFusionCompByName | covered | edit_fusion, get_fusion, run_fusion_script | safe | <=20.x |
-| AddFusionComp | covered | fusion_comps | write | <=20.x |
+| AddFusionComp | covered | clip_zoom, fusion_comps | write | <=20.x |
 | AddEffect | covered | clip_effects | write | 21.1.2 |
 | GetEffects | covered | clip_effects, edit_fusion, get_fusion and 2 more | safe | 21.1.2 |
 | DeleteEffects | covered | clip_effects | destructive | 21.1.2 |
@@ -368,8 +368,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
-| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
-| ExportThumbnails | covered | contact_sheet | safe | 21.2 |
+| ExportFrame | covered | export_current_frame, export_frame, review | safe | 21.1.2 |
+| ExportThumbnails | covered | contact_sheet, review | safe | 21.2 |
 | GetMarkers | covered | edit_markers, get_markers | safe | <=20.x |
 | GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
 | UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |
@@ -423,15 +423,15 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | RegenerateMagicMask | covered | enhance_clips | write | <=20.x |
 | Stabilize | covered | enhance_clips | write | <=20.x |
 | SmartReframe | covered | enhance_clips, reframe_timeline | write | 21.1.1 |
-| GetNodeGraph | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| GetNodeGraph | covered | apply_grade, get_grade, look_library and 1 more | safe | <=20.x |
 | GetColorGroup | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
 | AssignToColorGroup | covered | color_groups | write | <=20.x |
 | RemoveFromColorGroup | covered | color_groups | write | <=20.x |
 | ExportLUT | covered | luts | export | <=20.x |
 | GetLinkedItems | covered | arrange_items, get_item | safe | <=20.x |
-| GetTrackTypeAndIndex | covered | get_item, insert_element | safe | <=20.x |
+| GetTrackTypeAndIndex | covered | arrange_items, get_item, insert_element and 1 more | safe | <=20.x |
 | GetPosition | covered | get_item | safe | <=20.x |
-| SetPosition | covered | set_item | write | <=20.x |
+| SetPosition | covered | fusion_templates, set_item | write | <=20.x |
 | GetSourceAudioChannelMapping | covered | get_item | safe | <=20.x |
 | SetSourceAudioChannelMapping | covered | edit_audio | write | 21.1 |
 | GetIsColorOutputCacheEnabled | covered | get_item | safe | <=20.x |
@@ -498,7 +498,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 |---|---|---|---|---|
 | GetAlbumName | covered | gallery, grab_still | safe | <=20.x |
 | SetAlbumName | covered | gallery | write | <=20.x |
-| GetCurrentStillAlbum | covered | gallery, grab_still | safe | <=20.x |
+| GetCurrentStillAlbum | covered | gallery, grab_still, look_library | safe | <=20.x |
 | SetCurrentStillAlbum | covered | gallery | nav | <=20.x |
 | CreateGalleryStillAlbum | covered | gallery | write | <=20.x |
 | CreateGalleryPowerGradeAlbum | covered | gallery | write | <=20.x |
@@ -513,14 +513,14 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetLabel | covered | gallery | safe | <=20.x |
 | SetLabel | covered | gallery, grab_still | write | <=20.x |
 | ImportStills | covered | gallery | write | <=20.x |
-| ExportStills | covered | gallery | export | <=20.x |
+| ExportStills | covered | gallery, look_library | export | <=20.x |
 | DeleteStills | covered | gallery | destructive | <=20.x |
 
 ## Graph (15 of 15)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetNumNodes | covered | apply_grade, get_grade, get_photos and 1 more | safe | <=20.x |
+| GetNumNodes | covered | apply_grade, get_grade, get_photos and 2 more | safe | <=20.x |
 | SetLUT | covered | set_grade | write | <=20.x |
 | GetLUT | covered | apply_grade, get_grade | safe | <=20.x |
 | SetNodeCacheMode | covered | set_grade | write | <=20.x |
@@ -533,7 +533,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetNodeEnabled | covered | set_grade | write | <=20.x |
 | GetNodeEnabled | covered | apply_grade, get_grade | safe | 21.2 |
 | ApplyArriCdlLut | covered | apply_grade | destructive | <=20.x |
-| ApplyGradeFromDRX | covered | apply_grade | destructive | 21.1.1 |
+| ApplyGradeFromDRX | covered | apply_grade, look_library | destructive | 21.1.1 |
 | ResetAllGrades | covered | apply_grade | destructive | <=20.x |
 
 ## MediaStorage (11 of 11)
@@ -617,7 +617,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | AddEffect | covered | clip_effects | write | 21.1.2 |
 | GetEffects | covered | clip_effects, edit_fusion, get_fusion and 2 more | safe | 21.1.2 |
 | DeleteEffects | covered | clip_effects | destructive | 21.1.2 |
-| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
+| ExportFrame | covered | export_current_frame, export_frame, review | safe | 21.1.2 |
 | GetProperties | covered | get_photos | safe | <=20.x |
 | SetProperties | covered | set_photo | write | <=20.x |
 

@@ -1,5 +1,5 @@
 # resolve-studio-mcp
-> MCP server for DaVinci Resolve Studio 21.2. Start with status, then search_features or guide.
+> MCP server for DaVinci Resolve Studio 21.2. Start with status, then capabilities or guide.
 - [INSTALL_FOR_AI](INSTALL_FOR_AI.md): set it up step by step
 - [README](README.md): toolsets, settings, safety, error codes
 - [API coverage](docs/API_COVERAGE.md): every API method and its tool

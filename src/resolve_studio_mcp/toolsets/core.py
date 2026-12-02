@@ -178,7 +178,7 @@ def project_manager(
 ) -> dict[str, Any]:
     """Create, open, save, close, rename, export, import, archive, restore or delete projects, and move between project folders
     and databases. Only projects on the allow-list can be created, changed or deleted. The open project is saved first when
-    another one takes over. Deleting, and leaving a project that cannot be saved, need confirm=true."""
+    another one takes over. Deleting, and leaving a project that cannot be saved, need the user's agreement."""
     pm, safety = c.pm, c.rt.safety
     path = str(Path(file_path).expanduser()) if file_path else ""
     if action in ("create", "import", "restore", "rename", "delete"):

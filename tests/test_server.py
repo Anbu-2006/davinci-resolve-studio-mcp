@@ -70,8 +70,7 @@ def test_annotations_are_honest(box: Any, specs: dict[str, registry.ToolSpec]) -
         a, s = t.annotations, specs[t.name]
         assert a.destructiveHint == s.destructive and a.openWorldHint is False
         assert a.readOnlyHint == (not s.write and t.name not in server.VIEW_TOOLS), t.name
-        has_confirm = "confirm" in t.inputSchema["properties"]
-        assert not s.destructive or has_confirm, f"{t.name} needs a confirm parameter"
+        assert not s.destructive or "confirm_token" in t.inputSchema["properties"], f"{t.name} needs a token"
 
 
 def test_bad_arguments_are_explained(box: Any) -> None:
@@ -177,10 +176,12 @@ def test_client_session_progress_and_picture(box: Any) -> None:
         async with connect(b.server._mcp_server) as client:
             info = await client.initialize()
             assert info.serverInfo.name == "resolve-studio" and info.serverInfo.version == server.__version__
-            res = await client.call_tool("render_timeline", {"file_name": "p", "wait_seconds": 10}, progress_callback=on_progress)
-            assert json.loads(res.content[0].text)["finished"]
+            args = {"file_name": "p", "wait_seconds": 10, "timeline": b.tl()}
+            token = json.loads((await client.call_tool("render_timeline", args)).content[0].text)["confirm_token"]
+            res = await client.call_tool("render_timeline", {**args, "dry_run": False, "confirm_token": token}, progress_callback=on_progress)
+            assert json.loads(res.content[0].text)["result"]["finished"]
             pic = await client.call_tool("export_current_frame", {})
-            assert [c.type for c in pic.content] == ["image", "text"]
+            assert [c.type for c in pic.content] == ["image", "text", "resource_link"]
             bad = await client.call_tool("get_item", {"item": "nothing"})
             assert bad.isError and json.loads(bad.content[0].text)["error"]["fix"]
         return seen
@@ -522,13 +523,14 @@ def test_live_test_script_on_the_fake(box: Any, tmp_path: Path, monkeypatch: pyt
         data = json.loads(next(c.text for c in out.content if c.type == "text"))
         return {**data, "_images": [c for c in out.content if c.type == "image"]}
 
-    code = asyncio.run(integration_test.run_all(call, tmp_path, True, True))
+    tools = asyncio.run(b.server.list_tools())
+    code = asyncio.run(integration_test.run_all(call, tmp_path, True, True, tools))
     report = (tmp_path / "LIVE_TEST_REPORT.md").read_text(encoding="utf-8")
     bad = [line for line in report.splitlines() if "| FAIL |" in line or "| ERROR |" in line]
     assert code == 0 and not bad, bad
     b.app.project.name = "Client film"
     b.app.log.clear()
-    assert asyncio.run(integration_test.run_all(call, tmp_path, True, True)) == 2 and b.changes() == []
+    assert asyncio.run(integration_test.run_all(call, tmp_path, True, True, tools)) == 2 and b.changes() == []
 
 
 def test_extension_file_holds_only_our_files(tmp_path: Path) -> None:

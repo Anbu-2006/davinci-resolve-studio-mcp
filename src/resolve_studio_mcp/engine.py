@@ -312,7 +312,7 @@ class Ctx:
         return str(path)
 
     def ask(self, action: str, **preview: Any) -> None:
-        """Stop here with a preview unless confirm=true was given. Call it BEFORE the first change of a destructive tool."""
+        """Stop here with a preview unless the user agreed to the plan. Call it BEFORE the first change of a destructive tool."""
         self.rt.safety.check_readonly()
         if not self.confirm:
             raise NeedsConfirmation({"action": action, **preview, "project": self.project_name()})

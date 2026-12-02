@@ -1,0 +1,56 @@
+{
+ "all": [
+  "The first and the last frame are right (no black, no half frame)",
+  "No cut shows a flash frame or a jump that was not wanted",
+  "Nothing important is cut off at the edges",
+  "Every text is spelled right and stays long enough to read twice",
+  "Titles do not cover faces",
+  "The picture is not too dark or too bright next to its neighbours",
+  "Speech is easy to understand over the music"
+ ],
+ "shortform": [
+  "Something interesting happens in the first 1 to 3 seconds",
+  "Captions are inside the safe zone: not in the right column and not at the bottom",
+  "Faces stay inside the 9:16 picture",
+  "There is no pause longer than about half a second",
+  "The last frame leads back to the first, or asks for an action"
+ ],
+ "talking_head": [
+  "Every cut in the speech sounds natural (listen to 1 second on both sides)",
+  "No word is cut off",
+  "Punch-in zooms hide jump cuts",
+  "The speaker's eyes are in the upper third"
+ ],
+ "longform": [
+  "Chapters are marked",
+  "B-roll fits what is said",
+  "Lower thirds show each new person once",
+  "There is a change of picture at least every 10 to 20 seconds"
+ ],
+ "motion_graphics": [
+  "Moves start and end softly",
+  "Edges of overlays are clean (no dark or bright rim)",
+  "Overlays end before the next one starts"
+ ],
+ "music_video": [
+  "Cuts are on the beat (within 2 frames)",
+  "The energy of the pictures follows the music",
+  "Lip sync is right where people sing"
+ ],
+ "ad": [
+  "The product is seen in the first 3 seconds",
+  "The brand and the action are at the end for at least 2 seconds",
+  "Every claim and price is the one the client gave"
+ ],
+ "tutorial": [
+  "The cursor can be seen at every step",
+  "Zooms land on what is being explained",
+  "Small text can be read on a phone"
+ ],
+ "cinematic": [
+  "Skin looks natural",
+  "Black and white levels match from shot to shot",
+  "The look is the same within a scene"
+ ],
+ "other": []
+}

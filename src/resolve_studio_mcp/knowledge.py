@@ -85,7 +85,7 @@ def overview(index: CapabilityIndex | None) -> dict[str, Any]:
         "safety": [
             "Only projects in RESOLVE_STUDIO_MCP_PROJECTS can be changed; everything can be read.",
             "The project is saved and backed up before the first change of a session.",
-            "Deleting and overwriting need confirm=true: without it you get a preview and nothing happens.",
+            "Every change is a dry run first: you get the plan and a confirm_token. Show the plan to the user, then repeat the same call with dry_run=false and the token.",
             "Every change is read back: verified, silent_failure, mismatch or unverifiable.",
         ],
     }

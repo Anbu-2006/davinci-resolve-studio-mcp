@@ -258,7 +258,7 @@ def manage_media(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Organize the media pool: create, move, delete, open or export bins; move, delete, select, relink, unlink or replace clips;
-    proxies, full-resolution media, mattes, metadata CSV. Deleting, unlinking and replacing need confirm=true."""
+    proxies, full-resolution media, mattes, metadata CSV. Deleting, unlinking and replacing need the user's agreement."""
     pool = c.pool
     items = c.clips(clips) if clips else []
     folders = [c.folder(b) for b in bins]
@@ -368,7 +368,7 @@ def edit_markers(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Add or delete markers, or change a marker's hidden custom data. Frames count from the start of the timeline or clip.
-    Deleting needs confirm=true. To change a marker's text, delete it and add it again."""
+    Deleting needs the user's agreement. To change a marker's text, delete it and add it again."""
     obj, kind = c.any(target, MARKED)
     before = c.api(obj, "Timeline|TimelineItem|MediaPoolItem.GetMarkers", kind=kind) or {}
     have = {int(float(f)) for f in before}

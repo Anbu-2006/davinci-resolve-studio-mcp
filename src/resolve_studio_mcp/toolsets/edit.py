@@ -28,6 +28,7 @@ from .common import (
     job_started,
     job_status,
     job_wait,
+    last_frame,
     missing,
     pick,
     settings_write,
@@ -162,7 +163,7 @@ def manage_timeline(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Create, duplicate, rename, delete, open, enable or disable a timeline; change its settings, start timecode, blanking or in/out
-    marks. Deleting and convert_to_stereo need confirm=true. A duplicate becomes the open timeline."""
+    marks. Deleting and convert_to_stereo need the user's agreement. A duplicate becomes the open timeline."""
     if action in ("create", "create_from_clips"):
         missing(name=name)
         need(all(t.GetName() != name for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{name}' already exists.")
@@ -171,7 +172,12 @@ def manage_timeline(
         else:
             missing(clips=clips)
             infos = [
-                pick(mediaPoolItem=c.clip(i["clip"]), startFrame=i.get("in_frame"), endFrame=i.get("out_frame"), recordFrame=i.get("record_frame"))
+                pick(
+                    mediaPoolItem=c.clip(i["clip"]),
+                    startFrame=i.get("in_frame"),
+                    endFrame=last_frame(i.get("out_frame")),
+                    recordFrame=i.get("record_frame"),
+                )
                 for i in clips
             ]
             # Resolve only finds clips that are in the open bin
@@ -251,7 +257,7 @@ def append_clips(
             pick(
                 mediaPoolItem=c.clip(i["clip"]),
                 startFrame=None if a is None else int(a),
-                endFrame=None if b is None else int(b) - 1,
+                endFrame=last_frame(b),
                 trackIndex=i.get("track"),
                 recordFrame=i.get("record_frame"),
                 mediaType={"video": 1, "audio": 2}.get(i.get("media", "")),
@@ -302,7 +308,7 @@ def manage_tracks(
     timeline: TimelineRef = "current",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Add, delete, rename, lock, unlock, enable or disable tracks. Deleting a track (and its clips) needs confirm=true."""
+    """Add, delete, rename, lock, unlock, enable or disable tracks. Deleting a track (and its clips) needs the user's agreement."""
     tl = c.timeline(timeline)
     if action == "add":
         c.api(tl, "Timeline.AddTrack", track_type, audio_format or None)
@@ -537,7 +543,7 @@ def arrange_items(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Arrange timeline clips: delete (with or without closing the gap), close all gaps, link, unlink, move a group, make compound or
-    Fusion clips, paste attributes, align by sound or timecode, takes, multicam. Deleting actions need confirm=true.
+    Fusion clips, paste attributes, align by sound or timecode, takes, multicam. Deleting actions need the user's agreement.
     Resolve has no script command for the razor: to split, append the same source range twice and trim both with set_item."""
     tl = c.timeline()
     opts = options or {}
@@ -693,7 +699,7 @@ def clip_effects(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Effects and transitions on a timeline clip: list what is installed (available), add, switch on or off, reorder, remove, or add a
-    transition at the start or end. Removing needs confirm=true. A centered transition needs spare media on both clips.
+    transition at the start or end. Removing needs the user's agreement. A centered transition needs spare media on both clips.
     Resolve offers no script access to the settings of ResolveFX and OFX effects; Fusion effects can be edited with edit_fusion."""
     if action == "available":
         rows = c.api(c.app, "Resolve.GetEffectsList", media) or []
@@ -876,7 +882,7 @@ def interchange(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Exchange timelines with other apps: import AAF, EDL, XML, FCPXML, DRT, ADL or OTIO as a new timeline, add an AAF to the open one,
-    or export. The answer says what the format loses and how many clips arrived. Overwriting a file needs confirm=true."""
+    or export. The answer says what the format loses and how many clips arrived. Overwriting a file needs the user's agreement."""
     if action == "export":
         need(format in EXPORTS, "BAD_ARGUMENTS", f"Unknown format '{format}'.", f"Use one of: {', '.join(EXPORTS)}.")
         const, ending, lost = EXPORTS[format]

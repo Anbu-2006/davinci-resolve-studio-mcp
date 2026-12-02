@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 RULES = (
-    "Rules: start with status. If the project may not be changed, stop and tell me how to allow it. Never set confirm=true before you "
+    "Rules: start with status. If the project may not be changed, stop and tell me how to allow it. Never use a confirm_token before you "
     "showed me the preview and I agreed. After each change read the verify result and tell me if something is not 'verified'."
 )
 
