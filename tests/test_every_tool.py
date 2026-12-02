@@ -480,7 +480,18 @@ ELSEWHERE = {
 
 
 # tested with every action in test_editplan.py, test_media.py and test_interchange.py
-IN_OTHER_FILES = {"edit_plan", "review", "fusion_templates", "clip_zoom", "look_library"}
+IN_OTHER_FILES = {
+    "analyze",
+    "fetch_media",
+    "stock",
+    "render_overlay",
+    "audio_premix",
+    "edit_plan",
+    "review",
+    "fusion_templates",
+    "clip_zoom",
+    "look_library",
+}
 
 
 def fill(value: Any, b: Any, files: dict[str, str]) -> Any:

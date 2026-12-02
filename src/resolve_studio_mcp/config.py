@@ -85,6 +85,7 @@ class Config:
     enable_script: bool = False  # run_fusion_script
     enable_ui: bool = False  # keyboard_command
     allow_launch: bool = False  # start_resolve
+    enable_network: bool = False  # fetch_media, stock, model downloads
     call_timeout: float = 30.0
     output_dir: Path = field(default_factory=default_output_dir)
     allowed_dirs: list[Path] = field(default_factory=list)
@@ -101,6 +102,7 @@ class Config:
             enable_script=_flag("ENABLE_SCRIPT"),
             enable_ui=_flag("ENABLE_UI"),
             allow_launch=_flag("ALLOW_LAUNCH"),
+            enable_network=_flag("ENABLE_NETWORK"),
             call_timeout=_float("CALL_TIMEOUT", 30.0),
             output_dir=Path(_env("OUTPUT_DIR")) if _env("OUTPUT_DIR") else default_output_dir(),
             allowed_dirs=[Path(p) for p in _list(_env("ALLOWED_DIRS"), os.pathsep)],

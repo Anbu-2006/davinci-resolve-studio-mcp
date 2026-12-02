@@ -235,7 +235,11 @@ class ResolveServer(FastMCP):
             description=" ".join((spec.fn.__doc__ or "").split()),
             structured_output=False,
             annotations=ToolAnnotations(
-                title=spec.title, readOnlyHint=read_only, destructiveHint=spec.destructive, idempotentHint=read_only, openWorldHint=False
+                title=spec.title,
+                readOnlyHint=read_only,
+                destructiveHint=spec.destructive,
+                idempotentHint=read_only,
+                openWorldHint=spec.gate == "enable_network",
             ),
         )
         added = self._tool_manager.get_tool(spec.name)
@@ -435,7 +439,9 @@ class ResolveServer(FastMCP):
         if spec.write and self.config.readonly:
             return ResolveError("READONLY", f"'{name}' changes things, and the server is in read-only mode.")
         if spec.gate and not getattr(self.config, spec.gate):
-            env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH"}[spec.gate]
+            env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH", "enable_network": "ENABLE_NETWORK"}[
+                spec.gate
+            ]
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.")
         if not set(spec.toolsets) & self.toolsets:
             return ResolveError(
@@ -601,6 +607,7 @@ def main(argv: list[str] | None = None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        server.rt.media.stop_all()
         server.rt.conn.shutdown()
         logging.shutdown()
         os._exit(0)  # a call still running inside Resolve must not keep this process alive

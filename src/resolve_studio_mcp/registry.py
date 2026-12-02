@@ -151,6 +151,7 @@ def load_all() -> dict[str, ToolSpec]:
         edit,
         fairlight,
         fusion,
+        ingest,
         media,
         photo,
         plan,

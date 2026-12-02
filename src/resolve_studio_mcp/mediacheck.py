@@ -101,3 +101,14 @@ def judge(
     check("no silent gaps", not inner, inner[:10], "none")
     check("no black picture", not [b for b in m["black"] if b["to"] - b["from"] < m["seconds"]], m["black"][:10], "none")
     return out
+
+
+if __name__ == "__main__":  # python -m resolve_studio_mcp.mediacheck FILE [dB] [seconds]
+    import json
+    import sys
+
+    try:
+        print(json.dumps(measure(Path(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]))))
+    except ResolveError as exc:
+        print(exc.message, file=sys.stderr)
+        raise SystemExit(1) from exc

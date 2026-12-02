@@ -50,6 +50,7 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         "readonly": cfg.readonly,
         "toolsets": list(cfg.toolsets),
         "fusion_scripts": cfg.enable_script,
+        "network": cfg.enable_network,
         "keyboard": cfg.enable_ui,
     }
     out["folders"] = {"output": str(cfg.output_dir), "backups": str(cfg.data_dir / "backups"), "logs": str(cfg.data_dir / "logs")}

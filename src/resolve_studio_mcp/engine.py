@@ -20,6 +20,7 @@ from .errors import NeedsConfirmation, ResolveError, need
 from .handles import HandleTable, is_remote_object, photo_albums, timelines, track_items, uid, walk_folders
 from .index import CapabilityIndex
 from .indexer import classify_risk
+from .mediatools import Jobs
 from .plans import PlanStop, Tokens
 from .safety import Safety, crash_guard
 from .traps import Ledger
@@ -74,6 +75,8 @@ class Runtime:
         self.versions = Store(config)
         self.traps = Ledger()
         self.traces: deque[dict[str, Any]] = deque(maxlen=200)
+        self.media = Jobs(config)  # programs outside Resolve
+        self.stock: dict[str, dict[str, Any]] = {}  # results of stock searches
 
     @property
     def index(self) -> CapabilityIndex:

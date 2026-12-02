@@ -66,6 +66,10 @@ There are also six resources (`resolve://status`, `resolve://project/current`, `
 `resolve://render/queue`, `resolve://docs/api`) and five prompts (`rough_cut_from_folder`, `add_subtitles`, `color_match_shots`,
 `export_for_instagram_reel`, `render_youtube_1080p`).
 
+## Extra programs (optional)
+`resolve-studio-mcp-setup doctor` shows what is there. `resolve-studio-mcp-setup --install-tools` installs the analysis packages into
+a Python of their own (about 2 GB, asks first). Motion graphics with transparency need Node.js and `npm install -g hyperframes`.
+
 ## Examples
 - "Check the Resolve status."
 - "Import D:/Footage/Day1 and make a rough cut with about 4 seconds per clip."
@@ -89,7 +93,7 @@ settings, draw Magic Mask strokes or run trackers. The AI is told about these li
 - **Read back.** Each answer says `verified`, `silent_failure` (Resolve said yes but nothing changed), `contradiction`,
   `mismatch` or `unverifiable`.
 - **Files.** Written only to the server's folders and the ones you allow.
-- **Off unless you turn it on:** Fusion scripts, keyboard commands, starting Resolve. No network use unless you ask for a download.
+- **Off unless you turn it on:** Fusion scripts, keyboard commands, starting Resolve. The network is off unless you turn it on.
 
 One thing to know: the AI sends the token itself. Your AI app should show you each tool call, so read the plan before you allow it.
 
@@ -102,6 +106,10 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT` | `1` offers `run_fusion_script` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_UI` | `1` offers `keyboard_command` (Windows) | off |
 | `RESOLVE_STUDIO_MCP_ALLOW_LAUNCH` | `1` offers `start_resolve` | off |
+| `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
+| `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY` | your own free keys for `stock` | none |
+| `RESOLVE_STUDIO_MCP_TOOLS_VENV` | Python with the analysis packages | in the data folder |
+| `RESOLVE_STUDIO_MCP_FFMPEG_SKILL` | folder of [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), optional | none |
 | `RESOLVE_STUDIO_MCP_OUTPUT_DIR` | renders, exports, stills | Documents/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_ALLOWED_DIRS` | more folders to write to, separated by `;` | none |
 | `RESOLVE_STUDIO_MCP_DATA_DIR` | backups, logs, index | %LOCALAPPDATA%/resolve-studio-mcp |
