@@ -368,7 +368,9 @@ def build(c: Ctx, plan: dict[str, Any]) -> Built:
         c.api(tl, "Timeline.CreateSubtitlesFromAudio")
         b.note("captions", "", "unverifiable", "Started in Resolve: ask async_jobs job=subtitles, then count them with get_timeline.")
     elif cap.get("mode") in ("text_plus", "overlay"):
-        b.note("captions", "", "unverifiable", "Not made here: use fusion_templates or render_overlay, then add them to the plan as titles or clips.")
+        b.note(
+            "captions", "", "unverifiable", "Not made here: plan_parts action=captions gives the titles for the plan; overlays are added as clips."
+        )
     return b
 
 

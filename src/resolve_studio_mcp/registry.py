@@ -155,6 +155,7 @@ def load_all() -> dict[str, ToolSpec]:
         media,
         photo,
         plan,
+        planparts,
         render,
         templates,
         vision,
