@@ -984,6 +984,8 @@ class Project(Fake):
         return self.app_.broken.get("start_returns") != "False"
 
     def IsRenderingInProgress(self) -> bool:
+        if self.app_.broken.get("render_stuck"):
+            return self.rendering > 0
         self.rendering = max(0, self.rendering - 1)
         return self.rendering > 0
 

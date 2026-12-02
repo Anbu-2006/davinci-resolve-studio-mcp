@@ -494,3 +494,19 @@ def test_copy_attributes_uses_the_edit_page_and_goes_back(box: Any) -> None:
     b.app.page = "color"
     res = b.call("arrange_items", action="copy_attributes", items=[b.item()], targets=[b.item(1)], options={"opacity": True})
     assert res["ok"] and res["copied"] is True and b.app.page == "color"
+
+
+def test_a_stuck_render_is_noticed(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Measured live: after Windows ran out of memory, Resolve said Rendering 4 % for minutes and never moved."""
+    monkeypatch.setattr("resolve_studio_mcp.toolsets.render.STUCK_AFTER", 1.5)
+    b = box()
+    b.app.render_steps, b.app.broken["render_stuck"] = 9999, "yes"
+    res = b.call("render_timeline", format="mp4", codec="H264", file_name="stuck", wait_seconds=8)
+    assert not res["ok"] and res["error"]["code"] == "CALL_FAILED" and "stuck" in res["error"]["message"], res
+    assert "render_jobs action=stop" in res["error"]["fix"]
+
+
+def test_a_render_that_moves_is_not_called_stuck(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("resolve_studio_mcp.toolsets.render.ffprobe", lambda path: None)
+    b = box()
+    assert b.call("render_timeline", format="mp4", codec="H264", file_name="fine", wait_seconds=10)["finished"] is True

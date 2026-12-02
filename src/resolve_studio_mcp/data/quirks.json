@@ -645,6 +645,18 @@
    "what": "Resolve cannot open a disabled timeline. Disabling the open timeline leaves no timeline open.",
    "workaround": "Enable it again with manage_timeline action=enable, then open it with action=switch.",
    "handled": "Enabling works without opening the timeline."
+  },
+  {
+   "id": "render-stuck-no-memory",
+   "applies_to": "StartRendering",
+   "severity": "silent",
+   "methods": [
+    "Project.StartRendering"
+   ],
+   "level": "note",
+   "what": "If Windows runs out of memory while encoding, Resolve 21.2.0.6 goes on saying Rendering and never moves. Stopping it may not end it.",
+   "workaround": "Close other programs before rendering. If it is stuck, stop the render; if that does not help, restart Resolve.",
+   "handled": "render_timeline says when nothing moved for 60 seconds."
   }
  ]
 }

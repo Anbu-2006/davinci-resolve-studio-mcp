@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -60,6 +61,20 @@ def file_check(job: dict[str, Any] | None) -> dict[str, Any]:
         "bytes": path.stat().st_size,
         "media": info or "ffprobe is not installed",
     }
+
+
+STUCK_AFTER = 60.0  # seconds without any movement
+
+
+def movement(c: Ctx, job_id: str, status: dict[str, Any]) -> float:
+    """Seconds since this render last moved: progress or file size. Remembered between calls, because one call waits 45 s at most."""
+    job = job_info(c, job_id) or {}
+    path = Path(str(job.get("TargetDir", ""))) / str(job.get("OutputFilename", ""))
+    now = (status.get("CompletionPercentage"), path.stat().st_size if path.is_file() else 0)
+    seen = c.rt.jobs.setdefault(f"render {job_id}", {})
+    if seen.get("last") != now:
+        seen.update(last=now, t0=time.monotonic())
+    return time.monotonic() - seen["t0"]
 
 
 def job_info(c: Ctx, job_id: str) -> dict[str, Any] | None:
@@ -199,7 +214,13 @@ def render_jobs(
         return {"job_id": job_id, "job": c.json(job_info(c, job_id))}
     if action == "stop":
         c.api(p, "Project.StopRendering")
-        return {"rendering": c.api(p, "Project.IsRenderingInProgress")}
+        end = time.monotonic() + 10
+        while (busy := bool(c.api(p, "Project.IsRenderingInProgress"))) and time.monotonic() < end:
+            time.sleep(0.25)
+        out: dict[str, Any] = {"rendering": busy, "verify": "mismatch" if busy else "verified"}
+        if busy:  # measured on 21.2.0.6 after Windows ran out of memory: cancelled, but never finished
+            out["next"] = "Resolve did not stop within 10 seconds. If it stays like this, ask the user to save and restart Resolve."
+        return out
     jobs = c.api(p, "Project.GetRenderJobList") or []
     wanted = [j for j in jobs if not job_ids or j.get("JobId") in job_ids]
     if action == "start":
@@ -298,7 +319,7 @@ async def render_steps(
         return {"job_id": new_id, "file": (job or {}).get("OutputFilename"), "folder": target, "settings": set_up}
 
     out: dict[str, Any] = {"job_id": job_id} if job_id else await a.run(begin, timeout=120, write=True)
-    state = {"seen": False, "n": 0}
+    state: dict[str, Any] = {"seen": False, "n": 0, "still": 0.0}
 
     def look(c: Ctx) -> tuple[bool, float | None, Any]:
         p = c.project
@@ -311,10 +332,22 @@ async def render_steps(
         state["seen"] = state["seen"] or busy
         state["n"] += 1
         # Resolve translates its status words: rely on percent, error, and on "was rendering, is not any more"
+        if busy and "quick_export" not in out:
+            state["still"] = movement(c, out["job_id"], st)
+        if state["still"] >= STUCK_AFTER:
+            return True, percent, st
         finished = percent >= 100 or bool(st.get("Error")) or (state["seen"] and not busy) or (not busy and state["n"] > 5)
         return finished, percent, st
 
     finished, st = await a.wait(look, wait_seconds, "Rendering")
+    if state["still"] >= STUCK_AFTER:
+        raise ResolveError(
+            "CALL_FAILED",
+            f"The render is stuck at {float(st.get('CompletionPercentage') or 0):.0f} %: nothing moved for {state['still']:.0f} seconds.",
+            "Stop it with render_jobs action=stop, close other programs to free memory, and render again; if it does not stop, restart Resolve.",
+            job_id=out.get("job_id"),
+            stuck=True,
+        )
     if not finished:
         return {**out, "finished": False, "status": st, "next": "Still rendering: call render_timeline with this job_id, or ask get_render_info."}
     if st.get("Error"):
