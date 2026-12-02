@@ -343,3 +343,21 @@ def test_settings_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_every_error_code_has_a_one_sentence_fix() -> None:
     for code, fix in errors.FIXES.items():
         assert fix.endswith(".") and "\n" not in fix and code.isupper(), code
+
+
+def test_every_exporting_method_has_its_path_checked(index: Any) -> None:
+    """A new exporting method in a future Resolve must be added to the table."""
+    from resolve_studio_mcp.safety import OUTPUT_ARG, PATH_KEYS
+
+    from .fake_resolve import SHAPE
+
+    for cls, methods in SHAPE.items():
+        if cls.startswith("_"):
+            continue
+        for m in methods:
+            if classify_risk(m) == "export" and m != "EncryptDCTL":
+                assert m in OUTPUT_ARG, f"{cls}.{m}"
+                info = index.method(cls, m)
+                if info:
+                    assert "ath" in info["params"][OUTPUT_ARG[m]]["name"] or "ile" in info["params"][OUTPUT_ARG[m]]["name"], f"{cls}.{m}"
+    assert "OutputFolder" in PATH_KEYS

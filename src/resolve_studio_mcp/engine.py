@@ -155,12 +155,12 @@ class Ctx:
         rt = self.rt
         if risk in ("safe", "nav"):
             if method in ("ExportFrame", "ExportThumbnails", "ExportCurrentFrameAsStill"):
-                self._check_outputs(cls, method, args, ask_overwrite=False)
+                self._check_outputs(method, args, ask_overwrite=False)
             return
         if not self.write:
             raise ResolveError("INTERNAL", f"A read-only tool tried to call {cls}.{method}.")
         rt.safety.check_readonly()
-        self._check_outputs(cls, method, args, ask_overwrite=True)
+        self._check_outputs(method, args, ask_overwrite=True)
         if risk == "export":
             return
         if cls not in ("Resolve", "ProjectManager", "MediaStorage") or method in PROJECT_LEVEL:
@@ -172,26 +172,8 @@ class Ctx:
                 {"action": f"{cls}.{method}", "arguments": serialize.to_json(args, None, rt.handles), "project": self.project_name()}
             )
 
-    def _check_outputs(self, cls: str, method: str, args: list[Any], ask_overwrite: bool) -> None:
-        info = self.rt.index.method(cls, method)
-        params = (info or {}).get("params") or [{"name": "filePath"} for _ in args]
-        if not (
-            ask_overwrite
-            and method.startswith(("Export", "Archive", "Encrypt"))
-            or method
-            in (
-                "ExportFrame",
-                "ExportThumbnails",
-                "ExportCurrentFrameAsStill",
-                "SetRenderSettings",
-                "SetPhotoRenderSettings",
-                "RenderWithQuickExport",
-                "RenderPhotosWithQuickExport",
-                "StartCloneMedia",
-            )
-        ):
-            return
-        for path in self.rt.safety.output_paths(params, args):
+    def _check_outputs(self, method: str, args: list[Any], ask_overwrite: bool) -> None:
+        for path in self.rt.safety.output_paths(method, args):
             resolved = self.rt.safety.check_write_path(path)
             if ask_overwrite and resolved.is_file() and not self.confirm:
                 raise NeedsConfirmation({"action": "overwrite file", "path": str(resolved), "bytes": resolved.stat().st_size})

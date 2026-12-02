@@ -13,7 +13,24 @@ from .config import Config
 from .errors import ResolveError
 from .handles import is_remote_object
 
-PATH_PARAM = re.compile(r"(path|dir|dirs|folder|filename|file)$", re.I)
+# which argument (from 0) is the file or folder that gets written
+OUTPUT_ARG = {
+    "Export": 0,
+    "ExportProject": 1,
+    "ArchiveProject": 1,
+    "ExportLayoutPreset": 1,
+    "ExportRenderPreset": 1,
+    "ExportBurnInPreset": 1,
+    "ExportKeyboardPreset": 1,
+    "ExportUserPreferencesPreset": 1,
+    "ExportProjectSettingsPreset": 1,
+    "ExportMetadata": 0,
+    "ExportStills": 1,
+    "ExportFusionComp": 0,
+    "ExportLUT": 1,
+    "ExportCurrentFrameAsStill": 0,
+    "StartCloneMedia": 1,
+}
 PATH_KEYS = {"TargetDir", "filePath", "exportPath", "path", "outputPath", "folderPath", "OutputFolder", "FileName"}
 # Text inputs of Fusion tools that run code when the comp renders or is edited.
 SCRIPT_INPUTS = re.compile(r"(Script|Execute|Command)")
@@ -40,16 +57,16 @@ class Safety:
             raise ResolveError("PATH_NOT_ALLOWED", f"Writing to '{resolved}' is not allowed.")
         return resolved
 
-    def output_paths(self, params: list[dict[str, Any]], args: list[Any]) -> list[str]:
-        """File or folder paths found in the arguments of an exporting method."""
+    @staticmethod
+    def output_paths(method: str, args: list[Any]) -> list[str]:
+        """Every file or folder a method would write to."""
         found: list[str] = []
-        for i, value in enumerate(args):
-            name = params[i]["name"] if i < len(params) else ""
-            if isinstance(value, str) and PATH_PARAM.search(name) and name not in ("inputPath", "sourceDir"):
-                found.append(value)
-            elif isinstance(value, list) and name == "targetDirs":
-                found += [v for v in value if isinstance(v, str)]
-            elif isinstance(value, dict):
+        at = OUTPUT_ARG.get(method)
+        if at is not None and at < len(args):
+            value = args[at]
+            found += [v for v in (value if isinstance(value, list) else [value]) if isinstance(v, str)]
+        for value in args:
+            if isinstance(value, dict):
                 found += [v for k, v in value.items() if k in PATH_KEYS and isinstance(v, str) and v]
         return found
 

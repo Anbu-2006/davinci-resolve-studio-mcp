@@ -419,7 +419,7 @@ def luts(
         return {"valid": not error, "error": error, "note": "One-line functions can be reported as having no return value although they are fine."}
     missing(path=path)
     if action == "encrypt_dctl":
-        return {"encrypted": c.api(c.app, "Resolve.EncryptDCTL", path, options)}
+        return {"encrypted": c.api(c.app, "Resolve.EncryptDCTL", path, {"OutputFolder": str(c.rt.config.subdir("dctl")), **(options or {})})}
     if action == "export_from_grade":
         it, kind = c.any(item, GRADED)
         c.api(c.app, "Resolve.OpenPage", "color")  # ExportLUT only works on the Color page
