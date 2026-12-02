@@ -295,7 +295,7 @@ def build(c: Ctx, plan: dict[str, Any]) -> Built:
     need(not sources_problem, "BAD_ARGUMENTS", "The plan has errors.", "Run edit_plan action=validate and correct them.")
     c.require_project()
     tl = need(c.api(c.pool, "MediaPool.CreateEmptyTimeline", free_name(c, t["timeline_name"])), "CALL_FAILED", "Resolve did not make the timeline.")
-    c.api(c.project, "Project.SetCurrentTimeline", tl)
+    c.open_timeline(tl)
     c.use_timeline(tl)
     b = Built(tl)
     fps = float(t["fps"])

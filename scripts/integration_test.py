@@ -322,6 +322,24 @@ class Run:
         return path
 
 
+def not_run_report() -> str:
+    """What the report says until somebody ran the live test."""
+    return "\n".join(
+        [
+            "# LIVE_TEST_REPORT",
+            "",
+            "**NOT RUN.** Nothing here was checked on a real DaVinci Resolve yet. All tests so far use a stand-in for Resolve.",
+            "",
+            "To run it, open an empty project named `MCP_TEST` in Resolve Studio, then:",
+            "",
+            "    python scripts/integration_test.py --write --render --report docs/LIVE_TEST_REPORT.md",
+            "",
+            "This replaces the file. Only results listed in it may be called \"checked live\" in the README and the changelog.",
+            "",
+        ]
+    )
+
+
 async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None) -> int:
     status = await call("status")
     status = {**status, **(status.get("result") or {})}
@@ -349,8 +367,14 @@ async def main() -> int:
     ap.add_argument("--write", action="store_true", help="also make changes inside MCP_TEST")
     ap.add_argument("--render", action="store_true", help="also render a short file")
     ap.add_argument("--report", type=Path, help="also copy the report to this file")
+    ap.add_argument("--not-run", action="store_true", help="only write the NOT RUN report to --report, without Resolve")
     ap.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "livetest")
     args = ap.parse_args()
+    if args.not_run:
+        if not args.report:
+            ap.error("--not-run needs --report")
+        args.report.write_text(not_run_report(), encoding="utf-8", newline="\n")
+        return 0
     args.out.mkdir(parents=True, exist_ok=True)
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client

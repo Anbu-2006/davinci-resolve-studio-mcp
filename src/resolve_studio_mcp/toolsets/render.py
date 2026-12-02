@@ -272,7 +272,7 @@ async def render_steps(
         if c.api(p, "Project.IsRenderingInProgress"):
             raise ResolveError("RESOLVE_BUSY", "Resolve is already rendering.", "Wait for it, or stop it with render_jobs action=stop.")
         tl = c.timeline(timeline)
-        c.api(p, "Project.SetCurrentTimeline", tl)
+        c.open_timeline(tl)
         target = folder or str(c.rt.config.subdir("renders"))
         if quick_export:
             if upload:

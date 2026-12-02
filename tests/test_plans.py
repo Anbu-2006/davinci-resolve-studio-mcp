@@ -129,6 +129,24 @@ def test_regression_382_408_wrong_timeline(box: Any) -> None:
     assert b.call("set_item", timeline=f"tl:{other.uid}", items=[clip], enabled=True)["error"]["code"] == "WRONG_TIMELINE"
 
 
+def test_duplicate_leaves_the_named_timeline_open(box: Any) -> None:
+    """Resolve opens the copy. The server goes back to the timeline of the call; reframe_timeline stays on its copy."""
+    b = box()
+    main, handle = b.app.project.current, b.tl()
+    res = b.call("manage_timeline", action="duplicate", timeline=handle, name="Copy")
+    assert res["ok"] and b.app.project.current is main and res["current"]["handle"] == handle
+    made = b.call("reframe_timeline", timeline=handle, name="Tall", smart_reframe=False)
+    assert made["ok"] and b.app.project.current.name == "Tall" and f"tl:{b.app.project.current.uid}" == made["timeline"]["handle"]
+    assert main.settings["timelineResolutionWidth"] == "1920"
+
+
+def test_duplicate_stops_if_resolve_stays_on_the_copy(box: Any) -> None:
+    b = box()
+    handle = b.tl()
+    b.app.broken["Project.SetCurrentTimeline"] = "lie"
+    assert b.call("manage_timeline", action="duplicate", timeline=handle, name="Copy")["error"]["code"] == "WRONG_TIMELINE"
+
+
 def test_resolve_refusing_to_open_the_timeline_stops_the_change(box: Any) -> None:
     b = box()
     handle = b.tl()

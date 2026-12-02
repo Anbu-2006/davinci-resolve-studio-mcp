@@ -7,6 +7,7 @@ import importlib.util
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -142,10 +143,51 @@ def test_git_holds_no_blackmagic_or_inventory_files() -> None:
         assert not f.endswith(".pyi") or f == "tests/fixtures/synthetic_stub.pyi", f
 
 
+def live_run(report: str) -> bool:
+    """True only for a report of a real run: it names the Resolve version and has at least one passed test."""
+    return bool(re.search(r"^- Resolve: DaVinci Resolve Studio \d", report, re.M) and re.search(r"\| PASS \|", report))
+
+
+def live_claims(text: str) -> list[str]:
+    """Lines that say something was checked on a live Resolve."""
+    claim = re.compile(r"\b(checked|tested|verified|works|proven|passed)\b[^.|]*\b(live|real)\b|\blive[- ](verified|tested|checked)\b", re.I)
+    denied = re.compile(r"\b(not|never|no|nothing|until|only|before)\b", re.I)
+    out = []
+    for line in text.splitlines():
+        out += [s.strip() for s in re.split(r"(?<=[.!?])\s", line) if claim.search(s) and not denied.search(s)]
+        cells = [c.strip().lower() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if cells and cells[-1] in ("yes", "verified", "passed", "pass"):
+            out.append(line)
+    return [s for s in out if "Checked on a live Resolve" not in s]
+
+
 def test_live_report_is_honest() -> None:
-    """Until a person ran the live test, the report must say so."""
-    text = (ROOT / "docs/LIVE_TEST_REPORT.md").read_text(encoding="utf-8")
-    assert "NOT RUN" in text or re.search(r"Resolve: DaVinci Resolve Studio \d", text)
+    """The report says NOT RUN until a person ran the live test, and until then nothing else may claim a live check."""
+    report = (ROOT / "docs/LIVE_TEST_REPORT.md").read_text(encoding="utf-8")
+    if live_run(report):
+        return
+    assert "NOT RUN" in "\n".join(report.splitlines()[:4])
+    for name in ("README.md", "CHANGELOG.md"):
+        assert live_claims((ROOT / name).read_text(encoding="utf-8")) == [], name
+
+
+def test_a_false_live_claim_is_noticed() -> None:
+    for text in ("Tested on a live Resolve.", "Everything is live-verified.", "| Titles | Fusion | yes |"):
+        assert live_claims(text), text
+    for text in ("It has not been checked on a live Resolve yet.", "| Titles | Fusion | not yet |", "Checked with a stand-in for Resolve."):
+        assert not live_claims(text), text
+    assert not live_run("# LIVE_TEST_REPORT\n\n**NOT RUN.**") and not live_run("- Resolve: DaVinci Resolve Studio 21.2")
+    assert live_run("- Resolve: DaVinci Resolve Studio 21.2.0\n| a | b | PASS | 1 | |")
+
+
+def test_report_file_is_in_git_and_made_by_the_script() -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import integration_test
+
+    res = subprocess.run(["git", "check-ignore", "-q", "docs/LIVE_TEST_REPORT.md"], cwd=ROOT)
+    assert res.returncode != 0  # 0 would mean that git leaves it out
+    report = (ROOT / "docs/LIVE_TEST_REPORT.md").read_text(encoding="utf-8")
+    assert live_run(report) or report == integration_test.not_run_report()
 
 
 def test_guide_text_of_a_skill_is_found() -> None:

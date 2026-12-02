@@ -189,14 +189,15 @@ def manage_timeline(
         }
     tl = c.timeline(timeline)
     if action == "switch":
-        c.api(c.project, "Project.SetCurrentTimeline", tl)
+        c.open_timeline(tl)
         return {"current": c.ref(c.timeline(), "Timeline")}
     if action == "duplicate":
         missing(name=name)
         dup = need(
             c.api(tl, "Timeline.DuplicateTimeline", name), "CALL_FAILED", "The timeline was not duplicated.", "Choose a name that is not in use."
         )
-        return {"timeline": c.ref(dup, "Timeline"), "current": c.ref(c.timeline(), "Timeline")}
+        c.open_timeline(tl)  # Resolve opens the copy; this call was about the original
+        return {"timeline": c.ref(dup, "Timeline"), "current": c.ref(tl, "Timeline")}
     if action == "delete":
         c.ask("delete a timeline", timeline=tl.GetName())
         label = tl.GetName()
@@ -270,7 +271,7 @@ def append_clips(
         tl = c.timeline(timeline)
     for i in clips if not new_timeline else []:
         check_track(c, tl, "audio" if i.get("media") == "audio" else "video", i.get("track"))
-    c.api(c.project, "Project.SetCurrentTimeline", tl)
+    c.open_timeline(tl)
     if new_timeline:
         c.use_timeline(tl)
 
@@ -799,7 +800,7 @@ async def reframe_timeline(
         label = name or f"{src.GetName()} {width}x{height}"
         need(all(t.GetName() != label for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{label}' already exists.")
         dup = need(c.api(src, "Timeline.DuplicateTimeline", label), "CALL_FAILED", "The timeline was not duplicated.")
-        c.api(c.project, "Project.SetCurrentTimeline", dup)
+        c.open_timeline(dup)
         c.use_timeline(dup)
         settings = settings_write(
             c,

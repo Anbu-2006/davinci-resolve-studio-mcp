@@ -269,6 +269,16 @@ class Ctx:
             self.warnings.append(warning)
         self._ready = True
 
+    def open_timeline(self, tl: Any) -> Any:
+        """Open a timeline in Resolve and check by its id that this one is open. DuplicateTimeline and others move the open timeline."""
+        self.api(self.project, "Project.SetCurrentTimeline", tl)
+        if self.planning:  # a dry run does not move the view, so there is nothing to check
+            return tl
+        current = self.api(self.project, "Project.GetCurrentTimeline")
+        if current is None or uid(current) != uid(tl):
+            raise ResolveError("WRONG_TIMELINE", f"Resolve did not open the timeline '{tl.GetName()}'.")
+        return tl
+
     def use_timeline(self, tl: Any) -> Any:
         """A tool that just made a new timeline continues on that one."""
         self.pinned, self._members, self._ready = tl, None, True

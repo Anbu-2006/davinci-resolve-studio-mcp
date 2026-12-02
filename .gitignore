@@ -7,7 +7,7 @@ build/
 .ruff_cache/
 # local notes and machine-specific reports
 docs/BUILD_STATE.md
-LIVE_TEST_REPORT.md
+/LIVE_TEST_REPORT.md
 live_results.json
 capabilities.json
 # never commit vendor files or projects
