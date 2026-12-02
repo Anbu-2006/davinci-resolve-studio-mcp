@@ -1,6 +1,6 @@
 # Install map
 
-Made by `python scripts/inventory.py` on 2026-12-02. Source of each line: the program or file named in it.
+Made by `python scripts/inventory.py` on 2026-12-03. Source of each line: the program or file named in it.
 
 | What | Found |
 |---|---|
@@ -19,5 +19,5 @@ Made by `python scripts/inventory.py` on 2026-12-02. Source of each line: the pr
 | git | git version 2.56.1.windows.2 |
 | NVIDIA graphics | NVIDIA GeForce RTX 3050 Laptop GPU |
 
-Resolve running, project open, External scripting = Local: NOT CHECKED (run with --live)
+Resolve running, project open, External scripting = Local: checked, see INVENTORY_SUMMARY.md
 Which python3.dll Resolve loads: NOT CHECKED (needs a running Resolve; look at its loaded modules in Task Manager or Process Explorer)

@@ -1,6 +1,6 @@
 # Inventory summary
 
-Made by `python scripts/inventory.py` on 2026-12-02. All numbers are counted by the script. Raw lists stay in `.inventory/` and are not in git.
+Made by `python scripts/inventory.py` on 2026-12-03. All numbers are counted by the script. Raw lists stay in `.inventory/` and are not in git.
 
 ## Documentation (source: the local .pyi, README.md and CHANGELOG.md)
 
@@ -40,13 +40,16 @@ Fusion tools in the local Fusion reference: 415, with 4036 inputs.
 |---|---|---|
 | Fusion templates (all users) | 0 |  |
 | Fusion templates (support) | 0 | no such folder |
-| Fusion templates (yours) | 1 | .drfx 1 |
+| Fusion templates (yours) | 0 |  |
 | Fusion templates (program) | 1 | .drfx 1 |
 | Fusion scripts (all users) | 0 |  |
-| Fusion scripts (yours) | 2 | .pyc 1, .py 1 |
+| Fusion scripts (yours) | 0 |  |
 | LUTs | 132 | .cube 117, .ilut 8, .xml 3, .dat 2, .olut 2 |
 | Developer documentation | 245 | .h 46, .cpp 22, .js 21, .dctl 19, .py 17, .fuse 15 |
 
 ## Running Resolve
 
-NOT RUN. Needs a licensed Resolve with the project MCP_TEST open: `python scripts/inventory.py --live`.
+- Resolve 21.2.0.6
+- Render formats: 23, codecs: 334
+- Render presets: 37, Quick Export presets: 10
+- Effects: {'video': 131, 'audio': 29, 'photo': 72}

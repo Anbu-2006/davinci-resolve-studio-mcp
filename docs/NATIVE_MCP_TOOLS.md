@@ -1,4 +1,26 @@
 # Blackmagic's own MCP server
 
-NOT RUN. In Resolve open File > Setup AI Assistants, note the program path, and run
-`python scripts/inventory.py --native "<path>"`. Until then it is open whether it has 14 or 18 tools.
+Asked as an ordinary MCP client on 2026-12-03. Server: davinci_resolve 21.2.
+
+Tools: 18. Prompts: not offered. Resources: 0.
+
+| Tool | What it does (our words) |
+|---|---|
+| launch_resolve | Starts Resolve and waits up to a minute for it. |
+| get_resolve_status | Says whether Resolve is open and answers. |
+| get_whats_new | Shows the list of changes between versions. |
+| get_scripting_api | Gives the API file, whole or in part. |
+| search_scripting_api | Searches the API file with a pattern. |
+| run_script | Runs a Python script for Resolve with limited rights. |
+| run_script_unsafe | Runs a Python script with full rights on this computer. |
+| get_scripting_docs | Gives the developer documents, whole or by section. |
+| list_luts | Lists the LUT and DCTL files. |
+| read_dctl | Shows the text of a DCTL file. |
+| write_dctl | Checks a DCTL and saves it in the server's own LUT folder. |
+| delete_lut_file | Deletes a LUT or DCTL from the server's own LUT folder. |
+| generate_lut | Makes a 3D LUT from a Python formula. |
+| list_extras_packages | Lists the optional downloads and whether they are installed. |
+| install_extras_package | Downloads optional packages; they can be several gigabytes. |
+| describe_grade | Reads what is inside the nodes of a grade. |
+| get_image | Gives one graded frame as a picture. |
+| get_thumbnails | Gives many small frames in one picture. |

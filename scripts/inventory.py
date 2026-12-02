@@ -156,13 +156,42 @@ def live() -> dict[str, Any]:
         conn.shutdown()
 
 
+# What each tool of Blackmagic's server does, in our own words. Their texts stay in .inventory/ and never go into docs/.
+NATIVE_IN_OUR_WORDS = {
+    "launch_resolve": "Starts Resolve and waits up to a minute for it.",
+    "get_resolve_status": "Says whether Resolve is open and answers.",
+    "get_whats_new": "Shows the list of changes between versions.",
+    "get_scripting_api": "Gives the API file, whole or in part.",
+    "search_scripting_api": "Searches the API file with a pattern.",
+    "run_script": "Runs a Python script for Resolve with limited rights.",
+    "run_script_unsafe": "Runs a Python script with full rights on this computer.",
+    "get_scripting_docs": "Gives the developer documents, whole or by section.",
+    "list_luts": "Lists the LUT and DCTL files.",
+    "read_dctl": "Shows the text of a DCTL file.",
+    "write_dctl": "Checks a DCTL and saves it in the server's own LUT folder.",
+    "delete_lut_file": "Deletes a LUT or DCTL from the server's own LUT folder.",
+    "generate_lut": "Makes a 3D LUT from a Python formula.",
+    "list_extras_packages": "Lists the optional downloads and whether they are installed.",
+    "install_extras_package": "Downloads optional packages; they can be several gigabytes.",
+    "describe_grade": "Reads what is inside the nodes of a grade.",
+    "get_image": "Gives one graded frame as a picture.",
+    "get_thumbnails": "Gives many small frames in one picture.",
+}
+
+
 async def native(exe: str) -> dict[str, Any]:
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
     async with stdio_client(StdioServerParameters(command=exe, args=[])) as (r, w), ClientSession(r, w) as s:
-        await s.initialize()
-        return {"tools": [{"name": t.name, "description": (t.description or "").split("\n")[0][:160]} for t in (await s.list_tools()).tools]}
+        info = await s.initialize()
+        out: dict[str, Any] = {"server": f"{info.serverInfo.name} {info.serverInfo.version}"}
+        for kind, ask in (("tools", s.list_tools), ("prompts", s.list_prompts), ("resources", s.list_resources)):
+            try:
+                out[kind] = [x.name for x in getattr(await ask(), kind)]
+            except Exception:  # noqa: BLE001 - the server does not offer this kind
+                out[kind] = None
+        return out
 
 
 def main() -> int:
@@ -241,14 +270,17 @@ def main() -> int:
     (ROOT / "docs" / "INVENTORY_SUMMARY.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     out = ["# Blackmagic's own MCP server", ""]
     if args.native:
-        tools = asyncio.run(native(args.native))["tools"]
-        (RAW / "native.json").write_text(json.dumps(tools, indent=1), encoding="utf-8")
+        data = asyncio.run(native(args.native))
+        (RAW / "native.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+        counted = {k: "not offered" if data[k] is None else str(len(data[k])) for k in ("tools", "prompts", "resources")}
         out += [
-            f"Asked as an ordinary MCP client on {today}. It has {len(tools)} tools:",
+            f"Asked as an ordinary MCP client on {today}. Server: {data['server']}.",
             "",
-            "| Tool | First line of its description |",
+            f"Tools: {counted['tools']}. Prompts: {counted['prompts']}. Resources: {counted['resources']}.",
+            "",
+            "| Tool | What it does (our words) |",
             "|---|---|",
-            *[f"| {t['name']} | {t['description']} |" for t in tools],
+            *[f"| {n} | {NATIVE_IN_OUR_WORDS.get(n, 'New: not described here yet.')} |" for n in data["tools"] or []],
         ]
     else:
         out += [
