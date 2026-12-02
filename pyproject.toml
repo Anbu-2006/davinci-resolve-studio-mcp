@@ -18,16 +18,15 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Topic :: Multimedia :: Video :: Non-Linear Editor",
 ]
-dependencies = ["mcp>=1.30,<2"]
+dependencies = ["mcp>=1.30,<2", "pillow>=10"]
 
 [project.optional-dependencies]
-ui = ["pywinauto>=0.6.8; sys_platform == 'win32'"]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.6"]
+
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
 resolve-studio-mcp = "resolve_studio_mcp.server:main"
 resolve-studio-mcp-setup = "resolve_studio_mcp.setup_cli:main"
-resolve-studio-mcp-livetest = "resolve_studio_mcp.livetest:main"
 
 [tool.hatch.version]
 path = "src/resolve_studio_mcp/__init__.py"
@@ -48,4 +47,4 @@ ignore = ["E731", "B006", "B008", "B905", "SIM105", "SIM211", "E741", "E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"
+
