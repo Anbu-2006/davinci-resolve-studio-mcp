@@ -1,5 +1,5 @@
-# Vertical version of a timeline
-1. `social_reformat(width=1080, height=1920)` shows the plan; repeat with `dry_run=false`.
-2. Poll `async_jobs(action='status', params={job_id})` until done.
-3. For each handle in `pending_items`: `ai_ops(op='smart_reframe', target=<handle>, dry_run=false)`, one at a time.
-4. `export_frame` on several shots to check the framing.
+# Vertical version for Reels, Shorts, TikTok
+1. `reframe_timeline width=1080 height=1920`.
+2. If clips are left: `get_job_status job='smart_reframe'`, then `reframe_timeline items=[...]` with still_to_do.
+3. Check shots with view_frame; correct with `set_item items=['ti:...'] properties={...}` (Pan, ZoomX, ZoomY).
+4. `render_timeline format='mp4' codec='H264' settings={...}`.

@@ -1,28 +1,18 @@
-# Interchange: moving timelines between Resolve and other apps
+# Exchange timelines with other apps
+`timeline_files action='export' format='otio'` and `timeline_files action='import' path='C:/x.xml' name='From Premiere'`.
 
-## Import
-`import_assets(kind='timeline', params={path, name, import_source_clips, source_clips_path})` -> MediaPool.ImportTimelineFromFile.
-Formats: AAF, EDL, FCP7 XML, FCPXML, DRT, ADL, OTIO. Into the *current* timeline (AAF only): `call(handle='timeline',
-method='ImportIntoTimeline', args=[path, {...}])`. Bins: DRB via `ImportFolderFromFile`.
-
-## Export
-`render_and_verify(action='export_timeline', params={format, timeline, path, subtype})`.
-
-| Format | Keeps | Loses / notes |
+| Format | Keeps | Loses |
 |---|---|---|
-| drt | everything (Resolve's own) | Resolve-only; re-import duplicates media |
-| otio | tracks, clips, transitions, markers, metadata | source frames are timecode-absolute; can import empty/offline without TC origin |
-| fcpxml (1.8-1.10) | cut, transforms, colour metadata to FCP | clip colour, item/timeline markers; fades (21.1); writes a bundle folder |
-| fcp7 | cut, variable speed | clip colour, item markers, some transforms |
-| aaf (subtype NEW/EXISTING) | cut, variable speed, audio | clip colour, item markers, transforms |
-| edl (subtype CDL/SDL/MISSING_CLIPS/NONE) | single-track cut, dissolves, linear speed | everything else |
-| csv / tab / ale / ale_cdl | lists and metadata | not timelines |
-| hdr10_a/b, dolby_vision_* | HDR metadata XML | - |
+| drt | everything | only for Resolve |
+| otio | tracks, clips, transitions, markers | a wrong start time imports as an empty timeline |
+| fcpxml, fcpxml_1_8, fcpxml_1_9 | cuts, transforms | clip colors, markers, fades; written as a folder |
+| xml (Final Cut 7, Premiere) | cuts, variable speed | clip colors, clip markers, some transforms |
+| aaf (subtype new or existing) | cuts, variable speed, sound | clip colors, clip markers, transforms |
+| edl (subtype cdl, sdl, missing_clips) | one video track, dissolves, constant speed | everything else |
+| csv, tab, ale, ale_cdl | lists | not an edit |
+| hdr10_a, hdr10_b, dolby_vision_2_9 / 4_0 / 5_1 | HDR data | not an edit |
 
-## Subtitles
-SRT files import into the Media Pool only (`import_assets(kind='subtitles')`). Appending a subtitle clip by script
-crashes 21.x, so this server refuses it. Generate captions with `captions(mode='auto')`.
+Subtitle files (.srt): `import_media paths=['C:/x.srt']` puts them into the media pool. Placing them on a timeline by script crashes
+Resolve 21.x, so drag them by hand.
 
-## Generating a cut list yourself
-For a rough cut from known ranges, prefer `rough_cut` (direct API, verified). An OTIO or CMX3600 EDL written by
-another tool can be imported with `import_assets(kind='timeline')`; check item counts and offline media afterwards.
+quirks: timeline-import, fcpxml-bundle, srt-append-crash, enum-constants.

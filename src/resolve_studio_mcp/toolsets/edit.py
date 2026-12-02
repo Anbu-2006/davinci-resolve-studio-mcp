@@ -645,7 +645,7 @@ def playhead(
     timecode: Annotated[str, Field(description="Move the playhead here, e.g. '01:00:05:00'; empty = only read")] = "",
     timeline: TimelineRef = "current",
 ) -> dict[str, Any]:
-    """Read or move the playhead, and see which clip is under it."""
+    """Read the playhead position, or move it to a timecode, and see which clip is under it."""
     tl = c.timeline(timeline)
     if timecode:
         c.api(tl, "Timeline.SetCurrentTimecode", timecode)

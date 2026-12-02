@@ -1,21 +1,21 @@
-# Deliver page: render queue, presets, Quick Export, interchange export
+# Deliver page: render
+Toolset: render (presets are in advanced).
 
-| Feature | Sub-features / options | Tool |
-|---|---|---|
-| Formats and codecs | GetRenderFormats {format: ext}; GetRenderCodecs(ext) {description: codec id} - setters need the id | `render_and_verify(action='formats', params={format:'mov'})` |
-| Render job | preset, format+codec, TargetDir, CustomName (never ''), MarkIn/MarkOut (absolute frames), SelectAllFrames, resolution, FrameRate, VideoQuality, audio codec/bit depth/sample rate, ExportAlpha, colour/gamma tags, H.264/H.265 profile, subtitles (BurnIn/EmbeddedCaptions/SeparateFile), unique filenames, frame handles, data burn-in | `render_and_verify(action='prepare', params={...})` (job read back from the queue) |
-| Render mode | individual clips (0) / single clip (1) | `call(handle='project', method='SetCurrentRenderMode')` |
-| Start / stop | StartRendering(job ids) - confirmed; StopRendering | `render_and_verify(action='start')`, `call(handle='project', method='StopRendering')` |
-| Progress | GetRenderJobStatus (CompletionPercentage; status text is localised) | `render_and_verify(action='status')` |
-| Prove the file | exists, size, ffprobe codec/size/frames | `render_and_verify(action='verify', params={job_id, expected_frames})` |
-| Presets | list, load, save as new, update, delete; import/export preset files; Quick Export flag | `find(kind='render_presets')`, `call(handle='project', method='LoadRenderPreset')` |
-| Quick Export | RenderWithQuickExport(preset, {TargetDir, CustomName, VideoQuality, EnableUpload}) - async; poll GetRenderWithQuickExportStatus | `call(handle='project', ...)` |
-| Burn-in | LoadBurnInPreset per project / item; import/export burn-in presets | `call` |
-| Timeline interchange | OTIO, DRT, EDL (+CDL/SDL/missing clips), AAF (new/existing), FCP7 XML, FCPXML 1.8-1.10, CSV/TAB, ALE, HDR10, Dolby Vision XML | `render_and_verify(action='export_timeline', params={format})` |
-| Still frames | ExportCurrentFrameAsStill, ExportFrame | `export_frame` |
-| Photo delivery | SetPhotoRenderSettings, RenderPhotosWithQuickExport | guide('photo') |
+| What | Tool |
+|---|---|
+| Everything in one call, with a check of the file | `render_timeline preset='H.264 Master' file_name='final'` |
+| Queue and progress | `get_render_info what='queue'` |
+| Formats, codecs, presets, sizes | `get_render_info what='codecs' format='mp4'` |
+| Only the settings | `set_render format='mp4' codec='H264' folder='...'` |
+| Queue: add, start, stop, delete | `render_jobs action='add'` |
+| Quick Export | `render_timeline quick_export='YouTube'` |
+| Render presets, burn-in presets | `presets kind='render' action='list'` |
+| Timeline files for other apps | `timeline_files action='export' format='xml'` |
 
-## Not scriptable (21.2)
-GetRenderSettings (read the job back instead), Render in Place, remote render management, YouTube/Vimeo account
-setup. guide('quirks'): render-settings-carry-over, start-rendering-false, localized-status, render-codec-ids,
-render-setters-switch-page, render-close-wedge, fcpxml-bundle.
+A render that takes longer than wait_seconds goes on in Resolve: call `render_timeline job_id='...'` again.
+An existing file is only overwritten with confirm=true. Uploading also needs confirm=true.
+
+## Not possible by script
+Reading the current render settings, Render in Place, remote rendering, setting up accounts.
+
+quirks: render-settings-carry-over, start-rendering-false, localized-status, render-codec-ids, render-setters-switch-page, render-close-wedge.

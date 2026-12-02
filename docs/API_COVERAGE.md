@@ -1,0 +1,628 @@
+# API coverage
+
+Every method of the DaVinci Resolve Studio 21.2 scripting API, and the tool that uses it.
+Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' means a tool can call it. It does not mean it was tested on a live Resolve.
+
+| | Count |
+|---|---|
+| Methods in the API file | 530 |
+| Covered by a tool | 524 |
+| Not covered | 6 |
+| Not supported (old methods no longer in the API file) | 20 |
+| Tools | 78 |
+
+## Resolve (44 of 50)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetProjectManager | covered | analyze_media, analyze_timeline, api_call and 63 more | safe | <=20.x |
+| GetMediaStorage | covered | api_call, browse_storage, clone_media and 3 more | safe | <=20.x |
+| Fusion | covered | edit_fusion, get_fusion, run_fusion_script | safe | 21.2 |
+| GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
+| GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
+| GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
+| GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
+| OpenPage | covered | arrange_items, keyboard_command, luts and 1 more | nav | <=20.x |
+| GetCurrentPage | covered | get_page, keyboard_command, open_page and 1 more | safe | <=20.x |
+| SetHighPriority | covered | resolve_system | write | <=20.x |
+| GetVersion | covered | resolve_system | safe | <=20.x |
+| GetVersionString | covered | status | safe | <=20.x |
+| GetProductName | covered | status | safe | <=20.x |
+| IsStudio | covered | resolve_system | safe | <=20.x |
+| GetExtrasPackages | covered | extras_packages | safe | 21.2 |
+| InstallExtrasPackage | covered | extras_packages | destructive | 21.2 |
+| UninstallExtrasPackage | covered | extras_packages | destructive | 21.2 |
+| GetLayoutPresetList | covered | presets | safe | <=20.x |
+| GetEffectsList | covered | clip_effects | safe | 21.1.2 |
+| LoadLayoutPreset | covered | presets | write | <=20.x |
+| UpdateLayoutPreset | covered | presets | write | <=20.x |
+| ExportLayoutPreset | covered | presets | export | <=20.x |
+| DeleteLayoutPreset | covered | presets | destructive | <=20.x |
+| SaveLayoutPreset | covered | presets | write | <=20.x |
+| ImportLayoutPreset | covered | presets | write | <=20.x |
+| Quit | not covered | left out on purpose: the AI must not close Resolve | destructive | <=20.x |
+| ImportRenderPreset | covered | presets | write | <=20.x |
+| ExportRenderPreset | covered | presets | export | <=20.x |
+| GetBurnInPresetList | covered | presets | safe | <=20.x |
+| DeleteBurnInPreset | covered | presets | destructive | <=20.x |
+| ImportBurnInPreset | covered | presets | write | <=20.x |
+| ExportBurnInPreset | covered | presets | export | <=20.x |
+| GetKeyboardPresetList | covered | presets | safe | <=20.x |
+| LoadKeyboardPreset | covered | presets | write | <=20.x |
+| DeleteKeyboardPreset | covered | presets | destructive | <=20.x |
+| GetCurrentKeyboardPreset | covered | keyboard_command, presets, resolve_system | safe | <=20.x |
+| ImportKeyboardPreset | covered | presets | write | <=20.x |
+| ExportKeyboardPreset | covered | keyboard_command, presets | export | <=20.x |
+| GetKeyframeMode | covered | keyframe_mode | safe | <=20.x |
+| SetKeyframeMode | covered | keyframe_mode | write | <=20.x |
+| GetFairlightPresets | covered | get_audio | safe | 20.2.2 |
+| DisableBackgroundTasksForCurrentResolveSession | not covered | left out on purpose: cannot be undone without a restart | destructive | 21.0 |
+| ValidateDCTL | covered | luts | safe | 21.1 |
+| EncryptDCTL | covered | luts | export | 21.1 |
+| GetUserPreferencesPresetList | covered | presets | safe | <=20.x |
+| LoadUserPreferencesPreset | covered | presets | destructive | <=20.x |
+| SaveUserPreferencesPreset | covered | presets | write | <=20.x |
+| DeleteUserPreferencesPreset | covered | presets | destructive | <=20.x |
+| ImportUserPreferencesPreset | covered | presets | write | <=20.x |
+| ExportUserPreferencesPreset | covered | presets | export | <=20.x |
+
+## ProjectManager (27 of 27)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| LoadProject | covered | project_manager | destructive | <=20.x |
+| CreateProject | covered | project_manager | write | 20.2.2 |
+| DeleteProject | covered | project_manager | destructive | <=20.x |
+| SaveProject | covered | project_manager | write | <=20.x |
+| GetCurrentProject | covered | analyze_media, analyze_timeline, api_call and 61 more | safe | <=20.x |
+| CreateFolder | covered | project_manager | write | <=20.x |
+| GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
+| GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
+| GotoRootFolder | covered | project_manager | nav | <=20.x |
+| GotoParentFolder | covered | project_manager | nav | <=20.x |
+| OpenFolder | covered | project_manager | nav | <=20.x |
+| ImportProject | covered | project_manager | write | <=20.x |
+| ExportProject | covered | project_manager | export | <=20.x |
+| ArchiveProject | covered | project_manager | export | <=20.x |
+| RestoreProject | covered | project_manager | write | <=20.x |
+| GetProjectLastModifiedTime | covered | list_projects | safe | <=20.x |
+| GetProjectAttributesInCurrentFolder | covered | list_projects | safe | <=20.x |
+| CloseProject | covered | project_manager | destructive | <=20.x |
+| GetCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
+| DeleteFolder | covered | project_manager | destructive | <=20.x |
+| GetCurrentDatabase | covered | list_projects, project_manager | safe | <=20.x |
+| GetDatabaseList | covered | list_projects | safe | <=20.x |
+| SetCurrentDatabase | covered | project_manager | destructive | <=20.x |
+| LoadCloudProject | covered | cloud_projects | destructive | <=20.x |
+| CreateCloudProject | covered | cloud_projects | destructive | <=20.x |
+| ImportCloudProject | covered | cloud_projects | destructive | <=20.x |
+| RestoreCloudProject | covered | cloud_projects | destructive | <=20.x |
+
+## Project (67 of 67)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetMediaPool | covered | analyze_media, api_call, append_clips and 28 more | safe | <=20.x |
+| GetCurrentTimeline | covered | analyze_timeline, api_call, append_clips and 39 more | safe | <=20.x |
+| SetCurrentTimeline | covered | append_clips, manage_timeline, reframe_timeline and 1 more | nav | <=20.x |
+| GetTimelineCount | covered | list_timelines | safe | <=20.x |
+| GetTimelineByIndex | covered | list_timelines | safe | <=20.x |
+| GetPhotoAlbumCount | covered | get_photos | safe | <=20.x |
+| GetPhotoAlbumByIndex | covered | get_photos | safe | <=20.x |
+| GetCurrentPhotoAlbum | covered | color_groups, get_photos, manage_photos and 1 more | safe | <=20.x |
+| SetCurrentPhotoAlbum | covered | manage_photos | nav | <=20.x |
+| GetGallery | covered | api_call, gallery, grab_still | safe | <=20.x |
+| GetName | covered | (used by every tool) | safe | <=20.x |
+| SetName | covered | project_manager | write | 20.2 |
+| GetProjectSettingsPresetList | covered | presets | safe | <=20.x |
+| SetProjectSettingsPreset | covered | presets | destructive | <=20.x |
+| DeleteProjectSettingsPreset | covered | presets | destructive | <=20.x |
+| SaveCurrentProjectSettingsAsNewPreset | covered | presets | write | <=20.x |
+| UpdateProjectSettingsPreset | covered | presets | write | <=20.x |
+| ExportProjectSettingsPreset | covered | presets | export | <=20.x |
+| ImportProjectSettingsPreset | covered | presets | write | <=20.x |
+| GetRenderJobList | covered | get_render_info, render_jobs, render_timeline | safe | <=20.x |
+| GetRenderPresetList | covered | get_render_info, presets | safe | <=20.x |
+| LoadRenderPreset | covered | presets, render_timeline, set_render | write | <=20.x |
+| SaveAsNewRenderPreset | covered | presets | write | <=20.x |
+| DeleteRenderPreset | covered | presets | destructive | <=20.x |
+| UpdateRenderPreset | covered | presets | write | 21.1 |
+| SetQuickExportEnabledForRenderPreset | covered | presets | write | 21.1 |
+| StartRendering | covered | render_jobs, render_timeline | write | <=20.x |
+| StopRendering | covered | render_jobs | nav | <=20.x |
+| IsRenderingInProgress | covered | get_render_info, render_jobs, render_timeline | safe | <=20.x |
+| AddRenderJob | covered | render_jobs, render_timeline | write | <=20.x |
+| DeleteRenderJob | covered | render_jobs, render_timeline | destructive | <=20.x |
+| DeleteAllRenderJobs | covered | render_jobs | destructive | <=20.x |
+| SetRenderSettings | covered | render_timeline, set_render | write | 21.0.4 |
+| GetRenderResolutions | covered | get_render_info | safe | <=20.x |
+| GetSettings | covered | get_project_settings, manage_timeline, reframe_timeline and 1 more | safe | <=20.x |
+| SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
+| GetRenderJobStatus | covered | get_render_info, render_timeline | safe | <=20.x |
+| GetQuickExportRenderPresets | covered | get_render_info | safe | <=20.x |
+| RenderWithQuickExport | covered | render_timeline | write | 21.1.1 |
+| GetRenderWithQuickExportStatus | covered | get_render_info, render_timeline | safe | <=20.x |
+| GetPhotoQuickExportRenderPresets | covered | get_render_info | safe | <=20.x |
+| SetPhotoRenderSettings | covered | render_photos | write | <=20.x |
+| RenderPhotosWithQuickExport | covered | render_photos | write | <=20.x |
+| GetRenderFormats | covered | get_render_info | safe | <=20.x |
+| GetAudioRenderFormats | covered | get_render_info | safe | 21.1 |
+| GetRenderCodecs | covered | get_render_info | safe | <=20.x |
+| GetAudioRenderCodecs | covered | get_render_info | safe | 21.1 |
+| GetCurrentRenderFormatAndCodec | covered | get_render_info, render_timeline, set_render | safe | <=20.x |
+| SetCurrentRenderFormatAndCodec | covered | render_timeline, set_render | write | <=20.x |
+| GetCurrentRenderMode | covered | get_render_info | safe | <=20.x |
+| SetCurrentRenderMode | covered | render_timeline, set_render | write | <=20.x |
+| RefreshLUTList | covered | luts | nav | <=20.x |
+| GetUniqueId | covered | resolve_system, save_project | safe | <=20.x |
+| InsertAudioToCurrentTrackAtPlayhead | covered | insert_audio_at_playhead | write | <=20.x |
+| LoadBurnInPreset | covered | presets | write | <=20.x |
+| ExportCurrentFrameAsStill | covered | export_current_frame | safe | <=20.x |
+| GetColorGroupsList | covered | color_groups | safe | <=20.x |
+| AddColorGroup | covered | color_groups | write | <=20.x |
+| DeleteColorGroup | covered | color_groups | destructive | <=20.x |
+| ApplyFairlightPresetToCurrentTimeline | covered | edit_audio | destructive | 20.2.2 |
+| ResetIntellisearchAnalysis | covered | resolve_system | destructive | <=20.x |
+| GenerateSpeech | covered | generate_speech | write | 21.0 |
+| GetTranscribeAudioStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
+| GetAnalyzeForSlateStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
+| GetSmartReframeStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
+| GetDetectSceneCutsStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
+| GetCreateSubtitlesFromAudioStatus | covered | analyze_media, analyze_timeline, enhance_clips and 2 more | safe | <=20.x |
+
+## MediaPool (32 of 32)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| AddSubFolder | covered | manage_media | write | <=20.x |
+| GetCurrentFolder | covered | analyze_media, import_media, list_media and 1 more | safe | <=20.x |
+| RefreshFolders | covered | manage_media | nav | <=20.x |
+| SetCurrentFolder | covered | import_media, manage_media, manage_timeline | nav | <=20.x |
+| GetRootFolder | covered | analyze_media, api_call, append_clips and 26 more | safe | <=20.x |
+| CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
+| AppendToTimeline | covered | append_clips | write | <=20.x |
+| CreateEmptyTimeline | covered | append_clips, manage_timeline | write | <=20.x |
+| ImportTimelineFromFile | covered | timeline_files | write | <=20.x |
+| DeleteTimelines | covered | manage_timeline | destructive | <=20.x |
+| CreateEmptyPhotoAlbum | covered | manage_photos | write | <=20.x |
+| CreatePhotoAlbumFromPhotos | covered | manage_photos | write | <=20.x |
+| DeletePhotoAlbums | covered | manage_photos | destructive | <=20.x |
+| AddToPhotoAlbum | covered | manage_photos | write | <=20.x |
+| ExportMetadata | covered | manage_media | export | <=20.x |
+| DeleteClips | covered | manage_media | destructive | <=20.x |
+| ImportFolderFromFile | covered | import_media | write | <=20.x |
+| DeleteFolders | covered | manage_media | destructive | <=20.x |
+| MoveClips | covered | manage_media | write | <=20.x |
+| MoveFolders | covered | manage_media | write | <=20.x |
+| GetClipMatteList | covered | get_clip | safe | <=20.x |
+| GetTimelineMatteList | covered | list_media | safe | <=20.x |
+| DeleteClipMattes | covered | manage_media | destructive | <=20.x |
+| RelinkClips | covered | manage_media | write | <=20.x |
+| UnlinkClips | covered | manage_media | destructive | <=20.x |
+| ImportMedia | covered | import_media | write | <=20.x |
+| GetUniqueId | covered | resolve_system | safe | <=20.x |
+| CreateStereoClip | covered | sync_clips | write | <=20.x |
+| CreateMulticamClip | covered | sync_clips | write | 21.1 |
+| AutoSyncAudio | covered | sync_clips | write | <=20.x |
+| GetSelectedClips | covered | analyze_media, api_call, append_clips and 25 more | safe | 21.0.4 |
+| SetSelectedClip | covered | manage_media | nav | <=20.x |
+
+## MediaPoolItem (49 of 49)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetName | covered | import_media, list_media, manage_media and 1 more | safe | <=20.x |
+| SetName | covered | set_clip | write | 20.2 |
+| GetTimeline | covered | get_clip | safe | <=20.x |
+| GetPhotoAlbum | covered | get_clip | safe | <=20.x |
+| GetParentFolder | covered | get_clip, manage_timeline | safe | 21.1.2 |
+| GetMetadata | covered | get_clip | safe | <=20.x |
+| SetMetadata | covered | set_clip | write | <=20.x |
+| GetThirdPartyMetadata | covered | get_clip | safe | <=20.x |
+| SetThirdPartyMetadata | covered | set_clip | write | <=20.x |
+| GetMediaId | covered | get_clip | safe | <=20.x |
+| AddMarker | covered | edit_markers | write | <=20.x |
+| DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
+| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
+| ExportThumbnails | covered | contact_sheet | safe | 21.2 |
+| DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
+| DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
+| GetMarkers | covered | edit_markers, get_clip, get_markers | safe | <=20.x |
+| GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
+| UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |
+| GetMarkerCustomData | covered | edit_markers | safe | <=20.x |
+| AddFlag | covered | set_clip | write | <=20.x |
+| GetFlagList | covered | get_clip, set_clip | safe | <=20.x |
+| ClearFlags | covered | set_clip | write | <=20.x |
+| GetClipColor | covered | get_clip, set_clip | safe | <=20.x |
+| SetClipColor | covered | set_clip | write | <=20.x |
+| ClearClipColor | covered | set_clip | write | <=20.x |
+| LinkFullResolutionMedia | covered | manage_media | write | 20.0 |
+| LinkProxyMedia | covered | manage_media | write | <=20.x |
+| UnlinkProxyMedia | covered | manage_media | write | <=20.x |
+| ReplaceClip | covered | manage_media | destructive | <=20.x |
+| ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
+| GetClipProperty | covered | get_clip, list_media, manage_media and 1 more | safe | <=20.x |
+| SetClipProperty | covered | set_clip | write | <=20.x |
+| GetUniqueId | covered | get_clip | safe | <=20.x |
+| TranscribeAudio | covered | analyze_media | write | 21.0 |
+| ClearTranscription | covered | analyze_media | destructive | <=20.x |
+| PerformAudioClassification | covered | analyze_media | write | 21.0 |
+| ClearAudioClassification | covered | analyze_media | destructive | 21.0 |
+| GetAudioMapping | covered | get_clip | safe | <=20.x |
+| SetAudioMapping | covered | set_clip | write | 21.1 |
+| GetMarkInOut | covered | get_clip, set_clip | safe | <=20.x |
+| SetMarkInOut | covered | set_clip | write | <=20.x |
+| ClearMarkInOut | covered | set_clip | write | <=20.x |
+| MonitorGrowingFile | covered | manage_media | write | 20.0 |
+| RemoveMotionBlur | covered | analyze_media | write | 21.0 |
+| AnalyzeForIntellisearch | covered | analyze_media | write | 21.0 |
+| AnalyzeForSlate | covered | analyze_media | write | 21.0 |
+| GetTranscription | covered | get_clip | safe | 21.1 |
+| SetTranscription | covered | set_clip | write | 21.1.2 |
+
+## Timeline (70 of 70)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetName | covered | (names and handles in every answer) | safe | <=20.x |
+| SetName | covered | manage_timeline | write | 20.2 |
+| GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
+| SetIsEnabled | covered | manage_timeline | write | 21.1.2 |
+| GetStartFrame | covered | get_timeline | safe | <=20.x |
+| GetEndFrame | covered | get_timeline | safe | <=20.x |
+| GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 7 more | safe | <=20.x |
+| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 7 more | safe | <=20.x |
+| GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
+| GetCurrentTimecode | covered | export_current_frame, playhead, view_frame | safe | <=20.x |
+| SetCurrentTimecode | covered | insert_element, playhead | nav | <=20.x |
+| GetCurrentVideoItem | covered | analyze_timeline, api_call, apply_grade and 25 more | safe | <=20.x |
+| AddMarker | covered | edit_markers | write | <=20.x |
+| DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
+| DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
+| DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
+| GetMarkers | covered | edit_markers, get_markers | safe | <=20.x |
+| GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
+| UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |
+| GetMarkerCustomData | covered | edit_markers | safe | <=20.x |
+| GetCurrentClipThumbnailImage | covered | clip_thumbnail | safe | <=20.x |
+| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
+| ExportThumbnails | covered | contact_sheet | safe | 21.2 |
+| AddTrack | covered | manage_tracks | write | <=20.x |
+| DeleteTrack | covered | manage_tracks | destructive | <=20.x |
+| GetTrackSubType | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| SetTrackEnable | covered | manage_tracks | write | <=20.x |
+| GetIsTrackEnabled | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| SetTrackLock | covered | manage_tracks | write | <=20.x |
+| GetIsTrackLocked | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| DeleteClips | covered | arrange_items | destructive | <=20.x |
+| DeleteGaps | covered | arrange_items | destructive | 21.1.2 |
+| SetClipsLinked | covered | arrange_items | write | <=20.x |
+| MoveItems | covered | arrange_items | write | 21.1.2 |
+| NormalizeAudioLevel | covered | edit_audio | write | 21.1 |
+| AutoAlignClips | covered | arrange_items | write | 21.1 |
+| GetNormalizeAudioModes | covered | get_audio | safe | 21.1 |
+| GetTrackName | covered | analyze_timeline, edit_audio, get_audio and 4 more | safe | <=20.x |
+| SetTrackName | covered | manage_tracks | write | <=20.x |
+| DuplicateTimeline | covered | manage_timeline, reframe_timeline | write | <=20.x |
+| GrabStill | covered | gallery, grab_still | write | <=20.x |
+| GrabAllStills | covered | gallery, grab_still | write | <=20.x |
+| CreateCompoundClip | covered | arrange_items | write | <=20.x |
+| CreateFusionClip | covered | arrange_items | write | <=20.x |
+| Export | covered | timeline_files | export | 21.1 |
+| GetSettings | covered | export_current_frame, get_timeline, manage_timeline and 3 more | safe | <=20.x |
+| SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
+| GetStartTimecode | covered | export_current_frame, get_timeline, view_frame | safe | <=20.x |
+| SetStartTimecode | covered | manage_timeline | write | <=20.x |
+| ImportIntoTimeline | covered | timeline_files | write | <=20.x |
+| InsertGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
+| InsertFusionGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
+| InsertFusionCompositionIntoTimeline | covered | insert_element | write | <=20.x |
+| InsertOFXGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
+| InsertTitleIntoTimeline | covered | insert_element | write | <=20.x |
+| InsertFusionTitleIntoTimeline | covered | insert_element | write | <=20.x |
+| CreateSubtitlesFromAudio | covered | analyze_timeline | write | 21.1.1 |
+| GetUniqueId | covered | get_timeline | safe | <=20.x |
+| DetectSceneCuts | covered | analyze_timeline | write | 21.1.1 |
+| ConvertTimelineToStereo | covered | manage_timeline | destructive | <=20.x |
+| GetNodeGraph | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| AnalyzeDolbyVision | covered | analyze_timeline | write | <=20.x |
+| GetMediaPoolItem | covered | get_timeline | safe | <=20.x |
+| GetMarkInOut | covered | get_timeline, manage_timeline | safe | <=20.x |
+| SetMarkInOut | covered | manage_timeline | write | <=20.x |
+| ClearMarkInOut | covered | manage_timeline | write | <=20.x |
+| GetVoiceIsolationState | covered | get_audio | safe | 20.1 |
+| SetVoiceIsolationState | covered | edit_audio | write | 20.1 |
+| SetOutputBlanking | covered | manage_timeline | write | 21.1 |
+| GetOutputBlanking | covered | get_timeline | safe | 21.1 |
+
+## TimelineItem (110 of 110)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetType | covered | get_item | safe | 21.1 |
+| AddTransition | covered | clip_effects | write | 21.1 |
+| GetName | covered | apply_grade, arrange_items, clip_effects and 3 more | safe | <=20.x |
+| SetName | covered | set_item | write | 20.2 |
+| GetStart | covered | analyze_timeline, arrange_items, edit_audio and 8 more | safe | <=20.x |
+| GetEnd | covered | analyze_timeline, arrange_items, edit_audio and 8 more | safe | <=20.x |
+| GetSourceStartFrame | covered | get_item | safe | <=20.x |
+| GetSourceEndFrame | covered | get_item | safe | <=20.x |
+| GetSourceStartTime | covered | get_item | safe | <=20.x |
+| GetSourceEndTime | covered | get_item | safe | <=20.x |
+| GetDuration | covered | append_clips, get_item | safe | <=20.x |
+| GetLeftOffset | covered | get_item | safe | <=20.x |
+| GetRightOffset | covered | get_item | safe | <=20.x |
+| SetLeftOffset | covered | set_item | write | <=20.x |
+| SetRightOffset | covered | set_item | write | <=20.x |
+| GetFusionCompCount | covered | fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompNameList | covered | fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompByIndex | covered | edit_fusion, get_fusion, insert_element and 1 more | safe | <=20.x |
+| GetFusionCompByName | covered | edit_fusion, get_fusion, run_fusion_script | safe | <=20.x |
+| AddFusionComp | covered | fusion_comps | write | <=20.x |
+| AddEffect | covered | clip_effects | write | 21.1.2 |
+| GetEffects | covered | clip_effects, edit_fusion, get_fusion and 2 more | safe | 21.1.2 |
+| DeleteEffects | covered | clip_effects | destructive | 21.1.2 |
+| GetMediaPoolItem | covered | get_item | safe | <=20.x |
+| AddMarker | covered | edit_markers | write | <=20.x |
+| DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
+| DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
+| DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
+| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
+| ExportThumbnails | covered | contact_sheet | safe | 21.2 |
+| GetMarkers | covered | edit_markers, get_markers | safe | <=20.x |
+| GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
+| UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |
+| GetMarkerCustomData | covered | edit_markers | safe | <=20.x |
+| SetProperties | covered | set_item | write | <=20.x |
+| GetProperties | covered | clip_effects, get_item | safe | <=20.x |
+| SetSpeed | covered | set_item | write | <=20.x |
+| GetSpeed | covered | get_item | safe | <=20.x |
+| AddFlag | covered | set_item | write | <=20.x |
+| GetFlagList | covered | get_item, set_item | safe | <=20.x |
+| ClearFlags | covered | set_item | write | <=20.x |
+| GetStereoConvergenceValues | covered | get_item | safe | <=20.x |
+| GetStereoLeftFloatingWindowParams | covered | get_item | safe | <=20.x |
+| GetStereoRightFloatingWindowParams | covered | get_item | safe | <=20.x |
+| GetClipColor | covered | get_item, set_item | safe | <=20.x |
+| SetClipColor | covered | set_item | write | <=20.x |
+| ClearClipColor | covered | set_item | write | <=20.x |
+| ImportFusionComp | covered | fusion_comps | write | <=20.x |
+| ExportFusionComp | covered | fusion_comps | export | <=20.x |
+| DeleteFusionCompByName | covered | fusion_comps | destructive | <=20.x |
+| LoadFusionCompByName | covered | fusion_comps | write | <=20.x |
+| RenameFusionCompByName | covered | fusion_comps | write | <=20.x |
+| RenameVersionByName | covered | grade_versions | write | <=20.x |
+| DeleteVersionByName | covered | grade_versions | destructive | <=20.x |
+| LoadVersionByName | covered | grade_versions | write | <=20.x |
+| AddVersion | covered | grade_versions | write | <=20.x |
+| GetVersionNameList | covered | grade_versions | safe | <=20.x |
+| SetCDL | covered | set_grade | write | <=20.x |
+| GetCDL | covered | get_grade, set_grade | safe | 21.2 |
+| AddTake | covered | arrange_items | write | <=20.x |
+| GetSelectedTakeIndex | covered | arrange_items, get_item | safe | <=20.x |
+| GetTakesCount | covered | arrange_items, get_item | safe | <=20.x |
+| AnalyzeAudioLevels | covered | measure_audio | safe | 21.1.2 |
+| GetTakeByIndex | covered | get_item | safe | <=20.x |
+| DeleteTakeByIndex | covered | arrange_items | destructive | <=20.x |
+| SelectTakeByIndex | covered | arrange_items | write | <=20.x |
+| FinalizeTake | covered | arrange_items | destructive | <=20.x |
+| CopyGrades | covered | apply_grade | destructive | <=20.x |
+| ApplyAutoColor | covered | apply_grade | write | 21.2 |
+| SetAutoColorEnabled | covered | apply_grade | write | 21.2 |
+| GetAutoColorEnabled | covered | apply_grade, get_grade | safe | 21.2 |
+| ClearAutoColor | covered | apply_grade | write | 21.2 |
+| CopyAttributes | covered | arrange_items | write | 21.1.2 |
+| GetClipEnabled | covered | get_item | safe | <=20.x |
+| SetClipEnabled | covered | set_item | write | <=20.x |
+| GetCurrentVersion | covered | get_grade, grade_versions | safe | <=20.x |
+| UpdateSidecar | covered | arrange_items | write | <=20.x |
+| GetUniqueId | covered | arrange_items, get_item | safe | <=20.x |
+| LoadBurnInPreset | covered | set_item | write | <=20.x |
+| CreateMagicMask | covered | enhance_clips | write | <=20.x |
+| RegenerateMagicMask | covered | enhance_clips | write | <=20.x |
+| Stabilize | covered | enhance_clips | write | <=20.x |
+| SmartReframe | covered | enhance_clips, reframe_timeline | write | 21.1.1 |
+| GetNodeGraph | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| GetColorGroup | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| AssignToColorGroup | covered | color_groups | write | <=20.x |
+| RemoveFromColorGroup | covered | color_groups | write | <=20.x |
+| ExportLUT | covered | luts | export | <=20.x |
+| GetLinkedItems | covered | arrange_items, get_item | safe | <=20.x |
+| GetTrackTypeAndIndex | covered | get_item, insert_element | safe | <=20.x |
+| GetPosition | covered | get_item | safe | <=20.x |
+| SetPosition | covered | set_item | write | <=20.x |
+| GetSourceAudioChannelMapping | covered | get_item | safe | <=20.x |
+| SetSourceAudioChannelMapping | covered | edit_audio | write | 21.1 |
+| GetIsColorOutputCacheEnabled | covered | get_item | safe | <=20.x |
+| GetIsFusionOutputCacheEnabled | covered | get_item | safe | <=20.x |
+| SetColorOutputCache | covered | set_item | write | <=20.x |
+| SetFusionOutputCache | covered | set_item | write | <=20.x |
+| GetVoiceIsolationState | covered | get_item | safe | 20.1 |
+| SetVoiceIsolationState | covered | edit_audio | write | 20.1 |
+| ResetAllNodeColors | covered | apply_grade | write | 20.2 |
+| SetOutputBlanking | covered | set_item | write | 21.1 |
+| GetOutputBlanking | covered | get_item | safe | 21.1 |
+| SetUseTimelineForOutputBlanking | covered | set_item | write | <=20.x |
+| GetUseTimelineForOutputBlanking | covered | get_item | safe | <=20.x |
+| PerformMulticamSmartSwitch | covered | arrange_items | write | 21.1 |
+| FlattenMulticam | covered | arrange_items | destructive | 21.1 |
+| GetFades | covered | get_item | safe | <=20.x |
+| SetFades | covered | set_item | write | <=20.x |
+| RippleDeleteSilence | covered | edit_audio | destructive | 21.1.2 |
+
+## ColorGroup (6 of 6)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetName | covered | color_groups, get_grade | safe | <=20.x |
+| SetName | covered | color_groups | write | 20.2 |
+| GetClipsInTimeline | covered | color_groups | safe | <=20.x |
+| GetPhotosInPhotoAlbum | covered | color_groups | safe | <=20.x |
+| GetPreClipNodeGraph | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| GetPostClipNodeGraph | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+
+## Effect (6 of 6)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetInfo | covered | clip_effects, get_item | safe | 21.1.2 |
+| GetIsEnabled | covered | clip_effects, get_item | safe | 21.1.2 |
+| SetIsEnabled | covered | clip_effects | write | 21.1.2 |
+| GetFusionComp | covered | edit_fusion, get_fusion, run_fusion_script | safe | 21.1.2 |
+| GetIndex | covered | clip_effects, get_item | safe | 21.1.2 |
+| SetIndex | covered | clip_effects | write | 21.1.2 |
+
+## Folder (14 of 14)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetName | covered | list_media, manage_media | safe | <=20.x |
+| GetParentFolder | covered | list_media | safe | 21.1.2 |
+| GetSubFolderList | covered | list_media, manage_media | safe | <=20.x |
+| GetClipList | covered | list_media, manage_media | safe | <=20.x |
+| GetIsFolderStale | covered | manage_media | safe | <=20.x |
+| GetUniqueId | covered | (names and handles in every answer) | safe | <=20.x |
+| Export | covered | manage_media | export | 21.1 |
+| TranscribeAudio | covered | analyze_media | write | 21.0 |
+| ClearTranscription | covered | analyze_media | destructive | <=20.x |
+| PerformAudioClassification | covered | analyze_media | write | 21.0 |
+| ClearAudioClassification | covered | analyze_media | destructive | 21.0 |
+| RemoveMotionBlur | covered | analyze_media | write | 21.0 |
+| AnalyzeForIntellisearch | covered | analyze_media | write | 21.0 |
+| AnalyzeForSlate | covered | analyze_media | write | 21.0 |
+
+## Gallery (8 of 8)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetAlbumName | covered | gallery, grab_still | safe | <=20.x |
+| SetAlbumName | covered | gallery | write | <=20.x |
+| GetCurrentStillAlbum | covered | gallery, grab_still | safe | <=20.x |
+| SetCurrentStillAlbum | covered | gallery | nav | <=20.x |
+| CreateGalleryStillAlbum | covered | gallery | write | <=20.x |
+| CreateGalleryPowerGradeAlbum | covered | gallery | write | <=20.x |
+| GetGalleryStillAlbums | covered | gallery | safe | <=20.x |
+| GetGalleryPowerGradeAlbums | covered | gallery | safe | <=20.x |
+
+## GalleryStillAlbum (6 of 6)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetStills | covered | gallery, grab_still | safe | <=20.x |
+| GetLabel | covered | gallery | safe | <=20.x |
+| SetLabel | covered | gallery, grab_still | write | <=20.x |
+| ImportStills | covered | gallery | write | <=20.x |
+| ExportStills | covered | gallery | export | <=20.x |
+| DeleteStills | covered | gallery | destructive | <=20.x |
+
+## Graph (15 of 15)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetNumNodes | covered | apply_grade, get_grade, get_photos and 1 more | safe | <=20.x |
+| SetLUT | covered | set_grade | write | <=20.x |
+| GetLUT | covered | apply_grade, get_grade | safe | <=20.x |
+| SetNodeCacheMode | covered | set_grade | write | <=20.x |
+| GetNodeCacheMode | covered | apply_grade, get_grade | safe | <=20.x |
+| GetNodeLabel | covered | apply_grade, get_grade | safe | <=20.x |
+| SetNodeLabel | covered | set_grade | write | 21.1.2 |
+| GetNodeColor | covered | apply_grade, get_grade | safe | 21.1.2 |
+| SetNodeColor | covered | set_grade | write | 21.1.2 |
+| GetToolsInNode | covered | apply_grade, get_grade | safe | <=20.x |
+| SetNodeEnabled | covered | set_grade | write | <=20.x |
+| GetNodeEnabled | covered | apply_grade, get_grade | safe | 21.2 |
+| ApplyArriCdlLut | covered | apply_grade | destructive | <=20.x |
+| ApplyGradeFromDRX | covered | apply_grade | destructive | 21.1.1 |
+| ResetAllGrades | covered | apply_grade | destructive | <=20.x |
+
+## MediaStorage (11 of 11)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetMountedVolumeList | covered | browse_storage | safe | <=20.x |
+| GetSubFolderList | covered | browse_storage | safe | <=20.x |
+| GetFileList | covered | browse_storage | safe | <=20.x |
+| RevealInStorage | covered | resolve_system | nav | <=20.x |
+| AddItemListToMediaPool | covered | import_media | write | <=20.x |
+| AddClipMattesToMediaPool | covered | manage_media | write | <=20.x |
+| AddTimelineMattesToMediaPool | covered | manage_media | write | <=20.x |
+| StartCloneMedia | covered | clone_media | write | 21.1 |
+| SetCloneToolSettings | covered | clone_media | write | 21.1 |
+| StopCloneMedia | covered | clone_media | nav | 21.1 |
+| GetCloneStatus | covered | clone_media | safe | 21.1 |
+
+## PhotoAlbum (11 of 11)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetName | covered | manage_photos | safe | <=20.x |
+| SetName | covered | manage_photos | write | 20.2 |
+| GetUniqueId | covered | get_photos | safe | <=20.x |
+| GetPhotoList | covered | get_photos, manage_photos | safe | <=20.x |
+| ExportThumbnails | covered | photo_sheet | safe | 21.2 |
+| GetCurrentItem | covered | get_photos | safe | <=20.x |
+| DeletePhotos | covered | manage_photos | destructive | <=20.x |
+| GetNodeGraph | covered | get_photos | safe | <=20.x |
+| GetMediaPoolItem | covered | get_photos | safe | <=20.x |
+| GrabStill | covered | manage_photos | write | <=20.x |
+| GrabAllStills | covered | manage_photos | write | <=20.x |
+
+## PhotoAlbumItem (48 of 48)
+
+| Method | Status | Tool | Kind | Since |
+|---|---|---|---|---|
+| GetName | covered | apply_grade, clip_effects, fusion_comps and 2 more | safe | <=20.x |
+| SetName | covered | set_photo | write | 20.2 |
+| GetUniqueId | covered | get_photos | safe | <=20.x |
+| GetFusionCompCount | covered | fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompNameList | covered | fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompByIndex | covered | edit_fusion, get_fusion, run_fusion_script | safe | <=20.x |
+| GetFusionCompByName | covered | edit_fusion, get_fusion, run_fusion_script | safe | <=20.x |
+| AddFusionComp | covered | fusion_comps | write | <=20.x |
+| DeleteFusionCompByName | covered | fusion_comps | destructive | <=20.x |
+| LoadFusionCompByName | covered | fusion_comps | write | <=20.x |
+| RenameFusionCompByName | covered | fusion_comps | write | <=20.x |
+| ImportFusionComp | covered | fusion_comps | write | <=20.x |
+| ExportFusionComp | covered | fusion_comps | export | <=20.x |
+| GetMediaPoolItem | covered | get_photos | safe | <=20.x |
+| AddFlag | covered | set_photo | write | <=20.x |
+| GetFlagList | covered | get_photos, set_photo | safe | <=20.x |
+| ClearFlags | covered | set_photo | write | <=20.x |
+| GetClipColor | covered | get_photos | safe | <=20.x |
+| SetClipColor | covered | set_photo | write | <=20.x |
+| ClearClipColor | covered | set_photo | write | <=20.x |
+| CopyGrades | covered | apply_grade | destructive | <=20.x |
+| ApplyAutoColor | covered | apply_grade | write | 21.2 |
+| SetAutoColorEnabled | covered | apply_grade | write | 21.2 |
+| GetAutoColorEnabled | covered | apply_grade, get_grade | safe | 21.2 |
+| ClearAutoColor | covered | apply_grade | write | 21.2 |
+| GetCurrentVersion | covered | get_grade, grade_versions | safe | <=20.x |
+| RenameVersionByName | covered | grade_versions | write | <=20.x |
+| DeleteVersionByName | covered | grade_versions | destructive | <=20.x |
+| LoadVersionByName | covered | grade_versions | write | <=20.x |
+| AddVersion | covered | grade_versions | write | <=20.x |
+| GetVersionNameList | covered | grade_versions | safe | <=20.x |
+| SetCDL | covered | set_grade | write | <=20.x |
+| GetCDL | covered | get_grade, set_grade | safe | 21.2 |
+| GetNodeGraph | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| ResetAllNodeColors | covered | apply_grade | write | 20.2 |
+| ExportLUT | covered | luts | export | <=20.x |
+| GetColorGroup | covered | apply_grade, get_grade, set_grade | safe | <=20.x |
+| AssignToColorGroup | covered | color_groups | write | <=20.x |
+| RemoveFromColorGroup | covered | color_groups | write | <=20.x |
+| LoadBurnInPreset | covered | set_photo | write | <=20.x |
+| GetRatings | covered | get_photos | safe | <=20.x |
+| SetRatings | covered | set_photo | write | <=20.x |
+| AddEffect | covered | clip_effects | write | 21.1.2 |
+| GetEffects | covered | clip_effects, edit_fusion, get_fusion and 2 more | safe | 21.1.2 |
+| DeleteEffects | covered | clip_effects | destructive | 21.1.2 |
+| ExportFrame | covered | export_current_frame, view_frame | safe | 21.1.2 |
+| GetProperties | covered | get_photos | safe | <=20.x |
+| SetProperties | covered | set_photo | write | <=20.x |
+
+## Not supported in this version
+
+Old methods that Resolve's README lists as replaced and that are not in the API file any more:
+
+AddItemsToMediaPool, GetClips, GetFiles, GetFlags, GetFoldersInCurrentFolder, GetFusionCompNames, GetItemsInTrack, GetMountedVolumes, GetPresetList, GetPresets, GetProjectsInCurrentFolder, GetProperty, GetRenderJobs, GetRenderPresets, GetSetting, GetSubFolders, GetVersionNames, SetPreset, SetProperty, SetSetting

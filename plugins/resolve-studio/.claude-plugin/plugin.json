@@ -1,0 +1,24 @@
+{
+  "name": "resolve-studio",
+  "displayName": "Resolve Studio",
+  "version": "0.2.0",
+  "description": "Edit, grade and render in DaVinci Resolve Studio, with an allow-list, backups and confirmations",
+  "author": { "name": "resolve-studio-mcp contributors" },
+  "repository": "https://github.com/Anbu-2006/davinci-resolve-studio-mcp",
+  "license": "MIT",
+  "keywords": ["davinci-resolve", "video", "editing", "mcp"],
+  "userConfig": {
+    "projects": {
+      "type": "string",
+      "title": "Projects Claude may change",
+      "description": "Project names, separated by commas. Other projects can only be looked at.",
+      "default": "MCP_TEST"
+    },
+    "toolsets": {
+      "type": "string",
+      "title": "Toolsets",
+      "description": "core, media, edit, color, fusion, fairlight, render, vision, photo, advanced, or all",
+      "default": "core,media,edit,color,render,vision"
+    }
+  }
+}

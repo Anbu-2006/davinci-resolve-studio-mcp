@@ -96,7 +96,7 @@ def export_current_frame(c: Ctx, max_size: MaxSize = 1280) -> Any:
 
 def timecode_frames(tc: str, fps: float) -> int:
     """Frame number of a timecode; drop-frame (';') counts like broadcast timecode."""
-    parts = [int(x) for x in tc.replace(";", ":").split(":")]
+    parts = [int(x) for x in tc.replace(";", ":").split(":") if x.isdigit()]
     need(len(parts) == 4, "BAD_ARGUMENTS", f"'{tc}' is not a timecode like 01:00:05:00.")
     base = round(fps)
     h, m, s, f = parts

@@ -1,6 +1,6 @@
 # resolve-studio-mcp
-> MCP server for DaVinci Resolve Studio 21.x. Start with status(), state_snapshot(), capabilities(query), guide(topic).
-- [README](README.md): install, safety, settings
-- [Page guides](src/resolve_studio_mcp/data/pages): features and the tool for each
-- [Recipes](src/resolve_studio_mcp/data/recipes): step-by-step jobs
-- [Quirks](src/resolve_studio_mcp/data/quirks.json): known Resolve problems
+> MCP server for DaVinci Resolve Studio 21.2. Start with status, then search_features or guide.
+- [INSTALL_FOR_AI](INSTALL_FOR_AI.md): set it up step by step
+- [README](README.md): toolsets, settings, safety, error codes
+- [API coverage](docs/API_COVERAGE.md): every API method and its tool
+- [Skill](plugins/resolve-studio/skills/davinci-resolve/SKILL.md): how to work in Resolve

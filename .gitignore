@@ -18,3 +18,4 @@ DaVinciResolveScript.pyi
 *.so
 *.drp
 *.mcpb
+.claude/

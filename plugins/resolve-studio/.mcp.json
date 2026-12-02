@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "resolve-studio": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--python", "3.12", "--from", "git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp", "resolve-studio-mcp"],
+      "env": {
+        "RESOLVE_STUDIO_MCP_PROJECTS": "${user_config.projects}",
+        "RESOLVE_STUDIO_MCP_TOOLSETS": "${user_config.toolsets}"
+      }
+    }
+  }
+}

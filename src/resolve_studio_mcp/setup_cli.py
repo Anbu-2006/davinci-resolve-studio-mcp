@@ -32,14 +32,26 @@ def checks(paths: dict[str, Path]) -> list[dict[str, Any]]:
     problem = bootstrap.python_problem()
     stub = paths["scripting"] / "DaVinciResolveScript.pyi"
     return [
-        {"check": "Python", "ok": problem is None, "detail": f"{sys.version.split()[0]} {platform.architecture()[0]}",
-         "fix": "Install 64-bit Python 3.12 and install this package with it."},
+        {
+            "check": "Python",
+            "ok": problem is None,
+            "detail": f"{sys.version.split()[0]} {platform.architecture()[0]}",
+            "fix": "Install 64-bit Python 3.12 and install this package with it.",
+        },
         {"check": "Resolve", "ok": paths["app"].exists(), "detail": str(paths["app"]), "fix": "Install DaVinci Resolve Studio 21."},
-        {"check": "Scripting library", "ok": paths["lib"].is_file(), "detail": str(paths["lib"]),
-         "fix": "Install DaVinci Resolve Studio, or set RESOLVE_SCRIPT_LIB to fusionscript.dll."},
+        {
+            "check": "Scripting library",
+            "ok": paths["lib"].is_file(),
+            "detail": str(paths["lib"]),
+            "fix": "Install DaVinci Resolve Studio, or set RESOLVE_SCRIPT_LIB to fusionscript.dll.",
+        },
         {"check": "API file", "ok": stub.is_file(), "detail": str(stub), "fix": "Update to Resolve Studio 21.1 or newer, which includes this file."},
-        {"check": "ffprobe (optional)", "ok": shutil.which("ffprobe") is not None or None, "detail": shutil.which("ffprobe") or "not found",
-         "fix": "Install ffmpeg if you want finished renders to be inspected."},
+        {
+            "check": "ffprobe (optional)",
+            "ok": shutil.which("ffprobe") is not None or None,
+            "detail": shutil.which("ffprobe") or "not found",
+            "fix": "Install ffmpeg if you want finished renders to be inspected.",
+        },
     ]
 
 
@@ -113,18 +125,40 @@ def client_settings(command: list[str], env: dict[str, str]) -> dict[str, dict[s
     plain = entry(command, env)
     stdio = {"type": "stdio", **plain}
     pretty = lambda d: json.dumps(d, indent=2, ensure_ascii=False)  # noqa: E731
-    codex = [f"[mcp_servers.{NAME}]", f"command = {toml_text(command[0])}", f"args = [{', '.join(toml_text(a) for a in command[1:])}]",
-             "startup_timeout_sec = 60", "tool_timeout_sec = 600", "", f"[mcp_servers.{NAME}.env]", *[f"{k} = {toml_text(v)}" for k, v in env.items()]]
+    codex = [
+        f"[mcp_servers.{NAME}]",
+        f"command = {toml_text(command[0])}",
+        f"args = [{', '.join(toml_text(a) for a in command[1:])}]",
+        "startup_timeout_sec = 60",
+        "tool_timeout_sec = 600",
+        "",
+        f"[mcp_servers.{NAME}.env]",
+        *[f"{k} = {toml_text(v)}" for k, v in env.items()],
+    ]
     home = Path.home()
     return {
-        "Claude desktop app": {"where": str(claude_desktop_config()), "text": pretty({"mcpServers": {NAME: plain}}),
-                               "note": "Or run this program with --install-claude-desktop, or install the .mcpb file."},
-        "Claude Code": {"where": "PowerShell", "text": "claude " + quoted(claude_code_command(command, env)), "note": "Or use --install-claude-code."},
+        "Claude desktop app": {
+            "where": str(claude_desktop_config()),
+            "text": pretty({"mcpServers": {NAME: plain}}),
+            "note": "Or run this program with --install-claude-desktop, or install the .mcpb file.",
+        },
+        "Claude Code": {
+            "where": "PowerShell",
+            "text": "claude " + quoted(claude_code_command(command, env)),
+            "note": "Or use --install-claude-code.",
+        },
         "Cursor (Grok Build)": {"where": str(home / ".cursor" / "mcp.json"), "text": pretty({"mcpServers": {NAME: plain}}), "note": ""},
-        "VS Code": {"where": str(home / ".copilot" / "mcp-config.json"), "text": pretty({"mcpServers": {NAME: {**stdio, "tools": ["*"]}}}),
-                    "note": "Older VS Code: put the same entry in .vscode/mcp.json, with 'servers' instead of 'mcpServers' and without 'tools'."},
+        "VS Code": {
+            "where": str(home / ".copilot" / "mcp-config.json"),
+            "text": pretty({"mcpServers": {NAME: {**stdio, "tools": ["*"]}}}),
+            "note": "Older VS Code: put the same entry in .vscode/mcp.json, with 'servers' instead of 'mcpServers' and without 'tools'.",
+        },
         "Codex": {"where": str(home / ".codex" / "config.toml"), "text": "\n".join(codex), "note": ""},
-        "Gemini CLI": {"where": str(home / ".gemini" / "settings.json"), "text": pretty({"mcpServers": {NAME: {**plain, "timeout": 600000}}}), "note": ""},
+        "Gemini CLI": {
+            "where": str(home / ".gemini" / "settings.json"),
+            "text": pretty({"mcpServers": {NAME: {**plain, "timeout": 600000}}}),
+            "note": "",
+        },
     }
 
 
@@ -218,8 +252,9 @@ def run_claude(program: str, args: list[str]) -> subprocess.CompletedProcess[str
     return subprocess.run([program, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, stdin=subprocess.DEVNULL)
 
 
-def install_claude_code(command: list[str], env: dict[str, str], ask: Callable[[str], str] = input, program: str | None = None,
-                        settings: Path | None = None) -> bool:
+def install_claude_code(
+    command: list[str], env: dict[str, str], ask: Callable[[str], str] = input, program: str | None = None, settings: Path | None = None
+) -> bool:
     program = program or claude_program()
     args = claude_code_command(command, env)
     print("\nClaude Code (all your projects):\n  claude " + quoted(args))
@@ -269,7 +304,11 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     if not args.no_index:
         try:
             data = indexer.build_index(paths)
-            report["index"] = {"file": str(indexer.write_index(data)), "methods": data["stats"]["methods"], "fusion_tools": data["stats"]["fusion_tools"]}
+            report["index"] = {
+                "file": str(indexer.write_index(data)),
+                "methods": data["stats"]["methods"],
+                "fusion_tools": data["stats"]["fusion_tools"],
+            }
         except (OSError, SyntaxError) as exc:
             report["index"] = {"error": str(exc)}
     report["verdict"] = verdict(report["checks"], None if args.no_probe else probe())
@@ -284,11 +323,15 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
             print(f"  {'ok' if r['ok'] else ('--' if r['ok'] is None else '!!')}  {r['check']:<20} {r['detail']}")
         idx = report.get("index", {})
         if idx:
-            print(f"  ..  Index                {idx.get('error') or str(idx['methods']) + ' API methods, ' + str(idx['fusion_tools']) + ' Fusion tools'}")
+            print(
+                f"  ..  Index                {idx.get('error') or str(idx['methods']) + ' API methods, ' + str(idx['fusion_tools']) + ' Fusion tools'}"
+            )
         v = report["verdict"]
-        print("\nRESULT: " + (f"READY ({v['resolve']}, project '{v['project']}')" if v["ready"] else f"NOT READY - {v['problem']}\n  Fix: {v['fix']}"))
+        print(
+            "\nRESULT: " + (f"READY ({v['resolve']}, project '{v['project']}')" if v["ready"] else f"NOT READY - {v['problem']}\n  Fix: {v['fix']}")
+        )
         if not args.projects:
-            print("\nNo project is allowed yet, so the AI can look but not change anything. Add --projects \"MCP_TEST\" to allow one.")
+            print('\nNo project is allowed yet, so the AI can look but not change anything. Add --projects "MCP_TEST" to allow one.')
         if not (args.install_claude_desktop or args.install_claude_code):
             for name, c in report["clients"].items():
                 print(f"\n--- {name}: {c['where']}\n{c['text']}" + (f"\n({c['note']})" if c["note"] else ""))

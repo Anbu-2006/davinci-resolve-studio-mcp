@@ -1,4 +1,4 @@
-# Hand a timeline to another app
-1. Read `guide(topic='interchange')` for what each format loses.
-2. `render_and_verify(action='export_timeline', params={format})`.
-3. Check `verify.status` and the path.
+# Give a timeline to another app
+1. Read guide topic interchange: it says what each format loses.
+2. `timeline_files action='export' format='xml'`.
+3. Tell the user the file and what is lost.

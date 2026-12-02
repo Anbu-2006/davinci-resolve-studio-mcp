@@ -1,0 +1,8 @@
+{
+  "name": "resolve-studio-tools",
+  "description": "DaVinci Resolve Studio for Claude Code",
+  "owner": { "name": "resolve-studio-mcp contributors" },
+  "plugins": [
+    { "name": "resolve-studio", "source": "./plugins/resolve-studio", "description": "Edit, grade and render in DaVinci Resolve Studio" }
+  ]
+}

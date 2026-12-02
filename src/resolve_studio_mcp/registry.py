@@ -79,10 +79,23 @@ def selected(config: Config, has_method: Callable[[str, str], bool] | None = Non
             continue
         if spec.gate and not getattr(config, spec.gate):
             continue
-        if has_method and spec.methods and not any(has_method(*m.split(".")) for m in spec.methods):
+        own = spec.methods - common_methods()
+        if has_method and own and not any(has_method(*m.split(".")) for m in own):
             continue
         out.append(spec)
     return out
+
+
+@functools.cache
+def common_methods() -> frozenset[str]:
+    """Methods the engine itself uses to find projects, timelines and clips; nearly every tool has them."""
+    from .engine import Ctx
+
+    found: set[str] = set()
+    for name in ("pm", "project", "pool", "gallery", "storage", "timeline", "items", "item", "clips", "folder", "all_folders", "album"):
+        member = getattr(Ctx, name)
+        found |= api_methods(member.fget if isinstance(member, property) else member)
+    return frozenset(found)
 
 
 @functools.cache

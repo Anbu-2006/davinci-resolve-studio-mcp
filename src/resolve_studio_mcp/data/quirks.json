@@ -1,117 +1,396 @@
 {
  "about": "Known DaVinci Resolve 21.x scripting behaviours that make a call fail, crash or report success falsely. Original summaries of community measurements and Blackmagic changelog notes; 'seen_on' is the newest build the behaviour was reported on. 'handled' says what this server does about it.",
  "quirks": [
-  {"id": "srt-append-crash", "applies_to": "MediaPool.AppendToTimeline subtitle", "severity": "crash", "seen_on": "Studio 21.1.2.10",
+  {
+   "id": "srt-append-crash",
+   "applies_to": "MediaPool.AppendToTimeline subtitle",
+   "severity": "crash",
+   "seen_on": "Studio 21.1.2.10",
    "what": "Appending an SRT/subtitle media pool clip with a clipInfo dict aborts Resolve; the plain form places nothing.",
    "workaround": "Import the SRT, then drag it to a subtitle track by hand, or generate captions with CreateSubtitlesFromAudio.",
-   "handled": "call/batch refuse AppendToTimeline when a clip's Type is Subtitle."},
-  {"id": "photo-album-add", "applies_to": "MediaPool.AddToPhotoAlbum", "severity": "silent", "seen_on": "Studio 21.2.0.6",
-   "what": "Returns None and adds nothing; CreatePhotoAlbumFromPhotos works.", "workaround": "Use CreatePhotoAlbumFromPhotos and count photos after.", "handled": "warning"},
-  {"id": "preset-before-save", "applies_to": "Project.SetProjectSettingsPreset SaveCurrentProjectSettingsAsNewPreset", "severity": "data-loss", "seen_on": "21.1.0.14",
-   "what": "Changing settings presets on a never-saved project corrupted it although every call returned True.", "workaround": "SaveProject first.", "handled": "warning"},
-  {"id": "untitled-save-hang", "applies_to": "ProjectManager.SaveProject", "severity": "hang", "seen_on": "21.0",
-   "what": "Saving 'Untitled Project' returns False in the GUI and hangs forever in headless (-nogui) mode.", "workaround": "Create or rename the project first.", "handled": "call timeout marks the connection busy"},
-  {"id": "timeline-custom-settings", "applies_to": "Timeline.SetSettings", "severity": "silent",
+   "handled": "append_clips and api_call refuse it (KNOWN_CRASH)."
+  },
+  {
+   "id": "photo-album-add",
+   "applies_to": "MediaPool.AddToPhotoAlbum",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "Returns None and adds nothing; CreatePhotoAlbumFromPhotos works.",
+   "workaround": "Use CreatePhotoAlbumFromPhotos and count photos after.",
+   "handled": "manage_photos counts the photos before and after."
+  },
+  {
+   "id": "preset-before-save",
+   "applies_to": "Project.SetProjectSettingsPreset SaveCurrentProjectSettingsAsNewPreset",
+   "severity": "data-loss",
+   "seen_on": "21.1.0.14",
+   "what": "Changing settings presets on a never-saved project corrupted it although every call returned True.",
+   "workaround": "SaveProject first.",
+   "handled": "The project is always saved before the first change."
+  },
+  {
+   "id": "untitled-save-hang",
+   "applies_to": "ProjectManager.SaveProject",
+   "severity": "hang",
+   "seen_on": "21.0",
+   "what": "Saving 'Untitled Project' returns False in the GUI and hangs forever in headless (-nogui) mode.",
+   "workaround": "Create or rename the project first.",
+   "handled": "Untitled projects are never saved; changes are refused (BACKUP_FAILED)."
+  },
+  {
+   "id": "timeline-custom-settings",
+   "applies_to": "Timeline.SetSettings",
+   "severity": "silent",
    "what": "Timeline settings only change after useCustomSettings='1'. SetSettings applies keys one by one, so a failure can leave some keys changed.",
-   "workaround": "Set useCustomSettings='1' first, then other keys; read back with GetSettings.", "handled": "warning + automatic read-back; social_reformat sets it first"},
-  {"id": "project-settings-partial", "applies_to": "Project.SetSettings", "severity": "partial",
-   "what": "Keys are applied one at a time; earlier keys stay changed if a later one fails.", "workaround": "Send one key per call or read back.", "handled": "automatic read-back reports mismatch per key"},
-  {"id": "enum-constants", "applies_to": "Timeline.Export CreateSubtitlesFromAudio AutoSyncAudio CloudSettings", "severity": "silent",
+   "workaround": "Set useCustomSettings='1' first, then other keys; read back with GetSettings.",
+   "handled": "manage_timeline set_settings and reframe_timeline switch it on first."
+  },
+  {
+   "id": "project-settings-partial",
+   "applies_to": "Project.SetSettings",
+   "severity": "partial",
+   "what": "Keys are applied one at a time; earlier keys stay changed if a later one fails.",
+   "workaround": "Send one key per call or read back.",
+   "handled": "Settings are written and checked one by one."
+  },
+  {
+   "id": "enum-constants",
+   "applies_to": "Timeline.Export CreateSubtitlesFromAudio AutoSyncAudio CloudSettings",
+   "severity": "silent",
    "what": "Enum-typed options need the live resolve.* constant values; plain strings are silently rejected (e.g. no export file written).",
-   "workaround": "Pass {\"$const\": \"EXPORT_OTIO\"}; the server resolves it on the live object.", "handled": "$const argument form; render_and_verify(export_timeline) does it for you"},
-  {"id": "ai-error-string", "applies_to": "AnalyzeForIntellisearch GenerateSpeech AI", "severity": "misleading",
+   "workaround": "Use the tools, or {\"$const\": \"EXPORT_OTIO\"} in api_call.",
+   "handled": "The tools use Resolve's own constants."
+  },
+  {
+   "id": "ai-error-string",
+   "applies_to": "AnalyzeForIntellisearch GenerateSpeech AI",
+   "severity": "misleading",
    "what": "When an Extras package is missing some AI calls return an explanatory string (truthy) instead of False.",
-   "workaround": "Check Resolve.GetExtrasPackages() first (21.2); treat string results as errors.", "handled": "ai_ops/async_jobs turn string results into CALL_FAILED"},
-  {"id": "async-one-per-kind", "applies_to": "TranscribeAudio DetectSceneCuts SmartReframe CreateSubtitlesFromAudio AnalyzeForSlate", "severity": "design",
+   "workaround": "Check Resolve.GetExtrasPackages() first (21.2); treat string results as errors.",
+   "handled": "A text answer is reported as an error."
+  },
+  {
+   "id": "async-one-per-kind",
+   "applies_to": "TranscribeAudio DetectSceneCuts SmartReframe CreateSubtitlesFromAudio AnalyzeForSlate",
+   "severity": "design",
    "what": "Since 21.1.1 these return at once; their Project.Get*Status getters take no job id, so only the latest job of each kind can be tracked. No cancel call exists.",
-   "workaround": "Run one job per kind; poll CompletionPercentage and Error.", "handled": "async_jobs refuses a second job of the same kind while one runs"},
-  {"id": "localized-status", "applies_to": "GetRenderJobStatus JobStatus", "severity": "misleading",
-   "what": "JobStatus text is translated to the UI language (e.g. Italian 'Concluso').", "workaround": "Use CompletionPercentage == 100 with empty Error, then check the output file.", "handled": "job and render status use percentages; render_and_verify(verify) probes the file"},
-  {"id": "start-rendering-false", "applies_to": "Project.StartRendering", "severity": "misleading", "seen_on": "21.1.0.14",
-   "what": "Can return False and leave jobs Ready; an identical later job worked.", "workaround": "Poll status and verify the file on disk.", "handled": "render_and_verify(status/verify)"},
-  {"id": "render-settings-carry-over", "applies_to": "Project.SetRenderSettings", "severity": "silent",
+   "workaround": "Run one job per kind; poll CompletionPercentage and Error.",
+   "handled": "A second job of the same kind is refused while one runs."
+  },
+  {
+   "id": "localized-status",
+   "applies_to": "GetRenderJobStatus JobStatus",
+   "severity": "misleading",
+   "what": "JobStatus text is translated to the UI language (e.g. Italian 'Concluso').",
+   "workaround": "Use CompletionPercentage == 100 with empty Error, then check the output file.",
+   "handled": "Percent and error decide, not the word."
+  },
+  {
+   "id": "start-rendering-false",
+   "applies_to": "Project.StartRendering",
+   "severity": "misleading",
+   "seen_on": "21.1.0.14",
+   "what": "Can return False and leave jobs Ready; an identical later job worked.",
+   "workaround": "Poll status and verify the file on disk.",
+   "handled": "render_timeline checks progress and the file."
+  },
+  {
+   "id": "render-settings-carry-over",
+   "applies_to": "Project.SetRenderSettings",
+   "severity": "silent",
    "what": "Settings layer on top of the last loaded preset (an 'Audio Only' preset kept video off). An empty CustomName rejects the whole payload. MarkIn/MarkOut are absolute frames. There is no GetRenderSettings.",
-   "workaround": "Load a known preset first, never send CustomName='', read the job back from GetRenderJobList.", "handled": "render_prepare reads the job back; omits empty CustomName"},
-  {"id": "render-setters-switch-page", "applies_to": "SetRenderSettings SetCurrentRenderFormatAndCodec GetCurrentRenderMode", "severity": "side-effect",
-   "what": "Render setters switch Resolve to the Deliver page.", "workaround": "OpenPage back afterwards if needed.", "handled": "none"},
-  {"id": "render-codec-ids", "applies_to": "GetRenderCodecs SetCurrentRenderFormatAndCodec", "severity": "usage",
-   "what": "GetRenderCodecs returns {description: id}; setters need the id (e.g. 'ProRes422HQ', 'H264'). Some formats expose no codecs.", "workaround": "render_and_verify(action='formats', format='mov').", "handled": "documented"},
-  {"id": "render-close-wedge", "applies_to": "IsRenderingInProgress", "severity": "wedge",
-   "what": "Closing or deleting a project while it renders leaves IsRenderingInProgress True until Resolve restarts.", "workaround": "StopRendering before closing.", "handled": "none"},
-  {"id": "export-frame-preferred", "applies_to": "ExportFrame ExportThumbnails GetCurrentClipThumbnailImage", "severity": "usage",
+   "workaround": "Load a known preset first, never send CustomName='', read the job back from GetRenderJobList.",
+   "handled": "render_timeline sets folder and range; load a preset for a clean start."
+  },
+  {
+   "id": "render-setters-switch-page",
+   "applies_to": "SetRenderSettings SetCurrentRenderFormatAndCodec GetCurrentRenderMode",
+   "severity": "side-effect",
+   "what": "Render setters switch Resolve to the Deliver page.",
+   "workaround": "OpenPage back afterwards if needed.",
+   "handled": "Not prevented."
+  },
+  {
+   "id": "render-codec-ids",
+   "applies_to": "GetRenderCodecs SetCurrentRenderFormatAndCodec",
+   "severity": "usage",
+   "what": "GetRenderCodecs returns {description: id}; setters need the id (e.g. 'ProRes422HQ', 'H264'). Some formats expose no codecs.",
+   "workaround": "get_render_info what=codecs format=mov.",
+   "handled": "get_render_info what=codecs shows the values to use."
+  },
+  {
+   "id": "render-close-wedge",
+   "applies_to": "IsRenderingInProgress",
+   "severity": "wedge",
+   "what": "Closing or deleting a project while it renders leaves IsRenderingInProgress True until Resolve restarts.",
+   "workaround": "StopRendering before closing.",
+   "handled": "Not prevented."
+  },
+  {
+   "id": "export-frame-preferred",
+   "applies_to": "ExportFrame ExportThumbnails GetCurrentClipThumbnailImage",
+   "severity": "usage",
    "what": "GetCurrentClipThumbnailImage needs the Color page with Resolve in front; ExportFrame (21.1.2) and ExportThumbnails (21.2) name no page requirement. Offsets are 0-based from the object start.",
-   "workaround": "Use export_frame.", "handled": "export_frame uses ExportFrame/ExportThumbnails"},
-  {"id": "page-gated", "applies_to": "Timeline.DeleteClips TimelineItem.ExportLUT GalleryStillAlbum.ExportStills", "severity": "silent",
+   "workaround": "Use view_frame.",
+   "handled": "view_frame and contact_sheet use the newer calls."
+  },
+  {
+   "id": "page-gated",
+   "applies_to": "Timeline.DeleteClips TimelineItem.ExportLUT GalleryStillAlbum.ExportStills",
+   "severity": "silent",
    "what": "DeleteClips needs the Edit page (flaky on the first try); ExportLUT needs the Color page; ExportStills needs the Gallery panel visible, so it rarely works unattended.",
-   "workaround": "OpenPage first; for grades prefer DRX files you already have or CopyGrades.", "handled": "documented"},
-  {"id": "openpage-playback-hang", "applies_to": "Resolve.OpenPage", "severity": "hang",
-   "what": "OpenPage during playback can hang all scripting. There is no transport (play/stop) API.", "workaround": "Stop playback by hand first.", "handled": "timeout"},
-  {"id": "insert-no-track", "applies_to": "InsertFusionTitleIntoTimeline InsertTitleIntoTimeline InsertGeneratorIntoTimeline InsertFusionGeneratorIntoTimeline", "severity": "limitation",
-   "what": "Inserts land on the patched source track at the playhead; no track/position argument. A locked V1 makes the insert fail.", "workaround": "Set the playhead with SetCurrentTimecode, unlock the track, then move the item with SetPosition/MoveItems (21.1.2).", "handled": "titles() sets the timecode first"},
-  {"id": "keyframes-win", "applies_to": "TimelineItem.SetProperties SetProperty", "severity": "silent",
-   "what": "On clips with Inspector keyframes the new value reads back but the render is unchanged.", "workaround": "Check with export_frame; remove keyframes by hand.", "handled": "documented"},
-  {"id": "append-overlap", "applies_to": "MediaPool.AppendToTimeline", "severity": "silent",
-   "what": "Overlapping recordFrame entries: the earlier wins, later ones are dropped. Returned items may have empty unique ids. Mixed fps can leave 1-frame gaps.", "workaround": "Read back item counts and durations.", "handled": "rough_cut verifies count and duration"},
-  {"id": "import-current-folder", "applies_to": "MediaPool.ImportMedia CreateTimelineFromClips", "severity": "usage",
-   "what": "ImportMedia always imports into the current folder; CreateTimelineFromClips needs the clips in the current folder.", "workaround": "SetCurrentFolder first.", "handled": "import_assets(media, folder=) sets it"},
-  {"id": "timeline-import", "applies_to": "MediaPool.ImportTimelineFromFile", "severity": "misleading",
+   "workaround": "OpenPage first; for grades prefer DRX files you already have or CopyGrades.",
+   "handled": "arrange_items opens the Edit page, luts export opens the Color page, gallery export says when the panel is missing."
+  },
+  {
+   "id": "openpage-playback-hang",
+   "applies_to": "Resolve.OpenPage",
+   "severity": "hang",
+   "what": "OpenPage during playback can hang all scripting. There is no transport (play/stop) API.",
+   "workaround": "Stop playback by hand first.",
+   "handled": "Calls have a time limit."
+  },
+  {
+   "id": "insert-no-track",
+   "applies_to": "InsertFusionTitleIntoTimeline InsertTitleIntoTimeline InsertGeneratorIntoTimeline InsertFusionGeneratorIntoTimeline",
+   "severity": "limitation",
+   "what": "Inserts land on the patched source track at the playhead; no track/position argument. A locked V1 makes the insert fail.",
+   "workaround": "Set the playhead with SetCurrentTimecode, unlock the track, then move the item with SetPosition/MoveItems (21.1.2).",
+   "handled": "insert_element moves the playhead first; move the clip with set_item."
+  },
+  {
+   "id": "keyframes-win",
+   "applies_to": "TimelineItem.SetProperties SetProperty",
+   "severity": "silent",
+   "what": "On clips with Inspector keyframes the new value reads back but the render is unchanged.",
+   "workaround": "Check with view_frame; remove keyframes by hand.",
+   "handled": "Look with view_frame."
+  },
+  {
+   "id": "append-overlap",
+   "applies_to": "MediaPool.AppendToTimeline",
+   "severity": "silent",
+   "what": "Overlapping recordFrame entries: the earlier wins, later ones are dropped. Returned items may have empty unique ids. Mixed fps can leave 1-frame gaps.",
+   "workaround": "Read back item counts and durations.",
+   "handled": "append_clips checks the number of frames."
+  },
+  {
+   "id": "import-current-folder",
+   "applies_to": "MediaPool.ImportMedia CreateTimelineFromClips",
+   "severity": "usage",
+   "what": "ImportMedia always imports into the current folder; CreateTimelineFromClips needs the clips in the current folder.",
+   "workaround": "SetCurrentFolder first.",
+   "handled": "import_media opens the bin first."
+  },
+  {
+   "id": "timeline-import",
+   "applies_to": "MediaPool.ImportTimelineFromFile",
+   "severity": "misleading",
    "what": "Returns None if timelineName exists. DRT ignores options and duplicates media each import. FCP7 XML's sequence name overrides timelineName and may return an existing timeline. OTIO without a media TC origin imports empty. Script-imported XML can land offline.",
-   "workaround": "Use unique names; check item counts and offline media after import.", "handled": "import_assets(timeline) reports item counts"},
-  {"id": "fcpxml-bundle", "applies_to": "Timeline.Export FCPXML", "severity": "usage",
-   "what": "FCPXML 1.10 export writes a bundle directory (Info.fcpxml inside), not a single file.", "workaround": "Look for the folder.", "handled": "export_timeline notes it"},
-  {"id": "transition-handles", "applies_to": "TimelineItem.AddTransition", "severity": "silent", "seen_on": "21.1.0.14",
-   "what": "Returns None when the clips have no media handles; adding a transition shifts item indexes in GetItemListInTrack.", "workaround": "Trim clips to leave handles; re-list items after.", "handled": "documented"},
-  {"id": "autoalign-include-audio", "applies_to": "Timeline.AutoAlignClips", "severity": "silent",
-   "what": "Selecting only video items with waveform mode returns False.", "workaround": "Pass video and linked audio items.", "handled": "documented"},
-  {"id": "blanking-timeline", "applies_to": "SetOutputBlanking", "severity": "silent",
-   "what": "Clip blanking fails while 'use timeline blanking' is on; values are pixel bounds, not margins.", "workaround": "SetUseTimelineForOutputBlanking(False) first.", "handled": "documented"},
-  {"id": "fades-floats", "applies_to": "TimelineItem.GetFades SetFades", "severity": "usage",
-   "what": "GetFades may return floats; SetFades wants ints (frames).", "workaround": "Round before setting.", "handled": "read-back compares numerically"},
-  {"id": "clip-color-generators", "applies_to": "SetClipColor", "severity": "silent",
-   "what": "Only the 16 ClipColor names are accepted; on generators/titles it returns True but does not persist. SetClipProperty('Reel Name') is dropped when reel names are automatic.", "workaround": "Read back.", "handled": "automatic read-back"},
-  {"id": "drx-invalidates-graph", "applies_to": "Graph.ApplyGradeFromDRX", "severity": "usage",
-   "what": "Replaces the whole node graph (no append mode) and invalidates the Graph object. gradeMode 0 no keyframes, 1 source timecode aligned, 2 start frames aligned.", "workaround": "Fetch GetNodeGraph() again.", "handled": "graph handles are re-fetched by locator; grade(apply_drx) needs confirmation and backs up"},
-  {"id": "grade-scope", "applies_to": "Graph SetCDL GetCDL", "severity": "limitation",
-   "what": "Scripts can read/set CDL (21.2 adds GetCDL), LUT, node label/color/enabled/cache, apply DRX, auto color, copy grades. Nodes cannot be added/connected and lift/gamma/gain, curves, qualifiers, windows are not reachable.", "workaround": "Build looks as DRX/PowerGrades in Resolve once, then apply them by script.", "handled": "guide('color')"},
-  {"id": "reset-clears-labels", "applies_to": "Graph.ResetAllGrades", "severity": "side-effect", "what": "Also clears node labels.", "workaround": "Re-label after.", "handled": "destructive: confirmation + backup"},
-  {"id": "lut-master-folder", "applies_to": "Graph.SetLUT RefreshLUTList", "severity": "silent",
+   "workaround": "Use unique names; check item counts and offline media after import.",
+   "handled": "timeline_files refuses used names and counts the clips."
+  },
+  {
+   "id": "fcpxml-bundle",
+   "applies_to": "Timeline.Export FCPXML",
+   "severity": "usage",
+   "what": "FCPXML 1.10 export writes a bundle directory (Info.fcpxml inside), not a single file.",
+   "workaround": "Look for the folder.",
+   "handled": "timeline_files returns the folder."
+  },
+  {
+   "id": "transition-handles",
+   "applies_to": "TimelineItem.AddTransition",
+   "severity": "silent",
+   "seen_on": "21.1.0.14",
+   "what": "Returns None when the clips have no media handles; adding a transition shifts item indexes in GetItemListInTrack.",
+   "workaround": "Trim clips to leave handles; re-list items after.",
+   "handled": "clip_effects explains the failure."
+  },
+  {
+   "id": "autoalign-include-audio",
+   "applies_to": "Timeline.AutoAlignClips",
+   "severity": "silent",
+   "what": "Selecting only video items with waveform mode returns False.",
+   "workaround": "Pass video and linked audio items.",
+   "handled": "Give video and sound clips."
+  },
+  {
+   "id": "blanking-timeline",
+   "applies_to": "SetOutputBlanking",
+   "severity": "silent",
+   "what": "Clip blanking fails while 'use timeline blanking' is on; values are pixel bounds, not margins.",
+   "workaround": "SetUseTimelineForOutputBlanking(False) first.",
+   "handled": "set_item switches 'use timeline' off first."
+  },
+  {
+   "id": "fades-floats",
+   "applies_to": "TimelineItem.GetFades SetFades",
+   "severity": "usage",
+   "what": "GetFades may return floats; SetFades wants ints (frames).",
+   "workaround": "Round before setting.",
+   "handled": "Numbers are compared as numbers."
+  },
+  {
+   "id": "clip-color-generators",
+   "applies_to": "SetClipColor",
+   "severity": "silent",
+   "what": "Only the 16 ClipColor names are accepted; on generators/titles it returns True but does not persist. SetClipProperty('Reel Name') is dropped when reel names are automatic.",
+   "workaround": "Read back.",
+   "handled": "Read back."
+  },
+  {
+   "id": "drx-invalidates-graph",
+   "applies_to": "Graph.ApplyGradeFromDRX",
+   "severity": "usage",
+   "what": "Replaces the whole node graph (no append mode) and invalidates the Graph object. gradeMode 0 no keyframes, 1 source timecode aligned, 2 start frames aligned.",
+   "workaround": "Fetch GetNodeGraph() again.",
+   "handled": "The grade is read again afterwards."
+  },
+  {
+   "id": "grade-scope",
+   "applies_to": "Graph SetCDL GetCDL",
+   "severity": "limitation",
+   "what": "Scripts can read/set CDL (21.2 adds GetCDL), LUT, node label/color/enabled/cache, apply DRX, auto color, copy grades. Nodes cannot be added/connected and lift/gamma/gain, curves, qualifiers, windows are not reachable.",
+   "workaround": "Build looks as DRX/PowerGrades in Resolve once, then apply them by script.",
+   "handled": "See guide topic color."
+  },
+  {
+   "id": "reset-clears-labels",
+   "applies_to": "Graph.ResetAllGrades",
+   "severity": "side-effect",
+   "what": "Also clears node labels.",
+   "workaround": "Re-label after.",
+   "handled": "apply_grade reset needs confirm."
+  },
+  {
+   "id": "lut-master-folder",
+   "applies_to": "Graph.SetLUT RefreshLUTList",
+   "severity": "silent",
    "what": "SetLUT resolves only files under the master LUT folder or configured LUT paths; files in user folders fail even by absolute path after RefreshLUTList. ACES IDT/ODT DCTLs load only at startup.",
-   "workaround": "Install into the master LUT folder.", "handled": "import_assets(lut|dctl) copies to <master LUT>/resolve-studio-mcp and refreshes"},
-  {"id": "dctl-validate", "applies_to": "Resolve.ValidateDCTL EncryptDCTL", "severity": "misleading",
-   "what": "ValidateDCTL returns None when valid, an error string otherwise, and wrongly flags one-line functions as missing a return. EncryptDCTL: empty Expiry returned False; omit it instead.", "workaround": "Write multi-line functions; omit Expiry.", "handled": "import_assets(dctl) validates"},
-  {"id": "magic-mask-ui", "applies_to": "TimelineItem.CreateMagicMask Fusion MagicMask", "severity": "limitation",
+   "workaround": "Install into the master LUT folder.",
+   "handled": "luts install copies into Resolve's LUT folder."
+  },
+  {
+   "id": "dctl-validate",
+   "applies_to": "Resolve.ValidateDCTL EncryptDCTL",
+   "severity": "misleading",
+   "what": "ValidateDCTL returns None when valid, an error string otherwise, and wrongly flags one-line functions as missing a return. EncryptDCTL: empty Expiry returned False; omit it instead.",
+   "workaround": "Write multi-line functions; omit Expiry.",
+   "handled": "luts install checks DCTL code first."
+  },
+  {
+   "id": "magic-mask-ui",
+   "applies_to": "TimelineItem.CreateMagicMask Fusion MagicMask",
+   "severity": "limitation",
    "what": "Magic Mask needs the operator to place subject strokes in the viewer; on a fresh clip CreateMagicMask returns False. Tracker/Planar/Surface tracker runs and Object Removal scene analysis are UI-only too.",
-   "workaround": "Have the user draw strokes, then call CreateMagicMask/RegenerateMagicMask.", "handled": "guide('fusion')"},
-  {"id": "smart-reframe-setup", "applies_to": "TimelineItem.SmartReframe", "severity": "usage",
-   "what": "Does not crop by itself: set the timeline resolution and timelineInputResMismatchBehavior='scaleToCrop' first.", "workaround": "Use social_reformat.", "handled": "social_reformat sets both"},
-  {"id": "subtitles-return", "applies_to": "Timeline.CreateSubtitlesFromAudio", "severity": "misleading",
-   "what": "Return value is unreliable; string-keyed settings dicts are rejected.", "workaround": "Pass AUTO_CAPTION_* constants via $const and count subtitle items after.", "handled": "job 'after' hint"},
-  {"id": "slate-marker-only", "applies_to": "AnalyzeForSlate", "severity": "limitation",
-   "what": "Adds a 'Detected Slate' marker only; it does not read slate text. Needs an IntelliSearch/Slate Extras package.", "workaround": "Read markers after.", "handled": "job 'after' hint"},
-  {"id": "generate-speech-current", "applies_to": "Project.GenerateSpeech", "severity": "usage",
-   "what": "Acts on the current project/timeline, max 350 characters, needs the AI Speech Generator Extra, returns a MediaPoolItem.", "workaround": "Make the target project current.", "handled": "documented"},
-  {"id": "fusion-lock-render", "applies_to": "Fusion SetInput comp.Lock", "severity": "silent", "seen_on": "free 21.0.3.7 / 19.1",
+   "workaround": "Have the user draw strokes, then call CreateMagicMask/RegenerateMagicMask.",
+   "handled": "enhance_clips says that a stroke is needed."
+  },
+  {
+   "id": "smart-reframe-setup",
+   "applies_to": "TimelineItem.SmartReframe",
+   "severity": "usage",
+   "what": "Does not crop by itself: set the timeline resolution and timelineInputResMismatchBehavior='scaleToCrop' first.",
+   "workaround": "Use reframe_timeline.",
+   "handled": "reframe_timeline does it."
+  },
+  {
+   "id": "subtitles-return",
+   "applies_to": "Timeline.CreateSubtitlesFromAudio",
+   "severity": "misleading",
+   "what": "Return value is unreliable; string-keyed settings dicts are rejected.",
+   "workaround": "Pass AUTO_CAPTION_* constants via $const and count subtitle items after.",
+   "handled": "analyze_timeline counts the subtitle clips."
+  },
+  {
+   "id": "slate-marker-only",
+   "applies_to": "AnalyzeForSlate",
+   "severity": "limitation",
+   "what": "Adds a 'Detected Slate' marker only; it does not read slate text. Needs an IntelliSearch/Slate Extras package.",
+   "workaround": "Read markers after.",
+   "handled": "Said in the answer."
+  },
+  {
+   "id": "generate-speech-current",
+   "applies_to": "Project.GenerateSpeech",
+   "severity": "usage",
+   "what": "Acts on the current project/timeline, max 350 characters, needs the AI Speech Generator Extra, returns a MediaPoolItem.",
+   "workaround": "Make the target project current.",
+   "handled": "Said in the tool."
+  },
+  {
+   "id": "fusion-lock-render",
+   "applies_to": "Fusion SetInput comp.Lock",
+   "severity": "silent",
+   "seen_on": "free 21.0.3.7 / 19.1",
    "what": "Values written inside comp.Lock() on a graph built under the lock read back correctly but never render. A comp whose MediaOut has no path from MediaIn is ignored; an unconnected tool feeding MediaOut can fail the render.",
-   "workaround": "Write values outside Lock(); keep MediaIn -> ... -> MediaOut wired; verify with ExportFrame.", "handled": "fusion_call writes inputs outside Lock and suggests export_frame"},
-  {"id": "fusion-silent-inputs", "applies_to": "Fusion SetInput AddTool", "severity": "silent",
+   "workaround": "Write values outside Lock(); keep MediaIn -> ... -> MediaOut wired; verify with ExportFrame.",
+   "handled": "Values are never written under Lock()."
+  },
+  {
+   "id": "fusion-silent-inputs",
+   "applies_to": "Fusion SetInput AddTool",
+   "severity": "silent",
    "what": "Wrong value types, misspelled input IDs and bad FuIDs raise no error. Combos take a 0-based index, points [x, y], colours one input per channel, dotted IDs need item syntax (tool['Translate.X']).",
-   "workaround": "Look up IDs/types with fusion_catalog or list_inputs; read back.", "handled": "fusion_call reads back every input and falls back to item syntax"},
-  {"id": "fusion-keyframes", "applies_to": "Fusion AddModifier BezierSpline", "severity": "usage",
-   "what": "Attach BezierSpline (or PolyPath for points) before setting values at frames; a new spline keeps a key at the current frame; key interpolation type cannot be scripted.", "workaround": "Expect the extra key.", "handled": "fusion_call(add_keyframes)"},
-  {"id": "ofx-params", "applies_to": "Effect GetFusionComp ResolveFX OFX", "severity": "limitation",
+   "workaround": "Look up IDs/types with fusion_tools or get_fusion; read back.",
+   "handled": "edit_fusion reads every input back."
+  },
+  {
+   "id": "fusion-keyframes",
+   "applies_to": "Fusion AddModifier BezierSpline",
+   "severity": "usage",
+   "what": "Attach BezierSpline (or PolyPath for points) before setting values at frames; a new spline keeps a key at the current frame; key interpolation type cannot be scripted.",
+   "workaround": "Expect the extra key.",
+   "handled": "edit_fusion adds the curve first."
+  },
+  {
+   "id": "ofx-params",
+   "applies_to": "Effect GetFusionComp ResolveFX OFX",
+   "severity": "limitation",
    "what": "No documented call reads or sets ResolveFX/OFX parameters on a clip-level effect; GetFusionComp returns None for non-Fusion effects. Effect ids are undocumented strings from GetEffectsList.",
-   "workaround": "Add the ResolveFX as a tool inside a Fusion comp and set its inputs there.", "handled": "effects(params) explains"},
-  {"id": "templates-restart", "applies_to": "InsertFusionTitleIntoTimeline Fusion Templates .setting", "severity": "usage",
-   "what": ".setting templates must be under Fusion/Templates/Edit/{Titles,Transitions,Generators,Effects}; Resolve needs a restart to list new ones; Edit-page templates should be GroupOperator macros.", "workaround": "Restart Resolve after installing.", "handled": "import_assets(fusion_macro) notes it"},
-  {"id": "keyboard-format", "applies_to": "ExportKeyboardPreset command", "severity": "unknown",
-   "what": "The keyboard preset file format is undocumented and keystrokes depend on page, panel and focus with no return value.", "workaround": "Prefer API routes; verify every keystroke with a read.", "handled": "command tool is opt-in, confirmed, foreground-checked"},
-  {"id": "free-edition", "applies_to": "scripting", "severity": "environment",
-   "what": "Since 21.1 external Python scripting needs DaVinci Resolve Studio. Preferences > System > General > External scripting using = Local.", "workaround": "Use Studio.", "handled": "NOT_STUDIO / SCRIPTING_UNAVAILABLE errors"},
-  {"id": "fairlight-scope", "applies_to": "Fairlight audio", "severity": "limitation",
+   "workaround": "Add the ResolveFX as a tool inside a Fusion comp and set its inputs there.",
+   "handled": "Said in clip_effects."
+  },
+  {
+   "id": "templates-restart",
+   "applies_to": "InsertFusionTitleIntoTimeline Fusion Templates .setting",
+   "severity": "usage",
+   "what": ".setting templates must be under Fusion/Templates/Edit/{Titles,Transitions,Generators,Effects}; Resolve needs a restart to list new ones; Edit-page templates should be GroupOperator macros.",
+   "workaround": "Restart Resolve after installing.",
+   "handled": "Said in install_fusion_template."
+  },
+  {
+   "id": "keyboard-format",
+   "applies_to": "ExportKeyboardPreset command",
+   "severity": "unknown",
+   "what": "The keyboard preset file format is undocumented and keystrokes depend on page, panel and focus with no return value.",
+   "workaround": "Prefer API routes; verify every keystroke with a read.",
+   "handled": "keyboard_command is off by default and asks first."
+  },
+  {
+   "id": "free-edition",
+   "applies_to": "scripting",
+   "severity": "environment",
+   "what": "Since 21.1 external Python scripting needs DaVinci Resolve Studio. Preferences > System > General > External scripting using = Local.",
+   "workaround": "Use Studio.",
+   "handled": "Error NOT_STUDIO."
+  },
+  {
+   "id": "fairlight-scope",
+   "applies_to": "Fairlight audio",
+   "severity": "limitation",
    "what": "Reachable: clip volume/pan/pitch/voice isolation/dialogue leveler properties (21.1), track voice isolation, NormalizeAudioLevel, AnalyzeAudioLevels, RippleDeleteSilence, audio mapping, whole Fairlight presets. Not reachable: mixer, buses, routing, EQ, dynamics, automation, FairlightFX parameters.",
-   "workaround": "Save mixes as Fairlight presets in Resolve and apply them by script.", "handled": "guide('fairlight')"},
-  {"id": "not-scriptable-edit", "applies_to": "razor split blade insert overwrite proxy smart bins rename bin render in place", "severity": "limitation",
+   "workaround": "Save mixes as Fairlight presets in Resolve and apply them by script.",
+   "handled": "See guide topic fairlight."
+  },
+  {
+   "id": "not-scriptable-edit",
+   "applies_to": "razor split blade insert overwrite proxy smart bins rename bin render in place",
+   "severity": "limitation",
    "what": "21.2 has no razor/split, insert/overwrite/replace/fit-to-fill, proxy or optimized media generation, Smart/Power Bins, bin rename, Render in Place, transport control, GetRenderSettings or GetTimelineByName.",
-   "workaround": "Emulate split by duplicating and trimming with SetLeftOffset/SetRightOffset; use command() for UI-only actions.", "handled": "guide('edit')"}
+   "workaround": "Emulate split by duplicating and trimming with SetLeftOffset/SetRightOffset; use keyboard_command for hand-only actions.",
+   "handled": "See guide topic edit."
+  }
  ]
 }

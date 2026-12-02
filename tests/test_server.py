@@ -127,8 +127,14 @@ def test_timecodes() -> None:
 def test_resources(box: Any) -> None:
     b = box()
     uris = {str(r.uri) for r in asyncio.run(b.server.list_resources())}
-    assert uris == {"resolve://status", "resolve://project/current", "resolve://timeline/current", "resolve://mediapool/tree", "resolve://render/queue",
-                    "resolve://docs/api"}
+    assert uris == {
+        "resolve://status",
+        "resolve://project/current",
+        "resolve://timeline/current",
+        "resolve://mediapool/tree",
+        "resolve://render/queue",
+        "resolve://docs/api",
+    }
     for uri in uris - {"resolve://docs/api"}:
         data = json.loads(list(asyncio.run(b.server.read_resource(uri)))[0].content)
         assert "error" not in data, (uri, data)
@@ -140,7 +146,13 @@ def test_resources(box: Any) -> None:
 def test_prompts_only_name_real_tools(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
     b = box()
     listed = asyncio.run(b.server.list_prompts())
-    assert {p.name for p in listed} == {"rough_cut_from_folder", "add_subtitles", "color_match_shots", "export_for_instagram_reel", "render_youtube_1080p"}
+    assert {p.name for p in listed} == {
+        "rough_cut_from_folder",
+        "add_subtitles",
+        "color_match_shots",
+        "export_for_instagram_reel",
+        "render_youtube_1080p",
+    }
     for p in listed:
         args = {a.name: "x" for a in p.arguments or [] if a.required}
         text = asyncio.run(b.server.get_prompt(p.name, args)).messages[0].content.text
@@ -179,19 +191,37 @@ def test_client_session_progress_and_picture(box: Any) -> None:
 
 def env_for(tmp: Path) -> dict[str, str]:
     """A server process that cannot find a Resolve, with its own folders."""
-    return {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONUTF8": "1", "RESOLVE_STUDIO_MCP_DATA_DIR": str(tmp / "data"), "RESOLVE_STUDIO_MCP_OUTPUT_DIR": str(tmp / "out"),
-            "RESOLVE_SCRIPT_LIB": str(tmp / "none.dll"), "RESOLVE_SCRIPT_API": str(tmp), "RESOLVE_STUDIO_MCP_TOOLSETS": "all"}
+    return {
+        **os.environ,
+        "PYTHONPATH": str(ROOT / "src"),
+        "PYTHONUTF8": "1",
+        "RESOLVE_STUDIO_MCP_DATA_DIR": str(tmp / "data"),
+        "RESOLVE_STUDIO_MCP_OUTPUT_DIR": str(tmp / "out"),
+        "RESOLVE_SCRIPT_LIB": str(tmp / "none.dll"),
+        "RESOLVE_SCRIPT_API": str(tmp),
+        "RESOLVE_STUDIO_MCP_TOOLSETS": "all",
+    }
 
 
 def test_stdout_carries_only_mcp_messages(tmp_path: Path) -> None:
-    code = ("import os,sys,subprocess\nfrom resolve_studio_mcp import server\nfrom resolve_studio_mcp.toolsets import core\n"
-            "old=server.ResolveServer.execute\n"
-            "async def noisy(self,spec,kw):\n    print('noise'); os.write(1,b'raw noise\\n'); subprocess.run([sys.executable,'-c','print(1)'])\n    return await old(self,spec,kw)\n"
-            "server.ResolveServer.execute=noisy\nserver.main([])\n")
+    code = (
+        "import os,sys,subprocess\nfrom resolve_studio_mcp import server\nfrom resolve_studio_mcp.toolsets import core\n"
+        "old=server.ResolveServer.execute\n"
+        "async def noisy(self,spec,kw):\n    print('noise'); os.write(1,b'raw noise\\n'); subprocess.run([sys.executable,'-c','print(1)'])\n    return await old(self,spec,kw)\n"
+        "server.ResolveServer.execute=noisy\nserver.main([])\n"
+    )
     p = subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env_for(tmp_path))
-    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}},
-            {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "guide", "arguments": {"topic": "edit"}}}]
+    msgs = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}},
+        },
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "guide", "arguments": {"topic": "edit"}}},
+    ]
     assert p.stdin and p.stdout
     for m in msgs:
         p.stdin.write(json.dumps(m).encode() + b"\n")
@@ -220,8 +250,12 @@ def test_cancelled_call_does_not_stop_the_server(box: Any) -> None:
             task = asyncio.create_task(client.call_tool("get_page", {}))
             await asyncio.sleep(0.2)
             from mcp.types import CancelledNotification, CancelledNotificationParams, ClientNotification
-            await client.send_notification(ClientNotification(CancelledNotification(
-                method="notifications/cancelled", params=CancelledNotificationParams(requestId=client._request_id - 1))))
+
+            await client.send_notification(
+                ClientNotification(
+                    CancelledNotification(method="notifications/cancelled", params=CancelledNotificationParams(requestId=client._request_id - 1))
+                )
+            )
             with pytest.raises(Exception):  # noqa: B017
                 await asyncio.wait_for(task, 5)
             await asyncio.sleep(1)
@@ -242,14 +276,29 @@ def test_http_answers_and_refuses_strangers(tmp_path: Path) -> None:
     import socket
     import urllib.error
     import urllib.request
+
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    p = subprocess.Popen([sys.executable, "-m", "resolve_studio_mcp.server", "--http", f"127.0.0.1:{port}"], env=env_for(tmp_path), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}}).encode()
+    p = subprocess.Popen(
+        [sys.executable, "-m", "resolve_studio_mcp.server", "--http", f"127.0.0.1:{port}"],
+        env=env_for(tmp_path),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    body = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}},
+        }
+    ).encode()
 
     def post(**headers: str) -> int:
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", body, {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", **headers})
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/mcp", body, {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", **headers}
+        )
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status
@@ -288,6 +337,7 @@ def test_environment_is_filled_in_but_not_overwritten(monkeypatch: pytest.Monkey
 
 def test_closed_resolve_is_not_loaded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from resolve_studio_mcp import connection
+
     monkeypatch.setattr(connection, "resolve_process_running", lambda: False)
     monkeypatch.setattr(connection, "load_fusionscript", lambda lib: pytest.fail("the library was loaded"))
     conn = connection.Connection(Config(data_dir=tmp_path))
@@ -310,7 +360,9 @@ def test_desktop_install_keeps_other_servers_and_makes_a_backup(tmp_path: Path, 
     assert cfg.read_text(encoding="utf-8") == original and list(tmp_path.iterdir()) == [cfg]
     assert setup_cli.install_claude_desktop(COMMAND, ENV, cfg, ask=lambda q: "y")
     data = json.loads(cfg.read_text(encoding="utf-8"))
-    assert data["theme"] == "dark" and data["mcpServers"]["other"] == {"command": "x"} and data["mcpServers"]["resolve-studio"]["command"] == COMMAND[0]
+    assert (
+        data["theme"] == "dark" and data["mcpServers"]["other"] == {"command": "x"} and data["mcpServers"]["resolve-studio"]["command"] == COMMAND[0]
+    )
     assert [f.read_text(encoding="utf-8") for f in tmp_path.glob("*.backup-*")] == [original]
     assert setup_cli.install_claude_desktop(COMMAND, ENV, cfg, ask=lambda q: "y") and len(list(tmp_path.glob("*.backup-*"))) == 2
 
@@ -344,12 +396,13 @@ def test_claude_code_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert setup_cli.install_claude_code(COMMAND, ENV, lambda q: "y", "claude", settings)
     assert [c[1] for c in calls[1:]] == ["get", "remove", "add"] and len(list(tmp_path.glob("*.backup-*"))) == 1
     add = calls[-1]
-    assert add[2] == "resolve-studio" and add[add.index("--") + 1:] == COMMAND and "RESOLVE_STUDIO_MCP_PROJECTS=MCP_TEST,My Film" in add
+    assert add[2] == "resolve-studio" and add[add.index("--") + 1 :] == COMMAND and "RESOLVE_STUDIO_MCP_PROJECTS=MCP_TEST,My Film" in add
 
 
 def test_no_answer_means_no(tmp_path: Path) -> None:
     def closed(q: str) -> str:
         raise EOFError
+
     assert not setup_cli.install_claude_desktop(COMMAND, ENV, tmp_path / "c.json", ask=closed) and not (tmp_path / "c.json").exists()
 
 
@@ -360,6 +413,7 @@ def test_settings_for_every_app_are_valid() -> None:
         assert json.loads(c[name]["text"])["mcpServers"]["resolve-studio"]["command"] == COMMAND[0]
     if sys.version_info >= (3, 11):
         import tomllib
+
         assert tomllib.loads(c["Codex"]["text"])["mcp_servers"]["resolve-studio"]["env"] == ENV
     assert "'--'" in c["Claude Code"]["text"]
 
@@ -390,7 +444,11 @@ def test_guide_explains_everything(index: Any, specs: dict[str, registry.ToolSpe
 
 
 def test_guides_only_name_real_tools_and_parameters(specs: dict[str, registry.ToolSpec]) -> None:
-    texts = {**knowledge.pages(), **knowledge.recipes(), "skill": (ROOT / "plugins/resolve-studio/skills/davinci-resolve/SKILL.md").read_text(encoding="utf-8")}
+    texts = {
+        **knowledge.pages(),
+        **knowledge.recipes(),
+        "skill": (ROOT / "plugins/resolve-studio/skills/davinci-resolve/SKILL.md").read_text(encoding="utf-8"),
+    }
     quirk_ids = {q["id"] for q in knowledge.quirks()}
     for where, md in texts.items():
         for used, rest in re.findall(r"`(\w+)((?: \w+=[^`]*)?)`", md):
@@ -449,3 +507,39 @@ def test_no_vendor_files_or_private_data_in_the_repo() -> None:
         if p.is_file() and p.suffix in (".py", ".md", ".json", ".toml", ".txt", ".yml") and p.name != "test_server.py":
             text = p.read_text(encoding="utf-8")
             assert not re.search(r"C:\\+Users\\+(?!<|YOU|you|name)\w+|@gmail\.com|ghp_\w+|sk-ant-", text), f
+
+
+def test_live_test_script_on_the_fake(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("resolve_studio_mcp.toolsets.render.ffprobe", lambda path: None)  # the fake renders no real video
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import integration_test
+
+    (tmp_path / "rsmcp_test.mov").write_text("x")
+    b = box()
+
+    async def call(tool: str, **args: Any) -> dict[str, Any]:
+        out = await b.server.call_tool(tool, args)
+        data = json.loads(next(c.text for c in out.content if c.type == "text"))
+        return {**data, "_images": [c for c in out.content if c.type == "image"]}
+
+    code = asyncio.run(integration_test.run_all(call, tmp_path, True, True))
+    report = (tmp_path / "LIVE_TEST_REPORT.md").read_text(encoding="utf-8")
+    bad = [line for line in report.splitlines() if "| FAIL |" in line or "| ERROR |" in line]
+    assert code == 0 and not bad, bad
+    b.app.project.name = "Client film"
+    b.app.log.clear()
+    assert asyncio.run(integration_test.run_all(call, tmp_path, True, True)) == 2 and b.changes() == []
+
+
+def test_extension_file_holds_only_our_files(tmp_path: Path) -> None:
+    import zipfile
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_mcpb
+
+    made = build_mcpb.build(tmp_path / "x.mcpb")
+    names = zipfile.ZipFile(made).namelist()
+    assert {"manifest.json", "icon.png", "pyproject.toml", "src/resolve_studio_mcp/server.py", "src/resolve_studio_mcp/data/quirks.json"} <= set(
+        names
+    )
+    assert not [n for n in names if n.endswith((".pyc", ".pyi", ".dll"))]

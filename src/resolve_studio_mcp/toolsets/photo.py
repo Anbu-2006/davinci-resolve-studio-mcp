@@ -164,7 +164,7 @@ def photo_sheet(
     album: Album = "current",
     max_size: MaxSize = 1600,
 ) -> Any:
-    """Many photos of an album in one picture (Resolve 21.2+)."""
+    """Many photos of an album in one picture, for a quick look (Resolve 21.2+)."""
     al = c.album(album)
     path = frame_file(c, "jpg")
     res = (

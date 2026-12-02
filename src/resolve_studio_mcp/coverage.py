@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from . import engine, registry
+from . import registry
 from .index import CapabilityIndex
 from .indexer import classify_risk, default_paths, parse_readme_deprecated
 
@@ -36,25 +36,7 @@ def tools_by_method() -> dict[str, tuple[str, ...]]:
 @lru_cache(maxsize=1)
 def engine_methods() -> frozenset[str]:
     """Called by the engine itself, for every tool."""
-    found: set[str] = set()
-    for name in (
-        "pm",
-        "project",
-        "pool",
-        "gallery",
-        "storage",
-        "timeline",
-        "items",
-        "item",
-        "clips",
-        "folder",
-        "all_folders",
-        "album",
-        "make_backup",
-    ):
-        member = getattr(engine.Ctx, name)
-        found |= registry.api_methods(member.fget if isinstance(member, property) else member)
-    return frozenset(found | {"ProjectManager.SaveProject", "ProjectManager.ExportProject", "Project.GetName"})
+    return registry.common_methods() | frozenset({"ProjectManager.SaveProject", "ProjectManager.ExportProject", "Project.GetName"})
 
 
 def rows(index: CapabilityIndex) -> list[dict[str, Any]]:

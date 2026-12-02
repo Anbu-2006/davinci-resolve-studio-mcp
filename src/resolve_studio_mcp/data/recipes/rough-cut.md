@@ -1,5 +1,5 @@
-# Rough cut: turn a list of good moments into a new timeline
-1. `find(kind='clips')` to get clip handles.
-2. `rough_cut(cuts=[{clip, in, out}, ...])` shows the plan. `out` is exclusive.
-3. Show the plan to the user, then repeat with `dry_run=false`. The old timelines are not touched.
-4. Check `verify.status`, then `export_frame(frame=0)`.
+# Rough cut from good moments
+1. `list_media properties=['Duration','FPS']` to get the clips.
+2. Show the user the list of moments. out_frame is the first frame that is not used.
+3. `append_clips clips=[...] new_timeline='Rough cut'`. Other timelines are not touched.
+4. `get_timeline timeline='Rough cut'`, then look at some shots with view_frame, then save_project.

@@ -1,0 +1,54 @@
+{
+  "manifest_version": "0.4",
+  "name": "resolve-studio-mcp",
+  "display_name": "DaVinci Resolve Studio",
+  "version": "0.2.0",
+  "description": "Edit, grade and render in DaVinci Resolve Studio from Claude, with an allow-list, backups and confirmations.",
+  "long_description": "Needs DaVinci Resolve **Studio** 21 on this computer, with Preferences > System > General > External scripting using = **Local**. The first start downloads Python packages and needs internet once. Independent project, not made by Blackmagic Design.",
+  "author": { "name": "resolve-studio-mcp contributors", "url": "https://github.com/Anbu-2006/davinci-resolve-studio-mcp" },
+  "repository": { "type": "git", "url": "https://github.com/Anbu-2006/davinci-resolve-studio-mcp" },
+  "support": "https://github.com/Anbu-2006/davinci-resolve-studio-mcp/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/resolve_studio_mcp/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "--python", "3.12", "--no-dev", "resolve-studio-mcp"],
+      "env": {
+        "RESOLVE_STUDIO_MCP_PROJECTS": "${user_config.projects}",
+        "RESOLVE_STUDIO_MCP_TOOLSETS": "${user_config.toolsets}",
+        "RESOLVE_STUDIO_MCP_READONLY": "${user_config.readonly}",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  "tools_generated": true,
+  "prompts_generated": true,
+  "keywords": ["davinci-resolve", "video", "editing", "color-grading"],
+  "license": "MIT",
+  "compatibility": { "platforms": ["win32", "darwin"], "runtimes": { "python": ">=3.10,<3.13" } },
+  "user_config": {
+    "projects": {
+      "type": "string",
+      "title": "Projects Claude may change",
+      "description": "Project names, separated by commas. Other projects can only be looked at. * means every project.",
+      "default": "MCP_TEST",
+      "required": false
+    },
+    "toolsets": {
+      "type": "string",
+      "title": "Toolsets",
+      "description": "core, media, edit, color, fusion, fairlight, render, vision, photo, advanced, or all. Fewer toolsets leave Claude more room to think.",
+      "default": "core,media,edit,color,render",
+      "required": false
+    },
+    "readonly": {
+      "type": "boolean",
+      "title": "Look only",
+      "description": "Switch off everything that changes something.",
+      "default": false,
+      "required": false
+    }
+  }
+}

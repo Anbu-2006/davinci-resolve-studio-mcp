@@ -334,14 +334,18 @@ def build(config: Config | None = None, rt: Runtime | None = None, **kw: Any) ->
 
 # ------------------------------------------------------------------------------------ running
 async def run_stdio(server: ResolveServer) -> None:
-    """stdout carries MCP messages only: everything else that prints is sent to stderr."""
+    """The MCP pipes are private: everything that prints goes to stderr, and child programs get an empty input."""
     sys.stdout.flush()
-    private = os.dup(1)
+    private_out, private_in = os.dup(1), os.dup(0)
     os.dup2(2, 1)
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
     sys.stdout = sys.stderr
-    out = anyio.wrap_file(io.TextIOWrapper(os.fdopen(private, "wb"), encoding="utf-8", newline="\n"))
+    out = anyio.wrap_file(io.TextIOWrapper(os.fdopen(private_out, "wb"), encoding="utf-8", newline="\n"))
+    inp = anyio.wrap_file(io.TextIOWrapper(os.fdopen(private_in, "rb"), encoding="utf-8", errors="replace"))
     low = server._mcp_server
-    async with stdio_server(stdout=out) as (reader, writer):
+    async with stdio_server(stdin=inp, stdout=out) as (reader, writer):
         await low.run(reader, writer, low.create_initialization_options())
 
 

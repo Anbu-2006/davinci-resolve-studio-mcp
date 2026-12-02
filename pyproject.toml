@@ -21,7 +21,6 @@ classifiers = [
 dependencies = ["mcp>=1.30,<2", "pillow>=10"]
 
 [project.optional-dependencies]
-
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
@@ -35,7 +34,7 @@ path = "src/resolve_studio_mcp/__init__.py"
 packages = ["src/resolve_studio_mcp"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/docs/INSTALL_MAP.md", "*.pyi", "*.dll", "*.drp", "/.venv"]
+exclude = ["/docs/BUILD_STATE.md", "/docs/INSTALL_MAP.md", "/docs/REA_CONTROL_SURFACES.md", "*.dll", "*.drp", "/.venv"]
 
 [tool.ruff]
 line-length = 150
@@ -47,4 +46,4 @@ ignore = ["E731", "B006", "B008", "B905", "SIM105", "SIM211", "E741", "E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-
+addopts = "-p no:cacheprovider"

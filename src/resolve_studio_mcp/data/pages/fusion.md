@@ -1,59 +1,32 @@
-# Fusion page: node-based compositing, titles, motion graphics and VFX
+# Fusion page: compositions, titles, motion graphics, effects
+Toolset: fusion. A composition belongs to a timeline clip, a photo, or a Fusion effect on a clip.
 
-A Fusion composition (comp) belongs to a timeline item (or a Fusion effect). Reach it with
-`fusion_call(target={'item': <item handle>, 'comp_index': 1}, ...)`, `{'effect': <effect handle>}` or
-`{'page': true}` (the comp open on the Fusion page). A comp on a clip starts as `MediaIn1 -> MediaOut1`.
-
-## Building a comp
-1. `fusion_catalog(query='text')` -> script IDs (`TextPlus`, not "Text+") and every control with its input ID and type.
-2. `fusion_call(op='add_tool', params={'tool_id': 'TextPlus', 'name': 'Title1'})`.
-3. `fusion_call(op='connect', params={'target_tool': 'Merge1', 'input': 'Foreground', 'source_tool': 'Title1'})` -
-   mask tools connect to `EffectMask`; images to `Input`/`Background`/`Foreground`. Keep MediaIn -> ... -> MediaOut wired.
-4. `fusion_call(op='set_inputs', params={'tool': 'Title1', 'inputs': {'StyledText': 'Hello', 'Size': 0.1}})` -
-   each input is read back.
-5. Animate: `fusion_call(op='add_keyframes', params={'tool': 'Transform1', 'input': 'Size', 'keys': {'0': 1, '24': 1.2}})`
-   (PolyPath modifier for point inputs such as Center).
-6. Check: `export_frame(handle=<item>, frame=N)`.
-
-## Value types (silent if wrong)
-| Control | Value |
+| What | Tool |
 |---|---|
-| number / slider / checkbox | float or int (checkbox 0/1) |
-| combo | 0-based index |
-| ID combo (e.g. Merge ApplyMode, Operator) | exact FuID string ("Normal", "Screen", ...) |
-| point (Center, Pivot) | [x, y] in 0..1 |
-| colour | one input per channel: Red1/Green1/Blue1/Alpha1 (Text+), TopLeftRed... (Background) |
-| text | string (Text+ StyledText) |
-| dotted IDs | `Translate.X`, `Transform3DOp.Translate.X` (server falls back to item syntax) |
-| gradient, polyline | special objects; prefer a .setting template |
+| See compositions and tools of a clip | `get_fusion item='ti:...'` |
+| See the inputs and values of a tool | `get_fusion item='ti:...' tool_name='Text1'` |
+| Find a tool ID and its inputs | `fusion_tools query='blur'` |
+| Add a composition, import or export .comp | `fusion_comps action='add' item='ti:...'` |
+| Add a tool | `edit_fusion op='add_tool' tool_id='TextPlus' new_name='Title'` |
+| Change inputs (read back one by one) | `edit_fusion op='set_inputs' tool_name='Title' inputs={...}` |
+| Connect tools | `edit_fusion op='connect' tool_name='Merge1' input_id='Foreground' source_tool='Title'` |
+| Animate | `edit_fusion op='keyframes' tool_name='Title' input_id='Size' keys={...}` |
+| Install a template | `install_fusion_template path='C:/x/Title.setting' category='Titles'` |
+| Run a script (off by default) | `run_fusion_script code='...'` |
 
-## Most useful tools
-- **Generators**: TextPlus (StyledText, Font, Style, Size, Red1.., HorizontalLeftCenterRight, Scroll, Start/End
-  write-on), Background, FastNoise, MultiText, OGrafLoader (HTML graphics), Plasma.
-- **Composite**: Merge (Background/Foreground, Center, Size, Angle, ApplyMode, Operator, BlendClone), MultiMerge, Dissolve.
-- **Transform**: Transform (Center, Size, Angle, Pivot, FlipHoriz), DVE, Crop, Letterbox, CameraShake.
-- **Masks**: EllipseMask, RectangleMask, PolylineMask, BSplineMask, MultiPoly, RangesMask, WandMask, BitmapMask
-  (output is the mask; connect to a tool's EffectMask).
-- **Blur/light**: Blur (XBlurSize), Glow, SoftGlow, Defocus, DirectionalBlur, VariBlur, Sharpen.
-- **Color**: ColorCorrector, BrightnessContrast, ColorCurves, HueCurves, ChannelBooleans.
-- **Keying**: DeltaKeyer, UltraKeyer, LumaKeyer, ChromaKeyer, Primatte, MatteControl.
-- **AI / Neural**: MagicMask (Mode Faster/Better; strokes only in the viewer), DepthMap, Relight, SurfaceTracker,
-  SpeedWarp - parameters are scriptable, analysis runs often need the UI.
-- **Tracking**: Tracker, PlanarTracker (track runs are UI steps; outputs and parameters scriptable).
-- **3D**: Merge3D, Renderer3D, Camera3D, Text3D, Shape3D, ImagePlane3D, lights, materials.
-- **Particles**: pEmitter, pRender and forces.
-- **Modifiers**: BezierSpline, PolyPath, XYPath, Expression, Shake, Perturb, TextTimer, TimeCode, StyledTextFollower.
+## Values
+Number: 0.08. Check box: 0 or 1. List: number counting from 0. Named list (Merge ApplyMode): exact text such as Screen.
+Point (Center): [x, y] from 0 to 1. Color: one number per channel (Text+: Red1, Green1, Blue1). Text: StyledText.
+Wrong names and types are ignored by Fusion without an error, so look at the result of every input.
 
-Full list and controls: `fusion_catalog()` (from the Fusion Tool Reference installed with Resolve).
+## Useful tools
+Text: TextPlus. Combine: Merge (Background, Foreground, Center, Size, ApplyMode). Move: Transform. Shapes: EllipseMask, RectangleMask,
+PolylineMask (connect to EffectMask). Looks: Blur, Glow, ColorCorrector. Keys: DeltaKeyer, LumaKeyer. Solid: Background.
 
-## Templates, macros, Fuses, OGraf
-- `.setting` macros/templates: `import_assets(kind='fusion_macro', params={path, category: Titles|Transitions|Generators|Effects})`
-  installs into `Fusion/Templates/Edit/<category>/resolve-studio-mcp`; restart Resolve; then
-  `titles(template='<name>')` or `InsertFusionGeneratorIntoTimeline`.
-- `.comp` files: `import_assets(kind='fusion_comp', params={item, path})`; export with `call(handle=<item>, method='ExportFusionComp')`.
-- Fuses (Lua tools, `.fuse`) and OGraf HTML templates are file routes: guide('docs') lists the local READMEs.
+## Rules
+Keep MediaIn connected through to MediaOut. Check the picture with `view_frame target='ti:...'`.
 
-## Limits
-Magic Mask strokes, tracker/planar tracker runs, Object Removal scene analysis and roto painting need the UI.
-Key interpolation type cannot be scripted. Values written inside comp.Lock() may not render - this server writes
-outside the lock. guide('quirks'): fusion-lock-render, fusion-silent-inputs, fusion-keyframes.
+## Not possible by script
+Magic Mask strokes, running trackers, Object Removal analysis, painting, the kind of keyframe curve, ResolveFX settings on clips.
+
+quirks: fusion-lock-render, fusion-silent-inputs, fusion-keyframes, ofx-params, magic-mask-ui, templates-restart.

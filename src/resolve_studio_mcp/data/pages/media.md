@@ -1,32 +1,24 @@
-# Media page: browse storage, ingest, organize bins, clip metadata, clone cards
+# Media page: find footage, import it, organize bins, clip details
+Toolset: media (clone_media is in advanced).
 
-The Media page is where footage enters a project. There is no "page object" in the API: you work with
-MediaStorage (disks), MediaPool and Folder (bins), and MediaPoolItem (clips). Most edits need the current project open.
-
-## Features and how to reach them
-| Feature | Sub-features / options | Tool |
+| What | Details | Tool |
 |---|---|---|
-| Browse disks | mounted volumes, sub-folders, files, reveal in storage | `call(handle='storage', method='GetMountedVolumeList' / 'GetSubFolderList' / 'GetFileList', args=[path])` |
-| Import media | files, image sequences (`%04d` pattern, StartIndex/EndIndex), into a chosen bin | `import_assets(kind='media', params={paths, folder})` (sets the current bin first, verifies count) |
-| Import from storage with in/out | `AddItemListToMediaPool([{media, startFrame, endFrame}])` | `call(handle='storage', ...)` |
-| Bins | create (`AddSubFolder` accepts duplicates: check first), delete, move bins/clips, current bin, parent | `call(handle='pool', method='AddSubFolder' / 'MoveClips' / 'MoveFolders' / 'DeleteFolders')`; `find(kind='folders')` |
-| Bin import/export | DRB files | `call(handle=<folder>, method='Export', args=[path])`, `call(handle='pool', method='ImportFolderFromFile')` |
-| Clip metadata | `GetMetadata`/`SetMetadata(dict)`, third-party metadata, 51 clip properties (Clip Name, Reel Name, Clip Color, Start TC, FPS, Super Scale, Input Color Space, IDT, Proxy Media Path, Synced Audio, Usage, ...) | `call(handle=<clip>, method='SetClipProperty', args=[key, value])` (read back automatically) |
-| Clip color, flags | 16 colour names | `SetClipColor`, `AddFlag`, `ClearFlags` |
-| Marks and markers on clips | in/out (`SetMarkInOut(in, out, type)`), markers with colour/name/note/duration/customData | `markers_bulk(target=<clip>)`, `call(..., 'SetMarkInOut')` |
-| Proxies / relink | link/unlink proxy, link full-res, replace clip (keep sub-clip), relink to folder, monitor growing file | `call(handle=<clip>, method='LinkProxyMedia' / 'ReplaceClip')`, `call(handle='pool', method='RelinkClips')` |
-| Audio sync | `AutoSyncAudio(items, {syncMode, channelNumber, retainEmbeddedAudio, retainVideoMetadata})` needs >=1 video + >=1 audio; use $const for modes | `call(handle='pool', method='AutoSyncAudio')` then check clip property 'Synced Audio' |
-| Audio channel mapping | JSON `track_mapping` (mono, stereo, 5.1, adaptive_N, ...) | `call(handle=<clip>, method='SetAudioMapping', args=[json])` |
-| Multicam clip | `CreateMulticamClip(clips, {name, angleSyncMode, ...})` | `multicam(action='create')` |
-| Stereo clip, mattes | `CreateStereoClip`, `AddClipMattesToMediaPool` | `call` |
-| Clone tool (card offload) | checksum NONE/FILESIZE/CRC32/MD5/SHA256/SHA512/XXH_64, preserve folder name; start/stop/status | `call(handle='storage', method='SetCloneToolSettings' / 'StartCloneMedia' / 'GetCloneStatus')` |
-| Metadata CSV export | `ExportMetadata(csv, clips)` | `call(handle='pool', ...)` |
-| AI on clips | transcription, audio classification, IntelliSearch, slate, motion deblur | `ai_ops` (see guide('ai')) |
+| Look at disks | drives, folders, files | `browse_storage path='D:/Footage'` |
+| Import | files, folders, image sequences, parts of files, .drb bins | `import_media paths=['...'] folder='Day 1'` |
+| List bins and clips | search, chosen properties, selected clips | `list_media query='interview' properties=['FPS']` |
+| Bins | create, delete, move, open, export | `manage_media action='create_bin' name='Day 1'` |
+| Clip details | 51 properties, metadata, marks, flags, audio channels, transcription | `get_clip clip='A001.mov' include=['metadata']` |
+| Change a clip | name, properties, metadata, color, flags, in and out marks | `set_clip clip='A001.mov' metadata={...}` |
+| Move, relink, replace | also proxies, full-resolution media, mattes, metadata CSV | `manage_media action='relink' clips=['A001.mov'] path='D:/New'` |
+| Markers | on clips, timeline clips and timelines | `edit_markers action='add' target='mpi:...' markers=[...]` |
+| Sync sound | by waveform, timecode, in, out or marker | `sync_clips action='sync_audio' clips=[...] sync_by='waveform'` |
+| Multicam, stereo 3D | from several clips | `sync_clips action='create_multicam' clips=[...]` |
+| AI on clips | see the ai page | `analyze_media op='transcribe' clip='A001.mov'` |
+| Copy camera cards | with checksums | `clone_media action='start' source='E:/' targets=[...]` |
 
-## Not scriptable (21.2)
-Smart Bins / Power Bins, renaming a bin, generating proxy or optimized media (only linking), metadata views/layouts.
-Use `command(...)` (opt-in) for UI-only actions.
+## Not possible by script
+Smart Bins, Power Bins, renaming a bin, making proxies (only linking them), window layout of the page.
 
-## Tips
-- `ImportMedia` always lands in the current bin; `import_assets` sets it for you.
-- Get clip handles with `find(kind='clips', query='name')`.
+## Good to know
+A bin can exist twice under one name; manage_media returns the existing one instead. Files that could not be imported are listed.
+quirks: import-current-folder.

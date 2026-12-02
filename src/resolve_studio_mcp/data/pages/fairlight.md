@@ -1,21 +1,22 @@
-# Fairlight page: audio by script
+# Fairlight page: sound
+Toolset: fairlight (volume and pan are in edit).
 
-| Feature | Sub-features / options | Tool |
-|---|---|---|
-| Clip volume / pan / pitch (21.1) | AudioVolume -100..+30 dB, AudioPan +-100, AudioPitchSemiTones +-24, AudioPitchCents +-100 (with *Enabled keys) | `call(handle=<audio item>, method='SetProperties', args=[{...}])` |
-| Voice isolation | per item or per track `{isEnabled, amount 0-100}`; item keys are active-timeline-only | `audio_cleanup(action='voice_isolation', item=... or track=N)` |
-| Dialogue leveler (21.1) | AudioDialogueLevelerMode, ReduceLoud, LiftSoft, BackgroundReduction, OutputGain 0-6 dB | `call(... 'SetProperties')` |
-| Loudness normalization | modes from GetNormalizeAudioModes, targetLevel dBFS, targetLoudness LKFS, setLevelMode | `audio_cleanup(action='modes')`, `audio_cleanup(action='normalize', items=[...])` |
-| Measure loudness | AnalyzeAudioLevels(standard) -> TruePeak dBFS, Integrated LUFS (-100 = nothing measured) | `audio_cleanup(action='analyze', item=...)` |
-| Remove silence | threshold dB (-25 default), preHead, postTail, minimumToStrip, crossFadeAudio | `audio_cleanup(action='ripple_delete_silence', item=...)` |
-| Audio tracks | add (mono/stereo/5.1/7.1/adaptive), name, enable, lock | `call(handle='timeline', method='AddTrack', args=['audio', 'stereo'])` |
-| Channel mapping | clip SetAudioMapping JSON; item SetSourceAudioChannelMapping | `call` |
-| Fades | SetFades on audio items | `call` |
-| Insert audio at playhead | InsertAudioToCurrentTrackAtPlayhead(path, offsetSamples, durationSamples) | `call(handle='project', ...)` |
-| Whole mix presets | GetFairlightPresets + ApplyFairlightPresetToCurrentTimeline (buses, routing, FX saved in Resolve) | `call(handle='resolve', method='GetFairlightPresets')` |
-| Audio effects (FairlightFX on clips) | add/enable/order/remove (parameters not scriptable) | `effects(action='add', params={category:'audio', ...})` |
-| AI audio | audio classification, transcription, speech generation | `ai_ops` |
+| What | Tool |
+|---|---|
+| Tracks, voice isolation, loudness modes, presets | `get_audio timeline='current'` |
+| Volume -100 to +30 dB, pan, pitch | `set_item items=['ti:...'] properties={...}` with AudioVolume, AudioPan, AudioPitchSemiTones |
+| Measure loudness and peak | `measure_audio item='ti:...' standard='EBU R128'` |
+| Voice isolation on clips or a track | `edit_audio action='voice_isolation' track=1 amount=60` |
+| Loudness normalization | `edit_audio action='normalize' items=[...] mode='EBU R128' target_loudness=-23` |
+| Cut out silence | `edit_audio action='remove_silence' items=[...] threshold_db=-35` |
+| Clip channels | `edit_audio action='channel_mapping' items=[...] mapping='{...}'` |
+| Whole mix from a preset | `edit_audio action='apply_preset' preset='Podcast'` |
+| Put a sound at the playhead | `insert_audio_at_playhead path='C:/x/music.wav'` |
+| Speech from text | `generate_speech text='Hello'` |
+| Tracks | `manage_tracks action='add' track_type='audio'` |
 
-## Not scriptable (21.2)
-Mixer faders, buses and routing, EQ, dynamics, automation, FairlightFX parameters, the AI Audio Assistant, Music
-Remixer, ADR. Save a mix as a Fairlight preset in Resolve and apply it by script.
+## Not possible by script
+Faders, buses, routing, EQ, dynamics, automation, FairlightFX settings, Music Remixer, ADR. Save the mix as a Fairlight preset by hand
+and apply it here.
+
+quirks: fairlight-scope.
