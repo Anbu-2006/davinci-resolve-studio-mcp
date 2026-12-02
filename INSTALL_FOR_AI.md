@@ -1,57 +1,106 @@
 # Setup guide for an AI assistant
 
-Goal: connect this computer's DaVinci Resolve Studio to the user's AI app. Do the steps in order. If a step fails, tell the user the
-fix in one sentence and stop. Ask before you change settings of an AI app. Do not change anything in Resolve's folders. Do not start
-Resolve unless the user asks you to.
+Goal: connect this computer's DaVinci Resolve Studio to the user's AI app.
 
-## 1. Install
-Check for uv (`uv --version`). If it is missing, ask the user, then install it: `winget install --id astral-sh.uv -e`.
+Rules:
+- Do the steps in order. If one fails, tell the user the fix in one sentence and stop.
+- Ask before you change the settings of an AI app.
+- Do not change anything in Resolve's folders. Do not start Resolve unless the user asks.
+
+## 1. Install the server
+Check for uv with `uv --version`. If it is missing, ask the user, then run `winget install --id astral-sh.uv -e` and open a new terminal.
 
 ```
 uv tool install --python 3.12 git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp
+uv tool update-shell
 ```
 
-Update later with `uv tool upgrade resolve-studio-mcp`.
+Open a new terminal, then check it: `resolve-studio-mcp --version`. Update later with `uv tool upgrade resolve-studio-mcp`.
 
-## 2. Check
+## 2. Check Resolve
 ```
 resolve-studio-mcp-setup
 ```
-If the command is not found, run `uv tool update-shell` and open a new terminal.
 
-Read the line that starts with `RESULT:`. `READY` means go on. `NOT READY` comes with the fix. The usual ones:
+Read the line that starts with `RESULT:`. `READY` means everything works. `NOT READY` comes with the fix:
 
 | Problem | Tell the user |
 |---|---|
 | Resolve is not running | Start Resolve Studio and open a project |
-| Resolve does not answer | Preferences > System > General > External scripting using = Local, then restart Resolve |
+| Resolve does not answer | In Resolve: Preferences > System > General > External scripting using = Local. Then restart Resolve |
 | Not Studio | The free edition cannot be controlled from outside |
 | API file is missing | Update to Resolve Studio 21.1 or newer |
 
-You may go on with step 3 while Resolve is closed. The server connects as soon as Resolve runs.
+You may go on while Resolve is closed. The server connects when Resolve runs.
 
-## 3. Ask the user
-- Which projects may I change? (Suggest a new project named MCP_TEST.) Other projects can only be looked at.
-- Which AI app? Should I be able to see pictures of the viewer? (toolset `vision`)
+## 3. Ask the user two things
+1. Which projects may I change? The commands below use `*`, which means **all projects**. To limit it, replace `*` with project names,
+   for example `"MCP_TEST,My Film"`.
+2. Which AI app should I connect?
 
-## 4. Connect
-Use the user's answers for `--projects` and `--toolsets`. The install flags show the change and ask `[y/N]`; show that to the user.
+Even with all projects allowed, the server saves and backs up a project before its first change, and asks before it deletes or overwrites.
 
-| AI app | Command |
+## 4. Connect the AI app
+Do only the part for the user's app. Afterwards the user must quit the app completely and start it again.
+
+### Claude Code
+```
+resolve-studio-mcp-setup --projects "*" --toolsets core,media,edit,color,render,vision --install-claude-code
+```
+It shows the change and asks `[y/N]`. Show it to the user and answer `y` if they agree. It makes a backup first.
+Check: `claude mcp get resolve-studio`. Remove: `claude mcp remove resolve-studio --scope user`.
+
+Or use the plugin, which also teaches Claude how to work in Resolve. Type this inside Claude Code, and do not use both ways:
+```
+/plugin marketplace add Anbu-2006/davinci-resolve-studio-mcp
+/plugin install resolve-studio@resolve-studio-tools
+```
+
+### Claude desktop app
+```
+resolve-studio-mcp-setup --projects "*" --toolsets core,media,edit,color,render,vision --install-claude-desktop
+```
+It shows the file and the change, asks `[y/N]`, makes a backup, and keeps all other servers. If it names the wrong file, open
+Settings > Developer > Edit Config in Claude to see the right one, and add `--claude-desktop-config "full path"`.
+
+Or use the extension: get the source code, run `python scripts/build_mcpb.py`, double-click the `.mcpb` file in `dist`, and type the
+allowed projects in its settings. It shows up under Settings > Extensions.
+
+### Cursor, VS Code, Codex, Gemini CLI
+```
+resolve-studio-mcp-setup --projects "*" --toolsets core,media,edit,color,render,vision
+```
+It prints the exact text for each app. Make a backup of the app's settings file, then add only the `resolve-studio` entry and keep
+everything else.
+
+| App | Settings file |
 |---|---|
-| Claude desktop app | `resolve-studio-mcp-setup --projects "MCP_TEST" --toolsets core,media,edit,color,render,vision --install-claude-desktop` |
-| Claude Code | `resolve-studio-mcp-setup --projects "MCP_TEST" --toolsets core,media,edit,color,render,vision --install-claude-code` |
-| Cursor, VS Code, Codex, Gemini CLI | run the same without an install flag and add the printed part to the app's settings file, keeping what is there |
+| Cursor | `%USERPROFILE%\.cursor\mcp.json` |
+| VS Code | `%USERPROFILE%\.copilot\mcp-config.json` (older versions: `.vscode\mcp.json` in the project) |
+| Codex | `%USERPROFILE%\.codex\config.toml` |
+| Gemini CLI | `%USERPROFILE%\.gemini\settings.json` |
 
-Then the user must quit the AI app completely and start it again.
+### Any other app
+| How the app connects | What to enter |
+|---|---|
+| The app starts servers with a command | The full path that `(Get-Command resolve-studio-mcp).Source` shows in PowerShell |
+| The app connects to an address | Run `resolve-studio-mcp --http 127.0.0.1:8765` and use `http://127.0.0.1:8765/mcp` |
+
+Set `RESOLVE_STUDIO_MCP_PROJECTS` to `*` and `RESOLVE_STUDIO_MCP_TOOLSETS` to the toolsets in the app's settings for this server.
 
 ## 5. Try it
-Call `status`, then `guide`. With the vision toolset and an open timeline also `export_current_frame`.
+With Resolve running and a project open, call these tools and show the user the answers:
+1. `status`: shows the Resolve version, the project, and `project_may_be_changed`.
+2. `guide`: shows what is possible.
+3. `export_current_frame`: shows a picture of the viewer. It needs an open timeline.
 
 ## Problems
-- The server does not show up: is the path in the settings a full path to `resolve-studio-mcp.exe`? Run that file with `--version`.
-- Logs: `%LOCALAPPDATA%\resolve-studio-mcp\logs`.
-- `PROJECT_NOT_ALLOWED`: the open project is not in the list. Add its exact name and restart the AI app.
-- All error codes with fixes: [README.md](README.md#error-codes).
+| Problem | Fix |
+|---|---|
+| The server does not show up | Use the full path to `resolve-studio-mcp.exe` in the settings, and restart the app completely |
+| A tool is missing | Add its toolset to `--toolsets`, or use `all`, and connect again |
+| `PROJECT_NOT_ALLOWED` | Add the exact project name, or `*`, to the projects and restart the app |
+| Anything else | Read the `fix` in the answer. Logs are in `%LOCALAPPDATA%\resolve-studio-mcp\logs` |
 
-There is no licence check in this server. It only needs Resolve Studio to answer its scripting interface.
+All settings and error codes: [README.md](README.md). The server checks no licence or account. It only needs Resolve Studio to answer its
+scripting interface.
