@@ -156,9 +156,9 @@ def test_other_projects_cannot_be_deleted_or_overwritten(box: Any, files: dict[s
 def test_write_paths(box: Any, tmp_path: Path) -> None:
     b = box()
     outside = str(Path.home() / "rsmcp_forbidden" / "x.otio")
-    assert b.code("timeline_files", action="export", path=outside) == "PATH_NOT_ALLOWED"
+    assert b.code("interchange", action="export", path=outside) == "PATH_NOT_ALLOWED"
     assert b.code("set_render", folder=str(Path.home() / "rsmcp_forbidden")) == "PATH_NOT_ALLOWED"
-    assert b.code("timeline_files", action="export", path=str(tmp_path / ".." / ".." / ".." / ".." / ".." / ".." / "x.otio")) == "PATH_NOT_ALLOWED"
+    assert b.code("interchange", action="export", path=str(tmp_path / ".." / ".." / ".." / ".." / ".." / ".." / "x.otio")) == "PATH_NOT_ALLOWED"
     assert b.code("gallery", action="export", stills=[1], folder=str(Path.home() / "rsmcp_forbidden")) in ("NOT_FOUND", "PATH_NOT_ALLOWED")
     assert not (Path.home() / "rsmcp_forbidden").exists()
 
@@ -167,9 +167,9 @@ def test_overwriting_a_file_needs_confirm(box: Any, tmp_path: Path) -> None:
     b = box()
     target = tmp_path / "t.otio"
     target.write_text("precious")
-    assert b.code("timeline_files", action="export", path=str(target)) == "CONFIRMATION_REQUIRED"
+    assert b.code("interchange", action="export", path=str(target)) == "CONFIRMATION_REQUIRED"
     assert target.read_text() == "precious"
-    assert b.call("timeline_files", action="export", path=str(target), confirm=True)["exists"]
+    assert b.call("interchange", action="export", path=str(target), confirm=True)["exists"]
 
 
 def test_render_does_not_overwrite_and_leaves_no_job_behind(box: Any) -> None:
@@ -188,8 +188,8 @@ def test_upload_needs_confirm(box: Any) -> None:
 
 
 def test_gates(box: Any) -> None:
-    b = box(allow_raw=False, enable_script=False, enable_ui=False)
-    for name in ("api_call", "run_fusion_script", "keyboard_command", "start_resolve"):
+    b = box(enable_script=False, enable_ui=False)
+    for name in ("run_fusion_script", "keyboard_command", "start_resolve"):
         assert name not in b.server.specs
         assert b.code(name) == "FEATURE_DISABLED"
     h = b.item()
@@ -201,16 +201,16 @@ def test_api_call_follows_the_same_rules(box: Any, index: Any) -> None:
     if not index.available:
         pytest.skip("needs Resolve's own documentation")
     b = box()
-    assert b.code("api_call", object_path="resolve", method="Quit", confirm=True) == "FEATURE_DISABLED"
-    assert b.code("api_call", object_path="timeline", method="NoSuchMethod") == "NOT_SUPPORTED_IN_THIS_VERSION"
-    assert b.code("api_call", object_path="timeline", method="__class__") == "FEATURE_DISABLED"
-    assert b.code("api_call", object_path="project_manager", method="DeleteProject", args=["Client film"], confirm=True) == "PROJECT_NOT_ALLOWED"
-    assert b.code("api_call", object_path="project", method="DeleteAllRenderJobs") == "CONFIRMATION_REQUIRED"
-    assert b.code("api_call", object_path="project.SetName(x)", method="GetName") == "BAD_ARGUMENTS"
-    assert b.code("api_call", object_path="project.DeleteAllRenderJobs", method="GetName") == "BAD_ARGUMENTS"
-    assert b.code("api_call", object_path="timeline", method="SetName", args=[5]) == "BAD_ARGUMENTS"
+    assert b.code("call", object_path="resolve", method="Quit", confirm=True) == "FEATURE_DISABLED"
+    assert b.code("call", object_path="timeline", method="NoSuchMethod") == "NOT_SUPPORTED_IN_THIS_VERSION"
+    assert b.code("call", object_path="timeline", method="__class__") == "FEATURE_DISABLED"
+    assert b.code("call", object_path="project_manager", method="DeleteProject", args=["Client film"], confirm=True) == "PROJECT_NOT_ALLOWED"
+    assert b.code("call", object_path="project", method="DeleteAllRenderJobs") == "CONFIRMATION_REQUIRED"
+    assert b.code("call", object_path="project.SetName(x)", method="GetName") == "BAD_ARGUMENTS"
+    assert b.code("call", object_path="project.DeleteAllRenderJobs", method="GetName") == "BAD_ARGUMENTS"
+    assert b.code("call", object_path="timeline", method="SetName", args=[5]) == "BAD_ARGUMENTS"
     other = box(App("Client film"))
-    assert other.code("api_call", object_path="timeline", method="SetName", args=["x"]) == "PROJECT_NOT_ALLOWED"
+    assert other.code("call", object_path="timeline", method="SetName", args=["x"]) == "PROJECT_NOT_ALLOWED"
 
 
 def test_known_crash_is_refused(box: Any) -> None:
@@ -259,7 +259,7 @@ def test_one_job_of_a_kind(box: Any) -> None:
     assert not b.call("analyze_media", op="transcribe", clip="A.mov", wait_seconds=0)["finished"]
     assert b.code("analyze_media", op="transcribe", clip="B.mov", wait_seconds=0) == "RESOLVE_BUSY"
     b.app.broken["Project.GetTranscribeAudioStatus"] = lambda: {"JobStatus": "Fertig", "CompletionPercentage": 100, "Error": ""}
-    assert b.call("get_job_status", job="transcribe")["finished"]
+    assert b.call("async_jobs", job="transcribe")["finished"]
     b.app.broken["Project.GetTranscribeAudioStatus"] = lambda: {"JobStatus": "x", "CompletionPercentage": 10, "Error": "no audio"}
     assert b.code("analyze_media", op="transcribe", clip="A.mov", wait_seconds=0) == "CALL_FAILED"
 
@@ -327,9 +327,9 @@ def test_stuck_call_times_out_and_recovers(box: Any) -> None:
 
 
 def test_toolset_names() -> None:
-    assert parse_toolsets("") == DEFAULT_TOOLSETS == ("core", "media", "edit", "color", "render")
+    assert parse_toolsets("") == DEFAULT_TOOLSETS == ("core", "edit")
     assert parse_toolsets("all") == TOOLSETS
-    assert parse_toolsets("vision, Render,nonsense") == ("core", "render", "vision")
+    assert parse_toolsets("vision, Render,nonsense") == ("core", "edit", "render", "vision")
 
 
 def test_settings_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -23,6 +23,7 @@ from .common import (
     TimelineRef,
     TrackType,
     Wait,
+    check_track,
     job_begin,
     job_started,
     job_status,
@@ -261,7 +262,11 @@ def append_clips(
         tl = need(c.api(c.pool, "MediaPool.CreateEmptyTimeline", new_timeline), "CALL_FAILED", f"Resolve did not create '{new_timeline}'.")
     else:
         tl = c.timeline(timeline)
+    for i in clips if not new_timeline else []:
+        check_track(c, tl, "audio" if i.get("media") == "audio" else "video", i.get("track"))
     c.api(c.project, "Project.SetCurrentTimeline", tl)
+    if new_timeline:
+        c.use_timeline(tl)
 
     def frames() -> int:
         return sum(
@@ -440,7 +445,7 @@ def set_item(
     burn_in_preset: str = "",
 ) -> dict[str, Any]:
     """Change timeline clips: on/off, name, zoom, position, crop, opacity, blend mode, speed, fades, trims, track and position, color,
-    flags, cache. Everything is read back. On clips with keyframes the keyframes win: check with view_frame."""
+    flags, cache. Everything is read back. On clips with keyframes the keyframes win: check with export_frame."""
     out = []
     for it in c.items(items):
         r: dict[str, Any] = {}
@@ -459,6 +464,8 @@ def set_item(
             r["trim_start"] = c.put(it, "TimelineItem.SetLeftOffset", trim_start, getter_args=())
         if trim_end is not None:
             r["trim_end"] = c.put(it, "TimelineItem.SetRightOffset", trim_end, getter_args=())
+        if track is not None:
+            check_track(c, c.timeline(), str(c.api(it, "TimelineItem.GetTrackTypeAndIndex")[0]), track)
         if start_frame is not None or track is not None:
             r["position"] = c.put(it, "TimelineItem.SetPosition", pick(startFrame=start_frame, trackIndex=track), getter_args=())
         if clip_color:
@@ -554,6 +561,7 @@ def arrange_items(
         return {"linked": {n: len(c.api(i, "TimelineItem.GetLinkedItems") or []) for n, i in zip(labels, its)}}
     if action == "move":
         need(start_frame is not None or track is not None, "BAD_ARGUMENTS", "Give start_frame or track.")
+        check_track(c, tl, str(c.api(one, "TimelineItem.GetTrackTypeAndIndex")[0]), track)
         c.api(tl, "Timeline.MoveItems", its, pick(startFrame=start_frame, trackIndex=track), move_linked)
         return {"now": [item_row(c, i) for i in its]}
     if action == "compound_clip":
@@ -616,9 +624,10 @@ def insert_element(
     tl = c.timeline()
     if kind != "fusion_composition":
         missing(name=name)
+    if not c.planning:
+        c.changing(f"insert {kind} '{name}'")
     if timecode:
         c.api(tl, "Timeline.SetCurrentTimecode", timecode)
-    c.require_project()
     if kind == "title":
         it = c.api(tl, "Timeline.InsertTitleIntoTimeline", name)
     elif kind == "fusion_title":
@@ -733,7 +742,7 @@ async def analyze_timeline(
     wait_seconds: Wait = 45,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.
-    Reports progress; if it is not finished in time, ask get_job_status."""
+    Reports progress; if it is not finished in time, ask async_jobs."""
 
     def start(c: Ctx) -> Any:
         tl = c.timeline()
@@ -785,6 +794,7 @@ async def reframe_timeline(
         need(all(t.GetName() != label for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{label}' already exists.")
         dup = need(c.api(src, "Timeline.DuplicateTimeline", label), "CALL_FAILED", "The timeline was not duplicated.")
         c.api(c.project, "Project.SetCurrentTimeline", dup)
+        c.use_timeline(dup)
         settings = settings_write(
             c,
             dup,
@@ -801,11 +811,13 @@ async def reframe_timeline(
         return {"timeline": c.ref(dup, "Timeline"), "settings": settings, "clips": clips}
 
     out: dict[str, Any] = {}
+    new_handle = ""
     if not items:
         out = await a.run(prepare, timeout=120, write=True)
         items = [x["handle"] for x in out.pop("clips") if x and "handle" in x]
+        new_handle = out["timeline"]["handle"]
     if not smart_reframe:
-        return {**out, "next": "Check the framing with view_frame."}
+        return {**out, "next": "Check the framing with export_frame."}
     end = time.monotonic() + wait_seconds
     finished_items, failed, total = [], [], len(items)
     left = list(items)
@@ -820,7 +832,7 @@ async def reframe_timeline(
 
         await a.progress(total - len(left), total, f"Smart Reframe {total - len(left) + 1} of {total}")
         try:
-            await a.run(start, timeout=120, write=True)
+            await a.run(start, timeout=120, write=True, on=new_handle)
             ok, _ = await a.wait(lambda c: job_status(c, "smart_reframe"), max(0.0, end - time.monotonic()), "Smart Reframe")
         except ResolveError as exc:
             if exc.code != "CALL_FAILED":
@@ -836,7 +848,7 @@ async def reframe_timeline(
                 "running": handle,
                 "still_to_do": left,
                 "failed": failed,
-                "next": "Ask get_job_status job=smart_reframe; when finished call reframe_timeline again with items=still_to_do.",
+                "next": "Ask async_jobs job=smart_reframe; when finished call reframe_timeline again with items=still_to_do.",
             }
         finished_items.append(handle)
         left.pop(0)
@@ -845,12 +857,12 @@ async def reframe_timeline(
         "reframed": finished_items,
         "failed": failed,
         "still_to_do": left,
-        "next": "Call again with items=still_to_do." if left else "Check the framing with view_frame.",
+        "next": "Call again with items=still_to_do." if left else "Check the framing with export_frame.",
     }
 
 
 @tool("edit", write=True, timeout=300)
-def timeline_files(
+def interchange(
     c: Ctx,
     action: Literal["import", "import_into_current", "export"],
     path: str = "",

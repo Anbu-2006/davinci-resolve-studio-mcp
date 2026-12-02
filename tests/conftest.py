@@ -30,7 +30,6 @@ class Box:
         options: dict[str, Any] = {
             "projects": ["MCP_TEST"],
             "toolsets": TOOLSETS,
-            "allow_raw": True,
             "enable_script": True,
             "enable_ui": True,
             "call_timeout": 20.0,
@@ -44,11 +43,53 @@ class Box:
     def raw(self, name: str, /, **args: Any) -> Any:
         return asyncio.run(self.server.call_tool(name, args))
 
-    def call(self, name: str, /, **args: Any) -> dict[str, Any]:
+    def envelope(self, name: str, /, **args: Any) -> dict[str, Any]:
+        """The answer exactly as an AI app gets it."""
         out = self.raw(name, **args)
         data = json.loads(next(c.text for c in out.content if c.type == "text"))
+        assert bool(out.isError) == (not data["ok"]), "isError must match ok"
         data["_images"] = [c for c in out.content if c.type == "image"]
+        data["_links"] = [c for c in out.content if c.type == "resource_link"]
         return data
+
+    def tl(self) -> str:
+        return f"tl:{self.app.project.current.uid}" if self.app.project and self.app.project.current else ""
+
+    def full(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        """Add the timeline handle, as an AI would."""
+        spec = self.server.specs.get(name)
+        if spec and spec.write and spec.on_timeline:
+            which = args.get("timeline", "current")
+            if which == "current":
+                args = {**args, "timeline": self.tl()}
+            elif not which.startswith("tl:") and which:
+                args = {**args, "timeline": next((f"tl:{t.uid}" for t in self.app.project.timelines if t.name == which), which)}
+            if not args["timeline"]:
+                args.pop("timeline")
+        return args
+
+    def call(self, name: str, /, **args: Any) -> dict[str, Any]:
+        """Dry run, then the real run with its token; the result is flattened. confirm=True stands for the user's agreement."""
+        agreed = args.pop("confirm", False)
+        args = self.full(name, args)
+        data = self.envelope(name, **args)
+        for _ in range(3):
+            token = data.get("confirm_token")
+            if not token:
+                break
+            if data.get("destructive") and not agreed:
+                preview = data.get("result", {}).get("plan") or data.get("error", {}).get("preview")
+                data = {
+                    **data,
+                    "ok": False,
+                    "needs_confirm": True,
+                    "error": {"code": "CONFIRMATION_REQUIRED", "message": "asked", "fix": "Ask the user.", "preview": preview},
+                }
+                break
+            data = self.envelope(name, **args, dry_run=False, confirm_token=token)
+        outer = {k: v for k, v in data.items() if k != "result"}
+        inner = data.get("result")
+        return {**outer, **inner, "_status": data.get("status")} if isinstance(inner, dict) else {**outer, "result": inner}
 
     def code(self, name: str, /, **args: Any) -> str:
         data = self.call(name, **args)
@@ -64,7 +105,8 @@ class Box:
         return [
             n
             for n, _ in self.app.log
-            if classify_risk(n.split(".")[1]) not in ("safe", "nav") and n not in ("ProjectManager.SaveProject", "ProjectManager.ExportProject")
+            if classify_risk(n.split(".")[1]) not in ("safe", "nav")
+            and n not in ("ProjectManager.SaveProject", "ProjectManager.ExportProject", "Timeline.Export")
         ]
 
     def item(self, n: int = 0) -> str:

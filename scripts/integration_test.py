@@ -99,7 +99,7 @@ class Run:
         if clip is None:
             print("ffmpeg was not found, so no test clip could be made: put a clip named rsmcp_test.mov into", self.out)
             return
-        await self.test("backup", "save_project", lambda d: Path(d["backup"]).is_file())
+        await self.test("backup", "project_backup", lambda d: Path(d["backup"]).is_file())
         await self.test("new bin", "manage_media", action="create_bin", name=f"RSMCP {stamp}", target="root")
         got = await self.test("import", "import_media", lambda d: d["count"] == 1, paths=[str(clip)], folder=f"RSMCP {stamp}")
         if not got.get("imported"):
@@ -151,9 +151,9 @@ class Run:
             timecode="01:00:05:00",
         )
         await self.test("picture of the viewer", "export_current_frame", lambda d: d["_images"])
-        await self.test("picture of a frame", "view_frame", lambda d: d["_images"], frame=12)
+        await self.test("picture of a frame", "export_frame", lambda d: d["_images"], frame=12)
         await self.test("contact sheet", "contact_sheet", lambda d: d["_images"], frames=[0, 24, 48])
-        await self.test("export OTIO", "timeline_files", lambda d: d["exists"], action="export", format="otio", path=str(self.out / f"t{stamp}.otio"))
+        await self.test("export OTIO", "interchange", lambda d: d["exists"], action="export", format="otio", path=str(self.out / f"t{stamp}.otio"))
         await self.test("vertical copy", "reframe_timeline", None, name=f"RSMCP {stamp} 9x16", smart_reframe=False)
         await self.test("other project is protected", "project_manager", None, action="delete", name="__does_not_exist__", confirm=True)
         self.results[-1]["result"] = "PASS" if "PROJECT_NOT_ALLOWED" in self.results[-1]["why"] else "FAIL"

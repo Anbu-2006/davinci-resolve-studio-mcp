@@ -8,6 +8,7 @@ from typing import Any
 from .handles import HandleTable, is_remote_object
 
 MAX_STR = 8000
+NAMED = {"Project", "Timeline", "TimelineItem", "MediaPoolItem", "Folder", "PhotoAlbum", "PhotoAlbumItem", "ColorGroup"}
 
 
 def ref(obj: Any, kind: str, table: HandleTable, name: bool = True) -> dict[str, Any]:
@@ -15,7 +16,7 @@ def ref(obj: Any, kind: str, table: HandleTable, name: bool = True) -> dict[str,
     handle = table.register(obj, kind)
     if handle:
         out["handle"] = handle
-    if name and callable(getattr(obj, "GetName", None)):
+    if name and kind in NAMED:
         try:
             out["name"] = obj.GetName()
         except Exception:  # noqa: BLE001

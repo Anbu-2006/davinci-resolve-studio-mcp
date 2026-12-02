@@ -74,7 +74,7 @@ def overview(index: CapabilityIndex | None) -> dict[str, Any]:
         "start_here": [
             "status: is Resolve connected, may the project be changed",
             "get_timeline and list_media: what is there",
-            "search_features: which tool does it",
+            "capabilities: which tool does it",
             "guide topic=<page or recipe>: how it works",
         ],
         "pages": {name: _first_line(md) for name, md in sorted(pages().items())},
@@ -167,7 +167,7 @@ def _method_card(index: CapabilityIndex, m: dict[str, Any]) -> dict[str, Any]:
         card["typed_dicts"] = td
     from .coverage import tools_by_method
 
-    card["tools"] = list(tools_by_method().get(m["qualified"], ())) or ["api_call (off by default)"]
+    card["tools"] = list(tools_by_method().get(m["qualified"], ())) or ["call (off by default)"]
     refs = m.get("readme_sections") or []
     if refs:
         card["readme_sections"] = refs

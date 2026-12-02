@@ -18,7 +18,7 @@ Some need a package: DaVinci Resolve > Extras, or `extras_packages action='list'
 | Speech generator | `generate_speech text='...'` | up to 350 letters |
 | Multicam SmartSwitch | `arrange_items action='multicam_smart_switch' items=[...]` | |
 
-Long jobs: `get_job_status job='transcribe'`. Resolve can only report one job of each kind and cannot cancel it.
+Long jobs: `async_jobs job='transcribe'`. Resolve can only report one job of each kind and cannot cancel it.
 
 ## Not possible by script
 IntelliScript, IntelliCut, UltraNR, Music Remixer, Audio Assistant, Object Removal analysis.

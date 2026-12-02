@@ -1,5 +1,5 @@
 # Exchange timelines with other apps
-`timeline_files action='export' format='otio'` and `timeline_files action='import' path='C:/x.xml' name='From Premiere'`.
+`interchange action='export' format='otio'` and `interchange action='import' path='C:/x.xml' name='From Premiere'`.
 
 | Format | Keeps | Loses |
 |---|---|---|

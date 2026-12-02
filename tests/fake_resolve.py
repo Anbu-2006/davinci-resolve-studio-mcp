@@ -58,6 +58,9 @@ class Fake:
 
         return call
 
+    def __dir__(self) -> list[str]:
+        return [m for m in SHAPE.get(self.KIND, {}) if f"{self.KIND}.{m}" not in self.app_.missing] + ["name"]
+
     def _generic(self, name: str, args: tuple[Any, ...]) -> Any:
         if name == "GetName":
             return self.name

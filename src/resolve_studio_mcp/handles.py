@@ -42,8 +42,11 @@ def timelines(project: Any) -> Iterator[Any]:
 
 
 def photo_albums(project: Any) -> Iterator[Any]:
-    count = getattr(project, "GetPhotoAlbumCount", None)
-    for i in range(1, int(count() or 0) + 1) if callable(count) else ():
+    try:
+        count = int(project.GetPhotoAlbumCount() or 0)
+    except Exception:  # noqa: BLE001 - before 21.1.2 there are no albums
+        count = 0
+    for i in range(1, count + 1):
         album = project.GetPhotoAlbumByIndex(i)
         if album:
             yield album

@@ -30,7 +30,7 @@ def tools_of(b: Any) -> list[Any]:
 
 # ------------------------------------------------------------------------------------ tool list and schemas
 def test_default_list_is_short_and_toolsets_work(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
-    b = box(toolsets=DEFAULT_TOOLSETS, allow_raw=False, enable_script=False, enable_ui=False)
+    b = box(toolsets=DEFAULT_TOOLSETS, enable_script=False, enable_ui=False)
     names = {t.name for t in tools_of(b)}
     assert len(names) < 50 and "export_current_frame" not in names and {"status", "guide", "project_manager", "render_timeline"} <= names
     assert b.code("export_current_frame") == "UNKNOWN_TOOL" and "vision" in b.call("export_current_frame")["error"]["fix"]

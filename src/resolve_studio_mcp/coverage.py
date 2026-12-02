@@ -57,7 +57,7 @@ def rows(index: CapabilityIndex) -> list[dict[str, Any]]:
                     "risk": classify_risk(m["name"]),
                     "added": m.get("added_in", ""),
                     "status": "covered" if tools else "not covered",
-                    "note": WHY_NOT.get(name, "" if tools else "reachable with api_call"),
+                    "note": WHY_NOT.get(name, "" if tools else "reachable with call"),
                 }
             )
     return out

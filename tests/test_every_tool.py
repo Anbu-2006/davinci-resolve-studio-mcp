@@ -17,8 +17,15 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("guide", {}),
     ("guide", {"topic": "color"}),
     ("guide", {"topic": "quirks"}),
-    ("search_features", {"query": "add marker"}),
-    ("get_job_status", {"job": "transcribe"}),
+    ("capabilities", {"query": "add marker"}),
+    ("state_snapshot", {"items": True}),
+    *[("find", {"kind": k}) for k in ("clips", "bins", "timelines", "items", "markers")],
+    ("batch", {"calls": [{"object_path": "timeline", "method": "SetName", "args": ["B1"]}, {"object_path": "timeline", "method": "GetName"}]}),
+    *[("timeline_versions", {"action": a}) for a in ("list", "snapshot")],
+    ("export_execution_report", {}),
+    ("export_execution_report", {"format": "json"}),
+    ("activate_toolset", {"toolset": "vision"}),
+    ("async_jobs", {"job": "transcribe"}),
     ("get_page", {}),
     ("open_page", {"page": "color"}),
     ("list_projects", {"details": True}),
@@ -45,7 +52,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
             "set_database": {"database": {"DbType": "Disk", "DbName": "x"}, "confirm": True},
         }.items()
     ],
-    ("save_project", {}),
+    ("project_backup", {}),
     ("get_project_settings", {"contains": "resolution"}),
     ("set_project_settings", {"settings": {"timelineResolutionWidth": "1280"}}),
     ("keyframe_mode", {}),
@@ -247,10 +254,10 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ),
     ("reframe_timeline", {"wait_seconds": 5}),
     ("reframe_timeline", {"smart_reframe": False}),
-    ("timeline_files", {"action": "import", "path": "<file>", "name": "Imported"}),
-    ("timeline_files", {"action": "import_into_current", "path": "<file>"}),
+    ("interchange", {"action": "import", "path": "<file>", "name": "Imported"}),
+    ("interchange", {"action": "import_into_current", "path": "<file>"}),
     *[
-        ("timeline_files", {"action": "export", "format": f})
+        ("interchange", {"action": "export", "format": f})
         for f in (
             "drt",
             "otio",
@@ -375,9 +382,9 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("render_timeline", {"quick_export": "YouTube", "wait_seconds": 10}),
     # vision
     ("export_current_frame", {}),
-    ("view_frame", {"timecode": "01:00:02:00"}),
-    ("view_frame", {"target": I, "frame": 3}),
-    ("view_frame", {"target": P}),
+    ("export_frame", {"timecode": "01:00:02:00"}),
+    ("export_frame", {"target": I, "frame": 3}),
+    ("export_frame", {"target": P}),
     ("contact_sheet", {"frames": [0, 24]}),
     ("clip_thumbnail", {}),
     ("grab_still", {"label": "x"}),
@@ -418,9 +425,9 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("api_describe", {}),
     ("api_describe", {"object": "Timeline"}),
     ("api_describe", {"object": "Timeline.AddMarker"}),
-    ("api_call", {"object_path": "project.GetMediaPool.GetRootFolder", "method": "GetName"}),
-    ("api_call", {"object_path": "timeline", "method": "SetName", "args": ["x"]}),
-    ("api_call", {"object_path": "timeline.GetItemListInTrack(video,1)[0]", "method": "GetName"}),
+    ("call", {"object_path": "project.GetMediaPool.GetRootFolder", "method": "GetName"}),
+    ("call", {"object_path": "timeline", "method": "SetName", "args": ["x"]}),
+    ("call", {"object_path": "timeline.GetItemListInTrack(video,1)[0]", "method": "GetName"}),
     *[
         ("presets", {"kind": k, "action": a, "name": "H.264 Master", "file_path": "<file>" if a == "import" else "<tmp>/x.preset", "confirm": True})
         for k, t in advanced.PRESETS.items()
@@ -443,6 +450,8 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("keyboard_command", {"action": "list", "query": "split"}),
 ]
 ELSEWHERE = {
+    ("timeline_versions", "diff"),
+    ("timeline_versions", "rollback"),
     ("edit_markers", "set_custom_data"),
     ("clip_effects", "enable"),
     ("clip_effects", "disable"),
@@ -492,7 +501,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
     monkeypatch.setattr(color, "lut_folder", lambda: tmp_path / "LUT")
     monkeypatch.setattr(fusion, "template_folder", lambda: tmp_path / "Templates")
     b = box(projects=["*"])
-    if name in ("fusion_tools", "api_describe", "api_call") and not index.available:
+    if name in ("fusion_tools", "api_describe", "call", "batch") and not index.available:
         pytest.skip("needs Resolve's own documentation")
     files = {
         "<file>": str(tmp_path / "media.mov"),

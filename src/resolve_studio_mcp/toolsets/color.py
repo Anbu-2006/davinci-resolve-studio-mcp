@@ -96,7 +96,7 @@ def set_grade(
     cache: Literal["", "auto", "on", "off"] = "",
 ) -> dict[str, Any]:
     """Change one node: brightness and color with CDL numbers (slope, offset, power, saturation), LUT, label, color, on/off, cache.
-    Every change is read back. Values you leave out keep their current value. Look at the result with view_frame."""
+    Every change is read back. Values you leave out keep their current value. Look at the result with export_frame."""
     r: dict[str, Any] = {}
     if any(v is not None for v in (slope, offset, power, saturation)):
         need(scope == "clip", "BAD_ARGUMENTS", "CDL numbers can only be set with scope=clip.")

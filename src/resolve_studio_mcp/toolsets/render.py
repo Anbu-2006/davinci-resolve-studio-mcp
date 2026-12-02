@@ -155,9 +155,10 @@ def apply_render_settings(
         missing(mark_in=mark_in, mark_out=mark_out)
         values.update({"SelectAllFrames": False, "MarkIn": mark_in, "MarkOut": mark_out})
     if values:
-        if values.get("TargetDir"):
-            c.rt.safety.check_write_path(values["TargetDir"])
-            Path(values["TargetDir"]).expanduser().mkdir(parents=True, exist_ok=True)
+        if values.get("TargetDir"):  # Resolve accepts a folder that does not exist and then renders nothing
+            target = c.rt.safety.check_write_path(values["TargetDir"])
+            if not c.planning:
+                target.mkdir(parents=True, exist_ok=True)
         c.api(p, "Project.SetRenderSettings", values)
         r["settings"] = values
     return r
@@ -247,7 +248,6 @@ async def render_timeline(
     longer than wait_seconds the render goes on; call again with the returned job_id. Overwriting a file needs confirm=true."""
 
     def begin(c: Ctx) -> dict[str, Any]:
-        c.confirm = confirm
         p = c.project
         if c.api(p, "Project.IsRenderingInProgress"):
             raise ResolveError("RESOLVE_BUSY", "Resolve is already rendering.", "Wait for it, or stop it with render_jobs action=stop.")
