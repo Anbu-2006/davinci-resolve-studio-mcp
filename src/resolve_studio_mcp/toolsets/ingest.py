@@ -16,7 +16,7 @@ from urllib import parse
 
 from pydantic import Field
 
-from .. import mediacheck, mediatools, overlays
+from .. import mediacheck, mediatools, overlays, retime
 from ..config import PREFIX
 from ..errors import need
 from ..media_worker import FILLERS
@@ -489,6 +489,47 @@ async def render_overlay(
         }
 
     return await follow(a, a.rt.media.start("overlay", cmd, done, cwd=project), wait_seconds, "render_overlay")
+
+
+# ------------------------------------------------------------------------------------ speed outside Resolve
+@tool("analysis", write=True, tokenless=True)
+async def retime_media(
+    a: AsyncCtx,
+    source: Annotated[str, Field(description="Full path of a video, or a media pool clip (mpi:...)")] = "",
+    parts: Annotated[
+        list[dict[str, Any]] | None,
+        Field(
+            description=(
+                "In order, seconds of the source: {start, end, speed} steady; {start, end, speed, to_speed} a ramp; {start, end, reverse: true} "
+                "backwards; {at, hold} freeze one frame"
+            )
+        ),
+    ] = None,
+    smooth: Annotated[bool, Field(description="Calculate new frames for slow parts (takes long)")] = False,
+    job_id: JobId = "",
+    wait_seconds: Wait = 45,
+) -> dict[str, Any]:
+    """Change the speed of a video outside Resolve: speed ramps, slow motion, freeze frames, reverse play. Scripts cannot draw retime curves
+    in Resolve. Makes a new ProRes file and counts its frames; the original stays as it is."""
+    if job_id:
+        return await follow(a, a.rt.media.get(job_id), wait_seconds, "retime_media")
+    path = await local_file(a, source)
+    info = await asyncio.to_thread(retime.facts, path)
+    steady = retime.expand(parts or [], info["seconds"])
+    out = a.config.subdir("generated") / f"{path.stem[:40]}_retimed_{uuid.uuid4().hex[:6]}.mov"
+    cmd, frames = retime.command(path, out, steady, info, smooth)
+
+    def done(_: str) -> dict[str, Any]:
+        need(out.is_file() and out.stat().st_size > 1000, "CALL_FAILED", "ffmpeg made no file.", "Check the parts.")
+        return {
+            "file": str(out),
+            "seconds": round(frames / info["fps"], 3),
+            "fps": round(info["fps"], 3),
+            **retime.check(out, frames),
+            "next": "import_media, then append_clips. The original file was not changed.",
+        }
+
+    return await follow(a, a.rt.media.start("retime", cmd, done), wait_seconds, "retime_media")
 
 
 # ------------------------------------------------------------------------------------ ducking outside Resolve

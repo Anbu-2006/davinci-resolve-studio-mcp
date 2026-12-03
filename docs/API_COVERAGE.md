@@ -9,13 +9,13 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 524 |
 | Not covered | 6 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 97 |
+| Tools | 98 |
 
 ## Resolve (44 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 76 more | safe | <=20.x |
+| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 77 more | safe | <=20.x |
 | GetMediaStorage | covered | batch, browse_storage, call and 4 more | safe | <=20.x |
 | Fusion | covered | edit_fusion, fusion_action, get_fusion and 1 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 74 more | safe | <=20.x |
+| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 75 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -102,7 +102,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | analyze, analyze_media, append_clips and 36 more | safe | <=20.x |
+| GetMediaPool | covered | analyze, analyze_media, append_clips and 37 more | safe | <=20.x |
 | GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 49 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, manage_timeline, reframe_timeline and 2 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
@@ -178,7 +178,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentFolder | covered | analyze_media, import_media, list_media and 1 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
 | SetCurrentFolder | covered | import_media, manage_media, manage_timeline | nav | <=20.x |
-| GetRootFolder | covered | analyze, analyze_media, append_clips and 33 more | safe | <=20.x |
+| GetRootFolder | covered | analyze, analyze_media, append_clips and 34 more | safe | <=20.x |
 | CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
 | AppendToTimeline | covered | append_clips | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, manage_timeline | write | <=20.x |
@@ -204,7 +204,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
 | AutoSyncAudio | covered | sync_clips | write | <=20.x |
-| GetSelectedClips | covered | analyze, analyze_media, append_clips and 30 more | safe | 21.0.4 |
+| GetSelectedClips | covered | analyze, analyze_media, append_clips and 31 more | safe | 21.0.4 |
 | SetSelectedClip | covered | manage_media | nav | <=20.x |
 
 ## MediaPoolItem (49 of 49)
@@ -242,7 +242,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | UnlinkProxyMedia | covered | manage_media | write | <=20.x |
 | ReplaceClip | covered | manage_media | destructive | <=20.x |
 | ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
-| GetClipProperty | covered | analyze, audio_premix, get_clip and 3 more | safe | <=20.x |
+| GetClipProperty | covered | analyze, audio_premix, get_clip and 4 more | safe | <=20.x |
 | SetClipProperty | covered | set_clip | write | <=20.x |
 | GetUniqueId | covered | get_clip | safe | <=20.x |
 | TranscribeAudio | covered | analyze_media | write | 21.0 |

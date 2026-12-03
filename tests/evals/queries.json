@@ -40,7 +40,7 @@
 ["add a serial node", ["apply_grade"]],
 ["change subtitle font", ["guide"]],
 ["move the fader", ["edit_audio"]],
-["speed ramp", ["edit_plan"]]
+["speed ramp", ["edit_plan", "retime_media"]]
 ],
 "held_out": [
 ["slice the shot in two", ["edit_plan"]],
@@ -126,10 +126,10 @@
 ["draw a power window", ["set_grade"]],
 ["add a parallel node", ["apply_grade"]],
 ["compress the voice in the mixer", ["edit_audio"]],
-["freeze the last frame", ["export_frame"]],
-["play it in reverse", ["set_item"]],
+["freeze the last frame", ["export_frame", "retime_media"]],
+["play it in reverse", ["set_item", "retime_media"]],
 ["restyle the subtitle track", ["guide", "plan_parts"]],
-["ramp the speed up during the jump", ["edit_plan"]],
+["ramp the speed up during the jump", ["edit_plan", "retime_media"]],
 ["press a keyboard shortcut", ["keyboard_command"]],
 ["animated infographic with transparent background", ["render_overlay"]],
 ["swap this clip with the new version", ["manage_media"]]

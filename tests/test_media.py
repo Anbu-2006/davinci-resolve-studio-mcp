@@ -470,3 +470,55 @@ def test_a_filler_can_be_cut_out_of_a_recording(box: Any, tmp_path: Path, monkey
     assert len(d["fillers"]) == 1 and abs(d["fillers"][0]["start"] - 2.0) < 0.05 and abs(d["fillers"][0]["end"] - 2.4) < 0.05, d
     parts = b.call("plan_parts", action="cuts", analysis_file=d["file"], fps=24, source="a")  # the length comes with the file
     assert parts["count"] == 2 and abs(parts["seconds_before"] - parts["seconds_after"] - 0.4) < 0.1, parts
+
+
+# ------------------------------------------------------------------------------------ speed
+def test_parts_of_a_retime() -> None:
+    from resolve_studio_mcp import retime
+
+    ramp = retime.expand([{"start": 0, "end": 2, "speed": 1, "to_speed": 3}], 4)
+    assert len(ramp) == retime.STEPS and ramp[0]["speed"] == 1.1 and ramp[-1]["speed"] == 2.9 and ramp[-1]["end"] == 2
+    assert retime.length(retime.expand([{"start": 0, "end": 2, "speed": 0.5}, {"at": 1, "hold": 1.5}], 4)) == 5.5
+    assert retime.tempo(8) == "atempo=2.000000,atempo=2.000000,atempo=2.000000" and retime.tempo(0.25).count("atempo") == 2
+    for bad in ([], [{"start": 2, "end": 1}], [{"start": 0, "end": 9}], [{"speed": 0}], [{"speed": 99}], [{"at": 9, "hold": 1}], [{"speed": 1, "to_speed": 2, "reverse": True}]):
+        with pytest.raises(ResolveError):
+            retime.expand(bad, 4)
+
+
+@NEEDS_FFMPEG
+@pytest.mark.parametrize(
+    ("parts", "frames"),
+    [
+        ([{"start": 0, "end": 4, "speed": 2}], 48),
+        ([{"start": 1, "end": 2, "speed": 0.5}], 48),
+        ([{"start": 0, "end": 2}, {"at": 2, "hold": 1.5}, {"start": 2, "end": 4, "reverse": True}], 132),
+        ([{"start": 0, "end": 4, "speed": 1, "to_speed": 4}], None),
+    ],
+)
+@pytest.mark.parametrize("sound", [True, False])
+def test_retime_makes_exactly_the_frames(box: Any, tmp_path: Path, parts: list[dict[str, Any]], frames: int | None, sound: bool) -> None:
+    extra = ["-f", "lavfi", "-i", "sine=frequency=300:duration=4", "-shortest"] if sound else []
+    src = make(tmp_path / "a.mov", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=24:duration=4", *extra)
+    before = src.read_bytes()
+    d = box().call("retime_media", source=str(src), parts=parts, wait_seconds=60)
+    assert d["finished"] and d["verify"] == "verified" and d["frames_made"] == d["frames_wanted"] == (frames or d["frames_wanted"]), d
+    assert src.read_bytes() == before and Path(d["file"]).is_file()
+
+
+@NEEDS_FFMPEG
+def test_freeze_and_reverse_show_the_right_frames(box: Any, tmp_path: Path) -> None:
+    from PIL import Image
+
+    # a picture that gets brighter: frame n has the value 10 * n
+    src = make(tmp_path / "a.mov", "-f", "lavfi", "-i", "nullsrc=size=64x36:rate=10:duration=2,format=gray,geq=lum='10*N'", "-c:v", "ffv1")
+
+    def light(path: str, n: int) -> float:
+        out = tmp_path / "f.png"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{n})", "-frames:v", "1", "-pix_fmt", "gray", str(out)], check=True)
+        return float(Image.open(out).getpixel((30, 18)))
+
+    b = box()
+    frozen = b.call("retime_media", source=str(src), parts=[{"at": 1.0, "hold": 1}], wait_seconds=60)["file"]
+    assert abs(light(frozen, 0) - light(frozen, 9)) < 2 and abs(light(frozen, 0) - light(str(src), 10)) < 12
+    back = b.call("retime_media", source=str(src), parts=[{"start": 0, "end": 2, "reverse": True}], wait_seconds=60)["file"]
+    assert light(back, 1) > light(back, 10) > light(back, 18)

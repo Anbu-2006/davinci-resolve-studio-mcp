@@ -492,6 +492,7 @@ IN_OTHER_FILES = {
     "stock",
     "render_overlay",
     "audio_premix",
+    "retime_media",
     "edit_plan",
     "review",
     "fusion_templates",
