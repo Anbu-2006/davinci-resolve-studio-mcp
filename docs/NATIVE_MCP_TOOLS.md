@@ -1,6 +1,6 @@
 # Blackmagic's own MCP server
 
-Asked as an ordinary MCP client on 2026-12-03. Server: davinci_resolve 21.2.
+Asked as an ordinary MCP client on 2026-12-04. It offers no skills. Server: davinci_resolve 21.2.
 
 Tools: 18. Prompts: not offered. Resources: 0.
 
