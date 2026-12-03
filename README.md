@@ -131,6 +131,7 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ENABLE_UI` | `1` offers `menu`, `keyboard_command`, `ui_look`, `ui_locate`, `ui_screen` (Windows) | off |
 | `RESOLVE_STUDIO_MCP_ALLOW_LAUNCH` | `1` offers `start_resolve` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
+| `RESOLVE_STUDIO_MCP_CHAT_APPROVALS` | `1` lets the AI pass on your yes from the chat, if your app cannot ask you directly | off |
 | `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY` | your own free keys for `stock` | none |
 | `RESOLVE_STUDIO_MCP_TOOLS_VENV` | Python with the analysis packages | in the data folder |
 | `RESOLVE_STUDIO_MCP_FFMPEG_SKILL` | folder of [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), optional | none |
@@ -161,6 +162,7 @@ Every error has a code, a message and a one-sentence fix.
 | `HANDLE_STALE` | The object is gone, list again |
 | `BAD_ARGUMENTS` | Correct the arguments |
 | `UNKNOWN_TOOL` | Load the toolset with `activate_toolset` |
+| `NOT_APPROVED` | The user said no. Change it as they want, and ask again |
 | `CONFIRMATION_REQUIRED` | Show the plan, then repeat with dry_run=false and the token |
 | `TOKEN_INVALID` | The token was used or is too old: make a new plan |
 | `PLAN_MISMATCH` | The request or the timeline changed: make a new plan |

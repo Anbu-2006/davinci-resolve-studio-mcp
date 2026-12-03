@@ -94,10 +94,11 @@ class Job:
         return [q for n in range(first, self.version + 1) if (q := self.qa(n)) is not None]
 
     # ------------------------------------------------------------ the three checkpoints
-    def approve(self, what: str, content: Any, user_said: str) -> None:
-        rows = {**self.state.get("approvals", {}), what: {"digest": digest(content), "user_said": user_said, "time": time.strftime("%Y-%m-%d %H:%M:%S")}}
+    def approve(self, what: str, content: Any, user_said: str, asked: str) -> None:
+        """asked: 'in the app' (the server asked the person) or 'in the chat' (passed on by the assistant, not checked)."""
+        rows = {**self.state.get("approvals", {}), what: {"digest": digest(content), "user_said": user_said, "asked": asked, "time": time.strftime("%Y-%m-%d %H:%M:%S")}}
         self.update(approvals=rows)
-        self.log(f"approved {what}", user_said=user_said)
+        self.log(f"approved {what}", asked=asked)
 
     def approved(self, what: str, content: Any) -> bool:
         row = self.state.get("approvals", {}).get(what)

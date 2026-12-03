@@ -30,5 +30,19 @@ description: "Build a whole edit from one plan (JSON): write it, check it, show 
 - Every source has a licence. `own` is the user's own footage. Ask if you do not know.
 - Set `based_on` to the handle of the timeline the plan comes from. Then the answer proves that it was not touched.
 
+## A whole film: brief first
+- [ ] `resolve-studio:brief action=create`. Show every field, the defaults too. The user approves (1 of 3)
+- [ ] `resolve-studio:edit_job action=analyze`, then `action=shots`: describe each shot
+- [ ] `resolve-studio:edit_job action=plan` with a strategy of 4 to 8 plain sentences. The user approves (2 of 3)
+- [ ] `resolve-studio:edit_job action=apply`, then skill review-qa. The user approves the final render (3 of 3)
+- [ ] `resolve-studio:edit_job action=status` always tells the next step, also after a crash
+
+Never approve for the user. Words about something else ("go ahead" with the work) are no approval of a brief, a strategy or a render.
+
+## Fusion or a program outside?
+- Fusion: the user wants to change it in Resolve later, or it needs the picture of the clip itself.
+- `resolve-studio:external_render`: numbers, charts, math, 3D, or anything that must come out exactly the same again. Make several slots at once.
+- Either way, check the finished picture, not the single graphic.
+
 ## Changing a plan
 Change the JSON and apply again. You get version 2 next to version 1. Never repair a big edit clip by clip.

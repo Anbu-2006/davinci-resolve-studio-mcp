@@ -194,7 +194,7 @@ async def review(
             folder=str(a.config.data_subdir("proxies")),
             file_name=f"review_{time.strftime('%Y%m%d-%H%M%S')}",
             wait_seconds=wait_seconds,
-            settings={"FormatWidth": 640, "FormatHeight": 360, "VideoQuality": "Low"},
+            settings={"FormatWidth": 640, "FormatHeight": 360},
         )
     need(findings, "BAD_ARGUMENTS", "report needs findings.")
 

@@ -30,6 +30,7 @@ FIXES: dict[str, str] = {
     "DEPENDENCY_MISSING": "Install the missing program with the command given here, then try again.",
     "LICENSE_BLOCKED": "Choose other material, or record a licence that allows this use.",
     "PROJECT_NOT_ALLOWED": "Add the project name to RESOLVE_STUDIO_MCP_PROJECTS and restart the server, or open an allowed project.",
+    "NOT_APPROVED": "Change it as the user wants, and ask again.",
     "READONLY": "Remove RESOLVE_STUDIO_MCP_READONLY=1 and restart the server to allow changes.",
     "FEATURE_DISABLED": "Turn the feature on with its environment variable and restart the server.",
     "PATH_NOT_ALLOWED": "Use the server's output folder, or add the folder to RESOLVE_STUDIO_MCP_ALLOWED_DIRS.",
@@ -46,6 +47,7 @@ RETRYABLE = {"RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE", "RESOLVE_BUSY", "TI
 # the request was stopped by a rule, not by a fault
 BLOCKED = {
     "CONFIRMATION_REQUIRED",
+    "NOT_APPROVED",
     "TOKEN_INVALID",
     "PLAN_MISMATCH",
     "PROJECT_NOT_ALLOWED",

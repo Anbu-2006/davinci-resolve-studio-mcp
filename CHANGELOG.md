@@ -8,6 +8,9 @@
 - **Log to Rec.709** LUTs for S-Log3, V-Log, LogC3, Canon Log 3 and DaVinci Intermediate, calculated from published formulas.
 - Fixed: Resolve started by the server was closed together with the AI app. It now stays open.
 - Fixed: importing a Fusion composition replaced the old one without asking. It now asks and keeps a copy.
+- **The whole edit with checks:** `brief` and `edit_job`. The user approves the brief, the strategy and the final render, asked in the app
+  itself. About 20 measured checks of a test render, at most three corrections, an honest list of what is left, and a report.
+- Fixed: the test render of `review` was refused by Resolve.
 - **A help page for every entry** (tools, tasks, effects, commands, settings, API methods): `guide(topic=<id>)`, or the resource
   `resolve-studio://cap/{id}`. 111 tools and more than 300 other entries have a written page; the rest says that it is auto-generated.
 - **Better search.** `capabilities` has filters (kinds, page, route, status), three levels of detail and pages of results. A small local

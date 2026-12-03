@@ -77,8 +77,10 @@ class AsyncCtx:
         rt: Any,
         activate: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
         planning: bool = False,
+        ask_person: Callable[[str], Awaitable[tuple[str, str]]] | None = None,
     ) -> None:
         self.run, self._progress, self.rt, self.config, self.activate, self.planning = run, progress, rt, rt.config, activate, planning
+        self.ask_person = ask_person
 
     async def progress(self, value: float, total: float | None, message: str) -> None:
         await self._progress(value, total, message)

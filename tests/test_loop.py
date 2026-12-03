@@ -81,6 +81,13 @@ def test_snap_moves_cuts_out_of_words_and_closes_up() -> None:
         assert not [e for e in briefs.edges_in_words(fixed, TALK) if e["edge"] == "start"], word
 
 
+def test_words_end_where_silence_begins() -> None:
+    out = briefs.without_silence(TALK["s1"], [{"from": 0.3, "to": 0.62}, {"from": 4.9, "to": 9.0}])
+    w = briefs.words_of(out)
+    assert (w[0]["end"], w[1]["start"], w[2]["start"]) == (0.32, 0.6, 1.05) and TALK["s1"]["segments"][0]["words"][0]["end"] == 0.45
+    assert w[9]["end"] == 4.92
+
+
 def test_planned_words_follow_speed_and_place() -> None:
     p = one_clip(25, 50)
     p["clips"][0].update(record=100, speed=2.0)
@@ -101,7 +108,7 @@ def test_job_folder(box: Any) -> None:
     c = box().config
     a, b = jobstore.create(c, "My Film!", films.brief()), jobstore.create(c, "My Film!", films.brief())
     assert a.id == "My-Film" and b.id == "My-Film-2" and {r["job"] for r in jobstore.listing(c)} == {a.id, b.id}
-    a.approve("brief", {"x": 1}, YES)
+    a.approve("brief", {"x": 1}, YES, "in the app")
     assert a.approved("brief", {"x": 1}) and not a.approved("brief", {"x": 2}) and not a.approved("final", {"x": 1})
     for bad in ("../x", "", "a/b", "nothing"):
         with pytest.raises(ResolveError):
@@ -133,7 +140,7 @@ def test_patch() -> None:
 @pytest.fixture
 def job(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """A box with a job, and stand-ins for the render and the measurement."""
-    b = box()
+    b = box(chat_approvals=True)
     b.faults = []  # what the next measurement finds
     b.renders = []
 
@@ -279,6 +286,7 @@ def test_a_slow_render_and_a_restart(job: Any) -> None:
     assert first["finished"] is False and "render" in first["now"]
     b.server.rt.jobs.clear()  # as after a crash: only the files are left
     assert b.do("qa")["finished"]
+    assert jobstore.get(b.config, b.job).state["renders"] == 1  # dry runs and waiting calls are no renders
 
 
 def test_rollback_keeps_everything(job: Any) -> None:
@@ -328,7 +336,7 @@ def test_brief_tool(box: Any) -> None:
 # ------------------------------------------------------------------------------------ analysis with real files
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 def test_analysis_is_kept_and_belongs_to_the_file(box: Any, tmp_path: Path) -> None:
-    b = box()
+    b = box(chat_approvals=True)
     f = films.clean(tmp_path / "clean.mov")
     made = b.call("brief", action="create", name="n", brief=films.brief(sources=[str(f)]))
     b.call("brief", action="approve", job=made["job"], user_said=YES)
@@ -382,3 +390,84 @@ def test_overlay_boxes(job: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     x0, y0, x1, y1 = boxes[0]["box"]
     assert abs(x0 - 0.1) < 0.02 and abs(y0 - 0.5) < 0.02 and abs(x1 - 0.5) < 0.02 and abs(y1 - 0.6) < 0.02
     assert boxes[2]["box"] is not None or boxes[2]["frame"] < 30
+
+
+# ------------------------------------------------------------------------------------ who decides
+def person(b: Any, answer: str, words: str = "") -> list[str]:
+    """A stand-in for the person in front of the app. Returns what they were shown."""
+    shown: list[str] = []
+
+    async def ask(message: str) -> tuple[str, str]:
+        shown.append(message)
+        return answer, words
+
+    b.server.ask_person = ask
+    return shown
+
+
+def test_the_ai_alone_can_never_approve(box: Any) -> None:
+    b = box()
+    made = b.call("brief", action="create", name="n", brief=films.brief())
+    assert b.code("brief", action="approve", job=made["job"], user_said="Yes, I approve") == "CONFIRMATION_REQUIRED"
+    assert b.call("brief", action="show", job=made["job"])["approved"] is False
+
+
+def test_the_person_is_asked_in_the_app(box: Any) -> None:
+    b = box()
+    made = b.call("brief", action="create", name="n", brief=films.brief())
+    shown = person(b, "no", "too long")
+    res = b.call("brief", action="approve", job=made["job"], user_said="Yes, I approve")
+    assert not res["ok"] and res["error"]["code"] == "NOT_APPROVED" and "too long" in res["error"]["message"]
+    assert b.call("brief", action="show", job=made["job"])["approved"] is False
+    assert len(shown) == 1 and "a test film" in shown[0]  # once, not in the dry run, and with the whole brief
+    person(b, "yes", "fine")
+    assert b.call("brief", action="approve", job=made["job"])["approved"]
+    row = b.call("brief", action="show", job=made["job"])["approvals"]["brief"]
+    assert row["asked"] == "in the app" and row["user_said"] == "fine"
+
+
+def test_words_from_the_chat_are_marked(job: Any) -> None:
+    b = job
+    to_timeline(b)
+    text = b.do("report")["text"]
+    assert "passed on by the assistant, not checked" in text
+
+
+def test_the_person_sees_what_is_open(job: Any) -> None:
+    b = job
+    to_timeline(b)
+    b.do("qa")
+    b.do("findings", findings=[{"problem": "a bit dark", "severity": "low"}], checklist=[{"check": "Speech is easy to understand", "ok": None}])
+    shown = person(b, "yes")
+    assert b.do("approve_final")["approved"]
+    assert "a bit dark" in shown[0] and "Speech is easy to understand" in shown[0]
+
+
+@pytest.mark.parametrize("answer", ["accept", "accept but not ticked", "decline", "cancel", "app cannot ask"])
+def test_the_question_really_reaches_the_app(box: Any, answer: str) -> None:
+    """A real client and server, connected in memory."""
+    import asyncio
+
+    from mcp import types
+    from mcp.shared.memory import create_connected_server_and_client_session as connect
+
+    b = box()
+    made = b.call("brief", action="create", name="n", brief=films.brief())
+    seen: list[str] = []
+
+    async def ask(ctx: Any, params: Any) -> Any:
+        seen.append(params.message)
+        if answer.startswith("accept"):
+            return types.ElicitResult(action="accept", content={"approve": answer == "accept", "words": "ok"})
+        return types.ElicitResult(action=answer)
+
+    async def go() -> dict[str, Any]:
+        async with connect(b.server._mcp_server, **({} if answer == "app cannot ask" else {"elicitation_callback": ask})) as s:
+            args = {"action": "approve", "job": made["job"], "user_said": "yes"}
+            first = json.loads((await s.call_tool("brief", args)).content[0].text)
+            return dict(json.loads((await s.call_tool("brief", {**args, "dry_run": False, "confirm_token": first["confirm_token"]})).content[0].text))
+
+    out = asyncio.run(go())
+    assert out["ok"] is (answer == "accept"), out
+    assert b.call("brief", action="show", job=made["job"])["approved"] is (answer == "accept")
+    assert len(seen) == (0 if answer == "app cannot ask" else 1)

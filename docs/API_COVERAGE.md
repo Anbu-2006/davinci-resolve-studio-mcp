@@ -102,7 +102,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | analyze, analyze_media, append_clips and 42 more | safe | <=20.x |
+| GetMediaPool | covered | analyze, analyze_media, append_clips and 43 more | safe | <=20.x |
 | GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 57 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, edit_job, manage_timeline and 3 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
@@ -178,7 +178,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentFolder | covered | analyze_media, gather_clips, import_media and 2 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
 | SetCurrentFolder | covered | import_media, manage_media, manage_timeline | nav | <=20.x |
-| GetRootFolder | covered | analyze, analyze_media, append_clips and 38 more | safe | <=20.x |
+| GetRootFolder | covered | analyze, analyze_media, append_clips and 39 more | safe | <=20.x |
 | CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
 | AppendToTimeline | covered | append_clips, render_in_place, timeline_edit | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, manage_timeline | write | <=20.x |
@@ -204,7 +204,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
 | AutoSyncAudio | covered | sync_clips | write | <=20.x |
-| GetSelectedClips | covered | analyze, analyze_media, append_clips and 34 more | safe | 21.0.4 |
+| GetSelectedClips | covered | analyze, analyze_media, append_clips and 35 more | safe | 21.0.4 |
 | SetSelectedClip | covered | manage_media | nav | <=20.x |
 
 ## MediaPoolItem (49 of 49)
@@ -242,7 +242,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | UnlinkProxyMedia | covered | manage_media | write | <=20.x |
 | ReplaceClip | covered | manage_media | destructive | <=20.x |
 | ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
-| GetClipProperty | covered | analyze, audio_premix, gather_clips and 6 more | safe | <=20.x |
+| GetClipProperty | covered | analyze, audio_premix, brief and 7 more | safe | <=20.x |
 | SetClipProperty | covered | set_clip | write | <=20.x |
 | GetUniqueId | covered | get_clip | safe | <=20.x |
 | TranscribeAudio | covered | analyze_media | write | 21.0 |

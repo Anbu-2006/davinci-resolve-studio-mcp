@@ -30,14 +30,17 @@ description: "Work in DaVinci Resolve Studio through the resolve-studio MCP tool
 | A whole edit in one go | edit-plan |
 | To check an edit | review-qa |
 
-## The normal way
+## The normal way for a whole video
 - [ ] `resolve-studio:status`, then `resolve-studio:state_snapshot`
 - [ ] Ask about goal, length, format and music if the user did not say
-- [ ] Look into the material: `resolve-studio:analyze` (load it with `resolve-studio:activate_toolset toolset=analysis`)
-- [ ] Write an edit plan and check it (skill edit-plan)
-- [ ] Show the plan to the user, then apply it. It becomes a new timeline
-- [ ] Look at it (skill review-qa), correct it at most three times
-- [ ] Let the user decide, then render (skill deliver)
+- [ ] `resolve-studio:brief action=create`, show it. **The user approves the brief**
+- [ ] `resolve-studio:edit_job action=analyze`, then `action=plan`. **The user approves the strategy**
+- [ ] `action=apply` makes a new timeline. `action=qa`, `action=look`, `action=findings`
+- [ ] `action=revise` at most three times, or until it says PASS or STOP
+- [ ] Tell the user what is still open. **The user approves the final render**
+- [ ] `action=render`, then `action=report`
+
+One small change needs none of this: use the tool for it.
 
 ## Finding a tool
 - `resolve-studio:capabilities query='...'` finds the tool for a job
@@ -46,8 +49,9 @@ description: "Work in DaVinci Resolve Studio through the resolve-studio MCP tool
 - `resolve-studio:call` reaches any documented method. Use it only if no tool fits
 
 ## What scripts cannot do
-No razor, no insert or overwrite edit, no new color nodes, no wheels or curves, no mixer, no settings of most plugins, no Magic Mask
-strokes, no speed ramps. Say so, and offer the nearest thing that works: build the edit as a new timeline with an edit plan.
+No new color nodes, no mixer, no settings of most plugins, no tracking. `resolve-studio:perform` and `resolve-studio:timeline_edit` cut, insert
+and overwrite; `resolve-studio:retime_media` makes speed ramps. Some of the rest works with the mouse, if the user allowed it
+(`resolve-studio:guide topic='screen-basics'`). Say so if something is not possible, and offer the nearest thing that works.
 
 ## If something goes wrong
 - `resolve-studio:timeline_versions` shows snapshots and brings an old state back as a new timeline

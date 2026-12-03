@@ -26,7 +26,7 @@ from mcp.server.fastmcp.utilities.func_metadata import ArgModelBase
 from mcp.server.lowlevel import NotificationOptions
 from mcp.server.stdio import stdio_server
 from mcp.shared.session import RequestResponder
-from mcp.types import CallToolResult, ImageContent, ResourceLink, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, ClientCapabilities, ElicitationCapability, ImageContent, ResourceLink, TextContent, ToolAnnotations
 from pydantic import AnyUrl, ValidationError
 
 from . import __version__, bootstrap, docpages, knowledge, prompts, registry, search, versions
@@ -252,6 +252,19 @@ class ResolveServer(FastMCP):
                 t.meta = {**(t.meta or {}), "anthropic/alwaysLoad": True}
         return tools
 
+    async def ask_person(self, message: str) -> tuple[str, str]:
+        """Ask the person in front of the app, not the AI: ('yes' | 'no' | 'cannot', their words)."""
+        try:
+            session = self.get_context().session
+            if not session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
+                return "cannot", ""
+            answer = await session.elicit(message, {"type": "object", "properties": {"approve": {"type": "boolean", "title": "Approve?"}, "words": {"type": "string", "title": "Your words (optional)"}}, "required": ["approve"]})
+        except Exception:  # noqa: BLE001 - no session, or an app that does not answer: nobody was asked
+            log.info("the app could not ask the person", exc_info=True)
+            return "cannot", ""
+        content = answer.content or {}
+        return ("yes", str(content.get("words") or "")) if answer.action == "accept" and content.get("approve") is True else ("no", str(content.get("words") or ""))
+
     # -------------------------------------------------------------- tools
     def _add(self, spec: registry.ToolSpec) -> None:
         acknowledge = self.rt.traps.needs_acknowledgement(spec.methods) or spec.name in ("call", "batch")
@@ -389,7 +402,7 @@ class ResolveServer(FastMCP):
                 raise ResolveError("CONFIRMATION_REQUIRED", "A change needs the confirm_token from a dry run.")
             call_args = {k: v for k, v in args.items() if k in own}
             if spec.is_async:
-                result = await spec.fn(AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token), **call_args)
+                result = await spec.fn(AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person), **call_args)
             else:
                 result = await run(lambda c: spec.fn(c, **call_args), write=spec.write)
         except (PlanStop, NeedsConfirmation) as exc:

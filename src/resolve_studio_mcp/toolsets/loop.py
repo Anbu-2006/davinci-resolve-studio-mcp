@@ -26,11 +26,23 @@ from .render import render_steps
 from .vision import Picture, shrink, write_frame
 
 JobArg = Annotated[str, Field(description="Id from brief action=create")]
-UserSaid = Annotated[str, Field(max_length=1000, description="approve: the user's own words, exactly. Never write them yourself")]
+UserSaid = Annotated[str, Field(max_length=1000, description="approve, only if the app cannot ask the user itself: the user's own words about THIS brief, strategy or render. Never write them yourself, and never use words said about something else")]
 
 
-def asked(user_said: str) -> None:
+async def decision(a: AsyncCtx, what: str, show: dict[str, Any], user_said: str) -> tuple[str, str]:
+    """A person decides. The server asks in the app itself; words that the AI passes on count only if the user allowed that in the settings.
+    Returns the person's words, and how they were asked."""
+    await a.run(lambda c: c.changing(f"ask the user to approve {what}", **show), write=True)  # a dry run ends here
+    text = f"{what}\n\n" + json.dumps(show, indent=1, ensure_ascii=False)[:6000]
+    answer, words = await a.ask_person(text) if a.ask_person else ("cannot", "")
+    if answer == "yes":
+        return words or "(approved in the app)", "in the app"
+    if answer == "no":
+        raise ResolveError("NOT_APPROVED", f"The user did not approve: {words or 'no reason given'}.", "Change it as the user wants, and ask again.")
+    need(a.config.chat_approvals, "CONFIRMATION_REQUIRED", "This app cannot ask the user directly.",
+         "The user can allow approvals from the chat: RESOLVE_STUDIO_MCP_CHAT_APPROVALS=1, then restart the server.")  # fmt: skip
     need(len(user_said.strip()) >= 2, "BAD_ARGUMENTS", "user_said is empty.", "Show it to the user, wait for the answer, and give their exact words.")
+    return user_said, "in the chat"
 
 
 @tool("core", write=True)
@@ -67,9 +79,8 @@ async def brief(
     j = jobstore.get(a.config, job)
     if action == "show":
         return {"job": j.id, "brief": j.brief, "approved": j.approved("brief", j.brief), "approvals": j.state.get("approvals", {})}
-    asked(user_said)
-    await a.run(lambda c: c.changing("record that the user approved the brief", brief=j.brief, user_said=user_said), write=True)
-    j.approve("brief", j.brief, user_said)
+    words, how = await decision(a, "The brief of this edit", {"brief": j.brief}, user_said)
+    j.approve("brief", j.brief, words, how)
     j.update(clock=time.time())
     return {"job": j.id, "approved": True, "verify": "verified" if j.approved("brief", j.brief) else "mismatch", "next": "edit_job action=analyze"}
 
@@ -89,8 +100,8 @@ def transcripts(j: Job, plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
     for s in plan["sources"]:
         p = Path(s["path"]).expanduser() if s.get("path") else None
         data = j.read(facts_file(p, "words")) if p is not None and p.is_file() else None
-        if data and data.get("segments"):
-            out[s["id"]] = data
+        if p is not None and data and data.get("segments"):
+            out[s["id"]] = briefs.without_silence(data, (j.read(facts_file(p, "levels")) or {}).get("silence") or [])
     return out
 
 
@@ -166,6 +177,15 @@ async def analyze(a: AsyncCtx, j: Job, model: str, language: str, wait: float) -
                 return a.rt.media.worker({"words": "transcribe"}.get(kind, kind), {**args, **more}, dict)
 
             try:
+                if kind == "beats" and path.suffix.lower() not in (".wav", ".flac"):  # the beat finder reads sound files only
+                    wav = j.path(f"analysis/{jobstore.media_hash(path)}.wav")
+                    if not wav.is_file():
+                        cmd = [mediacheck.program("ffmpeg"), "-y", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "22050", str(wav)]
+                        await asyncio.to_thread(mediacheck.run, cmd, 600)
+
+                    def start(wav: Path = wav) -> mediatools.Job:
+                        return a.rt.media.worker("beats", {"path": str(wav), "out_dir": str(wav.parent)}, dict)
+
                 out = await job_step(a, j, name, start, max(1.0, end - time.monotonic()))
             except ResolveError as exc:
                 if kind == "levels":
@@ -289,17 +309,20 @@ def _timelines(c: Ctx) -> list[Any]:
 
 
 # ------------------------------------------------------------------------------------ checks
+def overlay_slots(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    """Titles, and graphics of external_render on higher tracks."""
+    slots = [{"name": t.get("id") or t["text"][:24], "start": t["start"], "end": t["start"] + t["duration"]} for t in plan.get("titles", [])]
+    generated = {s["id"] for s in plan["sources"] if "/generated/" in str(s.get("path", "")).replace("\\", "/")}
+    return slots + [{"name": s["id"], "start": s["start"], "end": s["end"]} for s in briefs.spans(plan) if s["source"] in generated and s["track"] > 1]
+
+
 def overlay_boxes(c: Ctx, handle: str, j: Job, plan: dict[str, Any], version: int) -> list[dict[str, Any]]:
     """Where titles and overlays are seen: the frame with and without the topmost track at that place."""
     from PIL import Image, ImageChops, ImageStat
 
     tl = c._pin(handle)
     start = int(c.api(tl, "Timeline.GetStartFrame"))
-    slots = [{"name": t.get("id") or t["text"][:24], "start": t["start"], "end": t["start"] + t["duration"]} for t in plan.get("titles", [])]
-    generated = {s["id"] for s in plan["sources"] if "/generated/" in str(s.get("path", "")).replace("\\", "/")}
-    slots += [{"name": s["id"], "start": s["start"], "end": s["end"]} for s in briefs.spans(plan) if s["source"] in generated and s["track"] > 1]
-    if not slots:
-        return []
+    slots = overlay_slots(plan)
     c.changing("switch title tracks off and on again to see where the titles are", titles=len(slots))
     rows = [(n, editplan.relative(start, i.GetStart()), editplan.relative(start, i.GetEnd())) for tt, n, i in track_items(tl) if tt == "video"]
     out = []
@@ -343,13 +366,14 @@ async def check(a: AsyncCtx, j: Job, version: int, wait: float, model: str, lang
         run = {"version": version}
     if "file" not in run:
         if "render_job" not in run:
-            boxes = await a.run(lambda c: overlay_boxes(c, handle, j, plan, version), write=True, on=handle, timeout=300)
+            boxes = await a.run(lambda c: overlay_boxes(c, handle, j, plan, version), write=True, on=handle, timeout=300) if overlay_slots(plan) else []
             run = {"version": version, "boxes": boxes}
-            j.update(qa_run=run, renders=int(j.state.get("renders", 0)) + 1)
+            j.update(qa_run=run)
             w, h = plan["target"]["width"], plan["target"]["height"]
             scale = 640 / max(w, h)
-            size = {"FormatWidth": max(2, round(w * scale / 2) * 2), "FormatHeight": max(2, round(h * scale / 2) * 2), "VideoQuality": "Low"}
+            size = {"FormatWidth": max(2, round(w * scale / 2) * 2), "FormatHeight": max(2, round(h * scale / 2) * 2)}
             out = await render_steps(a, handle, format="mp4", codec="H264", folder=str(j.path("renders/x").parent), file_name=f"proxy_v{version}_{time.strftime('%H%M%S')}", settings=size, wait_seconds=max(1.0, end - time.monotonic()))
+            j.update(renders=int(j.state.get("renders", 0)) + 1)  # here, because a dry run or a refused call is no render
         else:
             out = await render_steps(a, handle, job_id=run["render_job"], wait_seconds=max(1.0, end - time.monotonic()))
         run["render_job"] = out.get("job_id")
@@ -468,8 +492,8 @@ async def final(a: AsyncCtx, j: Job, name: str, wait: float, model: str, languag
 def report(j: Job) -> Path:
     s, b = j.state, j.brief
     lines = [f"# Report: {j.id}", "", f"- Goal: {b['goal']}", f"- Wanted: {b['target_seconds']} s, {', '.join(d['name'] for d in b['deliverables'])}", f"- Time since the brief was approved: {j.minutes():.0f} minutes, {s.get('renders', 0)} renders", ""]
-    lines += ["## What the user approved", "", "| What | When | In the user's words |", "|---|---|---|"]
-    lines += [f"| {k} | {v['time']} | {v['user_said'].replace('|', '/')} |" for k, v in s.get("approvals", {}).items()]
+    lines += ["## What the user approved", "", "| What | When | Asked | In the user's words |", "|---|---|---|---|"]
+    lines += [f"| {k} | {v['time']} | {v.get('asked', '')}{' (passed on by the assistant, not checked)' if v.get('asked') == 'in the chat' else ''} | {v['user_said'].replace('|', '/')} |" for k, v in s.get("approvals", {}).items()]
     lines += ["", "## Strategy", "", s.get("strategy", ""), "", "## Versions", "", "| Plan | Timeline | Checks passed | Open problems | Of these high |", "|---|---|---|---|---|"]
     for n in range(1, j.version + 1):
         q = j.qa(n)
@@ -559,9 +583,8 @@ async def edit_job(
         return out
     if action == "approve_strategy":
         need(j.version, "BAD_ARGUMENTS", "There is no plan yet.", "Use action=plan.")
-        asked(user_said)
-        await a.run(lambda c: c.changing("record that the user approved the strategy", strategy=j.state.get("strategy"), plan=editplan.explain(j.plan()), user_said=user_said), write=True)
-        j.approve("strategy", strategy_of(j), user_said)
+        words, how = await decision(a, "The strategy of this edit", {"strategy": j.state.get("strategy"), "plan": editplan.explain(j.plan())}, user_said)
+        j.approve("strategy", strategy_of(j), words, how)
         return {"approved": True, "verify": "verified" if j.approved("strategy", strategy_of(j)) else "mismatch", "next": "edit_job action=apply"}
     if action == "rollback":
         target = version or max((int(n) for n in j.state.get("timelines", {}) if int(n) < j.version), default=0)
@@ -640,9 +663,9 @@ async def edit_job(
     if action == "approve_final":
         v = verdict(j)
         need(v["verdict"] in ("PASS", "STOP"), "BAD_ARGUMENTS", f"Not ready for the final render: {v['verdict']}. {v['why']}", f"Next: {next_step(j)}.")
-        asked(user_said)
-        await a.run(lambda c: c.changing("record that the user approved the final render", verdict=v["verdict"], open_problems=v["problems"], not_checked=v["not_checked"], user_said=user_said), write=True)
-        j.approve("final", content, user_said)
+        unseen = [x["check"] for x in (j.qa(j.version) or {}).get("checklist", []) if x.get("ok") is None]
+        words, how = await decision(a, "The final render of this edit", {"verdict": v["verdict"], "why": v["why"], "open_problems": v["problems"], "not_checked": [*v["not_checked"], *unseen]}, user_said)
+        j.approve("final", content, words, how)
         return {"approved": True, "verify": "verified" if j.approved("final", content) else "mismatch", "open_problems": v["problems"], "next": "edit_job action=render deliverable=..."}
     missing(deliverable=deliverable)
     return await final(a, j, deliverable, wait_seconds, model, language)

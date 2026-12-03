@@ -75,6 +75,19 @@ def words_of(transcript: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def without_silence(transcript: dict[str, Any], silence: list[dict[str, float]]) -> dict[str, Any]:
+    """Speech recognition often lets a word run on into the pause after it. Where it is measured to be silent, there is no word."""
+    out = json.loads(json.dumps(transcript))
+    for s in out.get("segments", []):
+        for w in s.get("words") or []:
+            for q in silence:
+                if w["start"] + 0.05 < q["from"] < w["end"]:
+                    w["end"] = round(q["from"] + 0.02, 3)
+                elif w["start"] < q["to"] < w["end"] - 0.05:
+                    w["start"] = round(q["to"] - 0.02, 3)
+    return out
+
+
 def planned_words(plan: dict[str, Any], transcripts: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """The words that the finished film should have, with their time in it. Only clips that bring sound."""
     fps, rates = float(plan["target"]["fps"]), {s["id"]: s.get("fps") for s in plan["sources"]}
