@@ -23,6 +23,7 @@ from .common import (
     TimelineRef,
     TrackType,
     Wait,
+    add_transition,
     check_track,
     end_frame,
     frame_of,
@@ -735,8 +736,7 @@ def clip_effects(
         return {"effects": effect_rows(c, it, kind)}
     if action == "add_transition":
         missing(effect=effect)
-        opts = pick(type=effect, category=category, position=position, alignment=alignment, duration=duration or None)
-        made = c.api(it, "TimelineItem.AddTransition", opts, kind=kind)
+        made = add_transition(c, it, kind, category, type=effect, position=position, alignment=alignment, duration=duration or None)
         need(
             made, "CALL_FAILED", "The transition was not added.", "Trim the clips so there is spare media at the cut, or use alignment left or right."
         )

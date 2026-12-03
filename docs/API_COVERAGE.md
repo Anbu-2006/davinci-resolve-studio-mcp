@@ -242,7 +242,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | UnlinkProxyMedia | covered | manage_media | write | <=20.x |
 | ReplaceClip | covered | manage_media | destructive | <=20.x |
 | ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
-| GetClipProperty | covered | analyze, audio_premix, brief and 7 more | safe | <=20.x |
+| GetClipProperty | covered | analyze, audio_premix, brief and 8 more | safe | <=20.x |
 | SetClipProperty | covered | set_clip | write | <=20.x |
 | GetUniqueId | covered | get_clip | safe | <=20.x |
 | TranscribeAudio | covered | analyze_media | write | 21.0 |
@@ -480,7 +480,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetName | covered | list_media, manage_media | safe | <=20.x |
 | GetParentFolder | covered | list_media | safe | 21.1.2 |
 | GetSubFolderList | covered | list_media, manage_media | safe | <=20.x |
-| GetClipList | covered | gather_clips, list_media, manage_media | safe | <=20.x |
+| GetClipList | covered | gather_clips, import_media, list_media and 1 more | safe | <=20.x |
 | GetIsFolderStale | covered | manage_media | safe | <=20.x |
 | GetUniqueId | covered | (names and handles in every answer) | safe | <=20.x |
 | Export | covered | manage_media | export | 21.1 |

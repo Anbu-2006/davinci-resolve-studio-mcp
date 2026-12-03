@@ -11,6 +11,11 @@
 - **The whole edit with checks:** `brief` and `edit_job`. The user approves the brief, the strategy and the final render, asked in the app
   itself. About 20 measured checks of a test render, at most three corrections, an honest list of what is left, and a report.
 - Fixed: the test render of `review` was refused by Resolve.
+- **Search:** 1115 test questions, search by example questions, and a better small model (34 MB, optional). Scores: docs/EVAL_REPORT.md.
+- **Thirty editing jobs** in a real Resolve, each checked by the picture, the timeline or the file: `scripts/live_tasks.py`.
+- More safety tests, and an eval with a real model that is off by default.
+- Fixed: a transition was asked for in the wrong category, so even Cross Dissolve failed unless the category was given.
+- Fixed: `import_media` did not find a sound file again that was in the pool already (new: `already_there`).
 - **Tried live, one by one:** every effect for video and sound, transition, title, generator, Fusion tool, render codec and keyboard command.
   The README table is made from the two reports only.
 - Fixed: adding a Fusion tool such as Loader opened a file window that blocked Resolve.

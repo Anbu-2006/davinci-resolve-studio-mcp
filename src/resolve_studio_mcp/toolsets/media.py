@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -99,7 +100,7 @@ def import_media(
     source_clips_path: str = "",
 ) -> dict[str, Any]:
     """Import files, folders, image sequences, parts of files or a .drb bin into a bin of the media pool. Says which files
-    were not imported. Subtitle files (.srt) are added to the pool; drag them to the timeline by hand."""
+    were not imported, or were there already. Subtitle files (.srt) are added to the pool; drag them to the timeline by hand."""
     need(paths or ranges or sequence or bin_file, "BAD_ARGUMENTS", "Give paths, ranges, sequence or bin_file.")
     absent = [p for p in [*paths, *([bin_file] if bin_file else []), *[r.get("media", "") for r in ranges]] if not Path(p).expanduser().exists()]
     need(not absent, "NOT_FOUND", f"These do not exist: {absent[:5]}.")
@@ -117,7 +118,26 @@ def import_media(
     files = [p for p in paths if Path(p).expanduser().is_file()]
     names = {c.api(g, "MediaPoolItem.GetName") for g in got}
     skipped = [p for p in files if Path(p).name not in names and Path(p).stem not in names] if got else files
-    return {"imported": c.refs(got, "MediaPoolItem")[:200], "count": len(got), "not_imported": skipped, "bin": c.ref(c.folder("current"), "Folder")}
+    there: list[Any] = []
+    if skipped:  # measured: Resolve returns nothing for a sound file that is in the pool already
+        wanted = {_same(p): p for p in skipped}
+        for f in c.all_folders():
+            for x in c.api(f, "Folder.GetClipList") or []:
+                p = wanted.pop(_same(str(c.api(x, "MediaPoolItem.GetClipProperty", "File Path") or "")), None)
+                if p is not None:
+                    there.append(x)
+                    skipped.remove(p)
+    return {
+        "imported": c.refs(got, "MediaPoolItem")[:200],
+        "already_there": c.refs(there, "MediaPoolItem")[:200],
+        "count": len(got),
+        "not_imported": skipped,
+        "bin": c.ref(c.folder("current"), "Folder"),
+    }
+
+
+def _same(path: str) -> str:
+    return os.path.normcase(os.path.abspath(Path(path).expanduser())) if path else ""
 
 
 @tool("media")

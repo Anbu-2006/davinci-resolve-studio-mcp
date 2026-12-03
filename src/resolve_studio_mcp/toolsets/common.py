@@ -273,3 +273,14 @@ def free_track(c: Ctx, tl: Any, start: int, length: int, skip: Any) -> int:
     if top == count:
         c.api(tl, "Timeline.AddTrack", "video")
     return top + 1
+
+
+def add_transition(c: Ctx, item: Any, kind: str, category: str, **options: Any) -> Any:
+    """Resolve only takes a transition with its own category ('Smooth Cut' simple, 'Glitch' fusion), and nobody knows it by heart: try the others
+    too. A refused category changes nothing. Measured on 21.2."""
+    order = ["audio"] if category == "audio" else list(dict.fromkeys([*([] if category == "ofx" else [category]), "simple", "fusion", "ofx"]))
+    for cat in order:
+        made = c.api(item, "TimelineItem.AddTransition", pick(category=cat, **options), kind=kind)
+        if made:
+            return made
+    return None

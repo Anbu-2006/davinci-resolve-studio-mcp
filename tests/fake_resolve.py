@@ -427,6 +427,9 @@ class Item(Graded, Marked):
         return self.state.get("fc", 0)
 
     def AddTransition(self, o: dict[str, Any]) -> Any:
+        own = {"Glitch": ("fusion",), "Cross Dissolve": ("simple", "fusion"), "Cross Fade 0 dB": ("audio",)}  # as measured
+        if o.get("category") not in own.get(o["type"], ("simple",)):
+            return None
         return Item(self.app_, o["type"], self.start, o.get("duration", 24), None, self.track)
 
     def AddTake(self, clip: Clip, *a: Any) -> bool:
@@ -766,6 +769,8 @@ class Storage(Fake):
 
     def AddItemListToMediaPool(self, infos: list[dict[str, Any]]) -> list[Clip]:
         pool = self.app_.project.pool
+        here = {c.props.get("File Path") for c in pool.cur.clips if c.name.endswith(".wav")}  # measured: the same sound file again gives nothing
+        infos = [i for i in infos if i["media"] not in here]
         out = [Clip(self.app_, Path(i["media"]).name, pool.cur) for i in infos if not i["media"].endswith(".xyz")]
         for c, i in zip(out, infos, strict=False):
             c.props["File Path"] = i["media"]

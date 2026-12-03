@@ -391,6 +391,8 @@ def shape(c: Ctx, b: Built, clip: dict[str, Any], item: Any) -> None:
         step("transform", lambda: c.put(item, "TimelineItem.SetProperties", c.consts(clip["transform"]))["status"])
     for e in clip.get("effects", []):
         step("effect", lambda e=e: "verified" if c.api(item, "TimelineItem.AddEffect", e["category"], e["id"]) else "silent_failure")
+    from .toolsets.common import add_transition
+
     for edge, side in (("transition_in", "start"), ("transition_out", "end")):
         if edge in clip:
             tr = clip[edge]
@@ -398,16 +400,15 @@ def shape(c: Ctx, b: Built, clip: dict[str, Any], item: Any) -> None:
                 "transition",
                 lambda tr=tr, side=side: (
                     "verified"
-                    if c.api(
+                    if add_transition(
+                        c,
                         item,
-                        "TimelineItem.AddTransition",
-                        pick(
-                            type=tr["type"],
-                            category=tr.get("category", "simple"),
-                            position=side,
-                            alignment=tr.get("alignment", "center"),
-                            duration=tr.get("duration"),
-                        ),
+                        "TimelineItem",
+                        tr.get("category", "simple"),
+                        type=tr["type"],
+                        position=side,
+                        alignment=tr.get("alignment", "center"),
+                        duration=tr.get("duration"),
                     )
                     else "silent_failure"
                 ),

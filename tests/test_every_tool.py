@@ -1073,3 +1073,22 @@ def test_looking_opens_the_page_but_a_dry_run_does_not(box: Any, no_real_screen:
     assert b.envelope("menu", action="list", path=["Edit"], page="edit", timeline=b.tl())["error"]["fix"].startswith("Open it first")
     assert b.app.page == "color"
     assert b.call("menu", action="choose", path=["Edit", "Razor"], page="edit", confirm=True)["ok"] and b.app.page == "edit"
+
+
+@pytest.mark.parametrize("name", ["Cross Dissolve", "Glitch", "Smooth Cut"])
+def test_a_transition_finds_its_own_category(name: str, box: Any) -> None:
+    """Resolve refuses a transition with another category: the default never worked."""
+    b = box()
+    d = b.call("clip_effects", action="add_transition", item=b.item(), effect=name, duration=12)
+    assert d["ok"] and d["transition"], d
+    b.app.log.clear()
+    assert b.code("clip_effects", action="add_transition", item=b.item(), effect="Glitch", category="audio") == "CALL_FAILED"
+
+
+def test_a_file_that_is_in_the_pool_already_is_found_again(box: Any, tmp_path: Path) -> None:
+    b, f = box(), tmp_path / "beat.wav"
+    f.write_text("x")
+    one = b.call("import_media", paths=[str(f)])
+    again = b.call("import_media", paths=[str(f)])
+    assert one["imported"] and not one["already_there"]
+    assert again["imported"] == [] and again["not_imported"] == [] and again["already_there"][0]["handle"] == one["imported"][0]["handle"]

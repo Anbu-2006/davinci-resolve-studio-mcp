@@ -69,3 +69,20 @@ def test_these_families_were_really_tried(name: str) -> None:
 
     m = re.search(rf"^\| {name} \| (\d+) \| \d+ \| \d+ \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8"), re.M)
     assert m and int(m[2]) > 0 and int(m[6]) == 0  # nothing of it is untested
+
+
+def test_the_eval_report_says_what_the_scores_say() -> None:
+    from .evals import report as eval_report
+
+    assert (ROOT / "docs/EVAL_REPORT.md").read_text(encoding="utf-8") == eval_report.text(), "run python -m tests.evals.report"
+    jobs = (ROOT / "docs/EVAL_TASKS.md").read_text(encoding="utf-8")
+    assert len([x for x in jobs.splitlines() if x.startswith("| ") and x[2].isdigit()]) == 30
+
+
+def test_the_thirty_jobs_are_there_and_their_report_is_not_private() -> None:
+    """The thirty jobs are really there, and each says what it does."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import live_tasks
+
+    assert len(live_tasks.TASKS) == 30 and len({w for _, w, _ in live_tasks.TASKS}) == 30
+    assert "Anbu" not in live_tasks.report([], "x") and "~" in live_tasks.report([{"n": 1, "area": "a", "wish": "w", "result": "FAIL", "safe": True, "calls": 1, "errors": 0, "seconds": 1, "why": str(Path.home())}], "x")
