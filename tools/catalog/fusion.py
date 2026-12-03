@@ -48,6 +48,35 @@ def compare(reg: dict[str, dict[str, Any]], reference: dict[str, Any]) -> dict[s
     }
 
 
+def live_inputs(read: dict[str, Any], version: str) -> list[dict[str, Any]]:
+    """The inputs that fusion_inputs.py read from tools in a scratch composition."""
+    out = []
+    for tool_id, t in read.items():
+        for i in t.get("inputs", []) if t.get("added") else []:
+            out.append(
+                entry(
+                    "fusion_input",
+                    f"{tool_id}.{i['id']}",
+                    label=i.get("name", ""),
+                    page=["fusion"],
+                    params=[i],
+                    routes=[
+                        {
+                            "tier": 2,
+                            "via": "fusion",
+                            "executor": "edit_fusion",
+                            "call_template": f"edit_fusion op=set_inputs inputs={{{i['id']}: ...}}",
+                            "risk": "additive",
+                            "verifier": "read back",
+                        }
+                    ],
+                    status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version},
+                    provenance={"source": "read from the tool in a scratch composition", "tool": tool_id},
+                )
+            )
+    return out
+
+
 def entries(reg: dict[str, dict[str, Any]], reference: dict[str, Any], version: str) -> list[dict[str, Any]]:
     kinds, out = tool_types(reg, reference), []
     ids = {k for k, a in reg.items() if a.get("REGI_ClassType") in kinds and not a.get("REGB_Hide")} | set(reference)

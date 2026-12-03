@@ -17,7 +17,7 @@ from typing import Any
 
 WEIGHTS = {"name": 3.0, "say": 2.0, "text": 1.0}
 # A task answers "how do I", so it goes first when it fits about as well as the others.
-KIND = {"task": 1.6, "tool": 1.15, "feature": 0.85, "method": 0.8, "fusion_tool": 0.75, "doc": 0.55}
+KIND = {"task": 1.6, "tool": 1.15, "feature": 0.85, "method": 0.8, "fusion_tool": 0.75, "doc": 0.55, "catalog": 0.5}
 STOP = frozenset(
     ["a", "an", "the", "of", "to", "in", "on", "at", "for", "from", "with", "by", "is", "are", "be", "it", "its", "this", "that", "these", "those", "my", "your", "our", "me", "i", "we", "you", "he", "she", "they", "them", "and", "or", "but", "so", "as", "can", "could", "would", "should", "please", "want", "need", "how", "do", "does", "did", "what", "which", "when", "some", "any", "all", "into", "out", "up", "down", "more", "very", "just", "make", "made", "let", "get", "put", "give", "have", "has", "will", "there", "here", "then", "than", "also", "video", "clip", "clips", "shot"]
 )

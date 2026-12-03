@@ -377,6 +377,16 @@ def test_music_goes_down_under_speech(box: Any, tmp_path: Path, mix: bool) -> No
     assert level(1) - level(4) > 3  # quieter while someone speaks
 
 
+@NEEDS_FFMPEG
+def test_music_longer_than_the_voice_is_not_cut_off(box: Any, tmp_path: Path) -> None:
+    """The music stopped where the voice ended: a song of 12 seconds became 3 seconds or less."""
+    voice = make(tmp_path / "voice.wav", "-f", "lavfi", "-i", "sine=frequency=300:duration=3")
+    music = make(tmp_path / "music.wav", "-f", "lavfi", "-i", "sine=frequency=900:duration=12,volume=0.8")
+    for _ in range(3):  # it depended on timing
+        d = box().call("audio_premix", voice=str(voice), music=str(music), mix=False, music_db=0)
+        assert abs(d["seconds"] - 12) < 0.05, d
+
+
 # ------------------------------------------------------------------------------------ setup
 def test_doctor_and_install_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("RESOLVE_STUDIO_MCP_DATA_DIR", str(tmp_path))

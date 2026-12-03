@@ -182,3 +182,35 @@ def test_fusion_actions_are_counted_once_and_never_close_resolve(tmp_path: Path)
         assert c.put("a", made) == 2
     finally:
         c.close()
+
+
+def test_inputs_read_live_become_entries() -> None:
+    read = {"A": {"added": True, "inputs": [{"id": "Size", "name": "Size", "min": 0.0}]}, "B": {"added": False, "error": "x"}}
+    made = fusion.live_inputs(read, "1")
+    assert report.problems(made) == [] and [e["id"] for e in made] == ["fusion_input:A.Size"] and made[0]["params"][0]["min"] == 0.0
+
+
+def test_search_uses_only_a_catalog_of_this_resolve(tmp_path: Path) -> None:
+    from resolve_studio_mcp import catalog, search
+
+    c = base.Catalog(tmp_path / "21-aaaaaaaaaaaa.sqlite")
+    route = {"tier": 8, "via": "keyboard", "executor": "keyboard_command", "call_template": "press", "risk": "", "verifier": "", "preconditions": ["x"]}
+    c.put("k", [base.entry("keyboard_command", "goGreen", label="go green fast", routes=[route], provenance={"source": "t"})])
+    c.put("f", [base.entry("feature", "manual/p0001/1", label="purple lantern", no_route_reason="why", workaround="by hand", provenance={"source": "t"})])
+    c.put("n", [base.entry("setting_key", "hidden", label="purple lantern", provenance={"source": "t"})])
+    c.close()
+    assert catalog.catalog_entries(tmp_path, "b" * 64) == [] and catalog.catalog_entries(tmp_path, "") == []  # another Resolve, or none
+    assert catalog.catalog_entries(tmp_path / "nowhere", "a" * 64) == []
+    entries = catalog.catalog_entries(tmp_path, "a" * 64)
+    assert len(entries) == 2  # settings are found elsewhere
+    found = [e.hit for _, e in search.Search(entries).find("purple lantern", 3, ("catalog",))]
+    assert found[0]["route"] == "none" and found[0]["instead"] == "by hand"
+    green = [e.hit for _, e in search.Search(entries).find("go green", 3, ("catalog",))][0]
+    assert green["tools"] == ["keyboard_command"] and green["needs"] == ["x"] and green["live_result"] == "untested"
+
+
+def test_a_broken_catalog_does_not_break_the_search(tmp_path: Path) -> None:
+    from resolve_studio_mcp import catalog
+
+    (tmp_path / "21-aaaaaaaaaaaa.sqlite").write_bytes(b"this is not a database at all, only text" * 50)
+    assert catalog.catalog_entries(tmp_path, "a" * 64) == []

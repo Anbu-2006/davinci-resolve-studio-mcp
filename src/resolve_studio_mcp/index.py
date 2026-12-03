@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from . import indexer
+from .catalog import catalog_entries
 from .search import Entry, Search, task_entries, tool_entries
 
 API_ROOT_CLASSES = ("Resolve", "ProjectManager", "Project", "MediaPool", "MediaStorage", "Gallery")
-KINDS = ("task", "tool", "feature", "method", "fusion_tool", "doc")
+KINDS = ("task", "tool", "feature", "method", "fusion_tool", "doc", "catalog")
 
 
 def load_capability_map() -> dict[str, Any]:
@@ -34,6 +35,7 @@ class CapabilityIndex:
         self._doc_by_id = {s["id"]: s for secs in self.docs.values() for s in secs}
         self.map = capability_map if capability_map is not None else load_capability_map()
         self._search: Search | None = None
+        self.catalog_dir: Path | None = None
         self._methods: dict[tuple[str, str], dict[str, Any]] = {}
         for cls, info in self.classes.items():
             for m in info.get("methods", []):
@@ -47,6 +49,12 @@ class CapabilityIndex:
     # ------------------------------------------------------------------ loading
     @classmethod
     def load(cls, cache_dir: Path) -> CapabilityIndex:
+        out = cls._load(cache_dir)
+        out.catalog_dir = cache_dir.parent / "catalog"
+        return out
+
+    @classmethod
+    def _load(cls, cache_dir: Path) -> CapabilityIndex:
         """Cached index if it matches this Resolve; otherwise rebuild. Without Resolve's docs: an empty, still usable index."""
         path = cache_dir / "capabilities.json"
         stamp = indexer.source_stamp()
@@ -179,6 +187,8 @@ class CapabilityIndex:
         for s in self._doc_by_id.values():
             hit = {"type": "doc", "id": s["id"], "title": s["title"], "how": f"guide(topic='{s['id']}')"}
             out.append(Entry("doc", s["id"], hit, s["title"], (), s["text"][:600]))
+        if self.catalog_dir is not None:
+            out += catalog_entries(self.catalog_dir, indexer.stub_sha())
         return out
 
     def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:

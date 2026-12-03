@@ -80,6 +80,12 @@ def cache_dir() -> Path:
     return Config.from_env().data_dir / "index"
 
 
+def stub_sha(paths: dict[str, Path] | None = None) -> str:
+    """Fingerprint of Resolve's API file; '' without one."""
+    stub = (paths or default_paths())["scripting"] / "DaVinciResolveScript.pyi"
+    return hashlib.sha256(stub.read_bytes()).hexdigest() if stub.is_file() else ""
+
+
 def source_stamp(paths: dict[str, Path] | None = None) -> str:
     """Changes whenever Resolve's scripting stub changes, so an updated Resolve rebuilds the index."""
     stub = (paths or default_paths())["scripting"] / "DaVinciResolveScript.pyi"

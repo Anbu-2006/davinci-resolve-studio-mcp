@@ -468,7 +468,8 @@ async def audio_premix(
         return await follow(a, a.rt.media.get(job_id), wait_seconds, "audio_premix")
     v, m = await local_file(a, voice), await local_file(a, music)
     out = a.config.subdir("audio") / f"{m.stem[:40]}_{'mix' if mix else 'ducked'}_{uuid.uuid4().hex[:6]}.wav"
-    side = f"[1:a]volume={music_db}dB,aresample=48000[m];[0:a]aresample=48000,asplit=2[v][k];[m][k]sidechaincompress=threshold=0.03:ratio={duck}:attack=20:release=400[d]"
+    # apad: silence after the voice. Without it the music stops where the voice ends, or a little earlier (measured 80 times)
+    side = f"[1:a]volume={music_db}dB,aresample=48000[m];[0:a]aresample=48000,asplit=2[v][k0];[k0]apad[k];[m][k]sidechaincompress=threshold=0.03:ratio={duck}:attack=20:release=400[d]"
     if mix:
         loud = f",loudnorm=I={target_lufs}:TP=-1:LRA=11,aresample=48000" if target_lufs is not None else ""
         graph, label = f"{side};[v][d]amix=inputs=2:duration=first:normalize=0{loud}[o]", "[o]"

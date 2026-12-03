@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import tempfile
@@ -82,6 +83,9 @@ def main() -> int:
             diff = fusion.compare(reg, index.fusion_tools)
             raw(version, "fusion_diff", diff)
             print("Fusion entries:", catalog.put("fusion", fusion.entries(reg, index.fusion_tools, version)))
+            inputs = ROOT / ".inventory" / version / "fusion_inputs.json"
+            if inputs.is_file():
+                print("Fusion inputs read live:", catalog.put("fusion inputs", fusion.live_inputs(json.loads(inputs.read_text(encoding="utf-8")), version)))
             print("Fusion:", {k: v if isinstance(v, int) else len(v) for k, v in diff.items()})
             print("  only in Resolve:", diff["only_in_resolve"][:12])
             print("  only in the reference:", diff["only_in_reference"][:12])

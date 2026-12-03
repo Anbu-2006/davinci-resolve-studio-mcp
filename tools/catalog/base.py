@@ -105,12 +105,9 @@ def key_of(version: str) -> str:
 
 
 def stub_sha() -> str:
-    import hashlib
-
     from resolve_studio_mcp import indexer
 
-    stub = indexer.default_paths()["scripting"] / "DaVinciResolveScript.pyi"
-    return hashlib.sha256(stub.read_bytes()).hexdigest()
+    return indexer.stub_sha()
 
 
 def open_catalog(version: str) -> Catalog:

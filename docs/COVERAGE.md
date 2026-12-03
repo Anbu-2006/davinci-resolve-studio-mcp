@@ -11,7 +11,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | effect | 261 | 261 | 0 | 0 |
 | feature | 4261 | 0 | 4261 | 0 |
 | fusion_action | 200 | 199 | 1 | 0 |
-| fusion_input | 5595 | 5595 | 0 | 0 |
+| fusion_input | 13347 | 13347 | 0 | 0 |
 | fusion_tool | 522 | 522 | 0 | 0 |
 | generator | 187 | 187 | 0 | 0 |
 | keyboard_command | 506 | 500 | 6 | 0 |
@@ -22,7 +22,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | setting_key | 1311 | 1311 | 0 | 0 |
 | title | 134 | 134 | 0 | 0 |
 | transition | 67 | 67 | 0 | 0 |
-| **All** | **14083** | **9753** | **4330** | **0** |
+| **All** | **21835** | **17505** | **4330** | **0** |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
 
@@ -30,7 +30,7 @@ A route means: there is a way to ask for it. It does not mean that it was tried.
 
 | Route | Entries |
 |---|---|
-| fusion | 6117 |
+| fusion | 13869 |
 | none | 4330 |
 | api | 2777 |
 | keyboard | 500 |
