@@ -116,6 +116,18 @@ class Box:
         return self.call("get_photos", album="current")["items"][0]["handle"]
 
 
+@pytest.fixture(autouse=True)
+def no_real_screen(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """No test may press a key or click on this computer."""
+    from resolve_studio_mcp import screen
+
+    from .fake_resolve import FakeWindow
+
+    FakeWindow.open_dialog, FakeWindow.in_front, FakeWindow.log, FakeWindow.on_choose = "", True, [], None
+    monkeypatch.setattr(screen, "Window", FakeWindow)
+    return FakeWindow
+
+
 @pytest.fixture
 def box(tmp_path: Path, index: CapabilityIndex) -> Any:
     made: list[Box] = []

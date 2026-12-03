@@ -448,6 +448,9 @@ CASES: list[tuple[str, dict[str, Any]]] = [
         for a in ("version", "high_priority_on", "high_priority_off", "reveal", "reset_intellisearch")
     ],
     ("keyboard_command", {"action": "list", "query": "split"}),
+    ("menu", {"action": "list", "path": ["Trim"]}),
+    ("menu", {"action": "choose", "path": ["Trim", "Razor"], "confirm": True}),
+    ("menu", {"action": "undo", "times": 2, "confirm": True}),
 ]
 ELSEWHERE = {
     ("timeline_versions", "diff"),
@@ -621,16 +624,50 @@ def test_render_queue(box: Any) -> None:
     assert b.call("presets", kind="render", action="quick_export_off", name="n")["ok"]
 
 
-def test_keyboard_press_needs_resolve_in_front(box: Any) -> None:
+def test_keys_and_menus(box: Any, no_real_screen: Any) -> None:
+    b, w = box(), no_real_screen
+    w.in_front = False
+    assert b.code("keyboard_command", action="press", shortcut="Ctrl+B") == "CONFIRMATION_REQUIRED"
+    assert b.code("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True) == "UI_NOT_FOREGROUND" and w.log == []
+    w.in_front = True
+    assert b.call("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True)["ok"] and w.log == ["Ctrl+B"]
+    assert b.code("keyboard_command", action="press", shortcut="Ctrl+Banana", confirm=True) == "BAD_ARGUMENTS"
+    for keys in ("Ctrl+Q", "ctrl + q", "Alt+F4"):
+        assert b.code("keyboard_command", action="press", shortcut=keys, confirm=True) == "FEATURE_DISABLED", keys
+    for path in (["DaVinci Resolve", "Quit DaVinci Resolve"], ["File", "Delete Project\u2026"], ["x", "Reset Preferences"]):
+        assert b.code("menu", action="choose", path=path, confirm=True) == "FEATURE_DISABLED", path
+    w.open_dialog = "Preferences"
+    assert b.code("menu", action="choose", path=["Trim", "Razor"], confirm=True) == "RESOLVE_BUSY"
+    w.open_dialog = ""
+    assert b.code("menu", action="choose", path=["Trim", "Razor"]) == "CONFIRMATION_REQUIRED"
+    lane = b.app.project.current.tracks["video"][0]
+
+    def cut() -> None:
+        lane[0].frames -= 1
+
+    w.on_choose = cut
+    done = b.call("menu", action="choose", path=["Trim", "Razor"], confirm=True)
+    assert done["clips_changed"] and done["verify"] == "verified", done
+    w.on_choose = None
+    assert b.call("menu", action="choose", path=["Trim", "Razor"], confirm=True)["verify"] == "unverifiable"
+    b.app.project.rendering = 99
+    b.app.broken["render_stuck"] = "yes"
+    assert b.code("menu", action="choose", path=["Trim", "Razor"], confirm=True) == "RESOLVE_BUSY"
+
+
+def test_shortcut_texts() -> None:
+    from resolve_studio_mcp import screen
+
+    assert screen.parse("Ctrl+Shift+B") == ([0x11, 0x10], 0x42) and screen.parse("Return") == ([], 0x0D)
+    assert screen.parse("Ctrl++") == ([0x11, 0x10], 0xBB) and screen.parse("Numpad+Enter") == ([], 0x0D) and screen.parse("Numpad++") == ([], 0x6B)
+    assert screen.parse("Ctrl+,") == ([0x11], 0xBC) and screen.parse("Numpad+5") == ([], 0x65) and screen.parse("Del") == ([], 0x2E)
+    rows = screen.parse_keys("# note\nresolveQuit := Ctrl+Q\neditCut := Ctrl+X | Shift+Del\nnone := \n#off := F1\n")
+    assert rows[1] == {"command": "editCut", "shortcuts": ["Ctrl+X", "Shift+Del"]} and rows[2]["shortcuts"] == [] and len(rows) == 3
+
+
+def test_listing_shortcuts_needs_no_token_and_pressing_shows_the_key(box: Any) -> None:
     b = box()
-    pressed: list[str] = []
-    advanced_press, front = advanced.press, advanced.resolve_in_front
-    advanced.press, advanced.resolve_in_front = pressed.append, lambda: False
-    try:
-        assert b.code("keyboard_command", action="press", shortcut="Ctrl+B") == "CONFIRMATION_REQUIRED"
-        assert b.code("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True) == "UI_NOT_FOREGROUND"
-        advanced.resolve_in_front = lambda: True
-        assert b.call("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True)["ok"] and pressed == ["Ctrl+B"]
-        assert b.code("keyboard_command", action="press", shortcut="Ctrl+Banana", confirm=True) == "BAD_ARGUMENTS"
-    finally:
-        advanced.press, advanced.resolve_in_front = advanced_press, front
+    listed = b.envelope("keyboard_command", action="list", timeline=b.tl())
+    assert listed["ok"] and "confirm_token" not in listed, listed
+    plan = b.envelope("keyboard_command", action="press", shortcut="Ctrl+B", timeline=b.tl())
+    assert plan["destructive"] and "Ctrl+B" in str(plan["result"]["plan"])

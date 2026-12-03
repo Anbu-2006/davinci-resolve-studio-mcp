@@ -21,6 +21,7 @@ classifiers = [
 dependencies = ["mcp>=1.30,<2", "pillow>=10", "jsonschema>=4.20"]
 
 [project.optional-dependencies]
+ui = ["pywinauto>=0.6.8; sys_platform == 'win32'"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]

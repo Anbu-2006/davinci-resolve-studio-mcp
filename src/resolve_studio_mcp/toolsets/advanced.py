@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-import platform
-import tempfile
-import time
-import uuid
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -17,7 +12,6 @@ from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..indexer import classify_risk
 from ..registry import tool
-from ..serialize import page as paginate
 from .common import AsyncCtx, Confirm, missing
 
 NEVER = {"Quit", "DisableBackgroundTasksForCurrentResolveSession"}  # not through call: they disturb the user's whole session
@@ -333,144 +327,6 @@ def resolve_system(
     if proj:
         out["project_id"], out["media_pool_id"] = c.api(proj, "Project.GetUniqueId"), c.api(c.pool, "MediaPool.GetUniqueId")
     return out
-
-
-# ---------------------------------------------------------------------------------- keyboard (switched off by default)
-_VK = {
-    **{chr(x): x for x in range(0x30, 0x3A)},
-    **{chr(x): x for x in range(0x41, 0x5B)},
-    **{f"F{i}": 0x6F + i for i in range(1, 13)},
-    "SPACE": 0x20,
-    "TAB": 0x09,
-    "ESC": 0x1B,
-    "ENTER": 0x0D,
-    "LEFT": 0x25,
-    "UP": 0x26,
-    "RIGHT": 0x27,
-    "DOWN": 0x28,
-    "HOME": 0x24,
-    "END": 0x23,
-    "DELETE": 0x2E,
-    "BACKSPACE": 0x08,
-    "PAGEUP": 0x21,
-    "PAGEDOWN": 0x22,
-    ",": 0xBC,
-    ".": 0xBE,
-    "/": 0xBF,
-    ";": 0xBA,
-    "'": 0xDE,
-    "[": 0xDB,
-    "]": 0xDD,
-    "-": 0xBD,
-    "=": 0xBB,
-    "`": 0xC0,
-    "\\": 0xDC,
-}
-_MODS = {"CTRL": 0x11, "CONTROL": 0x11, "SHIFT": 0x10, "ALT": 0x12}
-
-
-def parse_shortcut(combo: str) -> tuple[list[int], int]:
-    parts = [x.strip().upper() for x in combo.split("+") if x.strip()]
-    need(parts, "BAD_ARGUMENTS", "The shortcut is empty.")
-    *mods, key = parts
-    need(
-        all(m in _MODS for m in mods) and key in _VK, "BAD_ARGUMENTS", f"'{combo}' is not a shortcut I can press.", "Use a form such as Ctrl+Shift+B."
-    )
-    return [_MODS[m] for m in mods], _VK[key]
-
-
-def resolve_in_front() -> bool:
-    if platform.system() != "Windows":
-        return False
-    import ctypes
-    from ctypes import wintypes
-
-    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
-    pid = wintypes.DWORD()
-    user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
-    handle = kernel32.OpenProcess(0x1000, False, pid.value)
-    if not handle:
-        return False
-    try:
-        buf, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
-        return bool(kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size))) and Path(buf.value).name.lower() == "resolve.exe"
-    finally:
-        kernel32.CloseHandle(handle)
-
-
-def press(combo: str) -> None:
-    import ctypes
-
-    mods, key = parse_shortcut(combo)
-    down = ctypes.windll.user32.keybd_event
-    for vk in mods:
-        down(vk, 0, 0, 0)
-    down(key, 0, 0, 0)
-    down(key, 0, 2, 0)
-    for vk in reversed(mods):
-        down(vk, 0, 2, 0)
-
-
-def parse_keyboard_file(text: str) -> list[dict[str, Any]]:
-    """The file format is not documented: accept XML with command/shortcut attributes, or tab-separated lines."""
-    rows: list[dict[str, Any]] = []
-    if text.lstrip().startswith("<"):
-        try:
-            root = ET.fromstring(text.lstrip())
-        except ET.ParseError:
-            return rows
-        for el in root.iter():
-            at = {k.lower(): v for k, v in el.attrib.items()}
-            cmd, key = at.get("command") or at.get("action") or at.get("name"), at.get("shortcut") or at.get("key") or at.get("sequence")
-            if cmd and key:
-                rows.append({"command": cmd, "shortcut": key})
-        return rows
-    for line in text.splitlines():
-        parts = [x.strip() for x in line.split("\t") if x.strip()]
-        if len(parts) >= 2:
-            rows.append({"command": parts[0], "shortcut": parts[-1]})
-    return rows
-
-
-_last_press = [0.0]
-
-
-@tool("advanced", destructive=True, gate="enable_ui")
-def keyboard_command(
-    c: Ctx,
-    action: Literal["list", "press"],
-    query: str = "",
-    shortcut: Annotated[str, Field(description="press: e.g. Ctrl+B")] = "",
-    page: Literal["", "media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"] = "",
-    confirm: Confirm = False,
-) -> dict[str, Any]:
-    """Last resort for things without script access, such as the razor: list the keyboard commands of Resolve, or press one shortcut.
-    Only offered when RESOLVE_STUDIO_MCP_ENABLE_UI=1 (Windows). Pressing needs the user's agreement and Resolve in front; look at the result afterwards."""
-    if not c.rt.config.enable_ui:
-        raise ResolveError("FEATURE_DISABLED", "Keyboard commands are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_UI=1 and restart the server.")
-    if action == "list":
-        target = Path(tempfile.gettempdir()) / f"rsmcp_keys_{uuid.uuid4().hex[:8]}.txt"
-        c.api(c.app, "Resolve.ExportKeyboardPreset", c.api(c.app, "Resolve.GetCurrentKeyboardPreset"), str(target))
-        made = next((f for f in target.parent.glob(target.stem + "*") if f.is_file()), None)
-        need(made, "CALL_FAILED", "Resolve wrote no keyboard file.")
-        rows = parse_keyboard_file(made.read_text(encoding="utf-8", errors="replace"))
-        made.unlink(missing_ok=True)
-        return paginate([r for r in rows if query.lower() in r["command"].lower()], 100)
-    missing(shortcut=shortcut)
-    parse_shortcut(shortcut)
-    c.ask("press a keyboard shortcut in Resolve", shortcut=shortcut, page=page or c.api(c.app, "Resolve.GetCurrentPage"))
-    if page:
-        c.api(c.app, "Resolve.OpenPage", page)
-        time.sleep(0.4)
-    c.changing("press a keyboard shortcut", shortcut=shortcut)
-    need(resolve_in_front(), "UI_NOT_FOREGROUND", "Resolve is not the window in front.")
-    wait = 1.0 / max(c.rt.config.ui_rate_per_sec, 0.1) - (time.monotonic() - _last_press[0])
-    if wait > 0:
-        time.sleep(wait)
-    press(shortcut)
-    _last_press[0] = time.monotonic()
-    c.rt.safety.audit(event="keyboard", shortcut=shortcut, project=c.project_name())
-    return {"pressed": shortcut, "verify": "unverifiable", "next": "Check with get_timeline or export_current_frame."}
 
 
 @tool("advanced", gate="allow_launch")

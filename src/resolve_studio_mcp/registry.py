@@ -64,7 +64,6 @@ LAYOUT: dict[str, tuple[str, ...]] = {
         ("edit",),
     ),
     "interchange": ("interchange",),
-    "keyboard_command": ("ui",),
     **dict.fromkeys(
         (
             "get_page",
@@ -158,6 +157,7 @@ def load_all() -> dict[str, ToolSpec]:
         planparts,
         render,
         templates,
+        ui,
         vision,
         workflow,
     )

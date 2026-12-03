@@ -741,6 +741,39 @@ class Storage(Fake):
         return out
 
 
+class FakeWindow:
+    """Stands in for the screen: the tests never touch a real one."""
+
+    open_dialog = ""
+    in_front = True
+    log: list[Any] = []  # noqa: RUF012
+    on_choose: Any = None
+
+    def to_front(self) -> None:
+        from resolve_studio_mcp.errors import need
+
+        need(FakeWindow.in_front, "UI_NOT_FOREGROUND", "Resolve is not the window in front.", "Click on Resolve once.")
+
+    def no_dialog(self) -> None:
+        from resolve_studio_mcp.errors import need
+
+        need(not FakeWindow.open_dialog, "RESOLVE_BUSY", "A window of Resolve is open.", "Close it.")
+
+    def dialogs(self) -> list[tuple[int, str]]:
+        return [(1, FakeWindow.open_dialog)] if FakeWindow.open_dialog else []
+
+    def press(self, combo: str) -> None:
+        FakeWindow.log.append(combo)
+
+    def list_menu(self, path: list[str]) -> list[dict[str, Any]]:
+        return [{"name": "Razor", "enabled": True}]
+
+    def choose(self, path: list[str]) -> None:
+        FakeWindow.log.append(tuple(path))
+        if FakeWindow.on_choose:
+            FakeWindow.on_choose()
+
+
 class Pool(Fake):
     KIND = "MediaPool"
 

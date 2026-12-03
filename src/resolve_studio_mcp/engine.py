@@ -111,11 +111,12 @@ class Ctx:
         self.pinned: Any = self._pin(pin) if pin else None
 
     # ------------------------------------------------------------------ the one call path
-    def api(self, target: Any, name: str, *args: Any, kind: str | None = None, allow_false: bool = False, approved: bool = False) -> Any:
+    def api(self, target: Any, name: str, *args: Any, kind: str | None = None, allow_false: bool = False, approved: bool = False, temporary: bool = False) -> Any:
         """Call Resolve. name is 'Class.Method' or 'ClassA|ClassB.Method' when several classes share the method.
 
         approved=True is for tools that already applied their own rule for a destructive method (for example saving
-        before loading another project).
+        before loading another project). temporary=True is for an export into a temporary file that the tool reads and deletes: it
+        also runs in a dry run, because it changes nothing.
         """
         classes, method = name.rsplit(".", 1)
         options = classes.split("|")
@@ -131,7 +132,7 @@ class Ctx:
         self._gate(cls, method, risk, args_list, approved)
         self.warnings += [w for w in crash_guard(cls, method, args_list) if w not in self.warnings]
         self.limitations.update(self.rt.traps.check(cls, method, self.acknowledge))
-        if self.planning and risk != "safe":
+        if self.planning and risk != "safe" and not (temporary and risk == "export"):
             if risk == "nav":  # a dry run does not even move the view
                 return True
             raise PlanStop(f"{cls}.{method}", arguments=serialize.to_json(args_list, None, self.rt.handles), destructive=risk == "destructive")
