@@ -7,7 +7,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | Kind | Entries | With a route | Without | Verified live | Called live | Failed live | Skipped | Untested |
 |---|---|---|---|---|---|---|---|---|
 | ai_feature | 76 | 6 | 70 | 0 | 0 | 0 | 0 | 76 |
-| api_method | 530 | 528 | 2 | 0 | 90 | 0 | 0 | 440 |
+| api_method | 530 | 528 | 2 | 0 | 93 | 0 | 0 | 437 |
 | effect | 261 | 261 | 0 | 159 | 0 | 1 | 101 | 0 |
 | feature | 4370 | 370 | 4000 | 0 | 0 | 0 | 0 | 4370 |
 | fusion_action | 200 | 62 | 138 | 0 | 0 | 0 | 0 | 200 |
@@ -23,7 +23,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | setting_key | 1279 | 1279 | 0 | 0 | 0 | 0 | 0 | 1279 |
 | title | 134 | 134 | 0 | 134 | 0 | 0 | 0 | 0 |
 | transition | 67 | 67 | 0 | 67 | 0 | 0 | 0 | 0 |
-| **All** | **22888** | **18669** | **4219** | 1731 | 90 | 35 | 254 | 20778 |
+| **All** | **22888** | **18669** | **4219** | 1731 | 93 | 35 | 254 | 20775 |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
 Verified: tried and read back. Called: Resolve took the call, its effect was not looked at. A keyboard command counts if a key can be given to it; keys were not pressed.

@@ -22,6 +22,34 @@ NAMES = {
 }
 
 
+# Name, first words of the live checks, and the route in the catalog that it stands for.
+WAYS = [
+    ("Scripts of Resolve", ("way: scripts - ",), "api"),
+    ("Built from several scripts", ("way: scripts built from parts",), ""),
+    ("Fusion", ("way: Fusion",), "fusion"),
+    ("Files (grades, LUTs, macros)", ("way: file",), "file"),
+    ("Keys", ("way: key", "way: scripts cannot"), "keyboard"),
+    ("Menus", ("way: menu",), "uia"),
+    ("Mouse and screen", ("way: screen",), ""),
+    ("Signed job inside Resolve", ("way: signed job",), ""),
+    ("Programs outside Resolve", ("way: outside", "transparent lower third"), ""),
+    ("Blackmagic's own AI server (not passed on)", (), "native_mcp"),
+    ("No way: do it by hand", (), "none"),
+]
+
+
+def ways(coverage: str, report: str) -> list[str]:
+    """Each way of working: how many entries of the catalog use it first, and how its live checks went."""
+    first = dict(re.findall(r"^\| (\w+) \| (\d+) \|$", coverage, re.M))
+    checks = re.findall(r"^\| ([^|]+) \| \w+ \| (PASS|FAIL|ERROR|N/A) \|", report, re.M)
+    lines = ["", "| Way to do it | Best way for | Live checks passed | Failed |", "|---|---|---|---|"]
+    for name, start, via in WAYS:
+        own = [result for label, result in checks if label.startswith(start)] if start else []
+        done = (str(own.count("PASS")), str(len(own) - own.count("PASS"))) if start else ("", "")
+        lines.append(f"| {name} | {first.get(via, '0') if via else ''} | {done[0]} | {done[1]} |")
+    return [*lines, "", "\"Best way for\" counts entries of the catalog. Most of the Fusion ones are single settings of Fusion tools. A way does not mean that each entry was tried."]
+
+
 def table(coverage: str, report: str) -> str:
     rows = {m[0]: [int(x) for x in m[1:]] for m in re.findall(r"^\| (\w+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", coverage, re.M)}
     build = re.search(r"Resolve ([\d.]+)", coverage)
@@ -36,6 +64,7 @@ def table(coverage: str, report: str) -> str:
         if kind in rows:
             total, _, _, verified, called, failed, skipped, untested = rows[kind]
             lines.append(f"| {name} | {total} | {verified + called} | {failed} | {skipped + untested} |")
+    lines += ways(coverage, report)
     return "\n".join([*lines, "", "Details: [COVERAGE](docs/COVERAGE.md), [LIVE_TEST_REPORT](docs/LIVE_TEST_REPORT.md).", END])
 
 

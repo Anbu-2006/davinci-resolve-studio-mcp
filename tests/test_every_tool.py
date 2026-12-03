@@ -1092,3 +1092,11 @@ def test_a_file_that_is_in_the_pool_already_is_found_again(box: Any, tmp_path: P
     again = b.call("import_media", paths=[str(f)])
     assert one["imported"] and not one["already_there"]
     assert again["imported"] == [] and again["not_imported"] == [] and again["already_there"][0]["handle"] == one["imported"][0]["handle"]
+
+
+def test_a_fusion_script_that_runs_late_is_waited_for(box: Any) -> None:
+    b = box()
+    item = b.item()
+    b.call("fusion_comps", action="add", item=item)
+    d = b.call("run_fusion_script", code='comp:AddTool("Blur")', item=item, confirm=True)
+    assert any(x.startswith("Blur") for x in d["tools"]), d

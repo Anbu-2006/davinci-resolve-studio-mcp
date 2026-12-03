@@ -105,6 +105,14 @@ async def routes(run: Any) -> None:
     await t("way: Fusion macro file", "file_apply", lambda d: d["added"] == ["RSMCPBlur"], path=str(macro), item=item)
     await run.call("edit_fusion", op="add_tool", item=item, tool_id="Transform", tool_name="Swing", timeline=run.timeline)
     await t("way: Fusion expression", "fusion_call", lambda d: d["verify"] == "verified", method="SetExpression", tool_name="Swing", input_id="Angle", args=["sin(time/10)*20"], item=item)
+    await run.call("fusion_comps", action="add", item=item, timeline=run.timeline)
+    await t("way: Fusion script", "run_fusion_script", lambda d: "RSMCPScript" in d["tools"], item=item, code='comp:AddTool("Blur"):SetAttrs({TOOLS_Name = "RSMCPScript"})')
+    # ------------------------------------------------------------ a title file for Resolve's own list; removed again
+    put = await run.call("install_fusion_template", path=str(macro), category="Titles")
+    there = Path(put.get("installed") or "?")
+    note("template: the file is in Resolve's folder", "install_fusion_template", bool(put.get("ok")) and there.is_file() and there.read_text() == macro.read_text(), put)
+    if put.get("ok"):
+        there.unlink()
     # ------------------------------------------------------------ brief and edit job: this client cannot ask a person
     wish = {"goal": "A live test film", "video_type": "other", "target_seconds": 4, "sources": [str(clip_file)], "deliverables": [{"name": "wide", "width": 1280, "height": 720, "fps": 24}]}
     film = await t("brief: create", "brief", lambda d: d["job"], action="create", name="live-test", brief=wish)
@@ -148,6 +156,7 @@ async def routes(run: Any) -> None:
     await t("way: outside - replace the version", "manage_media", None, action="replace", clips=[card], path=two["file"])
     time.sleep(1.5)
     differ("second version in the same place", "external_render", first, await picture(), 1)
+    await job("transparent lower third", "render_overlay", lambda d: d["verify"] == "verified", spec={"html": PAGE, "width": 1280, "height": 720, "fps": 24, "duration": 3}, file_name="rsmcp_overlay")
     for engine, spec in (("ffmpeg", {"source": "gradient"}), ("hyperframes", {"html": PAGE})):
         await job(f"way: outside - {engine}", "external_render", lambda d: d["verify"] == "verified", engine=engine, slot=f"live_{engine}", spec={**spec, **size})
     for engine, name in (("blender", "cube.blend"), ("manim", "scene.py")):

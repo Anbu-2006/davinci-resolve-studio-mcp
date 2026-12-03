@@ -703,6 +703,74 @@
    "what": "Deleting a list that includes the open timeline can say yes and delete nothing (measured on 21.2.0.6).",
    "workaround": "Delete them one by one, and check.",
    "handled": "manage_timeline deletes one and looks whether it is gone."
+  },
+  {
+   "id": "photo-settings-refused",
+   "applies_to": "SetPhotoRenderSettings",
+   "severity": "silent",
+   "methods": [
+    "Project.SetPhotoRenderSettings"
+   ],
+   "level": "note",
+   "what": "Resolve 21.2.0.6 returned False in all 16 tries: with and without an open album, on the Edit, Deliver and Photo pages, with one field and with several.",
+   "workaround": "Set the photo export settings by hand, or use render_photos action=quick_export with a preset.",
+   "handled": "Said in the answer."
+  },
+  {
+   "id": "transition-category",
+   "applies_to": "AddTransition",
+   "severity": "usage",
+   "methods": [
+    "TimelineItem.AddTransition"
+   ],
+   "level": "note",
+   "what": "A transition is only added with its own category: 'Smooth Cut' needs simple, 'Glitch' needs fusion, 'Cross Dissolve' takes both (measured on 21.2.0.6).",
+   "workaround": "Try the other categories. A refused one changes nothing.",
+   "handled": "clip_effects and edit_plan try them in order."
+  },
+  {
+   "id": "same-sound-again",
+   "applies_to": "AddItemListToMediaPool",
+   "severity": "silent",
+   "methods": [
+    "MediaStorage.AddItemListToMediaPool"
+   ],
+   "level": "note",
+   "what": "Importing a sound file that is in the media pool already gives nothing back. A video file gives the clip that is there (measured on 21.2.0.6).",
+   "workaround": "Look for the clip by its file path.",
+   "handled": "import_media lists it under already_there."
+  },
+  {
+   "id": "fusion-file-windows",
+   "applies_to": "Composition.AddTool",
+   "severity": "side-effect",
+   "methods": [],
+   "level": "note",
+   "what": "Adding Loader, uLoader, ExporterFBX, SurfaceFBXMesh, SurfaceAlembicMesh or OGrafLoader opens a file window, and Resolve waits for it (measured on 21.2.0.6).",
+   "workaround": "Lock the composition first. Set the file name afterwards.",
+   "handled": "edit_fusion locks the composition while it adds a tool."
+  },
+  {
+   "id": "fusion-script-late",
+   "applies_to": "Composition.Execute",
+   "severity": "side-effect",
+   "methods": [],
+   "level": "note",
+   "what": "Execute comes back before the script has run (measured on 21.2.0.6).",
+   "workaround": "Wait a moment before reading the result.",
+   "handled": "run_fusion_script waits until the list of tools stays the same."
+  },
+  {
+   "id": "no-open-page",
+   "applies_to": "GetCurrentPage",
+   "severity": "usage",
+   "methods": [
+    "Resolve.GetCurrentPage"
+   ],
+   "level": "note",
+   "what": "The answer is None while the project window or a dialog is open (measured on 21.2.0.6).",
+   "workaround": "Close the dialog, or open a page.",
+   "handled": "status shows an empty page."
   }
  ]
 }

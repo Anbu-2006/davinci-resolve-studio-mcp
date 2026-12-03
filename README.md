@@ -3,8 +3,9 @@
 Lets an AI assistant work in **DaVinci Resolve Studio 21.2**: edit, grade, caption, reframe and render. Works with the Claude desktop
 app, Claude Code, Cursor, VS Code, Codex and Gemini CLI.
 
-> **Status: beta.** Only part of it was run on a real Resolve. [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md) lists what
-> passed and what was not tried. Run the [live test](#live-test) on your own computer before you trust it with real work.
+> **Status: beta.** Almost every tool was tried on one real computer with Resolve 21.2 on Windows. Many single settings and menu items were
+> not. [What works](#what-works) has the numbers. Mac and Linux were only tested without Resolve. Run the [live test](#live-test) on your
+> own computer before you trust it with real work.
 
 ## What you need
 - DaVinci Resolve **Studio** 21 (the free edition cannot be controlled from outside)
@@ -39,7 +40,7 @@ The install flags ask first, make a backup of your settings, and keep all other 
 It shows up under Settings > Extensions.
 
 ## Toolsets
-The AI starts with about 35 tools and can load more when it needs them (`activate_toolset`). To load more from the start, set
+The AI starts with about 40 tools and can load more when it needs them (`activate_toolset`). To load more from the start, set
 `RESOLVE_STUDIO_MCP_TOOLSETS`, for example `core,edit,vision,render`, or `all`.
 
 | Toolset | At the start | What it does |
@@ -69,7 +70,8 @@ There are also six resources (`resolve://status`, `resolve://project/current`, `
 
 ## Extra programs (optional)
 `resolve-studio-mcp-setup doctor` shows what is there. `resolve-studio-mcp-setup --install-tools` installs the analysis packages into
-a Python of their own (about 2 GB, asks first). Motion graphics with transparency need Node.js and `npm install -g hyperframes`.
+a Python of their own (about 2 GB, asks first), and a small search model (34 MB) that helps the AI find the right tool. Motion graphics
+with transparency need Node.js and `npm install -g hyperframes`. Blender and Manim are optional.
 
 ## Examples
 - "Check the Resolve status."
@@ -80,12 +82,12 @@ a Python of their own (about 2 GB, asks first). Motion graphics with transparenc
 
 ## What works
 <!-- made by tools/catalog/readme.py -->
-Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-03.
+Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-04.
 
 | What | In all | Worked | Failed | Not tried |
 |---|---|---|---|---|
-| This server's tools | 110 | 104 tried | | 6 |
-| Checks of these tools | 206 | 205 | 1 | 0 |
+| This server's tools | 113 | 111 tried | | 2 |
+| Checks of these tools | 217 | 215 | 2 | 0 |
 | Effects | 261 | 159 | 1 | 101 |
 | Transitions | 67 | 67 | 0 | 0 |
 | Titles | 134 | 134 | 0 | 0 |
@@ -93,7 +95,23 @@ Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-03.
 | Fusion tools | 522 | 522 | 0 | 0 |
 | Render codecs | 343 | 301 | 32 | 10 |
 | Keyboard commands (can be given a key) | 506 | 504 | 2 | 0 |
-| API methods (only calls that change something are logged; Resolve took them) | 530 | 90 | 0 | 440 |
+| API methods (only calls that change something are logged; Resolve took them) | 530 | 93 | 0 | 437 |
+
+| Way to do it | Best way for | Live checks passed | Failed |
+|---|---|---|---|
+| Scripts of Resolve | 2840 | 1 | 0 |
+| Built from several scripts |  | 1 | 0 |
+| Fusion | 14212 | 3 | 0 |
+| Files (grades, LUTs, macros) | 143 | 4 | 0 |
+| Keys | 536 | 3 | 0 |
+| Menus | 921 | 2 | 0 |
+| Mouse and screen |  | 2 | 0 |
+| Signed job inside Resolve |  | 1 | 0 |
+| Programs outside Resolve |  | 7 | 0 |
+| Blackmagic's own AI server (not passed on) | 17 |  |  |
+| No way: do it by hand | 4219 |  |  |
+
+"Best way for" counts entries of the catalog. Most of the Fusion ones are single settings of Fusion tools. A way does not mean that each entry was tried.
 
 Details: [COVERAGE](docs/COVERAGE.md), [LIVE_TEST_REPORT](docs/LIVE_TEST_REPORT.md).
 <!-- end -->
@@ -101,7 +119,7 @@ Details: [COVERAGE](docs/COVERAGE.md), [LIVE_TEST_REPORT](docs/LIVE_TEST_REPORT.
 `capabilities` finds the right tool, effect, command or setting, and `guide` opens its help page.
 `routes` shows which ways are open on your computer. `perform` tries them in order: API, keys, menus. A way that fails halfway is undone first.
 
-Results of a live test go to [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).
+How often the search finds the right tool, and how thirty editing jobs went: [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md).
 
 ## What Resolve does not allow
 Scripts cannot build color nodes, use the mixer, change most plugin settings or run trackers. Some of this works with keys, menus or the
@@ -120,7 +138,7 @@ about these limits (`guide` topic `quirks`).
 - **Read back.** Each answer says `verified`, `silent_failure` (Resolve said yes but nothing changed), `contradiction`,
   `mismatch` or `unverifiable`.
 - **Files.** Written only to the server's folders and the ones you allow.
-- **Off unless you turn it on:** Fusion scripts, jobs inside Resolve, menus, keys and mouse, starting Resolve. The network is off unless you turn it on.
+- **Off unless you turn it on:** Fusion scripts, jobs inside Resolve, menus, keys and mouse, starting Resolve, and the network.
 
 One thing to know: the AI sends the token itself. Your AI app should show you each tool call, so read the plan before you allow it.
 
@@ -191,9 +209,11 @@ Make an empty project named `MCP_TEST`, open it, get the source code, and run:
 ```
 python scripts/integration_test.py                    # looks only
 python scripts/integration_test.py --write --render   # also changes MCP_TEST and renders a short file
+python scripts/integration_test.py --write --render --screen --network   # also keys, menus, mouse, and one download
+python scripts/live_tasks.py                          # thirty editing jobs
 ```
 
-It refuses to run in any other project and writes `LIVE_TEST_REPORT.md`.
+They refuse to run in any other project. The first one writes `LIVE_TEST_REPORT.md`. Leave the computer alone while `--screen` runs.
 
 ## For developers
 `pip install -e .[dev]`, then `pytest` and `ruff check .`. No Resolve needed. See [AGENTS.md](AGENTS.md) and [docs/DESIGN.md](docs/DESIGN.md).

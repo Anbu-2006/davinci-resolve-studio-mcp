@@ -1,5 +1,5 @@
 # Changelog
-## Not released yet
+## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,
   `external_render` (graphics with versions from pil, ffmpeg, HyperFrames, Blender or Manim).
 - **Keys, menus and mouse** (Windows, off by default): `menu`, `keyboard_command`, `ui_look`, `ui_locate`, `ui_screen`, with eight recipes.
@@ -18,13 +18,14 @@
 - Fixed: `import_media` did not find a sound file again that was in the pool already (new: `already_there`).
 - **Tried live, one by one:** every effect for video and sound, transition, title, generator, Fusion tool, render codec and keyboard command.
   The README table is made from the two reports only.
+- Fixed: `run_fusion_script` answered before the script had run.
+- Found: Resolve 21.2 refuses the photo export settings. `render_photos action=settings` does not work.
 - Fixed: adding a Fusion tool such as Loader opened a file window that blocked Resolve.
 - Fixed: `status` failed while Resolve had no page open.
 - Fixed: Fusion tools that Resolve has but its documentation does not list were refused.
 - **A help page for every entry** (tools, tasks, effects, commands, settings, API methods): `guide(topic=<id>)`, or the resource
-  `resolve-studio://cap/{id}`. 111 tools and more than 300 other entries have a written page; the rest says that it is auto-generated.
-- **Better search.** `capabilities` has filters (kinds, page, route, status), three levels of detail and pages of results. A small local
-  model (30 MB, optional) helps when the words of a question are not known.
+  `resolve-studio://cap/{id}`. All 113 tools and more than 300 other entries have a written page; the rest says that it is auto-generated.
+- **Better search.** `capabilities` has filters (kinds, page, route, status), three levels of detail and pages of results.
 - **Fusion expressions and modifiers:** `fusion_call`.
 - The live test now covers every way to work, with pictures before and after.
 ## 0.2.0

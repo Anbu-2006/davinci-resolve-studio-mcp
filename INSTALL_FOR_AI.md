@@ -90,10 +90,23 @@ Set `RESOLVE_STUDIO_MCP_PROJECTS` to `*` and `RESOLVE_STUDIO_MCP_TOOLSETS` to th
 
 ### Next to Blackmagic's own MCP server
 Resolve 21 has its own MCP server (File > Setup AI Assistants). Both can be connected at the same time, because they are separate programs.
-Use only one of them for a job, so that they do not change the same timeline. This project does not pass calls on to the other one.
+1. Set up Blackmagic's server in Resolve, and this one as above. Give them different names in the AI app.
+2. Use only one of them for a job, so that they do not change the same timeline. Plans and tokens of this server do not know about changes
+   by the other one: if the timeline changed in between, the plan is refused and must be made again.
+3. This project does not pass calls on to the other one. `capabilities` says when only the other one can do something.
 
 ### Extra programs (optional)
-`resolve-studio-mcp-setup doctor` shows what is missing. Ask before `resolve-studio-mcp-setup --install-tools` (about 2 GB).
+`resolve-studio-mcp-setup doctor` shows what is missing. Ask before `resolve-studio-mcp-setup --install-tools` (about 2 GB, with a 34 MB
+search model).
+
+### Turn on more (optional)
+All of this is off. Tell the user what it means (SECURITY.md), and set it only if they say yes.
+
+| Variable | What it allows |
+|---|---|
+| `RESOLVE_STUDIO_MCP_ENABLE_UI=1` | keys, menus, mouse and pictures of the Resolve window |
+| `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1` | code inside Fusion, and signed jobs inside Resolve |
+| `RESOLVE_STUDIO_MCP_ENABLE_NETWORK=1` | downloads and stock media |
 
 ## 5. Try it
 With Resolve running and a project open, call these tools and show the user the answers:

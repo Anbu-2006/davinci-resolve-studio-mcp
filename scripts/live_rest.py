@@ -15,14 +15,13 @@ from typing import Any
 ON_PURPOSE = {
     "cloud_projects": "would change projects in the Blackmagic Cloud",
     "generate_speech": "needs a voice package that is downloaded first",
-    "render_overlay": "needs HyperFrames, which is not installed",
-    "render_photos": "needs photos on the Photo page that a person chose",
-    "install_fusion_template": "writes into your own template folder",
-    "start_resolve": "Resolve is open already",
-    "fetch_media": "the network is off",
-    "stock": "the network is off",
-    "keyboard_command": "key presses are off",
-    "run_fusion_script": "free scripts are off",
+    "render_overlay": "needs HyperFrames and --screen",
+    "install_fusion_template": "writes into your own template folder; only with --screen, and the file is removed again",
+    "run_fusion_script": "free scripts are off; only with --screen",
+    "keyboard_command": "key presses are off; only with --screen",
+    "start_resolve": "only with --network",
+    "fetch_media": "the network is off; only with --network",
+    "stock": "the network is off; only with --network",
 }
 
 
@@ -196,6 +195,8 @@ async def rest(run: Any) -> None:
         if one:
             await t("photo: rating", "set_photo", photos=[one], rating=3)
             await t("photo: sheet", "photo_sheet", None, photos=[1], album=album)
+            await t("photo: export settings", "render_photos", lambda d: d["set"] is not False, action="settings", folder=str(out), file_name=f"rsmcp_photo_{stamp}", settings={"Format": "JPEG"})
+            run.results[-1]["known"] = "photo-settings-refused"
         await t("photo album: delete", "manage_photos", action="delete_album", album=album)
 
     # ------------------------------------------------------------ render queue

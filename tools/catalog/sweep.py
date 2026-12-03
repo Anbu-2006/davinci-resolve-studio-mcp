@@ -163,7 +163,7 @@ class Sweep:
             tl, tracks = await self.timeline("tr", [{"clip": clip, "in_frame": 48, "out_frame": 96}, {"clip": clip, "in_frame": 200, "out_frame": 248}])
             try:
                 first = tracks["video"][0]["items"][0]["handle"]
-                d = await self.call("clip_effects", action="add_transition", item=first, category="fusion", effect=e["label"], position="end", duration=12, timeline=tl)
+                d = await self.call("clip_effects", action="add_transition", item=first, effect=e["label"], position="end", duration=12, timeline=tl)
                 return bool(d.get("ok") and d["result"].get("transition")), "" if d.get("ok") else self.why(d)
             finally:
                 await self.call("manage_timeline", action="delete", timeline=tl)

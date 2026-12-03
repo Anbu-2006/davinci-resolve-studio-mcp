@@ -1331,4 +1331,8 @@ class Comp:
 
     def Execute(self, code: str) -> str:
         self.ran.append(code)
+        if "AddTool" in code:  # the script runs a moment later, as measured
+            import threading
+
+            threading.Timer(0.4, lambda: self.AddTool("Blur")).start()
         return "ok"

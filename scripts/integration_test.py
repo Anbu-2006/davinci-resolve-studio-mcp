@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
+from live_network import network  # noqa: E402
 from live_rest import ON_PURPOSE, rest  # noqa: E402
 from live_routes import routes  # noqa: E402
 
@@ -314,6 +315,8 @@ class Run:
         return text
 
     def report(self, version: str) -> Path:
+        from resolve_studio_mcp import registry
+
         count = {k: sum(r["result"] == k for r in self.results) for k in ("PASS", "FAIL", "ERROR", "N/A")}
         lines = [
             "# LIVE_TEST_REPORT",
@@ -322,7 +325,7 @@ class Run:
             f"- Resolve: {version}",
             f"- Python: {platform.python_version()}",
             f"- System: {platform.platform()}",
-            f"- Tools tried: {len({r['tool'] for r in self.results} & set(self.all_tools))} of {len(self.all_tools)}",
+            f"- Tools tried: {len({r['tool'] for r in self.results} & set(self.all_tools))} of {len(registry.load_all())}",
             "",
             "Counted by the script: " + ", ".join(f"{k} {v}" for k, v in count.items()),
             "",
@@ -369,7 +372,7 @@ def not_run_report() -> str:
     )
 
 
-async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None, screen: bool = False) -> int:
+async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None, screen: bool = False, online: bool = False) -> int:
     status = await call("status")
     status = {**status, **(status.get("result") or {})}
     project = (status.get("resolve") or {}).get("project")
@@ -387,6 +390,7 @@ async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[
         ("other tools", write, lambda: rest(run)),
         ("render", render, run.render),
         ("all ways", screen, lambda: routes(run)),
+        ("internet", online, lambda: network(run)),
     ):
         try:
             if wanted:
@@ -404,6 +408,7 @@ async def main() -> int:
     ap.add_argument("--write", action="store_true", help="also make changes inside MCP_TEST")
     ap.add_argument("--render", action="store_true", help="also render a short file")
     ap.add_argument("--screen", action="store_true", help="also try keys, menus, the mouse and jobs inside Resolve")
+    ap.add_argument("--network", action="store_true", help="also download one short clip, and ask to start Resolve")
     ap.add_argument("--report", type=Path, help="also copy the report to this file")
     ap.add_argument("--not-run", action="store_true", help="only write the NOT RUN report to --report, without Resolve")
     ap.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "livetest")
@@ -422,6 +427,7 @@ async def main() -> int:
         "RESOLVE_STUDIO_MCP_PROJECTS": PROJECT,
         "RESOLVE_STUDIO_MCP_TOOLSETS": "all",
         "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": str(args.out),
+        **({"RESOLVE_STUDIO_MCP_ENABLE_NETWORK": "1", "RESOLVE_STUDIO_MCP_ALLOW_LAUNCH": "1"} if args.network else {}),
         **({"RESOLVE_STUDIO_MCP_ENABLE_UI": "1", "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "1"} if args.screen else {}),
     }
     async with (
@@ -436,7 +442,7 @@ async def main() -> int:
             data["_images"] = [c for c in res.content if c.type == "image"]
             return data
 
-        code = await run_all(call, args.out, args.write, args.render, (await s.list_tools()).tools, args.screen)
+        code = await run_all(call, args.out, args.write, args.render, (await s.list_tools()).tools, args.screen, args.network)
         made = args.out / "LIVE_TEST_REPORT.md"
         if args.report and made.is_file():
             shutil.copy2(made, args.report)

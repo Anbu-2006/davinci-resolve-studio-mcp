@@ -1,7 +1,7 @@
 {
   "name": "resolve-studio",
   "displayName": "Resolve Studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio, with plans, backups and 15 skills",
   "author": {
     "name": "resolve-studio-mcp contributors"

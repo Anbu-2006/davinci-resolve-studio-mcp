@@ -451,4 +451,10 @@ def run_fusion_script(
     c.ask("run a script in Fusion", code=code[:4000])
     c.changing("run a script in Fusion")
     c.rt.safety.audit(event="fusion_script", project=c.project_name(), code=code[:4000])
-    return {"result": plain(cp.Execute(code)), "tools": sorted(tools_of(cp))}
+    said = plain(cp.Execute(code))
+    last, same, end = sorted(tools_of(cp)), 0, time.monotonic() + 5
+    while same < 3 and time.monotonic() < end:  # measured: Execute comes back before the script has run
+        time.sleep(0.3)
+        now = sorted(tools_of(cp))
+        last, same = now, same + 1 if now == last else 0
+    return {"result": said, "tools": last}
