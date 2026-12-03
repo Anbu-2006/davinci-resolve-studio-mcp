@@ -279,7 +279,8 @@ def install_claude_code(
 
 
 # ------------------------------------------------------------------------------------ extra programs
-TOOL_PACKAGES = ["faster-whisper>=1.1", "librosa>=0.10", "scenedetect[opencv]>=0.6.5", "mediapipe>=0.10", "yt-dlp"]
+# av 17 and newer break speech to text in faster-whisper 1.2.1; mediapipe 0.10.22 and newer have no "solutions" (both tried on 2026-12-03)
+TOOL_PACKAGES = ["faster-whisper>=1.1", "av>=15,<17", "librosa>=0.10", "scenedetect>=0.6.5", "mediapipe>=0.10,<0.10.22", "yt-dlp"]
 
 
 def doctor(config: Config) -> list[dict[str, Any]]:

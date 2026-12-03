@@ -146,3 +146,35 @@ def features(rows: list[dict[str, Any]], index: Any, version: str, book: str = "
             )
         )
     return out
+
+
+# ------------------------------------------------------------------------------------ headings that are exact names
+NODE_CHAPTERS, EFFECT_CHAPTERS = range(88, 125), range(154, 170)
+
+
+def plain(text: str) -> str:
+    """'Bender 3D [3Bn]' -> 'bender3d'"""
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"[[(].*?[])]", "", text).lower())
+
+
+def link(headings: list[dict[str, Any]], others: list[dict[str, Any]]) -> int:
+    """Headings that are exactly the name of a Fusion tool or effect, in the chapters about them, get its routes. Only the heading of the
+    tool itself (second level), never a setting below it. Returns how many were linked."""
+    named: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for e in others:
+        if e["kind"] in ("fusion_tool", "effect") and e["routes"]:
+            named.setdefault((e["kind"], plain(e["label"])), []).append(e)
+    linked = 0
+    for h in headings:
+        chapter, under = h["provenance"].get("chapter", 0), h["provenance"].get("under", [])
+        if not h["provenance"].get("can") or len(under) != 2:
+            continue
+        kind = "fusion_tool" if chapter in NODE_CHAPTERS else "effect" if chapter in EFFECT_CHAPTERS else ""
+        found = named.get((kind, plain(h["label"])), [])
+        if not found:
+            continue
+        best = min(found, key=lambda e: ("photo/" in e["id"], e["id"]))
+        h["routes"], h["no_route_reason"], h["workaround"] = [dict(r) for r in best["routes"]], "", ""
+        h["provenance"]["same_name_as"] = best["id"]
+        linked += 1
+    return linked

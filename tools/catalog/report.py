@@ -74,7 +74,7 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
         lines += ["Instead: ask the user to choose it in the menu. The names are in the local catalog."]
     pages = [e for e in without if "/p" in e["id"]]
     if pages:
-        lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. Each chapter was matched to a tool by hand, not each heading, so none of them counts as a route."]
+        lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. They were matched by chapter, by hand, not one by one, so they do not count as a route. Headings that are the exact name of a tool or effect have one."]
         area = Counter(e["provenance"].get("can", "") for e in pages)
         names = {"yes": "a tool covers the chapter", "partly": "a tool covers a part of the chapter", "no": "not by script", "info": "explanation only, nothing to run", "": "not matched"}
         lines += ["", "| Chapter | Headings |", "|---|---|", *[f"| {v} | {area[k]} |" for k, v in names.items() if area[k]], ""]

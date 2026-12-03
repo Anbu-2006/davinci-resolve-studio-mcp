@@ -15,6 +15,7 @@ They are started as separate programs. Nothing of them is copied into this proje
 |---|---|---|
 | FFmpeg | LGPL or GPL, depends on the build | checks, proxies, ducking |
 | faster-whisper | MIT | speech to text (the speech models have their own licences) |
+| PyAV (av) | BSD-3-Clause | reads sound for speech to text |
 | PySceneDetect | BSD-3-Clause | scene changes |
 | librosa | ISC | beats |
 | MediaPipe | Apache-2.0 | faces |

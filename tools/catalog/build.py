@@ -108,6 +108,10 @@ def main() -> int:
             for cls, d in live.compare(data, index).items():
                 print(f"  {cls}: only in file {d['only_in_file'][:6]}, only on object {d['only_on_object'][:8]}")
             print("  lists that did not answer:", [k for k, v in data["lists"].items() if not live.good(v)])
+        heads = [e for e in catalog.all() if e["kind"] in ("feature", "ai_feature") and ":manual/" in e["id"]]
+        if heads:
+            print("headings with the exact name of a tool or effect:", manual.link(heads, catalog.all()))
+            catalog.put("manual", heads)
         everything = catalog.all()
         wrong = report.problems(everything)
         print("problems:", len(wrong), wrong[:6])

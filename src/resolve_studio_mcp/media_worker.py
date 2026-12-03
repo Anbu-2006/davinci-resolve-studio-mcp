@@ -34,23 +34,36 @@ def stamp(seconds: float) -> str:
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
 
-def transcribe(a: dict[str, Any]) -> dict[str, Any]:
-    fw = need("faster_whisper", "faster-whisper")
-    options = {"device": a.get("device", "auto"), "compute_type": a.get("compute_type", "default"), "local_files_only": not a.get("allow_download")}
-    model = fw.WhisperModel(a.get("model", "small"), **options)
+def _listen(fw: Any, a: dict[str, Any], device: str, kind: str) -> tuple[list[dict[str, Any]], Any]:
+    model = fw.WhisperModel(a.get("model", "small"), device=device, compute_type=kind, local_files_only=not a.get("allow_download"))
     segments, info = model.transcribe(a["path"], language=a.get("language") or None, word_timestamps=True, vad_filter=True)
     out = []
     for s in segments:
         words = [{"start": round(w.start, 3), "end": round(w.end, 3), "word": w.word.strip(), "p": round(w.probability, 2)} for w in s.words or []]
         out.append({"start": round(s.start, 3), "end": round(s.end, 3), "text": s.text.strip(), "words": words})
+    return out, info
+
+
+def transcribe(a: dict[str, Any]) -> dict[str, Any]:
+    """Speech to text. If the graphics card cannot do it (missing driver files, too little memory), the processor does it."""
+    fw = need("faster_whisper", "faster-whisper")
+    wanted = (a.get("device", "auto"), a.get("compute_type", "default"))
+    tries = [wanted] if wanted[0] == "cpu" else [wanted, ("cpu", "int8")]
+    for n, (device, kind) in enumerate(tries):
+        try:
+            out, info = _listen(fw, a, device, kind)
+            break
+        except (RuntimeError, ValueError):  # the missing file is only noticed while listening, not when the model is loaded
+            if n == len(tries) - 1:
+                raise
     srt = Path(a["out_dir"]) / (Path(a["path"]).stem + ".srt")
     srt.write_text("".join(f"{n}\n{stamp(s['start'])} --> {stamp(s['end'])}\n{s['text']}\n\n" for n, s in enumerate(out, 1)), encoding="utf-8")
-    return {"language": info.language, "seconds": round(info.duration, 2), "segments": out, "srt": str(srt)}
+    return {"language": info.language, "seconds": round(info.duration, 2), "segments": out, "srt": str(srt), "ran_on": device}
 
 
 def scenes(a: dict[str, Any]) -> dict[str, Any]:
-    sd = need("scenedetect", "scenedetect[opencv]")
-    need("cv2", "scenedetect[opencv]")
+    sd = need("scenedetect", "scenedetect")
+    need("cv2", "scenedetect")
     found = sd.detect(a["path"], sd.ContentDetector(threshold=float(a.get("threshold", 27.0))))
     rows = [
         {"start": round(s.get_seconds(), 3), "end": round(e.get_seconds(), 3), "start_frame": s.get_frames(), "end_frame": e.get_frames()}

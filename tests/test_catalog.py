@@ -280,3 +280,23 @@ def test_chapter_decisions_are_only_used_for_their_own_manual(monkeypatch: pytes
 
     one = manual.features(rows, CapabilityIndex({}), "1")[0]
     assert not one["routes"] and "Start with set_item, which does only part" in one["workaround"] and report.problems([one]) == []
+
+
+def test_only_exact_names_in_the_right_chapter_are_linked() -> None:
+    def head(n: int, label: str, chapter: int, depth: int = 2, can: str = "yes") -> dict[str, Any]:
+        where = {"source": "t", "chapter": chapter, "can": can, "under": ["a"] * depth}
+        return base.entry("feature", f"manual/p{n:04d}/1", label=label, no_route_reason="w", workaround="x", provenance=where)
+
+    route = {"tier": 2, "via": "fusion", "executor": "edit_fusion", "call_template": "c", "risk": "", "verifier": "v"}
+    tools = [base.entry(k, n, label=n, routes=[route], provenance={"source": "t"}) for k, n in (("fusion_tool", "Bender 3D"), ("effect", "Box Blur"))]
+    heads = [
+        head(1, "Bender 3D [3Bn]", 88),
+        head(2, "Box Blur (Studio Version Only)", 155),
+        head(3, "Bender", 88),  # not the whole name
+        head(4, "Box Blur", 88),  # an effect in a chapter about nodes
+        head(5, "Box Blur", 40),  # another part of the manual
+        head(6, "Box Blur", 155, 3),  # a setting inside an effect
+        head(7, "Box Blur", 155, 2, ""),  # another manual than the decisions were made for
+    ]
+    assert manual.link(heads, tools) == 2 and [bool(h["routes"]) for h in heads] == [True, True] + [False] * 5
+    assert report.problems(heads) == []

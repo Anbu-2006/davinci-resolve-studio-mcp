@@ -399,3 +399,37 @@ def test_doctor_and_install_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     setup_cli.main(["doctor", "--no-probe", "--no-index"])
     text = capsys.readouterr().out
     assert "Analysis packages" in text and "--install-tools" in text and "HyperFrames" in text
+
+
+def test_speech_falls_back_to_the_processor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """On a PC without the NVIDIA files the graphics card only fails while listening (cublas64_12.dll)."""
+    from types import SimpleNamespace as N
+
+    from resolve_studio_mcp import media_worker
+
+    asked: list[str] = []
+
+    class Model:
+        def __init__(self, name: str, device: str, compute_type: str, local_files_only: bool) -> None:
+            self.device = device
+            asked.append(device)
+
+        def transcribe(self, path: str, **k: Any) -> Any:
+            def words() -> Any:
+                if self.device != "cpu":
+                    raise RuntimeError("Library cublas64_12.dll is not found or cannot be loaded")
+                yield N(start=0.0, end=1.0, text=" hello ", words=[N(start=0.0, end=0.5, word=" hello", probability=0.9)])
+
+            return words(), N(language="en", duration=1.0)
+
+    monkeypatch.setattr(media_worker, "need", lambda *a: N(WhisperModel=Model))
+    res = media_worker.transcribe({"path": "x.wav", "out_dir": str(tmp_path)})
+    assert asked == ["auto", "cpu"] and res["ran_on"] == "cpu" and res["segments"][0]["words"][0]["word"] == "hello"
+
+    class Broken(Model):
+        def transcribe(self, path: str, **k: Any) -> Any:
+            raise ValueError("not a sound file")
+
+    monkeypatch.setattr(media_worker, "need", lambda *a: N(WhisperModel=Broken))
+    with pytest.raises(ValueError, match="not a sound file"):
+        media_worker.transcribe({"path": "x.wav", "out_dir": str(tmp_path)})
