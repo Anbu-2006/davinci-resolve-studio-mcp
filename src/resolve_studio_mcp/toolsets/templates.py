@@ -94,6 +94,7 @@ def fill(c: Ctx, item: Any, text: dict[str, str], params: dict[str, dict[str, An
     tools = tools_of(comp)
     out: dict[str, Any] = {}
     jobs: dict[str, dict[str, Any]] = {t: {"StyledText": v} for t, v in text.items()}
+    need(all(isinstance(v, dict) for v in params.values()), "BAD_ARGUMENTS", "params must be {tool: {input: value}}.", "Texts go in text: {NameText: 'Anna'}.")
     for t, values in params.items():
         jobs.setdefault(t, {}).update(values)
     macro, published = our_macro(tools)

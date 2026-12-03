@@ -8,10 +8,11 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import __version__, knowledge
+from .. import __version__, docpages, knowledge
 from ..connection import resolve_process_running
 from ..engine import UNTITLED, Ctx
 from ..errors import ResolveError, need
+from ..index import summary
 from ..registry import tool
 from ..serialize import page as paginate
 from .common import JOBS, AsyncCtx, Confirm, job_status, missing, settings_write
@@ -72,7 +73,7 @@ async def guide(
             description=(
                 "'' = overview; a page (media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange); a recipe name; a skill such as 'edit-plan' or 'skill:captions'; "
                 "'quirks' = known Resolve problems; 'docs' = list of Resolve documentation on this PC, or one section id; a feature; "
-                "'Class' or 'Class.Method'; a Fusion tool ID"
+                "'Class' or 'Class.Method'; a Fusion tool ID; any id from capabilities, e.g. 'tool:render_timeline' or 'effect:...'"
             )
         ),
     ] = "",
@@ -84,15 +85,47 @@ async def guide(
 
 @tool("core")
 async def capabilities(
-    a: AsyncCtx, query: Annotated[str, Field(description="What you want to do, in plain words")], limit: Annotated[int, Field(ge=1, le=50)] = 8
+    a: AsyncCtx,
+    query: Annotated[str, Field(description="What you want to do, in plain words. Empty: list everything that fits the filters")] = "",
+    kinds: Annotated[
+        list[str],
+        Field(
+            description=(
+                "Only these: task, tool, effect, transition, title, generator, render_format, render_codec, preset, keyboard_command, menu_item, "
+                "fusion_tool, fusion_input, fusion_action, setting_key, api_method, feature, ai_feature, native_mcp_tool, doc"
+            )
+        ),
+    ] = [],  # noqa: B006
+    page: Literal["", "media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"] = "",
+    route: Annotated[str, Field(description="Only this way: tool, api, fusion, effects, file, keyboard, uia, vision, none")] = "",
+    status: Annotated[str, Field(description="Part of the live status, e.g. passed or untested")] = "",
+    detail: Annotated[Literal["name", "summary", "full"], Field(description="name: only ids; full: with the help page (5 at most)")] = "summary",
+    limit: Annotated[int, Field(ge=1, le=100)] = 8,
+    cursor: int = 0,
 ) -> dict[str, Any]:
-    """Find the right tool for any editing task, in plain words ('make it vertical', 'duck the music', 'slow motion'). Gives the call to
-    use, says if something is only partly possible or not possible, and what to do instead. Works without Resolve running."""
-    results = a.rt.index.search(query, limit)
-    best = next((r for r in results if r["type"] == "task"), None)
-    out: dict[str, Any] = {"query": query, "results": results}
+    """Search: find the right tool, effect, command or setting for any editing task, in plain words ('make it vertical', 'duck the music').
+    Gives the call to use, says if something is only partly possible or not possible, and what to do instead. Works without Resolve running."""
+    index = a.rt.index
+    if kinds or page or route or status or cursor or not query.strip():
+        found = index.browse(query, kinds, page, route, status)
+    else:
+        found = index.search(query, max(limit, 8) + 1)
+    total, hits = len(found), found[cursor : cursor + limit]
+    best = next((r for r in hits if r["type"] == "task"), None)
+    out: dict[str, Any] = {"query": query}
+    if detail == "name":
+        out["results"] = [r["id"] for r in hits]
+    elif detail == "full":
+        out["results"] = [{**summary(r), **(docpages.page(index, r["id"]) or {})} for r in hits[:5]]
+    else:
+        out["results"] = [summary(r) for r in hits]
     if best is not None and best["possible"] != "yes":
         out["note"] = f"'{best['task']}' is {'only partly' if best['possible'] == 'partly' else 'not'} possible by script: {best['how']}"
+    shown = min(limit, 5) if detail == "full" else limit
+    if cursor + shown < total:
+        out["next_cursor"] = cursor + shown
+    if hits:
+        out["more"] = "guide(topic='<id>') opens the help page."
     return out
 
 

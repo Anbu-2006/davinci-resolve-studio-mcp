@@ -34,18 +34,39 @@ def find(folder: Path, stub_sha: str) -> Path | None:
     return max(files, key=lambda f: f.stat().st_mtime, default=None)
 
 
-def rows(path: Path) -> list[dict[str, Any]]:
-    marks = ",".join("?" * len(KINDS))
+def rows(path: Path, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
+    marks = ",".join("?" * len(kinds))
     db = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)  # read only: the server never changes the catalog
     try:
-        return [json.loads(r[0]) for r in db.execute(f"select data from entries where kind in ({marks}) order by id", KINDS)]
+        return [json.loads(r[0]) for r in db.execute(f"select data from entries where kind in ({marks}) order by id", kinds)]
     finally:
         db.close()
 
 
+def one(folder: Path, stub_sha: str, entry_id: str) -> dict[str, Any] | None:
+    path = find(folder, stub_sha)
+    if path is None:
+        return None
+    try:
+        db = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
+        try:
+            row = db.execute("select data from entries where id = ?", (entry_id,)).fetchone()
+        finally:
+            db.close()
+    except sqlite3.Error:
+        log.warning("the catalog %s cannot be read", path.name, exc_info=True)
+        return None
+    return json.loads(row[0]) if row else None
+
+
 def hit(e: dict[str, Any]) -> dict[str, Any]:
     route = min(e["routes"], key=lambda r: r["tier"]) if e["routes"] else None
+    from .docpages import note_for
+
+    note = note_for(e)
     out: dict[str, Any] = {"type": "catalog", "id": e["id"], "kind": e["kind"], "name": e["label"]}
+    if note.get("what"):
+        out["what"] = note["what"]
     if e["page"]:
         out["page"] = e["page"]
     if route:
@@ -62,12 +83,22 @@ def hit(e: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def catalog_entries(folder: Path, stub_sha: str) -> list[Entry]:
+MORE_KINDS = ("api_method", "setting_key", "render_codec", "fusion_input", "native_mcp_tool")
+
+
+def text_of(e: dict[str, Any]) -> str:
+    from .docpages import note_for
+
+    note = note_for(e)
+    return " ".join([note.get("what", ""), note.get("when", ""), e["what"][:160]]).strip()
+
+
+def catalog_entries(folder: Path, stub_sha: str, kinds: tuple[str, ...] = KINDS) -> list[Entry]:
     path = find(folder, stub_sha)
     if path is None:
         return []
     try:
-        return [Entry("catalog", e["id"], hit(e), e["label"], tuple(e["aliases"]), e["what"][:160]) for e in rows(path)]
+        return [Entry("catalog", e["id"], hit(e), e["label"], tuple(e["aliases"]), text_of(e)) for e in rows(path, kinds)]
     except (sqlite3.Error, OSError, KeyError, json.JSONDecodeError):
         log.warning("the catalog %s cannot be read; searching without it", path.name, exc_info=True)
         return []

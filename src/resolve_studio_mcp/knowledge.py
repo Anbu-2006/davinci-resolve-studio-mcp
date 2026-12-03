@@ -129,6 +129,12 @@ def lookup(index: CapabilityIndex | None, topic: str) -> dict[str, Any]:
             "sections": index.doc_topics(),
             "note": "Read one with guide(topic='<id>'). These come from the Resolve install on this machine.",
         }
+    if index and ":" in t:
+        from . import docpages
+
+        found = docpages.page(index, t)
+        if found:
+            return found
     if index:
         sec = index.doc_section(t)
         if sec:

@@ -8,6 +8,11 @@
 - **Log to Rec.709** LUTs for S-Log3, V-Log, LogC3, Canon Log 3 and DaVinci Intermediate, calculated from published formulas.
 - Fixed: Resolve started by the server was closed together with the AI app. It now stays open.
 - Fixed: importing a Fusion composition replaced the old one without asking. It now asks and keeps a copy.
+- **A help page for every entry** (tools, tasks, effects, commands, settings, API methods): `guide(topic=<id>)`, or the resource
+  `resolve-studio://cap/{id}`. 111 tools and more than 300 other entries have a written page; the rest says that it is auto-generated.
+- **Better search.** `capabilities` has filters (kinds, page, route, status), three levels of detail and pages of results. A small local
+  model (30 MB, optional) helps when the words of a question are not known.
+- **Fusion expressions and modifiers:** `fusion_call`.
 - The live test now covers every way to work, with pictures before and after.
 ## 0.2.0
 - **Plan first.** Every change is a dry run. It gives a plan and a token that works once, for five minutes, for exactly that plan.

@@ -95,6 +95,7 @@ a Python of their own (about 2 GB, asks first). Motion graphics with transparenc
 | Signed jobs inside Resolve | a small script in Resolve's Scripts menu, off by default | yes |
 | Speech to text, scenes, beats, faces | extra packages | no Resolve needed, tested |
 
+`capabilities` finds the right tool, effect, command or setting, and `guide` opens its help page.
 `routes` shows which ways are open on your computer. `perform` tries them in order: API, keys, menus. A way that fails halfway is undone first.
 
 Results of a live test go to [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).

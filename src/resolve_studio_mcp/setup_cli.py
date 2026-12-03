@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, external, indexer, mediatools
+from . import __version__, bootstrap, embed, external, indexer, mediatools
 from .config import DEFAULT_TOOLSETS, TOOLSETS, Config, parse_toolsets
 from .connection import Connection, resolve_process_running
 from .errors import ResolveError
@@ -280,7 +280,7 @@ def install_claude_code(
 
 # ------------------------------------------------------------------------------------ extra programs
 # av 17 and newer break speech to text in faster-whisper 1.2.1; mediapipe 0.10.22 and newer have no "solutions" (both tried on 2026-12-03)
-TOOL_PACKAGES = ["faster-whisper>=1.1", "av>=15,<17", "librosa>=0.10", "scenedetect>=0.6.5", "mediapipe>=0.10,<0.10.22", "yt-dlp"]
+TOOL_PACKAGES = ["faster-whisper>=1.1", "av>=15,<17", "librosa>=0.10", "scenedetect>=0.6.5", "mediapipe>=0.10,<0.10.22", "yt-dlp", "model2vec>=0.4"]
 
 
 def doctor(config: Config) -> list[dict[str, Any]]:
@@ -297,6 +297,7 @@ def doctor(config: Config) -> list[dict[str, Any]]:
             "optional: better silence and loudness tools",
             f"see {mediatools.SKILL_PAGE} and set RESOLVE_STUDIO_MCP_FFMPEG_SKILL",
         ),
+        ("Search model", (embed.model_folder(config) / "model.safetensors").is_file(), "optional: search by meaning", "resolve-studio-mcp-setup --install-tools"),
         ("Node.js", have["node"], "needed for HyperFrames", "winget install --id OpenJS.NodeJS.LTS -e"),
         ("HyperFrames", have["hyperframes"], "transparent motion graphics", "npm install -g hyperframes"),
         ("Blender", bool(external.blender()), "optional: 3D graphics", "winget install --id BlenderFoundation.Blender -e"),
@@ -320,6 +321,12 @@ def install_tools(config: Config, ask: Callable[[str], str] = input) -> bool:
         if subprocess.run(cmd, stdin=subprocess.DEVNULL, check=False).returncode != 0:
             print(f"  It did not work: {quoted(cmd)}")
             return False
+    model = embed.model_folder(config)
+    code = f"from model2vec import StaticModel; import sys; StaticModel.from_pretrained('minishlab/{embed.MODEL}').save_pretrained(sys.argv[1])"
+    if not (model / "model.safetensors").is_file():
+        model.mkdir(parents=True, exist_ok=True)
+        if subprocess.run([str(python), "-c", code, str(model)], stdin=subprocess.DEVNULL, check=False).returncode != 0:
+            print("  The small search model (30 MB) was not downloaded. The search works with words only.")
     print("  Done.")
     return True
 

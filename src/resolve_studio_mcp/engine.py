@@ -16,6 +16,7 @@ from typing import Any
 from . import serialize
 from .config import Config
 from .connection import AppFactory, Connection
+from .embed import Meaning
 from .errors import NeedsConfirmation, ResolveError, need
 from .handles import HandleTable, is_remote_object, photo_albums, timelines, track_items, uid, walk_folders
 from .index import CapabilityIndex
@@ -82,6 +83,7 @@ class Runtime:
     def index(self) -> CapabilityIndex:
         if self._index is None:
             self._index = CapabilityIndex.load(self.config.data_dir / "index")
+            self._index.meaning = Meaning.of(self.config)
         return self._index
 
     def enter(self) -> None:

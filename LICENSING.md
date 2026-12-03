@@ -20,6 +20,7 @@ They are started as separate programs. Nothing of them is copied into this proje
 | librosa | ISC | beats |
 | MediaPipe | Apache-2.0 | faces |
 | yt-dlp | Unlicense | downloads you have the rights for |
+| model2vec, and the model potion-base-8M (MinishLab) | MIT | search by meaning, optional |
 | ffmpeg-skill (kajisho5) | MIT | silence and loudness, optional |
 | HyperFrames (HeyGen) | Apache-2.0 | transparent motion graphics |
 | Blender | GPL | 3D graphics, optional, started as its own program |

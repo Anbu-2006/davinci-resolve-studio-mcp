@@ -174,7 +174,7 @@ _WORD = re.compile(r"[a-z]+|[0-9]+(?::[0-9]+)?")
 
 
 @cache
-def _synonyms() -> dict[str, str]:
+def synonym_roots() -> dict[str, str]:
     out: dict[str, str] = {}
     for line in SYNONYMS.strip().splitlines():
         words = [stem(w) for w in line.split()]
@@ -212,7 +212,7 @@ class Entry:
     def __init__(self, kind: str, key: str, hit: dict[str, Any], name: str = "", say: tuple[str, ...] = (), text: str = "") -> None:
         self.kind, self.key, self.hit = kind, key, hit
         count: Counter[str] = Counter()
-        synonyms = _synonyms()
+        synonyms = synonym_roots()
         for part, value in (("name", name), ("say", " ".join(say)), ("text", text)):
             for w in words(value):
                 if w not in _STOP:
@@ -244,7 +244,7 @@ class Search:
 
     def find(self, query: str, limit: int, kinds: tuple[str, ...]) -> list[tuple[float, Entry]]:
         wanted = list(dict.fromkeys(query_words(query)))
-        synonyms = _synonyms()
+        synonyms = synonym_roots()
         points: dict[int, float] = {}
         covered: dict[int, set[str]] = {}
         for w in wanted:
@@ -266,7 +266,7 @@ class Search:
             part = len(covered[n]) / max(1, len(wanted))
             exact = 1.35 if any(ph and ph <= goal for ph in e.phrases) else 1.0  # a whole phrase of the entry is in the question
             out.append((p * (0.4 + 0.6 * part) * exact * KIND[e.kind], e))
-        out.sort(key=lambda x: (-x[0], x[1].key))
+        out.sort(key=lambda x: (-x[0], ":photo/" in x[1].key, x[1].key))  # the Photo page has copies of the video effects
         return out[:limit]
 
 
@@ -286,7 +286,7 @@ def task_entries(specs: dict[str, Any], at_start: tuple[str, ...]) -> list[Entry
         spec = specs.get(t["tool"])
         hit = {
             "type": "task",
-            "id": t["id"],
+            "id": f"task:{t['id']}",
             "task": t["what"],
             "possible": t["can"],
             "tool": t["tool"],
@@ -310,7 +310,7 @@ def tool_entries(specs: dict[str, Any], at_start: tuple[str, ...]) -> list[Entry
             if name in inspect.signature(s.fn).parameters:
                 actions = [str(x) for x in typing.get_args(hints.get(name))]
                 break
-        hit: dict[str, Any] = {"type": "tool", "tool": s.name, "what": doc.split(". ")[0][:160]}
+        hit: dict[str, Any] = {"type": "tool", "id": f"tool:{s.name}", "tool": s.name, "what": doc.split(". ")[0][:160]}
         if actions:
             hit["actions"] = actions
         if load := where(s.toolsets, at_start):

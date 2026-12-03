@@ -393,7 +393,8 @@ def test_doctor_and_install_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     ran: list[Any] = []
     monkeypatch.setattr(setup_cli.subprocess, "run", lambda cmd, **k: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
     assert setup_cli.main(["--install-tools"], ask=lambda q: "n") == 1 and ran == []
-    assert setup_cli.main(["--install-tools"], ask=lambda q: "y") == 0 and any("faster-whisper>=1.1" in c for c in ran[-1])
+    assert setup_cli.main(["--install-tools"], ask=lambda q: "y") == 0 and any("faster-whisper>=1.1" in c for c in ran[-2])
+    assert "potion-base-8M" in ran[-1][2]  # the small search model comes last
     monkeypatch.undo()
     monkeypatch.setenv("RESOLVE_STUDIO_MCP_DATA_DIR", str(tmp_path))
     setup_cli.main(["doctor", "--no-probe", "--no-index"])

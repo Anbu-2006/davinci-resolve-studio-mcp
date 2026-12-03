@@ -15,7 +15,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 88 more | safe | <=20.x |
+| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 89 more | safe | <=20.x |
 | GetMediaStorage | covered | batch, browse_storage, call and 5 more | safe | <=20.x |
 | Fusion | covered | edit_fusion, file_apply, fusion_action and 3 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -23,11 +23,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | OpenPage | covered | arrange_items, grade_library, keyboard_command and 8 more | nav | <=20.x |
-| GetCurrentPage | covered | arrange_items, get_page, grade_library and 11 more | safe | <=20.x |
+| GetCurrentPage | covered | arrange_items, capabilities, get_page and 12 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
-| GetVersionString | covered | routes, state_snapshot, status | safe | <=20.x |
-| GetProductName | covered | status | safe | <=20.x |
+| GetVersionString | covered | capabilities, routes, state_snapshot and 1 more | safe | <=20.x |
+| GetProductName | covered | capabilities, status | safe | <=20.x |
 | IsStudio | covered | resolve_system | safe | <=20.x |
 | GetExtrasPackages | covered | extras_packages | safe | 21.2 |
 | InstallExtrasPackage | covered | extras_packages | destructive | 21.2 |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 86 more | safe | <=20.x |
+| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 87 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -103,7 +103,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
 | GetMediaPool | covered | analyze, analyze_media, append_clips and 42 more | safe | <=20.x |
-| GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 55 more | safe | <=20.x |
+| GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 56 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, manage_timeline, reframe_timeline and 2 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
 | GetTimelineByIndex | covered | list_timelines | safe | <=20.x |

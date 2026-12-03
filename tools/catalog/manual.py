@@ -102,7 +102,7 @@ def close_task(title: str, index: Any) -> str:
     hit = next(iter(index.search(title, 1, ("task",))), None)
     if hit is None or len(said) < 2 or hit["possible"] == "no":
         return ""
-    task = next(x for x in search.tasks() if x["id"] == hit["id"])
+    task = next(x for x in search.tasks() if f"task:{x['id']}" == hit["id"])
     phrases = [set(search.query_words(x)) for x in (task["what"], *task["say"])]
     best = max(len(said & ph) / len(said | ph) for ph in phrases if ph)
     return hit["call"] if best >= 0.6 else ""

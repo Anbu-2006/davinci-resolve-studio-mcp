@@ -14,3 +14,5 @@
 - Guides and recipes are in `src/resolve_studio_mcp/data`; a test checks that they only name real tools.
 - Skills are in `src/resolve_studio_mcp/data/skills`. After changing one: `python scripts/sync_skills.py` (copies them into the plugin).
 - Count with a script, never by hand.
+- A new tool needs a written page: add it to `src/resolve_studio_mcp/data/notes/tools.json` (when, when_not, verify, examples). Tests run every example.
+- After a live test: `python tools/catalog/live_tools.py`.

@@ -35,6 +35,8 @@ class CapabilityIndex:
         self._doc_by_id = {s["id"]: s for secs in self.docs.values() for s in secs}
         self.map = capability_map if capability_map is not None else load_capability_map()
         self._search: Search | None = None
+        self._more: Search | None = None
+        self.meaning: Any = None  # embed.Meaning, if the small model is installed
         self.catalog_dir: Path | None = None
         self._methods: dict[tuple[str, str], dict[str, Any]] = {}
         for cls, info in self.classes.items():
@@ -154,6 +156,7 @@ class CapabilityIndex:
             routes = sorted(f["routes"])
             hit = {
                 "type": "feature",
+                "id": f"map_feature:{f['feature']}",
                 "page": f["page"],
                 "feature": f["feature"],
                 "edition": f["edition"],
@@ -166,6 +169,7 @@ class CapabilityIndex:
         for (cls, name), m in self._methods.items():
             hit = {
                 "type": "method",
+                "id": f"api_method:{cls}.{name}",
                 "method": f"{cls}.{name}",
                 "signature": m["signature"],
                 "risk": m["risk"],
@@ -177,7 +181,8 @@ class CapabilityIndex:
         for tid, tool in self.fusion_tools.items():
             hit = {
                 "type": "fusion_tool",
-                "id": tid,
+                "id": f"fusion_tool:{tid}",
+                "tool_id": tid,
                 "name": tool["name"],
                 "category": tool.get("category"),
                 "controls": len(tool.get("controls", [])),
@@ -185,19 +190,93 @@ class CapabilityIndex:
             }
             out.append(Entry("fusion_tool", tid, hit, f"{tid} {tool['name']}", (tool.get("category") or "",), tool.get("summary", "")[:120]))
         for s in self._doc_by_id.values():
-            hit = {"type": "doc", "id": s["id"], "title": s["title"], "how": f"guide(topic='{s['id']}')"}
+            hit = {"type": "doc", "id": f"doc:{s['id']}", "title": s["title"], "how": f"guide(topic='{s['id']}')"}
             out.append(Entry("doc", s["id"], hit, s["title"], (), s["text"][:600]))
         if self.catalog_dir is not None:
             out += catalog_entries(self.catalog_dir, indexer.stub_sha())
         return out
 
     def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
-        return [e.hit | {"score": round(points, 2)} for points, e in self._searcher().find(query, limit, kinds)]
+        return [e.hit | {"score": round(points, 2)} for points, e in self._found(query, limit, kinds)]
+
+    def _found(self, query: str, limit: int, kinds: tuple[str, ...] = KINDS) -> list[tuple[float, Entry]]:
+        """Words (BM25), merged with meaning (a small local model) if that is installed."""
+        by_words = self._searcher().find(query, max(limit, 50), kinds)
+        return by_words[:limit] if self.meaning is None else self.meaning.merge(query, by_words, self._searcher(), limit, kinds)
+
+    def more(self) -> Search:
+        """Kinds that are only searched when asked for: every Fusion input, setting key, codec, ..."""
+        if self._more is None:
+            from .catalog import MORE_KINDS
+
+            self._more = Search(catalog_entries(self.catalog_dir, indexer.stub_sha(), MORE_KINDS) if self.catalog_dir is not None else [])
+        return self._more
+
+    def browse(self, query: str, kinds: list[str], page: str, route: str, status: str) -> list[dict[str, Any]]:
+        """All hits that fit the filters, best first; without a query in the order of their ids."""
+        from .catalog import MORE_KINDS
+
+        sources = [self._searcher(), *([self.more()] if set(kinds) & set(MORE_KINDS) else [])]
+        if query.strip():
+            found = [h for src in sources for h in (self._found(query, 2000) if src is sources[0] else src.find(query, 2000, KINDS))]
+            entries = [e for _, e in (sorted(found, key=lambda x: -x[0]) if len(sources) > 1 else found)]
+        else:
+            entries = sorted((e for src in sources for e in src.entries), key=lambda e: e.hit["id"])
+        out, seen = [], set()
+        for e in entries:
+            h = e.hit
+            if h["id"] in seen or kinds and kind_of(h) not in kinds and h["type"] not in kinds:
+                continue
+            pages = h.get("page") or []
+            if page and page not in ([pages.lower()] if isinstance(pages, str) else pages):
+                continue
+            if route and route != way_of(h) or status and status not in status_of(h):
+                continue
+            seen.add(h["id"])
+            out.append(h)
+        return out
 
     def stats(self) -> dict[str, Any]:
         base = dict(self.data.get("stats", {}))
         base["capability_map"] = self.map.get("summary", {})
         return base
+
+
+def kind_of(h: dict[str, Any]) -> str:
+    return str(h.get("kind") or h["id"].split(":", 1)[0])
+
+
+def way_of(h: dict[str, Any]) -> str:
+    """api, fusion, keyboard, uia, ... or none."""
+    if h["type"] == "catalog":
+        return str(h["route"])
+    if h["type"] == "task":
+        return "none" if h["possible"] == "no" else "tool"
+    return {"tool": "tool", "method": "api", "fusion_tool": "fusion", "doc": "guide"}.get(h["type"], "tool")
+
+
+def status_of(h: dict[str, Any]) -> str:
+    from .docpages import live_of
+
+    return live_of(h["tool"]) if h.get("tool") else str(h.get("live_result", "untested"))
+
+
+def summary(h: dict[str, Any]) -> dict[str, Any]:
+    """One hit in short: id, what it is, the best way, how to call it, and whether it was tried live."""
+    call = h.get("call") or h.get("how") or (f"{h['tool']}(...)" if h.get("tool") else "")
+    if h["type"] == "method":
+        call = f"call(method=...) {h['signature']}" if h["tools"] == ["call"] else f"{h['tools'][0]}, or call: {h['signature']}"
+    if h["type"] == "fusion_tool":
+        call = f"edit_fusion(op='add_tool', tool_id='{h['tool_id']}')"
+    return {
+        "id": h["id"],
+        "kind": kind_of(h),
+        "what": h.get("task") or h.get("what") or h.get("name") or h.get("feature") or h.get("title") or h.get("method"),
+        "route": way_of(h),
+        "call": call[0] if isinstance(call, list) else call,
+        "live": status_of(h),
+        **{k: h[k] for k in ("type", "possible", "tool", "tools", "task", "how", "needs", "why", "instead", "load_first", "actions") if h.get(k)},
+    }
 
 
 _ROUTE_PREFERENCE = ["A", "C", "D", "E", "F", "G", "H", "I", "B", "J", "K", "L"]
