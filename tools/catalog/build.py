@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import fusion  # noqa: E402
 import live  # noqa: E402
 import stub  # noqa: E402
 from base import open_catalog, raw  # noqa: E402
@@ -32,11 +33,12 @@ def main() -> int:
     if not index.available:
         print("Resolve's API file was not found, so there is nothing to build from.")
         return 2
-    data = None
+    data, reg = None, {}
     if args.live:
         conn = Connection(Config.from_env())
         try:
             data = conn.call(lambda app: live.collect(app, PROJECT, lambda c, m: index.method(c, m) is not None), "catalog", 180)
+            reg = conn.call(fusion.registry, "Fusion registry", 180)
         finally:
             conn.shutdown()
     version = data["version"] if data else index.data["source"]["scripting_changelog_latest"] or "unknown"
@@ -50,6 +52,13 @@ def main() -> int:
             raw(version, "live", data)
             raw(version, "dir_diff", live.compare(data, index))
             print("live entries:", catalog.put("live", live.entries(data)))
+            raw(version, "fusion_registry", reg)
+            diff = fusion.compare(reg, index.fusion_tools)
+            raw(version, "fusion_diff", diff)
+            print("Fusion entries:", catalog.put("fusion", fusion.entries(reg, index.fusion_tools, version)))
+            print("Fusion:", {k: v if isinstance(v, int) else len(v) for k, v in diff.items()})
+            print("  only in Resolve:", diff["only_in_resolve"][:12])
+            print("  only in the reference:", diff["only_in_reference"][:12])
             for cls, d in live.compare(data, index).items():
                 print(f"  {cls}: only in file {d['only_in_file'][:6]}, only on object {d['only_on_object'][:8]}")
             print("  lists that did not answer:", [k for k, v in data["lists"].items() if not live.good(v)])
