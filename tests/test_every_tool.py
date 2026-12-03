@@ -243,6 +243,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("timeline_edit", {"action": "fit_to_fill", "frame": 900, "clip": "B.mov", "in_frame": 0, "out_frame": 48, "length": 24, "media": "video"}),
     ("gather_clips", {"where": {"Type": "Audio"}}),
     ("routes", {}),
+    ("fusion_call", {"method": "GetKeyFrames", "tool_name": "MediaIn1", "item": I}),
     ("perform", {"operation": "split", "frame": 10, "confirm": True}),
     ("perform", {"operation": "close_gaps", "confirm": True}),
     ("perform", {"operation": "ripple_delete", "items": [I], "confirm": True}),
@@ -906,6 +907,24 @@ def test_screen_actions_have_limits(box: Any, no_real_screen: Any) -> None:
     assert b.code("ui_screen", action="more") == "CONFIRMATION_REQUIRED"
     assert b.call("ui_screen", action="more", confirm=True)["left"] == ui.BUDGET
     assert b.call("ui_screen", action="click", x=0.5, y=0.5, confirm=True)["ok"]
+
+
+def test_fusion_call(box: Any) -> None:
+    b = box()
+    b.call("fusion_comps", action="add", item=b.item())
+    b.call("edit_fusion", op="add_tool", tool_id="Transform", tool_name="Move", item=b.item())
+    on = {"tool_name": "Move", "input_id": "Size", "item": b.item()}
+    done = b.call("fusion_call", method="SetExpression", args=["sin(time/10)*0.5 + Transform1.Size"], **on)
+    assert done["verify"] == "verified" and b.call("fusion_call", method="GetExpression", **on)["result"] == done["expression"], done
+    assert b.call("fusion_call", method="SetExpression", args=[""], **on)["expression"] is None
+    assert b.call("fusion_call", method="AddModifier", tool_name="Move", args=["Size", "Shake"], item=b.item())["added"] == ["Shake1"]
+    for bad in (":os.execute('calc')", "os.execute(1)", "app(1)", "comp.Execute(1)", "bmd.x(1)", "'a'", "a;b", "a[1]", "require(x)", "{1}", "x" * 500, "self.x", "Transform1.SaveSettings(1)"):
+        assert b.code("fusion_call", method="SetExpression", args=[bad], **on) == "BAD_ARGUMENTS", bad
+    for m in ("Execute", "RunScript", "SaveAs", "Export", "Delete", "DoAction", "SetPrefs", "__class__"):
+        assert b.code("fusion_call", method=m, item=b.item()) == "FEATURE_DISABLED", m
+        assert b.code("fusion_call", method=m, tool_name="Move", item=b.item()) == "FEATURE_DISABLED", m
+    assert b.code("fusion_call", method="GetExpression", tool_name="Move", input_id="Nope", item=b.item()) == "NOT_FOUND"
+    assert b.code("fusion_call", method="GetExpression", input_id="Size", item=b.item()) == "BAD_ARGUMENTS"
 
 
 def load_dispatch(b: Any) -> Any:

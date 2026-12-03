@@ -184,8 +184,8 @@ def edit_fusion(
         )
         have = set(tools_of(cp))
         t = need(cp.AddTool(tool_id, -32768, -32768), "CALL_FAILED", f"Fusion did not add '{tool_id}'.")
-        if new_name:
-            t.SetAttrs({"TOOLS_Name": new_name})
+        if new_name or tool_name:
+            t.SetAttrs({"TOOLS_Name": new_name or tool_name})
         return {"added": sorted(set(tools_of(cp)) - have), "tools": sorted(tools_of(cp))}
     missing(tool_name=tool_name)
     t = tool_named(cp, tool_name)
@@ -343,6 +343,84 @@ def fusion_action(
     out["verify"] = "verified" if before != after else "unverifiable"
     if before == after:
         out["next"] = "No tool was added or removed. Look at the result with get_fusion and export_frame."
+    return out
+
+
+# Methods seen with dir() on real Fusion objects (21.2.0.6). Left out: everything that runs code, writes files, deletes, or opens windows.
+FUSION_READ = {
+    "comp": ("GetNextKeyTime", "GetPrevKeyTime", "GetFrameList", "IsLocked", "IsRendering", "GetData"),
+    "tool": ("GetControlPageNames", "GetChildrenList", "GetKeyFrames", "GetData"),
+    "input": ("GetExpression", "GetKeyFrames", "GetConnectedOutput", "GetData"),
+}
+FUSION_WRITE = {
+    "comp": ("SetActiveTool",),
+    "tool": ("AddModifier", "Refresh", "ResetEnabledRegion"),
+    "input": ("SetExpression",),
+}
+MATH = frozenset(["abs", "acos", "asin", "atan", "ceil", "cos", "deg", "exp", "floor", "fmod", "iif", "log", "log10", "max", "min", "noise", "pow", "rad", "random", "sin", "sqrt", "tan", "Point", "Text"])
+
+
+def safe_expression(text: str) -> str:
+    """Numbers, math and other inputs (Transform1.Center.X, time). Fusion could run programs from an expression, so nothing else passes."""
+    ok = len(text) <= 400 and re.fullmatch(r"[\w\s+\-*/%^().,<>=~?]*", text) is not None
+    calls = re.findall(r"([\w.]+)\s*\(", text)
+    first = {w.split(".")[0].lower() for w in re.findall(r"[A-Za-z_][\w.]*", text)}
+    banned = {"os", "io", "bmd", "fusion", "fu", "comp", "composition", "app", "resolve", "self", "debug", "package", "string", "_g", "require", "dofile", "load", "loadstring"}
+    need(
+        ok and all(w in MATH for w in calls) and not first & banned,
+        "BAD_ARGUMENTS",
+        "This expression is not allowed.",
+        "Use numbers, + - * / and math such as sin(time/10), or another input such as Transform1.Angle.",
+    )
+    return text
+
+
+@tool("fusion", write=True)
+def fusion_call(
+    c: Ctx,
+    method: Annotated[str, Field(description="For example SetExpression, GetExpression, GetKeyFrames, AddModifier, SetActiveTool")],
+    tool_name: Annotated[str, Field(description="Tool in the composition; empty = the composition itself")] = "",
+    input_id: Annotated[str, Field(description="Input of the tool, e.g. Angle; for methods of an input")] = "",
+    args: Annotated[list[Any], Field(description="Plain values in order. SetExpression: ['sin(time/10)'], empty text removes it. AddModifier: ['Angle', 'Shake']")] = [],  # noqa: B006
+    item: Where = "current",
+    comp: str = "",
+) -> dict[str, Any]:
+    """Call a Fusion scripting method on a composition, a tool or an input: expressions, modifiers, key frames. Only a fixed list of
+    harmless methods; everything else has its own tool (edit_fusion, fusion_comps)."""
+    kind = "input" if input_id else "tool" if tool_name else "comp"
+    need(not input_id or tool_name, "BAD_ARGUMENTS", "input_id needs tool_name.")
+    reads, writes = FUSION_READ[kind], FUSION_WRITE[kind]
+    need(method in reads + writes, "FEATURE_DISABLED", f"{method} is not allowed on a {kind}.", f"Allowed: {', '.join(reads + writes)}.")
+    need(all(isinstance(a, (str, int, float, bool)) for a in args), "BAD_ARGUMENTS", "args may only hold texts, numbers and true or false.")
+    cp = comp_of(c, item, comp)
+    obj = tool_named(cp, tool_name) if tool_name else cp
+    if input_id:
+        rows = obj.GetInputList() or {}
+        all_inputs = list(rows.values()) if isinstance(rows, dict) else list(rows)
+        obj = next((i for i in all_inputs if (i.GetAttrs() or {}).get("INPS_ID") == input_id), None)
+        need(obj, "NOT_FOUND", f"{tool_name} has no input '{input_id}'.", "List them with get_fusion tool_name=...")
+    values: list[Any] = list(args)
+    if method == "SetExpression":
+        need(len(values) == 1 and isinstance(values[0], str), "BAD_ARGUMENTS", "SetExpression takes one text.")
+        values = [safe_expression(values[0]) or None]
+    if method == "SetActiveTool":
+        values = [tool_named(cp, str(values[0]))] if values else [None]
+    call = getattr(obj, method)
+    if method in reads:
+        found = call(*values)
+        return {"method": method, "on": input_id or tool_name or "composition", "result": plain(found) if not method.startswith("GetConnected") else (found.GetTool().Name if found else None)}
+    c.changing(f"call {method} in a Fusion composition", tool=tool_name, input=input_id, args=args)
+    before = sorted(tools_of(cp))
+    result = call(*values)
+    out: dict[str, Any] = {"method": method, "on": input_id or tool_name or "composition", "result": plain(result) if isinstance(result, (str, int, float, bool)) else None}
+    if method == "SetExpression":
+        now = obj.GetExpression()
+        out |= {"expression": now, "verify": "verified" if (now or None) == values[0] else "mismatch"}
+    elif method == "AddModifier":
+        added = sorted(set(tools_of(cp)) - set(before))
+        out |= {"added": added, "verify": "verified" if added else "mismatch"}
+    else:
+        out["verify"] = "unverifiable"
     return out
 
 

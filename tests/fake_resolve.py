@@ -1246,10 +1246,17 @@ class FInput:
     def GetAttrs(self) -> dict[str, str]:
         return {"INPS_ID": self.name, "INPS_Name": self.name, "INPS_DataType": "Number"}
 
+    def SetExpression(self, text: str | None) -> None:
+        self.tool.expressions[self.name] = text
+
+    def GetExpression(self) -> str | None:
+        return self.tool.expressions.get(self.name)
+
 
 class FTool:
     def __init__(self, comp: Comp, reg: str) -> None:
         self.comp, self.vals, self.keys, self.links = comp, {}, {}, {}
+        self.expressions: dict[str, str | None] = {}
         self.attrs = {"TOOLS_Name": f"{reg}{sum(t.attrs['TOOLS_RegID'] == reg for t in comp.tools) + 1}", "TOOLS_RegID": reg}
 
     def GetAttrs(self) -> dict[str, str]:
@@ -1269,7 +1276,12 @@ class FTool:
         return {1: FInput(self, "Size"), 2: FInput(self, "StyledText")}
 
     def AddModifier(self, i: str, m: str) -> bool:
+        if m == "Shake":
+            self.comp.AddTool("Shake")
         return True
+
+    def GetKeyFrames(self) -> dict[int, float]:
+        return {1: 0.0}
 
     def ConnectInput(self, i: str, src: Any) -> bool:
         self.links[i] = src
