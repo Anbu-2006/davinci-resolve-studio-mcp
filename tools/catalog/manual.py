@@ -154,7 +154,7 @@ NODE_CHAPTERS, EFFECT_CHAPTERS = range(88, 125), range(154, 170)
 
 def plain(text: str) -> str:
     """'Bender 3D [3Bn]' -> 'bender3d'"""
-    return re.sub(r"[^a-z0-9]", "", re.sub(r"[[(].*?[])]", "", text).lower())
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"[\[(].*?[\])]", "", text).lower())
 
 
 def link(headings: list[dict[str, Any]], others: list[dict[str, Any]]) -> int:

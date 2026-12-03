@@ -99,14 +99,55 @@ def ratio(text: str) -> float:
         return 0.0
 
 
-def fillers_of(words: dict[str, Any], language: str) -> dict[str, Any]:
+def quiet_parts(path: Path, noise_db: float = -40.0, shortest: float = 0.08) -> list[tuple[float, float]]:
+    """Every silent stretch of a file, also very short ones. Empty if ffmpeg is not there or the file has no sound."""
+    if not shutil.which("ffmpeg"):
+        return []
+    cmd = [mediacheck.program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0?", "-af", f"silencedetect=n={noise_db}dB:d={shortest}", "-f", "null", "-"]
+    text = mediacheck.run(cmd, 600).stderr
+    starts = [float(x) for x in re.findall(r"silence_start: (-?[0-9.]+)", text)]
+    ends = [float(x) for x in re.findall(r"silence_end: (-?[0-9.]+)", text)]
+    return list(zip([max(0.0, s) for s in starts], [*ends, *[1e9] * (len(starts) - len(ends))]))
+
+
+def sounds_between(a: float, b: float, quiet: list[tuple[float, float]], shortest: float = 0.06) -> list[tuple[float, float]]:
+    """The stretches from a to b that are not silent."""
+    out, at = [], a
+    for s, e in sorted(quiet):
+        if e <= at or s >= b:
+            continue
+        if s - at >= shortest:
+            out.append((at, s))
+        at = max(at, e)
+    if b - at >= shortest:
+        out.append((at, b))
+    return out
+
+
+def fillers_of(words: dict[str, Any], language: str, quiet: list[tuple[float, float]] | None = None) -> dict[str, Any]:
+    """Filler words with the times to cut. Speech to text is often wrong about the time of an 'um' (measured: 0.4 seconds late and without a
+    length), so the sound between the word before and the word after decides. exact says whether that worked."""
+    spoken = [w for s in words["segments"] for w in s["words"]]
+    total = float(words.get("seconds") or (spoken[-1]["end"] if spoken else 0))
     found = []
-    for s in words["segments"]:
-        for w in s["words"]:
-            plain = re.sub(r"[^\w]", "", w["word"].lower())
-            if plain in FILLERS:
-                found.append({"start": w["start"], "end": w["end"], "word": w["word"]})
-    return {"fillers": found, "count": len(found), "note": "Listen before you cut: a filler word can be wanted."}
+    for n, w in enumerate(spoken):
+        if re.sub(r"[^\w]", "", w["word"].lower()) not in FILLERS:
+            continue
+        a, b = (spoken[n - 1]["end"] if n else 0.0), (spoken[n + 1]["start"] if n + 1 < len(spoken) else total)
+        middle = (w["start"] + w["end"]) / 2
+        sounds = sounds_between(a, b, quiet or []) if b > a else []
+        whole = sounds == [(a, b)]  # nothing silent in between: the sound does not show where the word is
+        if sounds and not whole:
+            start, end = min(sounds, key=lambda x: max(x[0] - middle, middle - x[1], 0.0))
+            row = {"start": round(start, 3), "end": round(end, 3), "word": w["word"], "exact": True}
+        elif w["end"] - w["start"] >= 0.08:
+            row = {"start": w["start"], "end": w["end"], "word": w["word"], "exact": False}
+        else:  # no length: at most 0.3 seconds to both sides, but never into the next words
+            row = {"start": round(max(a, w["start"] - 0.3), 3), "end": round(min(b, w["end"] + 0.3), 3), "word": w["word"], "exact": False}
+        if row["end"] - row["start"] >= 0.04:
+            found.append(row)
+    note = "Listen before you cut: a filler word can be wanted. Where exact is false the times are a guess."
+    return {"fillers": found, "count": len(found), "seconds": total, "note": note}
 
 
 @tool("analysis", write=True, tokenless=True)
@@ -142,7 +183,8 @@ async def analyze(
         "faces": {"per_second": per_second},
         "proxy": {"full_size": full_size},
     }.get(action, {})
-    key = mediatools.key_of(path, action, options)
+    # rule: goes up when the way of finding something changes, so that old saved answers are not used
+    key = mediatools.key_of(path, action, {**options, "rule": 2} if action == "fillers" else options)
     old = mediatools.kept(config, key)
     if old is not None and (action != "proxy" or Path(old["proxy"]).is_file()):
         return short({"finished": True, "from_memory": True, **old, "file": mediatools.keep(config, key, old)}, cursor, limit)
@@ -158,7 +200,7 @@ async def analyze(
         words_key = mediatools.key_of(path, "transcribe", options)
         words = mediatools.kept(config, words_key)
         need(words, "BAD_ARGUMENTS", "Fillers need the words of this file.", "Run analyze action=transcribe with the same language and model first.")
-        return short({"finished": True, **done(fillers_of(words, language))}, cursor, limit)
+        return short({"finished": True, **done(fillers_of(words, language, await asyncio.to_thread(quiet_parts, path)))}, cursor, limit)
     elif action in ("scenes", "beats", "faces"):
         job = a.rt.media.worker(action, {"path": str(path), **options}, done)
     elif action == "proxy":

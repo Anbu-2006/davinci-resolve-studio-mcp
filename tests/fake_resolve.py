@@ -1082,6 +1082,9 @@ class PM(Fake):
         return True
 
 
+NEWLINE = chr(10)
+
+
 class App(Fake):
     KIND = "Resolve"
 
@@ -1089,6 +1092,8 @@ class App(Fake):
         self.log: list[tuple[str, tuple[Any, ...]]] = []
         self.broken: dict[str, Any] = {}
         self.missing: set[str] = set()
+        self.key_presets = {"H.264 Master": "", "Mine": NEWLINE.join(("editBladeRazor := Ctrl+B", "markFlagClearAll :=", "other := Ctrl+Alt+Shift+F12", "resolveQuit :=", ""))}
+        self.keys_now = "Mine"
         self.gallery_visible, self.render_steps, self.page, self.product = True, 3, "edit", product
         super().__init__(self, "Resolve")
         self.gallery, self.pm = Gallery(self), PM(self)
@@ -1140,11 +1145,27 @@ class App(Fake):
         return "syntax error" if "BAD" in src else None
 
     def GetCurrentKeyboardPreset(self) -> str:
-        return "DaVinci Resolve"
+        return self.keys_now
+
+    def GetKeyboardPresetList(self) -> list[str]:
+        return list(self.key_presets)
+
+    def ImportKeyboardPreset(self, path: str, name: str | None = None) -> bool:
+        self.key_presets[name or "x"] = Path(path).read_text(encoding="utf-8")
+        self.keys_now = name or "x"  # an imported preset is in use at once, as measured on 21.2.0.6
+        return True
+
+    def LoadKeyboardPreset(self, name: str) -> bool:
+        if name in self.key_presets:
+            self.keys_now = name
+        return name in self.key_presets
+
+    def DeleteKeyboardPreset(self, name: str) -> bool:
+        return self.key_presets.pop(name, None) is not None
 
     def ExportKeyboardPreset(self, n: str, p: str) -> bool:
-        Path(p).write_text("Split Clip\tCtrl+B\nPlay\tSpace\n")
-        return True
+        Path(p).write_text(self.key_presets.get(n, ""), encoding="utf-8")
+        return n in self.key_presets
 
     def ExportLayoutPreset(self, n: str, p: str) -> bool:
         Path(p).write_text("x")

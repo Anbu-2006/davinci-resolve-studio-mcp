@@ -47,11 +47,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteBurnInPreset | covered | presets | destructive | <=20.x |
 | ImportBurnInPreset | covered | presets | write | <=20.x |
 | ExportBurnInPreset | covered | presets | export | <=20.x |
-| GetKeyboardPresetList | covered | presets | safe | <=20.x |
-| LoadKeyboardPreset | covered | presets | write | <=20.x |
-| DeleteKeyboardPreset | covered | presets | destructive | <=20.x |
-| GetCurrentKeyboardPreset | covered | keyboard_command, presets, resolve_system | safe | <=20.x |
-| ImportKeyboardPreset | covered | presets | write | <=20.x |
+| GetKeyboardPresetList | covered | keyboard_command, menu, presets | safe | <=20.x |
+| LoadKeyboardPreset | covered | keyboard_command, menu, presets | write | <=20.x |
+| DeleteKeyboardPreset | covered | keyboard_command, menu, presets | destructive | <=20.x |
+| GetCurrentKeyboardPreset | covered | keyboard_command, menu, presets and 1 more | safe | <=20.x |
+| ImportKeyboardPreset | covered | keyboard_command, presets | write | <=20.x |
 | ExportKeyboardPreset | covered | keyboard_command, presets | export | <=20.x |
 | GetKeyframeMode | covered | keyframe_mode | safe | <=20.x |
 | SetKeyframeMode | covered | keyframe_mode | write | <=20.x |

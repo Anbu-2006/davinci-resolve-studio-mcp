@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import json
 import tempfile
 import time
 import uuid
@@ -29,6 +31,7 @@ def allowed(c: Ctx) -> None:
 def session(c: Ctx, page: str) -> screen.Window:
     """Resolve in front, on the wanted page, with nothing in the way."""
     need(not c.api(c.project, "Project.IsRenderingInProgress"), "RESOLVE_BUSY", "Resolve is rendering.", "Wait until it is finished.")
+    put_back(c)
     if page and c.api(c.app, "Resolve.GetCurrentPage") != page:
         c.api(c.app, "Resolve.OpenPage", page)
         time.sleep(1.0)
@@ -41,9 +44,13 @@ def session(c: Ctx, page: str) -> screen.Window:
 
 
 def clips_now(c: Ctx) -> list[tuple[Any, ...]]:
-    """Every clip of the open timeline with its place, to see whether a command changed anything."""
+    """Every clip and marker of the open timeline with its place, to see whether a command changed anything."""
     tl = c.project.GetCurrentTimeline()
-    return [(tt, n, i.GetName(), i.GetStart(), i.GetEnd()) for tt, n, i in track_items(tl)] if tl else []
+    if not tl:
+        return []
+    clips = [(tt, n, i.GetName(), i.GetStart(), i.GetEnd()) for tt, n, i in track_items(tl)]
+    marks = [("marker", f, m.get("color"), m.get("duration"), m.get("name")) for f, m in sorted((tl.GetMarkers() or {}).items())]
+    return [*clips, *marks]
 
 
 @tool("ui", destructive=True, gate="enable_ui", timeout=90)
@@ -79,13 +86,13 @@ def menu(
     time.sleep(0.8)
     after, open_now = clips_now(c), [t or "without a title" for _, t in w.dialogs()]
     c.rt.safety.audit(event="menu", action=action, path=path, project=c.project_name())
-    out: dict[str, Any] = {"done": path if action == "choose" else f"undo x{times}", "clips_changed": before != after}
+    out: dict[str, Any] = {"done": path if action == "choose" else f"undo x{times}", "timeline_changed": before != after}
     out["verify"] = "verified" if before != after else "unverifiable"
     if open_now:
         out["dialog_open"] = open_now
         out["next"] = "A window of Resolve is open and waits for the user. Nothing else works until it is closed."
     elif before == after:
-        out["next"] = "No clip moved. Look at the result with export_frame or get_timeline."
+        out["next"] = "No clip or marker changed. Look at the result with export_frame or get_timeline."
     return out
 
 
@@ -100,6 +107,52 @@ def shortcuts(c: Ctx) -> list[dict[str, Any]]:
         made.unlink(missing_ok=True)
 
 
+TEMPORARY = "RSMCP_temporary"
+SPARE = [f"Ctrl+Alt+Shift+F{n}" for n in range(12, 0, -1)]
+
+
+def note_file(c: Ctx) -> Path:
+    return c.rt.config.data_subdir("ui") / "keyboard_preset_to_restore.json"
+
+
+def put_back(c: Ctx) -> str:
+    """After a crash: go back to the user's preset and remove the temporary one. Returns what was done, or ''."""
+    note = note_file(c)
+    if not note.is_file():
+        return ""
+    name = str(json.loads(note.read_text(encoding="utf-8")).get("preset", ""))
+    have = list(c.api(c.app, "Resolve.GetKeyboardPresetList") or [])
+    if name in have and c.api(c.app, "Resolve.GetCurrentKeyboardPreset") == TEMPORARY:
+        c.api(c.app, "Resolve.LoadKeyboardPreset", name, approved=True)
+    now = c.api(c.app, "Resolve.GetCurrentKeyboardPreset")
+    need(now != TEMPORARY, "CALL_FAILED", "Resolve is still on the temporary keyboard preset.", f"Choose '{name}' in Keyboard Customization.")
+    if TEMPORARY in have:
+        c.api(c.app, "Resolve.DeleteKeyboardPreset", TEMPORARY, approved=True)
+    note.unlink(missing_ok=True)
+    return f"Your keyboard preset '{now}' is back."
+
+
+@contextlib.contextmanager
+def borrowed_key(c: Ctx, command: str, taken: set[str]) -> Any:
+    """Lend a command a free key in a temporary preset, and always put the user's preset back."""
+    before = str(c.api(c.app, "Resolve.GetCurrentKeyboardPreset"))
+    need(before and before != TEMPORARY, "CALL_FAILED", "The name of your keyboard preset could not be read.")
+    need('"' not in before and "\n" not in before, "CALL_FAILED", "The name of your keyboard preset has characters that do not work here.")
+    key = need(next((k for k in SPARE if k.lower() not in taken), None), "CALL_FAILED", "No free key was found.")
+    file = Path(tempfile.gettempdir()) / f"rsmcp_preset_{uuid.uuid4().hex[:8]}.txt"
+    file.write_text(f'import "{before}"\n{command} := {key}\n', encoding="utf-8", newline="\n")
+    note_file(c).write_text(json.dumps({"preset": before}), encoding="utf-8")  # first the note, then the change
+    try:
+        c.api(c.app, "Resolve.ImportKeyboardPreset", str(file), TEMPORARY, approved=True)
+        need(c.api(c.app, "Resolve.GetCurrentKeyboardPreset") == TEMPORARY, "CALL_FAILED", "Resolve did not take the temporary keyboard preset.")
+        got = {r["command"]: r["shortcuts"] for r in shortcuts(c)}
+        need(got.get(command) == [key], "CALL_FAILED", f"Resolve did not give '{command}' a key.", "Use menu action=choose instead.")
+        yield key
+    finally:
+        file.unlink(missing_ok=True)
+        put_back(c)
+
+
 @tool("ui", destructive=True, gate="enable_ui", timeout=60)
 def keyboard_command(
     c: Ctx,
@@ -112,18 +165,24 @@ def keyboard_command(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Keyboard commands of Resolve, for things without script access such as the razor: list them, or press one by its name or keys.
+    A command without a key gets one for a moment; your own preset is put back right after.
     Windows, Resolve in front. Pressing needs the user's agreement. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI=1."""
     allowed(c)
     if action == "list":
         return paginate([r for r in shortcuts(c) if query.lower() in r["command"].lower()], 100)
+    lend = False
+    taken: set[str] = set()
     if command:
-        row = next((r for r in shortcuts(c) if r["command"].lower() == command.lower()), None)
+        rows = shortcuts(c)
+        row = next((r for r in rows if r["command"].lower() == command.lower()), None)
         row = need(row, "NOT_FOUND", f"There is no keyboard command '{command}'.", "Find it with action=list.")
-        need(row["shortcuts"], "NOT_FOUND", f"'{command}' has no key in this preset.", "Use menu action=choose, or ask the user to give it a key.")
         need(not screen.NEVER.search(command) and "quit" not in command.lower(), "FEATURE_DISABLED", f"'{command}' is never pressed by this server.")
-        shortcut = row["shortcuts"][0]
+        command, lend = row["command"], not row["shortcuts"]
+        taken = {k.replace(" ", "").lower() for r in rows for k in r["shortcuts"]}
+        shortcut = row["shortcuts"][0] if row["shortcuts"] else "a temporary key"
     missing(shortcut=shortcut)
-    screen.parse(shortcut)
+    if not lend:
+        screen.parse(shortcut)
     need(shortcut.replace(" ", "").lower() not in ("ctrl+q", "alt+f4"), "FEATURE_DISABLED", "These keys close Resolve.", "Ask the user to close it.")
     c.ask("press a keyboard shortcut in Resolve", shortcut=shortcut, command=command, page=page or c.api(c.app, "Resolve.GetCurrentPage"))
     c.changing("press a keyboard shortcut", shortcut=shortcut)
@@ -132,16 +191,22 @@ def keyboard_command(
     if wait > 0:
         time.sleep(wait)
     before = clips_now(c)
-    w.press(shortcut)
+    if lend:
+        with borrowed_key(c, command, taken) as shortcut:
+            time.sleep(0.5)  # Resolve needs a moment to know the new key
+            w.press(shortcut)
+            time.sleep(0.8)
+    else:
+        w.press(shortcut)
     _last_press[0] = time.monotonic()
     time.sleep(0.6)
     after, open_now = clips_now(c), [t or "without a title" for _, t in w.dialogs()]
     c.rt.safety.audit(event="keyboard", shortcut=shortcut, command=command, project=c.project_name())
-    out: dict[str, Any] = {"pressed": shortcut, "clips_changed": before != after, "verify": "verified" if before != after else "unverifiable"}
+    out: dict[str, Any] = {"pressed": shortcut, "key_was_borrowed": lend, "timeline_changed": before != after, "verify": "verified" if before != after else "unverifiable"}
     if open_now:
         out["dialog_open"] = open_now
     if before == after:
-        out["next"] = "No clip moved. Look at the result with get_timeline or export_current_frame."
+        out["next"] = "No clip or marker changed. Look at the result with get_timeline or export_current_frame."
     return out
 
 

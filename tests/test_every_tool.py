@@ -649,7 +649,7 @@ def test_keys_and_menus(box: Any, no_real_screen: Any) -> None:
 
     w.on_choose = cut
     done = b.call("menu", action="choose", path=["Trim", "Razor"], confirm=True)
-    assert done["clips_changed"] and done["verify"] == "verified", done
+    assert done["timeline_changed"] and done["verify"] == "verified", done
     w.on_choose = None
     assert b.call("menu", action="choose", path=["Trim", "Razor"], confirm=True)["verify"] == "unverifiable"
     b.app.project.rendering = 99
@@ -690,3 +690,50 @@ def test_fusion_actions(box: Any) -> None:
     for bad in ("App_Quit", "RunScript", "Comp_Save", "License_Deactivate"):
         assert b.code("fusion_action", op="run", action=bad, item=item) == "FEATURE_DISABLED", bad
     assert b.code("fusion_action", op="run", action="AddTool", args={"id": ["x"]}, item=item) == "BAD_ARGUMENTS"
+
+
+def test_a_command_without_a_key_borrows_one(box: Any, no_real_screen: Any) -> None:
+    b, w = box(), no_real_screen
+    mine = dict(b.app.key_presets)
+    done = b.call("keyboard_command", action="press", command="markflagclearall", confirm=True)
+    assert done["ok"] and done["key_was_borrowed"] and w.log == ["Ctrl+Alt+Shift+F11"], done  # F12 is in use
+    assert b.app.key_presets == mine and b.app.keys_now == "Mine"
+    assert not b.call("keyboard_command", action="press", command="editBladeRazor", confirm=True)["key_was_borrowed"]
+    assert b.code("keyboard_command", action="press", command="resolveQuit", confirm=True) == "FEATURE_DISABLED"
+    plan = b.envelope("keyboard_command", action="press", command="markFlagClearAll", timeline=b.tl())
+    assert plan["destructive"] and b.app.key_presets == mine  # a dry run borrows nothing
+
+
+def test_the_preset_comes_back_after_a_failure_or_a_crash(box: Any, no_real_screen: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from resolve_studio_mcp.toolsets import ui
+
+    b, w = box(), no_real_screen
+    mine = dict(b.app.key_presets)
+
+    def broken(self: Any, combo: str) -> None:
+        raise RuntimeError("the key sender failed")
+
+    with monkeypatch.context() as m:
+        m.setattr(w, "press", broken)
+        assert not b.call("keyboard_command", action="press", command="markFlagClearAll", confirm=True)["ok"]
+    assert b.app.key_presets == mine and b.app.keys_now == "Mine"
+    # the program stopped between the change and the way back
+    note = b.config.data_subdir("ui") / "keyboard_preset_to_restore.json"
+    note.write_text('{"preset": "Mine"}', encoding="utf-8")
+    b.app.key_presets[ui.TEMPORARY], b.app.keys_now = "x", ui.TEMPORARY
+    assert b.call("keyboard_command", action="press", shortcut="Ctrl+B", confirm=True)["ok"]
+    assert b.app.key_presets == mine and b.app.keys_now == "Mine" and not note.exists()
+
+
+def test_a_key_that_resolve_does_not_take_is_never_pressed(box: Any, no_real_screen: Any) -> None:
+    b, w = box(), no_real_screen
+    b.app.ImportKeyboardPreset = lambda path, name=None: True  # says yes, does nothing
+    assert b.code("keyboard_command", action="press", command="markFlagClearAll", confirm=True) == "CALL_FAILED" and w.log == []
+    assert b.app.keys_now == "Mine"
+
+
+def test_a_command_that_adds_a_marker_is_verified(box: Any, no_real_screen: Any) -> None:
+    b, w = box(), no_real_screen
+    tl = b.app.project.current
+    w.on_choose = lambda: tl.AddMarker(7, "Blue", "x", "", 1)
+    assert b.call("menu", action="choose", path=["Mark", "Add Marker"], confirm=True)["verify"] == "verified"

@@ -433,3 +433,40 @@ def test_speech_falls_back_to_the_processor(tmp_path: Path, monkeypatch: pytest.
     monkeypatch.setattr(media_worker, "need", lambda *a: N(WhisperModel=Broken))
     with pytest.raises(ValueError, match="not a sound file"):
         media_worker.transcribe({"path": "x.wav", "out_dir": str(tmp_path)})
+
+
+def test_filler_times_come_from_the_sound() -> None:
+    """Measured: the um sounds from 4.36 to 4.66, speech to text said 4.74 without a length."""
+    from resolve_studio_mcp.toolsets.ingest import fillers_of, sounds_between
+
+    def said(*w: tuple[float, float, str]) -> dict[str, Any]:
+        return {"seconds": 7.3, "segments": [{"words": [{"start": a, "end": b, "word": x} for a, b, x in w]}]}
+
+    words = said((3.14, 3.58, "video."), (4.74, 4.74, "Um,"), (5.18, 5.38, "first"))
+    quiet = [(0.0, 0.13), (3.475, 4.362), (4.657, 5.1), (6.52, 1e9)]
+    one = fillers_of(words, "en", quiet)["fillers"]
+    assert one == [{"start": 4.362, "end": 4.657, "word": "Um,", "exact": True}]
+    guess = fillers_of(words, "en", [])["fillers"][0]  # nothing known about the sound
+    assert guess["exact"] is False and (guess["start"], guess["end"]) == (4.44, 5.04)
+    kept = fillers_of(said((0, 1, "a"), (1.1, 1.5, "uh"), (1.6, 2, "b")), "en", [])["fillers"][0]
+    assert (kept["start"], kept["end"], kept["exact"]) == (1.1, 1.5, False)
+    assert fillers_of(said((0, 1, "a"), (1.0, 1.0, "um"), (1.0, 2, "b")), "en", [])["fillers"] == []  # no room between the words
+    first = fillers_of(said((0.2, 0.2, "Um"), (1.0, 1.5, "so")), "en", [(0.0, 0.1), (0.4, 1.0)])["fillers"][0]
+    assert (first["start"], first["end"]) == (0.1, 0.4)
+    last = fillers_of(said((1.0, 1.5, "so"), (6.0, 6.0, "um")), "en", [(1.5, 6.1), (6.6, 1e9)])["fillers"][0]
+    assert (last["start"], last["end"]) == (6.1, 6.6)
+    assert sounds_between(0, 10, [(2, 3), (2.5, 4), (9.97, 20)]) == [(0, 2), (4, 9.97)]
+
+
+@NEEDS_FFMPEG
+def test_a_filler_can_be_cut_out_of_a_recording(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make(tmp_path / "a.wav", "-f", "lavfi", "-i", "sine=frequency=300:duration=6,volume=enable='between(t,1,2)+between(t,2.4,4)+between(t,4.3,6)':volume=0")
+    words = [{"start": 0.1, "end": 1.0, "word": "so", "p": 1}, {"start": 3.2, "end": 3.2, "word": "um", "p": 1}, {"start": 4.0, "end": 4.3, "word": "then", "p": 1}]
+    heard = {"language": "en", "seconds": 6.0, "segments": [{"start": 0, "end": 4, "text": "x", "words": words}], "srt": "x"}
+    fake_worker(monkeypatch, tmp_path, {"transcribe": {"ok": True, "result": heard}})
+    b, src = box(), str(tmp_path / "a.wav")
+    b.call("analyze", action="transcribe", source=src)
+    d = b.call("analyze", action="fillers", source=src)
+    assert len(d["fillers"]) == 1 and abs(d["fillers"][0]["start"] - 2.0) < 0.05 and abs(d["fillers"][0]["end"] - 2.4) < 0.05, d
+    parts = b.call("plan_parts", action="cuts", analysis_file=d["file"], fps=24, source="a")  # the length comes with the file
+    assert parts["count"] == 2 and abs(parts["seconds_before"] - parts["seconds_after"] - 0.4) < 0.1, parts
