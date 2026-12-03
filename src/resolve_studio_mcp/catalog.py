@@ -20,6 +20,7 @@ KINDS = (
     "render_format",
     "preset",
     "keyboard_command",
+    "menu_item",
     "fusion_action",
     "fusion_tool",
     "feature",

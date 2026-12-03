@@ -98,6 +98,9 @@ def main() -> int:
             book = indexer.default_paths()["app"] / "Documents" / "DaVinci Resolve.pdf"
             rows = manual.headings(book) if book.is_file() else []
             print("manual headings:", len(rows), "entries:", catalog.put("manual", manual.features(rows, index, version)))
+            seen = ROOT / ".inventory" / version / "menus.json"
+            if seen.is_file():
+                print("menu items:", catalog.put("menus", more.menus(json.loads(seen.read_text(encoding="utf-8")), keys, version)))
             print("native tools:", catalog.put("native", more.native(native_words(), version)))
             for cls, d in live.compare(data, index).items():
                 print(f"  {cls}: only in file {d['only_in_file'][:6]}, only on object {d['only_on_object'][:8]}")

@@ -145,3 +145,71 @@ def native(words: dict[str, str], version: str) -> list[dict[str, Any]]:
             )
         )
     return out
+
+
+# ------------------------------------------------------------------------------------ menus
+# What is inside these belongs to the user (project names, own scripts, ...), so it is left out.
+PERSONAL = ("Open Recent Project", "Scripts", "History", "Favorite Keywords", "Workflow Integrations", "Layout Presets")
+
+
+def letters(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def menu_paths(data: dict[str, dict[str, list[dict[str, Any]]]]) -> dict[tuple[str, ...], set[str]]:
+    """{path of a menu item: pages where it was enabled}. Items that open a submenu are not commands and are left out."""
+    out: dict[tuple[str, ...], set[str]] = {}
+
+    def walk(page: str, rows: list[dict[str, Any]], path: tuple[str, ...], usable: bool) -> None:
+        for r in rows:
+            here, on = (*path, r["name"]), usable and r["enabled"]
+            if r.get("items") is not None or r.get("submenu_not_read"):
+                if not any(r["name"].startswith(x) for x in PERSONAL):
+                    walk(page, r.get("items") or [], here, on)
+                continue
+            out.setdefault(here, set())
+            if on:
+                out[here].add(page)
+
+    for page, menus in data.items():
+        for name, rows in menus.items():
+            walk(page, rows, (name,), True)
+    return out
+
+
+def menus(data: dict[str, Any], keys: str, version: str) -> list[dict[str, Any]]:
+    """A menu item gets a route only if exactly one keyboard command has the same letters as its path."""
+    commands: dict[str, list[dict[str, Any]]] = {}
+    for k in parse_keys(keys):
+        if not k["switched_off"] and k["id"] != "resolveQuit":
+            commands.setdefault(letters(k["id"]), []).append(k)
+    out = []
+    for path, pages in sorted(menu_paths(data).items()):
+        found = {k["id"]: k for text in (path[0] + path[-1], "".join(path)) for k in commands.get(letters(text), [])}
+        one = next(iter(found.values())) if len(found) == 1 else None
+        closes = letters(path[-1]).startswith("quit")
+        route = {
+            "tier": 8,
+            "via": "keyboard",
+            "executor": "keyboard_command",
+            "call_template": f"keyboard_command action=press shortcut={one['keys'][0]}" if one and one["keys"] else "needs a key first: RSMCP keyboard preset",
+            "preconditions": ["RESOLVE_STUDIO_MCP_ENABLE_UI=1", "Resolve is in front", "no dialog is open"],
+            "risk": "destructive" if re.search(r"delete|remove|clear|reset|close", path[-1], re.I) else "additive",
+            "verifier": "read the state with the API, or look at a frame",
+        }
+        why = "The AI must not close Resolve." if closes else "The server has no tool that uses menus yet, and no keyboard command has the same name."
+        out.append(
+            entry(
+                "menu_item",
+                " > ".join(path),
+                label=path[-1],
+                page=sorted(pages),
+                routes=[route] if one and not closes else [],
+                no_route_reason="" if one and not closes else why,
+                workaround="" if one and not closes else ("Ask the user to close it." if closes else "Ask the user to choose it in the menu."),
+                pitfalls=[] if pages else ["It was greyed out on every page when the menus were read."],
+                status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version},
+                provenance={"source": "Windows UI Automation"} | ({"keyboard_command": one["id"]} if one else {}),
+            )
+        )
+    return out

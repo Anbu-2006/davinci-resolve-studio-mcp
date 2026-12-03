@@ -214,3 +214,24 @@ def test_a_broken_catalog_does_not_break_the_search(tmp_path: Path) -> None:
 
     (tmp_path / "21-aaaaaaaaaaaa.sqlite").write_bytes(b"this is not a database at all, only text" * 50)
     assert catalog.catalog_entries(tmp_path, "a" * 64) == []
+
+
+def test_menu_items_and_private_names() -> None:
+    data = {
+        "edit": {
+            "File": [
+                {"name": "Open Recent Project", "enabled": True, "items": [{"name": "Secret client", "enabled": True}]},
+                {"name": "New Project", "enabled": True},
+                {"name": "Export", "enabled": False, "submenu_not_read": True},
+            ],
+            "Mark": [{"name": "Add", "enabled": True, "items": [{"name": "Red", "enabled": False}]}],
+        },
+        "color": {"File": [{"name": "New Project", "enabled": False}], "DaVinci Resolve": [{"name": "Quit DaVinci Resolve", "enabled": True}]},
+    }
+    made = more.menus(data, "fileNewProject := Ctrl+N\nresolveQuit := Ctrl+Q\n", "1")
+    assert report.problems(made) == [] and "Secret client" not in str(made)
+    by = {e["id"].split(":", 1)[1]: e for e in made}
+    assert set(by) == {"File > New Project", "Mark > Add > Red", "DaVinci Resolve > Quit DaVinci Resolve"}
+    assert by["File > New Project"]["routes"] and by["File > New Project"]["page"] == ["edit"]
+    assert not by["Mark > Add > Red"]["routes"] and by["Mark > Add > Red"]["pitfalls"]
+    assert "must not close" in by["DaVinci Resolve > Quit DaVinci Resolve"]["no_route_reason"]

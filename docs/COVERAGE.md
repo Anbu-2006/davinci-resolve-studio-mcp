@@ -15,6 +15,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | fusion_tool | 522 | 522 | 0 | 0 |
 | generator | 187 | 187 | 0 | 0 |
 | keyboard_command | 506 | 500 | 6 | 0 |
+| menu_item | 937 | 43 | 894 | 0 |
 | native_mcp_tool | 18 | 17 | 1 | 0 |
 | preset | 59 | 59 | 0 | 0 |
 | render_codec | 343 | 343 | 0 | 0 |
@@ -22,7 +23,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | setting_key | 1311 | 1311 | 0 | 0 |
 | title | 134 | 134 | 0 | 0 |
 | transition | 67 | 67 | 0 | 0 |
-| **All** | **21835** | **17505** | **4330** | **0** |
+| **All** | **22772** | **17548** | **5224** | **0** |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
 
@@ -31,16 +32,16 @@ A route means: there is a way to ask for it. It does not mean that it was tried.
 | Route | Entries |
 |---|---|
 | fusion | 13869 |
-| none | 4330 |
+| none | 5224 |
 | api | 2777 |
-| keyboard | 500 |
+| keyboard | 543 |
 | dispatcher | 199 |
 | file | 143 |
 | native_mcp | 17 |
 
 ## Sources not read yet
 
-- menu_item: menus of every page (Windows UI Automation)
+none
 
 ## Entries without a route
 
@@ -56,6 +57,12 @@ A route means: there is a way to ask for it. It does not mean that it was tried.
 | keyboard_command:timelineLinkedSelectionInvert | The command is switched off in Resolve's own list. | Search for the same task with capabilities. |
 | keyboard_command:viewOpenCloseBins | The command is switched off in Resolve's own list. | Search for the same task with capabilities. |
 | native_mcp_tool:run_script_unsafe | Runs any program with full rights, so this server never uses it. | Use the tools of this server. |
+
+### Menu items without a route
+
+894 items. The server has no tool that uses menus yet, and no keyboard command has the same name. (893)
+894 items. The AI must not close Resolve. (1)
+Instead: ask the user to choose it in the menu. The names are in the local catalog.
 
 ### Headings of the manual without a route
 

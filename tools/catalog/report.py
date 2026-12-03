@@ -66,7 +66,12 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
     lines += [f"- {k}: {v}" for k, v in missing.items()] or ["none"]
     lines += ["", "## Entries without a route", "", "| Entry | Why | Instead |", "|---|---|---|"]
     without = [e for e in entries if not e["routes"]]
-    lines += [f"| {e['id']} | {e['no_route_reason']} | {e['workaround']} |" for e in without if "/p" not in e["id"]]
+    lines += [f"| {e['id']} | {e['no_route_reason']} | {e['workaround']} |" for e in without if "/p" not in e["id"] and e["kind"] != "menu_item"]
+    items = [e for e in without if e["kind"] == "menu_item"]
+    if items:
+        lines += ["", "### Menu items without a route", ""]
+        lines += [f"{len(items)} items. {why} ({n})" for why, n in Counter(e["no_route_reason"] for e in items).items()]
+        lines += ["Instead: ask the user to choose it in the menu. The names are in the local catalog."]
     pages = [e for e in without if "/p" in e["id"]]
     if pages:
         lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. No person has matched them to tools yet, so this part is not finished."]
