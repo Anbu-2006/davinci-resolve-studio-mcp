@@ -1,4 +1,10 @@
 # Changelog
+## 0.4.0-dev
+- **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
+  writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.
+- **Approvals.** If an app cannot ask you, a window on your computer does. Clicks made by a program do not count. No answer in 120 s means no.
+  The old setting that let the AI pass on your words (`RESOLVE_STUDIO_MCP_CHAT_APPROVALS`) is gone.
+- `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,
   `external_render` (graphics with versions from pil, ffmpeg, HyperFrames, Blender or Manim).

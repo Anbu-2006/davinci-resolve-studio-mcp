@@ -13,7 +13,7 @@ from collections import deque
 from collections.abc import Callable
 from typing import Any
 
-from . import serialize
+from . import approval, serialize
 from .config import Config
 from .connection import AppFactory, Connection
 from .embed import Meaning
@@ -24,6 +24,7 @@ from .indexer import classify_risk
 from .mediatools import Jobs
 from .plans import PlanStop, Tokens
 from .safety import Safety, crash_guard
+from .selftest import Seen
 from .traps import Ledger
 from .validation import check_call
 from .versions import Store, fingerprint, structure
@@ -78,6 +79,9 @@ class Runtime:
         self.traces: deque[dict[str, Any]] = deque(maxlen=200)
         self.media = Jobs(config)  # programs outside Resolve
         self.stock: dict[str, dict[str, Any]] = {}  # results of stock searches
+        self.selftest = Seen(config.data_dir / "selftest.json")
+        self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
+        self.asking = False  # an approval window is open: no keys and no clicks
 
     @property
     def index(self) -> CapabilityIndex:

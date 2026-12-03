@@ -31,8 +31,15 @@ REPO = "https://github.com/Anbu-2006/davinci-resolve-studio-mcp"
 # ------------------------------------------------------------------------------------ checks
 def checks(paths: dict[str, Path]) -> list[dict[str, Any]]:
     problem = bootstrap.python_problem()
+    other = bootstrap.other_python()
     stub = paths["scripting"] / "DaVinciResolveScript.pyi"
     return [
+        {
+            "check": "One Python",
+            "ok": None if other else True,
+            "detail": f"Windows knows another Python: {other}" if other else sys.base_prefix,
+            "fix": f"Install this package with that Python ({other}): Resolve may load it, and two Pythons in one program can crash." if other else "",
+        },
         {
             "check": "Python",
             "ok": problem is None,
@@ -214,11 +221,25 @@ def yes(question: str, ask: Callable[[str], str]) -> bool:
         return False
 
 
+def extension_installed() -> Path | None:
+    """This server as an extension of the Claude app. The settings file must not start it a second time."""
+    for config in claude_desktop_candidates():
+        folder = config.parent / "Claude Extensions"
+        found = [f for f in folder.glob("*resolve-studio-mcp*") if f.is_dir()] if folder.is_dir() else []
+        if found:
+            return found[0]
+    return None
+
+
 def install_claude_desktop(command: list[str], env: dict[str, str], path: Path | None = None, ask: Callable[[str], str] = input) -> bool:
     path = path or claude_desktop_config()
     server = entry(command, env)
     text, old = merge_json(path, NAME, server)
     print(f"\nClaude desktop app: {path}")
+    extension = extension_installed()
+    if extension:
+        print(f"  The extension is installed already ({extension}). Use only one way. Nothing was changed.")
+        return False
     others = [p for p in claude_desktop_candidates() if p.is_file() and p != path]
     if others:
         print("  Other settings files exist too (use --claude-desktop-config to choose):", *others, sep="\n    ")

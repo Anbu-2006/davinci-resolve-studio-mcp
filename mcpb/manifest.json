@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "resolve-studio-mcp",
   "display_name": "DaVinci Resolve Studio",
-  "version": "0.3.0",
+  "version": "0.4.0-dev",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio from Claude, with plans and backups.",
   "long_description": "Needs DaVinci Resolve **Studio** 21 on this computer, with Preferences > System > General > External scripting using = **Local**. The first start downloads Python packages and needs internet once. Independent project, not made by Blackmagic Design.",
   "author": {
@@ -17,29 +17,31 @@
   "icon": "icon.png",
   "server": {
     "type": "uv",
-    "entry_point": "src/resolve_studio_mcp/server.py",
+    "entry_point": "launch.py",
     "mcp_config": {
       "command": "uv",
       "args": [
         "run",
-        "--directory",
-        "${__dirname}",
+        "--no-project",
         "--python",
         "3.12",
-        "--no-dev",
-        "resolve-studio-mcp"
+        "${__dirname}/launch.py"
       ],
       "env": {
-        "RESOLVE_STUDIO_MCP_PROJECTS": "${user_config.projects}",
-        "RESOLVE_STUDIO_MCP_TOOLSETS": "${user_config.toolsets}",
-        "RESOLVE_STUDIO_MCP_OUTPUT_DIR": "${user_config.output_dir}",
+        "RESOLVE_STUDIO_PLUGIN_SOURCE": "${__dirname}",
+        "RESOLVE_STUDIO_MCP_PROJECTS": "${user_config.allowed_projects}",
+        "RESOLVE_STUDIO_MCP_LOAD_ALL": "${user_config.load_all_toolsets}",
+        "RESOLVE_STUDIO_MCP_OUTPUT_DIR": "${user_config.output_folder}",
         "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": "${user_config.allowed_dirs}",
         "RESOLVE_STUDIO_MCP_ENABLE_NETWORK": "${user_config.enable_network}",
-        "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui}",
+        "RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK": "${user_config.enable_ui_look}",
+        "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui_actions}",
         "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "${user_config.enable_script}",
+        "RESOLVE_STUDIO_MCP_ENABLE_DIAG": "${user_config.enable_diag}",
         "RESOLVE_STUDIO_MCP_PEXELS_KEY": "${user_config.pexels_key}",
         "RESOLVE_STUDIO_MCP_PIXABAY_KEY": "${user_config.pixabay_key}",
         "RESOLVE_STUDIO_MCP_FREESOUND_KEY": "${user_config.freesound_key}",
+        "RESOLVE_STUDIO_MCP_YOUTUBE_CHANNELS": "${user_config.own_youtube_channel_ids}",
         "RESOLVE_STUDIO_MCP_READONLY": "${user_config.readonly}",
         "PYTHONUTF8": "1"
       }
@@ -64,25 +66,25 @@
     }
   },
   "user_config": {
-    "projects": {
+    "allowed_projects": {
       "type": "string",
       "title": "Projects Claude may change",
       "description": "Project names, separated by commas. * means every project. Other projects can only be looked at.",
       "default": "MCP_TEST",
       "required": false
     },
-    "toolsets": {
-      "type": "string",
-      "title": "Toolsets at the start",
-      "description": "Claude loads more when it needs them. Example: core,edit,render,vision",
-      "default": "core,edit",
+    "output_folder": {
+      "type": "directory",
+      "title": "Folder for renders, exports and pictures",
+      "description": "Connect this folder to Claude too, so that Claude can open the pictures.",
+      "default": "${DOCUMENTS}/RSMCP_out",
       "required": false
     },
-    "output_dir": {
-      "type": "string",
-      "title": "Folder for renders and exports",
-      "description": "Empty = Documents/resolve-studio-mcp",
-      "default": "",
+    "load_all_toolsets": {
+      "type": "boolean",
+      "title": "Load all tools at the start",
+      "description": "On = Claude has every tool at once. Off = Claude loads more tools when it needs them.",
+      "default": true,
       "required": false
     },
     "allowed_dirs": {
@@ -99,9 +101,16 @@
       "default": false,
       "required": false
     },
-    "enable_ui": {
+    "enable_ui_look": {
       "type": "boolean",
-      "title": "Allow key presses",
+      "title": "Allow pictures of Resolve's window",
+      "description": "Claude may look at the screen of Resolve, for example at the Fusion nodes. It cannot click.",
+      "default": false,
+      "required": false
+    },
+    "enable_ui_actions": {
+      "type": "boolean",
+      "title": "Allow keys and clicks",
       "description": "Last resort for things without script access. Windows only.",
       "default": false,
       "required": false
@@ -110,6 +119,13 @@
       "type": "boolean",
       "title": "Allow Fusion scripts",
       "description": "Lets Claude run code inside Fusion.",
+      "default": false,
+      "required": false
+    },
+    "enable_diag": {
+      "type": "boolean",
+      "title": "Allow the waiting test",
+      "description": "Only for the test of how long Claude waits for a tool (slow_echo).",
       "default": false,
       "required": false
     },
@@ -135,6 +151,13 @@
       "description": "Your own free key, for sounds",
       "default": "",
       "sensitive": true,
+      "required": false
+    },
+    "own_youtube_channel_ids": {
+      "type": "string",
+      "title": "Your own YouTube channels",
+      "description": "Channel ids, separated by commas. Videos from them count as your own.",
+      "default": "",
       "required": false
     },
     "readonly": {

@@ -29,14 +29,14 @@ from mcp.shared.session import RequestResponder
 from mcp.types import CallToolResult, ClientCapabilities, ElicitationCapability, ImageContent, ResourceLink, TextContent, ToolAnnotations
 from pydantic import AnyUrl, ValidationError
 
-from . import __version__, bootstrap, docpages, knowledge, prompts, registry, search, versions
+from . import __version__, approval, bootstrap, docpages, knowledge, prompts, registry, search, versions
 from .config import TOOLSETS, Config
 from .engine import Ctx, Runtime
 from .errors import BLOCKED, NeedsConfirmation, ResolveError
 from .handles import track_items, walk_folders
 from .outputs import OUTPUTS
 from .plans import PlanStop, checksum
-from .toolsets.common import AsyncCtx
+from .toolsets.common import NO_CLIENT, AsyncCtx
 from .toolsets.vision import Picture
 
 log = logging.getLogger("resolve_studio_mcp")
@@ -257,17 +257,63 @@ class ResolveServer(FastMCP):
         try:
             session = self.get_context().session
             if not session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
-                return "cannot", ""
+                return await self.ask_in_window(message)
             answer = await session.elicit(message, {"type": "object", "properties": {"approve": {"type": "boolean", "title": "Approve?"}, "words": {"type": "string", "title": "Your words (optional)"}}, "required": ["approve"]})
         except Exception:  # noqa: BLE001 - no session, or an app that does not answer: nobody was asked
             log.info("the app could not ask the person", exc_info=True)
-            return "cannot", ""
+            return await self.ask_in_window(message)
         content = answer.content or {}
         words = str(content.get("words") or "")
+        self.rt.safety.audit(event="approval", where="app", answer=answer.action, ticked=content.get("approve") is True, why=words, question=message[:2000])
         if answer.action == "accept" and content.get("approve") is True:
             return "yes", words
         how = {"accept": "the box was not ticked", "decline": "declined", "cancel": "the window was closed"}.get(answer.action, "")
         return "no", f"{how}: {words}" if words else how
+
+    async def ask_in_window(self, message: str) -> tuple[str, str]:
+        """For apps that cannot ask: a window on this computer. While it is open, no tool may press keys or click."""
+        if self.rt.asking:
+            return "no", "another question is still open"
+        self.rt.asking = True
+        answer, why = "cannot", ""
+
+        async def alive() -> None:
+            end = time.monotonic() + approval.SECONDS
+            while time.monotonic() < end:
+                await anyio.sleep(5)
+                try:
+                    await self.get_context().report_progress(approval.SECONDS - (end - time.monotonic()), approval.SECONDS, "Waiting for the person at the computer")
+                except Exception:  # noqa: BLE001 - a client that cannot show progress
+                    log.debug("progress not delivered", exc_info=True)
+
+        try:
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(alive)
+                answer, why = await anyio.to_thread.run_sync(self.rt.window, "resolve-studio asks for your approval", message[:6000])
+                tasks.cancel_scope.cancel()
+        finally:
+            self.rt.asking = False
+        self.rt.safety.audit(event="approval", where="window", answer=answer, why=why, question=message[:2000])
+        return answer, why
+
+    def client(self) -> dict[str, Any]:
+        """Facts about the AI app that is connected."""
+        try:
+            params = self.get_context().session.client_params
+        except Exception:  # noqa: BLE001 - no session, as in tests
+            params = None
+        if params is None:
+            return dict(NO_CLIENT)
+        info, can = params.clientInfo, params.capabilities
+        return {
+            "key": f"{info.name} {info.version}".strip(),
+            "name": info.name,
+            "version": info.version,
+            "protocol": str(params.protocolVersion),
+            "elicitation": can.elicitation is not None,
+            "roots": can.roots is not None,
+            "sampling": can.sampling is not None,
+        }
 
     # -------------------------------------------------------------- tools
     def _add(self, spec: registry.ToolSpec) -> None:
@@ -400,13 +446,15 @@ class ResolveServer(FastMCP):
             )
 
         try:
+            if rt.asking and "ui" in spec.toolsets:
+                raise ResolveError("RESOLVE_BUSY", "The person is being asked right now.", "Wait for the answer.")
             if two_steps and token and dry_run:
                 raise ResolveError("BAD_ARGUMENTS", "confirm_token only works together with dry_run=false.", "Repeat the call with dry_run=false.")
             if two_steps and not token and not dry_run:
                 raise ResolveError("CONFIRMATION_REQUIRED", "A change needs the confirm_token from a dry run.")
             call_args = {k: v for k, v in args.items() if k in own}
             if spec.is_async:
-                result = await spec.fn(AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person), **call_args)
+                result = await spec.fn(AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person, client=self.client()), **call_args)
             else:
                 result = await run(lambda c: spec.fn(c, **call_args), write=spec.write)
         except (PlanStop, NeedsConfirmation) as exc:
@@ -495,7 +543,7 @@ class ResolveServer(FastMCP):
         if spec.write and self.config.readonly:
             return ResolveError("READONLY", f"'{name}' changes things, and the server is in read-only mode.")
         if spec.gate and not getattr(self.config, spec.gate):
-            env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH", "enable_network": "ENABLE_NETWORK"}[
+            env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH", "enable_network": "ENABLE_NETWORK", "enable_ui_look": "ENABLE_UI_LOOK", "enable_diag": "ENABLE_DIAG"}[
                 spec.gate
             ]
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.")

@@ -9,14 +9,20 @@ from typing import Any
 
 import pytest
 
+from resolve_studio_mcp import approval, jobstore, qa
 from resolve_studio_mcp import brief as briefs
-from resolve_studio_mcp import jobstore, qa
 from resolve_studio_mcp.errors import ResolveError
 from resolve_studio_mcp.toolsets import loop
 
 from . import films
 
 YES = "Yes, do it"
+
+
+def says_yes(b: Any) -> Any:
+    """The person at the computer agrees in the approval window."""
+    b.rt.window = lambda title, text: ("yes", approval.IN_WINDOW)
+    return b
 
 
 # ------------------------------------------------------------------------------------ brief and plan rules
@@ -140,7 +146,7 @@ def test_patch() -> None:
 @pytest.fixture
 def job(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """A box with a job, and stand-ins for the render and the measurement."""
-    b = box(chat_approvals=True)
+    b = says_yes(box())
     b.faults = []  # what the next measurement finds
     b.renders = []
 
@@ -169,10 +175,10 @@ def job(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 def to_timeline(b: Any) -> None:
-    assert b.call("brief", action="approve", job=b.job, user_said=YES)["approved"]
+    assert b.call("brief", action="approve", job=b.job)["approved"]
     out = b.do("plan", strategy="Three shots in a row.", plan=b.plan)
     assert out["kept"], out
-    assert b.do("approve_strategy", user_said=YES)["approved"]
+    assert b.do("approve_strategy")["approved"]
     assert b.do("apply")["verify"] == "verified"
 
 
@@ -189,11 +195,11 @@ def test_the_whole_way(job: Any) -> None:
     pic = b.do("look", max_pictures=2)
     assert pic["checklist"] and "findings" in pic["next"]
     assert b.do("findings", checklist=LOOKED)["verdict"] == "PASS"
-    assert b.do("approve_final", user_said="Looks good, render it")["approved"]
+    assert b.do("approve_final")["approved"]
     end = b.do("render", deliverable="main")
     assert end["finished"] and end["verify"] == "verified" and Path(end["file"]).is_file(), end
     text = Path(end["report"]).read_text(encoding="utf-8")
-    for part in ("What the user approved", "Looks good, render it", "Three shots in a row.", "Versions", "Final file", "Sources and rights", "Ways used"):
+    for part in ("What the user approved", "in a window on the computer", "Three shots in a row.", "Versions", "Final file", "Sources and rights", "Ways used"):
         assert part in text, part
     folder = Path(b.made["folder"])
     assert {"brief.json", "state.json", "plan_v1.json", "qa_v1.json", "qa_final_main.json", "report.md", "renders"} <= {p.name for p in folder.iterdir()}
@@ -203,14 +209,13 @@ def test_checkpoints_cannot_be_skipped(job: Any) -> None:
     b = job
     for action in ("analyze", "plan", "apply", "qa", "look", "render"):
         assert b.code("edit_job", action=action, job=b.job, strategy="s", plan=b.plan, deliverable="main") == "CONFIRMATION_REQUIRED", action
-    assert b.code("brief", action="approve", job=b.job, user_said=" ") == "BAD_ARGUMENTS"
-    b.call("brief", action="approve", job=b.job, user_said=YES)
+    assert b.code("brief", action="approve", job=b.job, user_said="yes") == "BAD_ARGUMENTS"  # no tool takes the words of the AI
+    b.call("brief", action="approve", job=b.job)
     b.do("plan", strategy="s", plan=b.plan)
     for action in ("apply", "qa", "look", "revise"):
         assert b.code("edit_job", action=action, job=b.job) == "CONFIRMATION_REQUIRED", action
-    assert b.code("edit_job", action="approve_strategy", job=b.job) == "BAD_ARGUMENTS"
-    b.do("approve_strategy", user_said=YES)
-    assert b.code("edit_job", action="approve_final", job=b.job, user_said=YES) == "BAD_ARGUMENTS"  # not built and not checked yet
+    b.do("approve_strategy")
+    assert b.code("edit_job", action="approve_final", job=b.job) == "BAD_ARGUMENTS"  # not built and not checked yet
     # a changed brief or strategy needs a new yes
     f = Path(b.made["folder"]) / "brief.json"
     f.write_text(f.read_text(encoding="utf-8").replace("a test film", "another film"), encoding="utf-8")
@@ -226,7 +231,7 @@ def test_a_new_strategy_needs_a_new_yes(job: Any) -> None:
 
 def test_a_plan_with_errors_is_not_kept(job: Any) -> None:
     b = job
-    b.call("brief", action="approve", job=b.job, user_said=YES)
+    b.call("brief", action="approve", job=b.job)
     too_long = json.loads(json.dumps(b.plan))
     too_long["clips"] = too_long["clips"][:1]
     out = b.do("plan", strategy="s", plan=too_long)
@@ -263,7 +268,7 @@ def test_it_stops_when_it_does_not_get_better(job: Any) -> None:
     stop = b.do("qa")
     assert stop["verdict"] == "STOP" and "did not help" in stop["why"] and len(stop["problems"]) == 2
     assert b.code("edit_job", action="revise", job=b.job, changes=[{"op": "set", "path": "meta/goal", "value": "x"}]) == "BAD_ARGUMENTS"
-    plan = b.call("edit_job", action="approve_final", job=b.job, user_said="Render it anyway")
+    plan = b.call("edit_job", action="approve_final", job=b.job)
     assert plan["approved"] and len(plan["open_problems"]) == 2  # the user knows what is left
     assert b.do("render", deliverable="main")["ok"]
 
@@ -306,9 +311,9 @@ def test_rollback_keeps_everything(job: Any) -> None:
 def test_other_timelines_are_never_touched(job: Any) -> None:
     b = job
     before = [(i.name, i.start, i.frames) for i in b.app.project.timelines[0].tracks["video"][0]] if hasattr(b.app.project, "timelines") else None
-    b.call("brief", action="approve", job=b.job, user_said=YES)
+    b.call("brief", action="approve", job=b.job)
     b.do("plan", strategy="s", plan=b.plan)
-    b.do("approve_strategy", user_said=YES)
+    b.do("approve_strategy")
     made = b.do("apply")
     assert made["other_timelines_untouched"] is True
     if before is not None:
@@ -338,10 +343,10 @@ def test_brief_tool(box: Any) -> None:
 # ------------------------------------------------------------------------------------ analysis with real files
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 def test_analysis_is_kept_and_belongs_to_the_file(box: Any, tmp_path: Path) -> None:
-    b = box(chat_approvals=True)
+    b = says_yes(box())
     f = films.clean(tmp_path / "clean.mov")
     made = b.call("brief", action="create", name="n", brief=films.brief(sources=[str(f)]))
-    b.call("brief", action="approve", job=made["job"], user_said=YES)
+    b.call("brief", action="approve", job=made["job"])
     out = b.call("edit_job", action="analyze", job=made["job"], wait_seconds=60)
     assert out["finished"] and out["summary"][0]["scenes"] == 2 and out["not_possible"], out
     files = sorted(p.name for p in (Path(made["folder"]) / "analysis").glob("*_levels.json"))
@@ -410,15 +415,36 @@ def person(b: Any, answer: str, words: str = "") -> list[str]:
 def test_the_ai_alone_can_never_approve(box: Any) -> None:
     b = box()
     made = b.call("brief", action="create", name="n", brief=films.brief())
-    assert b.code("brief", action="approve", job=made["job"], user_said="Yes, I approve") == "CONFIRMATION_REQUIRED"
-    assert b.call("brief", action="show", job=made["job"])["approved"] is False
+    for answer, code in (("cannot", "CONFIRMATION_REQUIRED"), ("no", "NOT_APPROVED")):
+        b.rt.window = lambda title, text, answer=answer: (answer, "why")
+        assert b.code("brief", action="approve", job=made["job"]) == code
+        assert b.call("brief", action="show", job=made["job"])["approved"] is False
+    log = (b.config.data_dir / "logs" / "audit.jsonl").read_text(encoding="utf-8")
+    assert log.count('"event": "approval"') + log.count('"event":"approval"') == 2  # every question is written down
+
+
+def test_the_window_counts_and_nothing_else_moves_meanwhile(box: Any) -> None:
+    b = box()
+    made = b.call("brief", action="create", name="n", brief=films.brief())
+    seen: list[Any] = []
+
+    def window(title: str, text: str) -> tuple[str, str]:
+        seen.append((text, b.rt.asking))
+        return "yes", approval.IN_WINDOW
+
+    b.rt.window = window
+    assert b.call("brief", action="approve", job=made["job"])["approved"]
+    assert "a test film" in seen[0][0] and seen[0][1] is True and b.rt.asking is False
+    assert b.call("brief", action="show", job=made["job"])["approvals"]["brief"]["asked"] == "in a window on the computer"
+    b.rt.asking = True  # while a question is open, no tool may click or press keys
+    assert b.code("ui_screen", action="click", x=0.5, y=0.5, page="edit") == "RESOLVE_BUSY"
 
 
 def test_the_person_is_asked_in_the_app(box: Any) -> None:
     b = box()
     made = b.call("brief", action="create", name="n", brief=films.brief())
     shown = person(b, "no", "too long")
-    res = b.call("brief", action="approve", job=made["job"], user_said="Yes, I approve")
+    res = b.call("brief", action="approve", job=made["job"])
     assert not res["ok"] and res["error"]["code"] == "NOT_APPROVED" and "too long" in res["error"]["message"]
     assert b.call("brief", action="show", job=made["job"])["approved"] is False
     assert len(shown) == 1 and "a test film" in shown[0]  # once, not in the dry run, and with the whole brief
@@ -426,13 +452,6 @@ def test_the_person_is_asked_in_the_app(box: Any) -> None:
     assert b.call("brief", action="approve", job=made["job"])["approved"]
     row = b.call("brief", action="show", job=made["job"])["approvals"]["brief"]
     assert row["asked"] == "in the app" and row["user_said"] == "fine"
-
-
-def test_words_from_the_chat_are_marked(job: Any) -> None:
-    b = job
-    to_timeline(b)
-    text = b.do("report")["text"]
-    assert "passed on by the assistant, not checked" in text
 
 
 def test_the_person_sees_what_is_open(job: Any) -> None:
@@ -465,7 +484,7 @@ def test_the_question_really_reaches_the_app(box: Any, answer: str) -> None:
 
     async def go() -> dict[str, Any]:
         async with connect(b.server._mcp_server, **({} if answer == "app cannot ask" else {"elicitation_callback": ask})) as s:
-            args = {"action": "approve", "job": made["job"], "user_said": "yes"}
+            args = {"action": "approve", "job": made["job"]}
             first = json.loads((await s.call_tool("brief", args)).content[0].text)
             return dict(json.loads((await s.call_tool("brief", {**args, "dry_run": False, "confirm_token": first["confirm_token"]})).content[0].text))
 

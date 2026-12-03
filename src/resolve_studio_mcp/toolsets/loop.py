@@ -13,6 +13,7 @@ from pydantic import Field
 
 from .. import brief as briefs
 from .. import editplan, jobstore, mediacheck, mediatools, qa
+from ..approval import IN_WINDOW
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import track_items, uid
@@ -26,23 +27,19 @@ from .render import render_steps
 from .vision import Picture, shrink, write_frame
 
 JobArg = Annotated[str, Field(description="Id from brief action=create")]
-UserSaid = Annotated[str, Field(max_length=1000, description="approve, only if the app cannot ask the user itself: the user's own words about THIS brief, strategy or render. Never write them yourself, and never use words said about something else")]
 
 
-async def decision(a: AsyncCtx, what: str, show: dict[str, Any], user_said: str) -> tuple[str, str]:
-    """A person decides. The server asks in the app itself; words that the AI passes on count only if the user allowed that in the settings.
+async def decision(a: AsyncCtx, what: str, show: dict[str, Any]) -> tuple[str, str]:
+    """A person decides: the server asks in the app, or in a window on this computer. Nothing that the AI writes counts.
     Returns the person's words, and how they were asked."""
     await a.run(lambda c: c.changing(f"ask the user to approve {what}", **show), write=True)  # a dry run ends here
     text = f"{what}\n\n" + json.dumps(show, indent=1, ensure_ascii=False)[:6000]
     answer, words = await a.ask_person(text) if a.ask_person else ("cannot", "")
     if answer == "yes":
-        return words or "(approved in the app)", "in the app"
+        return words or "(approved in the app)", "in a window on the computer" if words == IN_WINDOW else "in the app"
     if answer == "no":
         raise ResolveError("NOT_APPROVED", f"The user did not approve: {words or 'no reason given'}.", "Change it as the user wants, and ask again.")
-    need(a.config.chat_approvals, "CONFIRMATION_REQUIRED", "This app cannot ask the user directly.",
-         "The user can allow approvals from the chat: RESOLVE_STUDIO_MCP_CHAT_APPROVALS=1, then restart the server.")  # fmt: skip
-    need(len(user_said.strip()) >= 2, "BAD_ARGUMENTS", "user_said is empty.", "Show it to the user, wait for the answer, and give their exact words.")
-    return user_said, "in the chat"
+    raise ResolveError("CONFIRMATION_REQUIRED", "Nobody could be asked: this app cannot ask the user, and no window could be opened on the computer with Resolve.")
 
 
 @tool("core", write=True)
@@ -52,10 +49,9 @@ async def brief(
     job: JobArg = "",
     name: Annotated[str, Field(description="create: a short name for the job")] = "",
     brief: Annotated[dict[str, Any] | None, Field(description="create, validate: {goal, video_type, target_seconds, sources, deliverables, ...}; see action=schema")] = None,
-    user_said: UserSaid = "",
 ) -> dict[str, Any]:
     """Start an edit with a brief: goal, length, format, loudness, what must stay or go. create checks it and makes a job folder; show it to
-    the user; approve records the user's yes (checkpoint 1 of 3). Then edit_job does the rest."""
+    the user; approve asks the user (checkpoint 1 of 3). Then edit_job does the rest."""
     if action == "schema":
         return {"schema": briefs.schema(), "safe_zones": briefs.SAFE, "check_limits": qa.LIMITS}
     if action == "list":
@@ -75,11 +71,11 @@ async def brief(
                 except ResolveError:
                     pass  # no Resolve, or no single file: it stays a media pool clip
         made = jobstore.create(a.config, name or str(full["goal"])[:30], full)
-        return {"job": made.id, "folder": str(made.folder), "brief": made.brief, "next": "Show the brief with all its defaults to the user. Then action=approve with the user's words."}
+        return {"job": made.id, "folder": str(made.folder), "brief": made.brief, "next": "Show the brief with all its defaults to the user. Then action=approve: the server asks the user itself."}
     j = jobstore.get(a.config, job)
     if action == "show":
         return {"job": j.id, "brief": j.brief, "approved": j.approved("brief", j.brief), "approvals": j.state.get("approvals", {})}
-    words, how = await decision(a, "The brief of this edit", {"brief": j.brief}, user_said)
+    words, how = await decision(a, "The brief of this edit", {"brief": j.brief})
     j.approve("brief", j.brief, words, how)
     j.update(clock=time.time())
     return {"job": j.id, "approved": True, "verify": "verified" if j.approved("brief", j.brief) else "mismatch", "next": "edit_job action=analyze"}
@@ -493,7 +489,7 @@ def report(j: Job) -> Path:
     s, b = j.state, j.brief
     lines = [f"# Report: {j.id}", "", f"- Goal: {b['goal']}", f"- Wanted: {b['target_seconds']} s, {', '.join(d['name'] for d in b['deliverables'])}", f"- Time since the brief was approved: {j.minutes():.0f} minutes, {s.get('renders', 0)} renders", ""]
     lines += ["## What the user approved", "", "| What | When | Asked | In the user's words |", "|---|---|---|---|"]
-    lines += [f"| {k} | {v['time']} | {v.get('asked', '')}{' (passed on by the assistant, not checked)' if v.get('asked') == 'in the chat' else ''} | {v['user_said'].replace('|', '/')} |" for k, v in s.get("approvals", {}).items()]
+    lines += [f"| {k} | {v['time']} | {v.get('asked', '')} | {v['user_said'].replace('|', '/')} |" for k, v in s.get("approvals", {}).items()]
     lines += ["", "## Strategy", "", s.get("strategy", ""), "", "## Versions", "", "| Plan | Timeline | Checks passed | Open problems | Of these high |", "|---|---|---|---|---|"]
     for n in range(1, j.version + 1):
         q = j.qa(n)
@@ -553,7 +549,6 @@ async def edit_job(
     shot_notes: Annotated[list[dict[str, Any]], Field(description="shots: [{source, second, what}]")] = [],  # noqa: B006
     deliverable: Annotated[str, Field(description="render: name from the brief")] = "",
     version: Annotated[int, Field(ge=0, description="rollback: plan version to go to; 0 = the one before")] = 0,
-    user_said: UserSaid = "",
     model: Annotated[Literal["tiny", "base", "small", "medium", "large-v3"], Field(description="speech recognition")] = "small",
     language: str = "",
     cursor: int = 0,
@@ -579,11 +574,11 @@ async def edit_job(
         out = keep_plan(j, plan or {}, snap, True, strategy)
         if out["kept"]:
             out["strategy"] = strategy
-            out["next"] = "Show strategy and plan (in_words) to the user. Then action=approve_strategy with the user's words."
+            out["next"] = "Show strategy and plan (in_words) to the user. Then action=approve_strategy: the server asks the user itself."
         return out
     if action == "approve_strategy":
         need(j.version, "BAD_ARGUMENTS", "There is no plan yet.", "Use action=plan.")
-        words, how = await decision(a, "The strategy of this edit", {"strategy": j.state.get("strategy"), "plan": editplan.explain(j.plan())}, user_said)
+        words, how = await decision(a, "The strategy of this edit", {"strategy": j.state.get("strategy"), "plan": editplan.explain(j.plan())})
         j.approve("strategy", strategy_of(j), words, how)
         return {"approved": True, "verify": "verified" if j.approved("strategy", strategy_of(j)) else "mismatch", "next": "edit_job action=apply"}
     if action == "rollback":
@@ -664,7 +659,7 @@ async def edit_job(
         v = verdict(j)
         need(v["verdict"] in ("PASS", "STOP"), "BAD_ARGUMENTS", f"Not ready for the final render: {v['verdict']}. {v['why']}", f"Next: {next_step(j)}.")
         unseen = [x["check"] for x in (j.qa(j.version) or {}).get("checklist", []) if x.get("ok") is None]
-        words, how = await decision(a, "The final render of this edit", {"verdict": v["verdict"], "why": v["why"], "open_problems": v["problems"], "not_checked": [*v["not_checked"], *unseen]}, user_said)
+        words, how = await decision(a, "The final render of this edit", {"verdict": v["verdict"], "why": v["why"], "open_problems": v["problems"], "not_checked": [*v["not_checked"], *unseen]})
         j.approve("final", content, words, how)
         return {"approved": True, "verify": "verified" if j.approved("final", content) else "mismatch", "open_problems": v["problems"], "next": "edit_job action=render deliverable=..."}
     missing(deliverable=deliverable)

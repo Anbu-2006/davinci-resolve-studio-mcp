@@ -139,13 +139,13 @@ def ui_locate(
     return {"found": len(found), "parts": found}
 
 
-@tool("ui", gate="enable_ui", timeout=60)
+@tool("ui", gate="enable_ui_look", timeout=60)
 def ui_look(c: Ctx, page: Page8 = "", max_size: Annotated[int, Field(ge=400, le=2400)] = 1600) -> dict[str, Any]:
     """A picture of Resolve's window, to find places for ui_screen: x = pixel / width, y = pixel / height. Changes nothing. Only Resolve's own
-    window is in the picture. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI=1."""
+    window is in the picture. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1."""
     from .vision import Picture, shrink
 
-    allowed(c)
+    need(c.rt.config.enable_ui_look or c.rt.config.enable_ui, "FEATURE_DISABLED", "Pictures of Resolve's window are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1 and restart the server.")
     w = session(c, page)
     data, mime, pw, ph = shrink(w.shot(screen_file(c)), max_size)
     return Picture(data, mime, width=pw, height=ph, page=c.api(c.app, "Resolve.GetCurrentPage"), dialogs=[t for _, t in w.dialogs()])

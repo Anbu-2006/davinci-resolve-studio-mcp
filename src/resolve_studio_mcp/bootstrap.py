@@ -26,6 +26,27 @@ def python_problem(version: tuple[int, int] | None = None, bits: int | None = No
     return None
 
 
+def other_python(base: str | None = None) -> str | None:
+    """A Python that Windows knows and that is not the one running here. Resolve's library may load it, too, and two Pythons in one program
+    can crash it. None if there is no such Python."""
+    if platform.system() != "Windows":
+        return None
+    import winreg
+
+    here = Path(base or sys.base_prefix).resolve()
+    found = []
+    for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        for version in ("3.12", "3.11", "3.10"):
+            try:
+                with winreg.OpenKey(hive, rf"SOFTWARE\Python\PythonCore\{version}\InstallPath") as key:
+                    folder = Path(winreg.QueryValue(key, None))
+            except OSError:
+                continue
+            if (folder / "python.exe").is_file():
+                found.append(folder.resolve())
+    return str(found[0]) if found and here not in found else None
+
+
 def setup_environment() -> dict[str, str]:
     """Fill in RESOLVE_SCRIPT_API, RESOLVE_SCRIPT_LIB and sys.path if the user has not set them."""
     paths = default_paths()

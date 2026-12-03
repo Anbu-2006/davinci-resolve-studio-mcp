@@ -32,11 +32,14 @@ class Box:
             "toolsets": TOOLSETS,
             "enable_script": True,
             "enable_ui": True,
+            "enable_ui_look": True,
+            "enable_diag": True,
             "call_timeout": 20.0,
             **cfg,
         }
         self.config = Config(output_dir=tmp / "out", data_dir=tmp / "data", allowed_dirs=[tmp], **options)
         self.rt = Runtime(self.config, index, lambda: self.app)
+        self.rt.window = lambda title, text: ("cannot", "")  # tests never open a real window
         self.server = server.build(self.config, self.rt)
         self.tmp = tmp
 

@@ -17,6 +17,14 @@ from ..registry import tool
 from ..serialize import page as paginate
 from .common import JOBS, AsyncCtx, Confirm, job_status, missing, settings_write
 
+# The server's instructions do not reach every AI (not in Claude chat), so the first answer of status repeats the five most important ones.
+RULES = (
+    "1. Search first: capabilities('what you want to do') finds the tool and shows how to call it.",
+    "2. Motion (pop, slide, fade, easing) is made in Fusion, not with a fixed value of set_item.",
+    "3. Use handles (tl:, ti:, mpi:) from the answers. Never 'current'.",
+    "4. Look before you say it is done: export_frame or contact_sheet at several moments.",
+    "5. One writer: no other program or AI changes this project at the same time.",
+)
 Page = Literal["media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"]
 
 
@@ -39,7 +47,8 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
             "project_may_be_changed": bool(name) and cfg.project_allowed(name) and not cfg.readonly,
         }
 
-    out: dict[str, Any] = {"server": f"resolve-studio-mcp {__version__}", "python": sys.version.split()[0]}
+    out: dict[str, Any] = {"rules": list(RULES), "server": f"resolve-studio-mcp {__version__}", "python": sys.version.split()[0]}
+    out["app"] = a.client["key"]
     try:
         out["resolve"] = await a.run(look, timeout=10)
         out["connected"] = True
@@ -53,6 +62,7 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         "fusion_scripts": cfg.enable_script,
         "network": cfg.enable_network,
         "keyboard": cfg.enable_ui,
+        "look_at_window": cfg.enable_ui_look,
     }
     out["folders"] = {"output": str(cfg.output_dir), "backups": str(cfg.data_dir / "backups"), "logs": str(cfg.data_dir / "logs")}
     out["backups_this_session"] = list(rt.backed_up.values())

@@ -29,9 +29,11 @@ These are off unless you set `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1`, except where 
 
 ## Approvals
 - The AI sends the token of a plan itself. Your AI app should show you each call: read the plan before you allow it.
-- `brief` and `edit_job` need your yes three times. The server asks you in the app itself, so the AI cannot answer for you. If the app cannot
-  ask, approvals are refused, unless you set `RESOLVE_STUDIO_MCP_CHAT_APPROVALS=1`. Then the AI passes your words on, nobody can check them,
-  and the report says so. The job folder is a normal folder: a program that may write your files could change it.
+- `brief` and `edit_job` need your yes three times. The server asks you itself, in the app. If the app cannot ask, a small window opens on the
+  computer with Resolve. Nothing that the AI writes counts. No answer in 120 seconds means no. Every question and answer is in the audit log.
+- On Windows the window does not accept a click or a key that was made by a program. An AI that can move the mouse cannot approve for you. Remote
+  control programs also make such clicks, so approve at the computer itself. While the window is open, the server's own keys and clicks are refused.
+- The job folder is a normal folder: a program that may write your files could change it.
 - List only projects the AI may change.
 
 ## Text inside projects

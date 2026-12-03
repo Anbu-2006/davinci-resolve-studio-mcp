@@ -21,7 +21,9 @@
         "RESOLVE_STUDIO_MCP_PEXELS_KEY": "${user_config.pexels_key}",
         "RESOLVE_STUDIO_MCP_PIXABAY_KEY": "${user_config.pixabay_key}",
         "RESOLVE_STUDIO_MCP_FREESOUND_KEY": "${user_config.freesound_key}",
-        "CLAUDE_PLUGIN_DATA": "${CLAUDE_PLUGIN_DATA}"
+        "CLAUDE_PLUGIN_DATA": "${CLAUDE_PLUGIN_DATA}",
+        "RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK": "${user_config.enable_ui_look}",
+        "RESOLVE_STUDIO_MCP_YOUTUBE_CHANNELS": "${user_config.own_youtube_channel_ids}"
       }
     }
   }

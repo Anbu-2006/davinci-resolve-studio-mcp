@@ -57,14 +57,26 @@ Or use the plugin, which also teaches Claude how to work in Resolve. Type this i
 ```
 
 ### Claude desktop app
+Best way: the extension. It works in normal chats and in cloud chats that are linked to this computer.
+
+1. Get the `.mcpb` file (from the release page, or make it with `python scripts/build_mcpb.py`; it is then in `dist`).
+2. In the Claude app: Settings > Extensions > Advanced settings > Install extension, and choose the file. Or double-click the file.
+3. In its settings, check the projects Claude may change and the folder for pictures and renders. Connect the same folder to Claude.
+4. Quit Claude completely: right-click its icon near the clock and choose Quit. Then open it again. Closing the window is not enough.
+5. Start Resolve and open a project. Type in a new chat: "Use the resolve-studio tools. Call status."
+
+The first start installs packages and needs internet once. It takes about a minute.
+In a cloud chat that is linked to this computer, the tools are called `mcp__remote-devices__resolve-studio__...`. The Claude app must stay open and
+Resolve must run.
+
+Other way, without the extension:
 ```
 resolve-studio-mcp-setup --projects "*" --toolsets core,edit,render,vision --install-claude-desktop
 ```
-It shows the file and the change, asks `[y/N]`, makes a backup, and keeps all other servers. If it names the wrong file, open
-Settings > Developer > Edit Config in Claude to see the right one, and add `--claude-desktop-config "full path"`.
+It shows the file and the change, asks `[y/N]`, makes a backup, keeps all other servers, and uses the name `resolve-studio`. If it names the wrong
+file, open Settings > Developer > Edit Config in Claude to see the right one, and add `--claude-desktop-config "full path"`.
 
-Or use the extension: get the source code, run `python scripts/build_mcpb.py`, double-click the `.mcpb` file in `dist`, and type the
-allowed projects in its settings. It shows up under Settings > Extensions.
+Use only one of the two ways in the Claude app. Both together would start the server twice.
 
 ### Cursor, VS Code, Codex, Gemini CLI
 ```

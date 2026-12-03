@@ -41,6 +41,10 @@ LAYOUT: dict[str, tuple[str, ...]] = {
             "activate_toolset",
             "export_execution_report",
             "open_page",
+            "vision_selftest",
+            "confirm_selftest",
+            "client_diag",
+            "slow_echo",
         ),
         ("core",),
     ),
@@ -147,6 +151,7 @@ def load_all() -> dict[str, ToolSpec]:
     """Import every toolset module (fills REGISTRY)."""
     from .toolsets import (  # noqa: F401
         advanced,
+        client,
         color,
         core,
         edit,

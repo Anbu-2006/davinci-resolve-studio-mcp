@@ -83,10 +83,12 @@ class Config:
     toolsets: tuple[str, ...] = DEFAULT_TOOLSETS
     readonly: bool = False
     enable_script: bool = False  # run_fusion_script
-    enable_ui: bool = False  # keyboard_command
+    enable_ui: bool = False  # keys, menus and clicks
+    enable_ui_look: bool = False  # pictures of Resolve's window
     allow_launch: bool = False  # start_resolve
     enable_network: bool = False  # fetch_media, stock, model downloads
-    chat_approvals: bool = False  # brief and edit_job: believe the user's words that the AI passes on
+    enable_diag: bool = False  # slow_echo
+    youtube_channels: list[str] = field(default_factory=list)  # the user's own channels
     call_timeout: float = 30.0
     output_dir: Path = field(default_factory=default_output_dir)
     allowed_dirs: list[Path] = field(default_factory=list)
@@ -98,13 +100,15 @@ class Config:
     def from_env(cls) -> Config:
         return cls(
             projects=_list(_env("PROJECTS")),
-            toolsets=parse_toolsets(_env("TOOLSETS")),
+            toolsets=TOOLSETS if _flag("LOAD_ALL") else parse_toolsets(_env("TOOLSETS")),
             readonly=_flag("READONLY"),
             enable_script=_flag("ENABLE_SCRIPT"),
             enable_ui=_flag("ENABLE_UI"),
+            enable_ui_look=_flag("ENABLE_UI_LOOK") or _flag("ENABLE_UI"),
             allow_launch=_flag("ALLOW_LAUNCH"),
             enable_network=_flag("ENABLE_NETWORK"),
-            chat_approvals=_flag("CHAT_APPROVALS"),
+            enable_diag=_flag("ENABLE_DIAG"),
+            youtube_channels=_list(_env("YOUTUBE_CHANNELS")),
             call_timeout=_float("CALL_TIMEOUT", 30.0),
             output_dir=Path(_env("OUTPUT_DIR")) if _env("OUTPUT_DIR") else default_output_dir(),
             allowed_dirs=[Path(p) for p in _list(_env("ALLOWED_DIRS"), os.pathsep)],

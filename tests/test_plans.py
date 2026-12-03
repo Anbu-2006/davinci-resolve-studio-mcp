@@ -391,7 +391,7 @@ def test_toolsets_load_on_demand_and_the_app_is_told(box: Any) -> None:
             init = await client.initialize()
             assert init.capabilities.tools.listChanged
             before = {t.name for t in (await client.list_tools()).tools}
-            assert "get_audio" not in before and 25 <= len(before) <= 42
+            assert "get_audio" not in before and 25 <= len(before) <= 45
             await client.call_tool("activate_toolset", {"toolset": "fairlight"})
             after = {t.name for t in (await client.list_tools()).tools}
             assert "get_audio" in after and before < after

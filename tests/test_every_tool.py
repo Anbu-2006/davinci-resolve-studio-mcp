@@ -15,6 +15,10 @@ from resolve_studio_mcp.toolsets import advanced, color, fusion
 I, P = "<item>", "<photo>"  # replaced by real handles
 CASES: list[tuple[str, dict[str, Any]]] = [
     ("status", {}),
+    *[("vision_selftest", {"size": s}) for s in ("s", "m", "l")],
+    ("confirm_selftest", {"code": "", "size": "s"}),
+    ("client_diag", {}),
+    ("slow_echo", {"seconds": 1}),
     ("guide", {}),
     ("guide", {"topic": "color"}),
     ("guide", {"topic": "quirks"}),
@@ -1053,7 +1057,7 @@ def test_forged_old_and_foreign_jobs_are_refused(box: Any, tmp_path: Path) -> No
 
 
 def test_screen_tools_are_off_without_permission(box: Any, no_real_screen: Any) -> None:
-    b = box(enable_ui=False)
+    b = box(enable_ui=False, enable_ui_look=False)
     for name in ("menu", "keyboard_command", "ui_locate", "ui_look", "ui_screen"):
         assert name not in b.server.specs, name
 

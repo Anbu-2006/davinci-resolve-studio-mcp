@@ -166,7 +166,7 @@ def routes(c: Ctx) -> dict[str, Any]:
         "own_templates": len(list(folder.rglob("*.setting"))) if folder.is_dir() else 0,
         "page": c.api(c.app, "Resolve.GetCurrentPage"),
         "keys_and_menus": {"allowed": cfg.enable_ui, "window_found": ui.window_found() if cfg.enable_ui else None},
-        "screen_tools": {"allowed": cfg.enable_ui},
+        "screen_tools": {"allowed": cfg.enable_ui, "look_only": cfg.enable_ui_look},
         "jobs_inside_resolve": {"allowed": cfg.enable_script, "installed": dispatch.installed(cfg)},
         "programs": {
             "ffmpeg": bool(shutil.which("ffmpeg")),

@@ -95,7 +95,7 @@ class Job:
 
     # ------------------------------------------------------------ the three checkpoints
     def approve(self, what: str, content: Any, user_said: str, asked: str) -> None:
-        """asked: 'in the app' (the server asked the person) or 'in the chat' (passed on by the assistant, not checked)."""
+        """asked: 'in the app', or 'in a window on the computer'. Always by the server, never by the AI."""
         rows = {**self.state.get("approvals", {}), what: {"digest": digest(content), "user_said": user_said, "asked": asked, "time": time.strftime("%Y-%m-%d %H:%M:%S")}}
         self.update(approvals=rows)
         self.log(f"approved {what}", asked=asked)

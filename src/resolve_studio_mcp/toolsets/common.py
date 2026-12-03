@@ -67,6 +67,9 @@ def pick(**options: Any) -> dict[str, Any]:
     return {k: v for k, v in options.items() if v is not None}
 
 
+NO_CLIENT = {"key": "unknown", "name": "", "version": "", "protocol": "", "elicitation": False, "roots": False, "sampling": False}
+
+
 class AsyncCtx:
     """For long jobs: run steps on the worker thread and report progress in between."""
 
@@ -78,9 +81,11 @@ class AsyncCtx:
         activate: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
         planning: bool = False,
         ask_person: Callable[[str], Awaitable[tuple[str, str]]] | None = None,
+        client: dict[str, Any] | None = None,
     ) -> None:
         self.run, self._progress, self.rt, self.config, self.activate, self.planning = run, progress, rt, rt.config, activate, planning
         self.ask_person = ask_person
+        self.client: dict[str, Any] = client or NO_CLIENT
 
     async def progress(self, value: float, total: float | None, message: str) -> None:
         await self._progress(value, total, message)

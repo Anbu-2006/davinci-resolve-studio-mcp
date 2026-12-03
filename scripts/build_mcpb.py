@@ -2,8 +2,8 @@
 
     python scripts/build_mcpb.py
 
-A .mcpb file is a zip. It holds the manifest, the icon and this project's own source; Claude Desktop's uv installs Python and the
-packages from pyproject.toml on the first start (needs internet once).
+A .mcpb file is a zip. It holds the manifest, the icon, the launcher of the plugin and this project's own source. On the first start the
+launcher makes an environment with the Python that Resolve uses, too, and installs the packages (needs internet once).
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def contents() -> dict[str, Path]:
     files = {"manifest.json": ROOT / "mcpb" / "manifest.json", "icon.png": ROOT / "mcpb" / "icon.png"}
+    files["launch.py"] = ROOT / "plugins" / "resolve-studio" / "launch.py"
     for name in ("pyproject.toml", "README.md", "LICENSE", "NOTICE"):
         files[name] = ROOT / name
     for f in sorted((ROOT / "src").rglob("*")):

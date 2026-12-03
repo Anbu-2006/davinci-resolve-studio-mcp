@@ -1,7 +1,7 @@
 {
   "name": "resolve-studio",
   "displayName": "Resolve Studio",
-  "version": "0.3.0",
+  "version": "0.4.0-dev",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio, with plans, backups and 15 skills",
   "author": {
     "name": "resolve-studio-mcp contributors"
@@ -45,6 +45,12 @@
       "description": "Offers downloads and stock media. Off = no network use.",
       "default": false
     },
+    "enable_ui_look": {
+      "type": "boolean",
+      "title": "Allow pictures of Resolve's window",
+      "description": "Claude may look at the screen of Resolve. It cannot click.",
+      "default": false
+    },
     "enable_ui": {
       "type": "boolean",
       "title": "Allow key presses",
@@ -77,6 +83,12 @@
       "description": "Your own free key, for sounds",
       "default": "",
       "sensitive": true
+    },
+    "own_youtube_channel_ids": {
+      "type": "string",
+      "title": "Your own YouTube channels",
+      "description": "Channel ids, separated by commas",
+      "default": ""
     }
   }
 }
