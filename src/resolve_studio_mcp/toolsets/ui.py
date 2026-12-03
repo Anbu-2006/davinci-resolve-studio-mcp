@@ -381,5 +381,12 @@ def run_inside(
     c.changing("run a job inside Resolve", job=job)
     w = session(c, "")
     job_id = dispatch.put_job(c.rt.config, job, args or {}, str(c.project_name()))
-    w.choose(["Workspace", "Scripts", dispatch.NAME])
+    try:
+        w.choose(["Workspace", "Scripts", dispatch.NAME])
+    except ResolveError as exc:
+        if exc.code != "NOT_FOUND":
+            raise
+        time.sleep(1.5)  # Resolve reads the folder when the menu is opened, so a new script is there the second time
+        job_id = dispatch.put_job(c.rt.config, job, args or {}, str(c.project_name()))
+        w.choose(["Workspace", "Scripts", dispatch.NAME])
     return {"job": job, "result": dispatch.answer(c.rt.config, job_id, 20), "verify": "verified"}

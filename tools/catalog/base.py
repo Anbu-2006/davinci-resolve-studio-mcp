@@ -75,6 +75,11 @@ class Catalog:
         self.fact(f"built:{source}", time.strftime("%Y-%m-%d %H:%M:%S"))
         return len(rows)
 
+    def change(self, entries: Iterable[dict[str, Any]]) -> None:
+        """Other contents for entries that are there; their source stays."""
+        with self.db:
+            self.db.executemany("update entries set data = ? where id = ?", [(json.dumps(e, ensure_ascii=False), e["id"]) for e in entries])
+
     def fact(self, key: str, value: str) -> None:
         with self.db:
             self.db.execute("insert or replace into facts values (?, ?)", (key, value))

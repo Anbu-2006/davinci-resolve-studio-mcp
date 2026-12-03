@@ -40,6 +40,16 @@ def best(e: dict[str, Any]) -> str:
     return min(e["routes"], key=lambda r: r["tier"])["via"] if e["routes"] else "none"
 
 
+def live(entries: list[dict[str, Any]]) -> str:
+    count = Counter(e["status"].get("live_result", "untested") for e in entries)
+    return " | ".join(str(count[k]) for k in ("verified", "called", "failed", "skipped", "untested"))
+
+
+def failed(entries: list[dict[str, Any]]) -> list[str]:
+    rows = sorted((e for e in entries if e["status"].get("live_result") == "failed"), key=lambda e: e["id"])
+    return ["", "## Failed live", "", "| Entry | Why |", "|---|---|", *(f"| {e['id']} | {e['status'].get('live_note', '').replace('|', '/')} |" for e in rows)]
+
+
 def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
     kinds = sorted({e["kind"] for e in entries})
     lines = [
@@ -49,18 +59,18 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
         "",
         "All numbers are counted by the script. The catalog itself stays on the user's computer.",
         "",
-        "| Kind | Entries | With a route | Without | Tried live |",
-        "|---|---|---|---|---|",
+        "| Kind | Entries | With a route | Without | Verified live | Called live | Failed live | Skipped | Untested |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for k in kinds:
         own = [e for e in entries if e["kind"] == k]
         routed = sum(bool(e["routes"]) for e in own)
-        tried = sum(e["status"].get("live_result", "untested") != "untested" for e in own)
-        lines.append(f"| {k} | {len(own)} | {routed} | {len(own) - routed} | {tried} |")
+        lines.append(f"| {k} | {len(own)} | {routed} | {len(own) - routed} | {live(own)} |")
     total, routed = len(entries), sum(bool(e["routes"]) for e in entries)
-    lines.append(f"| **All** | **{total}** | **{routed}** | **{total - routed}** | **{sum(e['status'].get('live_result', 'untested') != 'untested' for e in entries)}** |")
-    lines += ["", "A route means: there is a way to ask for it. It does not mean that it was tried.", "", "## Best route", "", "| Route | Entries |", "|---|---|"]
+    lines.append(f"| **All** | **{total}** | **{routed}** | **{total - routed}** | {live(entries)} |")
+    lines += ["", "A route means: there is a way to ask for it. It does not mean that it was tried.", "Verified: tried and read back. Called: Resolve took the call, its effect was not looked at. A keyboard command counts if a key can be given to it; keys were not pressed.", "", "## Best route", "", "| Route | Entries |", "|---|---|"]
     lines += [f"| {via} | {n} |" for via, n in sorted(Counter(best(e) for e in entries).items(), key=lambda x: -x[1])]
+    lines += failed(entries)
     missing = {k: v for k, v in NOT_READ_YET.items() if k not in kinds}
     lines += ["", "## Sources not read yet", ""]
     lines += [f"- {k}: {v}" for k, v in missing.items()] or ["none"]

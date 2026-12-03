@@ -44,7 +44,7 @@ OUTPUTS: dict[str, dict[str, Any]] = {
         server=TEXT,
         python=TEXT,
         connected=BOOL,
-        resolve=obj(product=TEXT, version=TEXT, page=TEXT, project={"type": ["string", "null"]}, project_may_be_changed=BOOL),
+        resolve=obj(product=TEXT, version=TEXT, page={"type": ["string", "null"]}, project={"type": ["string", "null"]}, project_may_be_changed=BOOL),
         settings=OBJ,
         folders=OBJ,
         problem=OBJ,
@@ -52,7 +52,7 @@ OUTPUTS: dict[str, dict[str, Any]] = {
     ),
     "state_snapshot": envelope(
         version=TEXT,
-        page=TEXT,
+        page={"type": ["string", "null"]},
         project=OBJ,
         timelines=many(HANDLE),
         open_timeline={"type": ["object", "null"]},

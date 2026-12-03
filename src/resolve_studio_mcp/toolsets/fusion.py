@@ -142,6 +142,12 @@ def fusion_comps(
     }
 
 
+def registered(c: Ctx, tool_id: str) -> bool:
+    """Resolve has some tools that its documentation does not list (modifiers such as PerturbNumber)."""
+    fusion = c.api(c.app, "Resolve.Fusion")
+    return bool(fusion and fusion.FindReg(tool_id))
+
+
 @tool("fusion", destructive=True)
 def edit_fusion(
     c: Ctx,
@@ -177,13 +183,18 @@ def edit_fusion(
         missing(tool_id=tool_id)
         known = c.rt.index.fusion_tools
         need(
-            not known or tool_id in known or "." in tool_id,
+            not known or tool_id in known or "." in tool_id or registered(c, tool_id),
             "BAD_ARGUMENTS",
             f"Unknown Fusion tool '{tool_id}'.",
             "Search the right ID with fusion_tools.",
         )
         have = set(tools_of(cp))
-        t = need(cp.AddTool(tool_id, -32768, -32768), "CALL_FAILED", f"Fusion did not add '{tool_id}'.")
+        cp.Lock()  # without it, tools such as Loader open a file window that blocks Resolve (measured on 21.2.0.6)
+        try:
+            t = cp.AddTool(tool_id, -32768, -32768)
+        finally:
+            cp.Unlock()
+        need(t, "CALL_FAILED", f"Fusion did not add '{tool_id}'.")
         if new_name or tool_name:
             t.SetAttrs({"TOOLS_Name": new_name or tool_name})
         return {"added": sorted(set(tools_of(cp)) - have), "tools": sorted(tools_of(cp))}

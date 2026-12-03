@@ -929,6 +929,27 @@ def test_fusion_call(box: Any) -> None:
     assert b.code("fusion_call", method="GetExpression", input_id="Size", item=b.item()) == "BAD_ARGUMENTS"
 
 
+def test_adding_a_loader_never_opens_a_window(box: Any) -> None:
+    b = box()
+    b.call("fusion_comps", action="add", item=b.item())
+    assert b.call("edit_fusion", op="add_tool", tool_id="Loader", item=b.item())["added"] == ["Loader1"]
+    assert b.call("edit_fusion", op="add_tool", tool_id="Blur", item=b.item())["ok"]  # it is unlocked again
+
+
+def test_status_works_without_an_open_page(box: Any) -> None:
+    """Resolve says None for the page while a window is open."""
+    import asyncio
+
+    import jsonschema
+
+    b = box()
+    b.app.page = None
+    out = b.raw("status")
+    tools = {t.name: t for t in asyncio.run(b.server.list_tools())}
+    jsonschema.validate(out.structuredContent, tools["status"].outputSchema)
+    jsonschema.validate(b.raw("state_snapshot").structuredContent, tools["state_snapshot"].outputSchema)
+
+
 def load_dispatch(b: Any) -> Any:
     """The script as it would run inside Resolve."""
     from resolve_studio_mcp import dispatch
@@ -956,6 +977,26 @@ def test_jobs_inside_resolve(box: Any, no_real_screen: Any, tmp_path: Path, monk
     for bad in ("License_Deactivate", "RunScript", ""):
         res = b.call("run_inside", action="run", job="fusion_action", args={"action": bad}, confirm=True)
         assert not res["ok"] and "not allowed" in res["error"]["message"], bad
+
+
+def test_a_new_script_is_found_the_second_time(box: Any, no_real_screen: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from resolve_studio_mcp import dispatch
+    from resolve_studio_mcp.errors import ResolveError
+
+    monkeypatch.setattr(dispatch, "scripts_folder", lambda: tmp_path / "Scripts")
+    monkeypatch.setattr("resolve_studio_mcp.toolsets.ui.time.sleep", lambda s: None)
+    b, w, tries = box(), no_real_screen, []
+    b.call("run_inside", action="install", confirm=True)
+    space = load_dispatch(b)
+
+    def choose() -> None:
+        tries.append(1)
+        if len(tries) == 1:
+            raise ResolveError("NOT_FOUND", "There is no menu item.")
+        space["main"](b.app)
+
+    w.on_choose = choose
+    assert b.call("run_inside", action="run", confirm=True)["ok"] and len(tries) == 2
 
 
 def test_forged_old_and_foreign_jobs_are_refused(box: Any, tmp_path: Path) -> None:

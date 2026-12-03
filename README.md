@@ -79,21 +79,24 @@ a Python of their own (about 2 GB, asks first). Motion graphics with transparenc
 - "Make a 9:16 version for Reels and render it."
 
 ## What works
-| Area | Way | Checked on a live Resolve 21.2 |
-|---|---|---|
-| Import, timelines, clips, tracks, markers | Resolve's own API | yes |
-| Whole edits from one plan | new timeline, compared with the plan | yes |
-| Split, insert, overwrite, ripple trim, fit to fill | built from API calls | yes |
-| Titles, zooms, reframing | Fusion | yes |
-| Color: CDL, LUTs, looks, log to Rec.709, versions, groups | API and files | yes |
-| Sound: voice isolation, loudness | Resolve's own API | yes |
-| Render in place | range render, import, placed above | yes |
-| Graphics with versions | pil, ffmpeg, HyperFrames, Blender, Manim (each optional) | yes |
-| Speed ramps, freeze, reverse, music under speech | ffmpeg, as a new file | yes |
-| Menus, keys, mouse | Windows only, off by default | yes |
-| Wheels, curves, qualifier, window, Magic Mask, fader, automation, subtitle style | mouse, with a recipe for each | yes, by hand with the tools |
-| Signed jobs inside Resolve | a small script in Resolve's Scripts menu, off by default | yes |
-| Speech to text, scenes, beats, faces | extra packages | no Resolve needed, tested |
+<!-- made by tools/catalog/readme.py -->
+Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-03.
+
+| What | In all | Worked | Failed | Not tried |
+|---|---|---|---|---|
+| This server's tools | 110 | 104 tried | | 6 |
+| Checks of these tools | 206 | 205 | 1 | 0 |
+| Effects | 261 | 159 | 1 | 101 |
+| Transitions | 67 | 67 | 0 | 0 |
+| Titles | 134 | 134 | 0 | 0 |
+| Generators | 187 | 44 | 0 | 143 |
+| Fusion tools | 522 | 522 | 0 | 0 |
+| Render codecs | 343 | 301 | 32 | 10 |
+| Keyboard commands (can be given a key) | 506 | 504 | 2 | 0 |
+| API methods (only calls that change something are logged; Resolve took them) | 530 | 90 | 0 | 440 |
+
+Details: [COVERAGE](docs/COVERAGE.md), [LIVE_TEST_REPORT](docs/LIVE_TEST_REPORT.md).
+<!-- end -->
 
 `capabilities` finds the right tool, effect, command or setting, and `guide` opens its help page.
 `routes` shows which ways are open on your computer. `perform` tries them in order: API, keys, menus. A way that fails halfway is undone first.

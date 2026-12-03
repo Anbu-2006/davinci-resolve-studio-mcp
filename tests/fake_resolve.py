@@ -1231,7 +1231,7 @@ class App(Fake):
         acts = {n: type("Action", (), {"ID": x, "Name": x})() for n, x in enumerate(names, 1)}
         manager = type("Manager", (), {"GetActions": lambda s: acts})()
         comp = lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]  # noqa: E731
-        return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager})()
+        return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager, "FindReg": lambda s, x: x == "PerturbNumber"})()
 
 
 # ------------------------------------------------------------------------------------------- Fusion
@@ -1296,9 +1296,18 @@ class Comp:
     def __init__(self) -> None:
         self.tools: list[FTool] = []
         self.ran: list[str] = []
+        self.locked = False
         self.AddTool("MediaOut").ConnectInput("Input", self.AddTool("MediaIn"))  # as in a new composition
 
+    def Lock(self) -> None:
+        self.locked = True
+
+    def Unlock(self) -> None:
+        self.locked = False
+
     def AddTool(self, reg: str, *a: Any) -> FTool:
+        if reg == "Loader" and not self.locked:
+            raise AssertionError("a file window would open and block Resolve")
         self.tools.append(FTool(self, reg))
         return self.tools[-1]
 

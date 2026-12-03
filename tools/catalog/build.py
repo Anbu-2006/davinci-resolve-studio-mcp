@@ -20,6 +20,7 @@ import live  # noqa: E402
 import manual  # noqa: E402
 import more  # noqa: E402
 import report  # noqa: E402
+import results  # noqa: E402
 import stub  # noqa: E402
 from base import ROOT, open_catalog, raw, stub_sha  # noqa: E402
 
@@ -113,6 +114,9 @@ def main() -> int:
             print("headings with the exact name of a tool or effect:", manual.link(heads, catalog.all()))
             catalog.put("manual", heads)
         everything = catalog.all()
+        found = {**results.from_log(Config.from_env().data_dir / "logs" / "audit.jsonl"), **results.from_sweep(ROOT / ".inventory" / version / "sweep.jsonl")}
+        print("live results:", results.apply(everything, found, version))
+        catalog.change(everything)
         wrong = report.problems(everything)
         print("problems:", len(wrong), wrong[:6])
         if data:

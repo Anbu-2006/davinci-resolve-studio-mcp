@@ -11,6 +11,11 @@
 - **The whole edit with checks:** `brief` and `edit_job`. The user approves the brief, the strategy and the final render, asked in the app
   itself. About 20 measured checks of a test render, at most three corrections, an honest list of what is left, and a report.
 - Fixed: the test render of `review` was refused by Resolve.
+- **Tried live, one by one:** every effect for video and sound, transition, title, generator, Fusion tool, render codec and keyboard command.
+  The README table is made from the two reports only.
+- Fixed: adding a Fusion tool such as Loader opened a file window that blocked Resolve.
+- Fixed: `status` failed while Resolve had no page open.
+- Fixed: Fusion tools that Resolve has but its documentation does not list were refused.
 - **A help page for every entry** (tools, tasks, effects, commands, settings, API methods): `guide(topic=<id>)`, or the resource
   `resolve-studio://cap/{id}`. 111 tools and more than 300 other entries have a written page; the rest says that it is auto-generated.
 - **Better search.** `capabilities` has filters (kinds, page, route, status), three levels of detail and pages of results. A small local

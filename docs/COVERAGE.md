@@ -4,28 +4,29 @@ Made by `python tools/catalog/build.py --live`. Resolve 21.2.0.6, API file 0157d
 
 All numbers are counted by the script. The catalog itself stays on the user's computer.
 
-| Kind | Entries | With a route | Without | Tried live |
-|---|---|---|---|---|
-| ai_feature | 76 | 6 | 70 | 0 |
-| api_method | 530 | 528 | 2 | 0 |
-| effect | 261 | 261 | 0 | 0 |
-| feature | 4370 | 370 | 4000 | 0 |
-| fusion_action | 200 | 62 | 138 | 0 |
-| fusion_input | 13347 | 13347 | 0 | 0 |
-| fusion_tool | 522 | 522 | 0 | 0 |
-| generator | 187 | 187 | 0 | 0 |
-| keyboard_command | 506 | 500 | 6 | 0 |
-| menu_item | 959 | 957 | 2 | 0 |
-| native_mcp_tool | 18 | 17 | 1 | 0 |
-| preset | 59 | 59 | 0 | 0 |
-| render_codec | 343 | 343 | 0 | 0 |
-| render_format | 30 | 30 | 0 | 0 |
-| setting_key | 1279 | 1279 | 0 | 0 |
-| title | 134 | 134 | 0 | 0 |
-| transition | 67 | 67 | 0 | 0 |
-| **All** | **22888** | **18669** | **4219** | **0** |
+| Kind | Entries | With a route | Without | Verified live | Called live | Failed live | Skipped | Untested |
+|---|---|---|---|---|---|---|---|---|
+| ai_feature | 76 | 6 | 70 | 0 | 0 | 0 | 0 | 76 |
+| api_method | 530 | 528 | 2 | 0 | 90 | 0 | 0 | 440 |
+| effect | 261 | 261 | 0 | 159 | 0 | 1 | 101 | 0 |
+| feature | 4370 | 370 | 4000 | 0 | 0 | 0 | 0 | 4370 |
+| fusion_action | 200 | 62 | 138 | 0 | 0 | 0 | 0 | 200 |
+| fusion_input | 13347 | 13347 | 0 | 0 | 0 | 0 | 0 | 13347 |
+| fusion_tool | 522 | 522 | 0 | 522 | 0 | 0 | 0 | 0 |
+| generator | 187 | 187 | 0 | 44 | 0 | 0 | 143 | 0 |
+| keyboard_command | 506 | 500 | 6 | 504 | 0 | 2 | 0 | 0 |
+| menu_item | 959 | 957 | 2 | 0 | 0 | 0 | 0 | 959 |
+| native_mcp_tool | 18 | 17 | 1 | 0 | 0 | 0 | 0 | 18 |
+| preset | 59 | 59 | 0 | 0 | 0 | 0 | 0 | 59 |
+| render_codec | 343 | 343 | 0 | 301 | 0 | 32 | 10 | 0 |
+| render_format | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 30 |
+| setting_key | 1279 | 1279 | 0 | 0 | 0 | 0 | 0 | 1279 |
+| title | 134 | 134 | 0 | 134 | 0 | 0 | 0 | 0 |
+| transition | 67 | 67 | 0 | 67 | 0 | 0 | 0 | 0 |
+| **All** | **22888** | **18669** | **4219** | 1731 | 90 | 35 | 254 | 20778 |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
+Verified: tried and read back. Called: Resolve took the call, its effect was not looked at. A keyboard command counts if a key can be given to it; keys were not pressed.
 
 ## Best route
 
@@ -38,6 +39,46 @@ A route means: there is a way to ask for it. It does not mean that it was tried.
 | keyboard | 536 |
 | file | 143 |
 | native_mcp | 17 |
+
+## Failed live
+
+| Entry | Why |
+|---|---|
+| effect:audio/audio/Audio FX/Fairlight FX/Foley Sampler | silent_failure |
+| keyboard_command:resolveCustomizedActions | the key is not in the export |
+| keyboard_command:sessionGrabLiveGradeFrame | the key is not in the export |
+| render_codec:m3u8/H264 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:m3u8/H264_NVIDIA | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/MPEG2_422 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/MPEG2_Main | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/PanasonicAVCIntra_1080_C200 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/PanasonicAVCIntra_720p_C100 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/PanasonicAVCIntra_720p_C200 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/PanasonicAVCIntra_720p_C50 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIC100_1280x720 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIC100_1920x1080 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIC300_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIC480_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIC50_1440x1080 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIV300_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVCIV480_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_100_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_140_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_200_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_25_1920x1080 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_35_1920x1080 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_50_1280x720 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_10bit_LONG_50_1920x1080 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_8bit_LONG_100_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_8bit_LONG_150_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_8bit_LONG_60_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_S_8bit_LONG_100A_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_S_8bit_LONG_100_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_S_8bit_LONG_150_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_S_8bit_LONG_50_1920x1080 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_S_8bit_LONG_60A_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:mxf_op1a/SonyXAVC_S_8bit_LONG_60_3840x2160 | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
+| render_codec:pavc/PanasonicAVCIntra_8k | Resolve refused Project.SetCurrentRenderFormatAndCodec (it returned False). |
 
 ## Sources not read yet
 

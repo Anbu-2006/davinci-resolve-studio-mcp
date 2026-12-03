@@ -103,6 +103,16 @@ async def routes(run: Any) -> None:
     macro = out / "m.setting"
     macro.write_text("{\n\tTools = ordered() {\n\t\tRSMCPBlur = Blur {\n\t\t\tInputs = { XBlurSize = Input { Value = 20, }, },\n\t\t},\n\t},\n}\n")
     await t("way: Fusion macro file", "file_apply", lambda d: d["added"] == ["RSMCPBlur"], path=str(macro), item=item)
+    await run.call("edit_fusion", op="add_tool", item=item, tool_id="Transform", tool_name="Swing", timeline=run.timeline)
+    await t("way: Fusion expression", "fusion_call", lambda d: d["verify"] == "verified", method="SetExpression", tool_name="Swing", input_id="Angle", args=["sin(time/10)*20"], item=item)
+    # ------------------------------------------------------------ brief and edit job: this client cannot ask a person
+    wish = {"goal": "A live test film", "video_type": "other", "target_seconds": 4, "sources": [str(clip_file)], "deliverables": [{"name": "wide", "width": 1280, "height": 720, "fps": 24}]}
+    film = await t("brief: create", "brief", lambda d: d["job"], action="create", name="live-test", brief=wish)
+    no = await run.call("brief", action="approve", job=film.get("job", ""), user_said="yes")
+    note("brief: the AI alone cannot approve", "brief", (no.get("error") or {}).get("code") == "CONFIRMATION_REQUIRED", no.get("error"))
+    await t("edit job: status", "edit_job", lambda d: d["next"].startswith("brief action=approve"), action="status", job=film.get("job", ""))
+    blocked = await run.call("edit_job", action="analyze", job=film.get("job", ""))
+    note("edit job: nothing happens without the approval", "edit_job", (blocked.get("error") or {}).get("code") == "CONFIRMATION_REQUIRED", blocked.get("error"))
     # ------------------------------------------------------------ keys and menus
     _, item = await fresh()
     await run.call("playhead", timecode="01:00:02:00")
