@@ -70,11 +70,14 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
     items = [e for e in without if e["kind"] == "menu_item"]
     if items:
         lines += ["", "### Menu items without a route", ""]
-        lines += [f"{len(items)} items. {why} ({n})" for why, n in Counter(e["no_route_reason"] for e in items).items()]
+        lines += [f"- {n} items: {why}" for why, n in Counter(e["no_route_reason"] for e in items).items()]
         lines += ["Instead: ask the user to choose it in the menu. The names are in the local catalog."]
     pages = [e for e in without if "/p" in e["id"]]
     if pages:
-        lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. No person has matched them to tools yet, so this part is not finished."]
+        lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. Each chapter was matched to a tool by hand, not each heading, so none of them counts as a route."]
+        area = Counter(e["provenance"].get("can", "") for e in pages)
+        names = {"yes": "a tool covers the chapter", "partly": "a tool covers a part of the chapter", "no": "not by script", "info": "explanation only, nothing to run", "": "not matched"}
+        lines += ["", "| Chapter | Headings |", "|---|---|", *[f"| {v} | {area[k]} |" for k, v in names.items() if area[k]], ""]
         lines += ["Instead: do it by hand, on the named page of the manual (p0053/2 is the second heading on page 53).", ""]
         lines += [", ".join(e["id"].split("/", 1)[1] for e in pages)]
     return "\n".join(lines) + "\n"

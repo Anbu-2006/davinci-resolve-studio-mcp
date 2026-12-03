@@ -122,3 +122,11 @@ def test_key_tools_are_marked_and_instructions_are_short(box: Any) -> None:
     assert len(server.INSTRUCTIONS) < 4096 and "capabilities(query) first" in server.INSTRUCTIONS
     for t in tools:
         assert len(t.description or "") < 4096, t.name
+
+
+def test_word_list_is_large_and_unambiguous() -> None:
+    lines = [x.split() for x in search.SYNONYMS.strip().splitlines()]
+    assert sum(len(x) - 1 for x in lines) >= 300
+    stems = [search.stem(w) for x in lines for w in x]
+    assert len(stems) == len(set(stems)), "a word stands in two lines"
+    assert all(search.words(w) == [search.stem(w)] for x in lines for w in x if w.isalpha())

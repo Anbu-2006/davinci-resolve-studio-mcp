@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+import chapters
 from base import entry
 
 PART_PAGE = {
@@ -106,28 +107,38 @@ def close_task(title: str, index: Any) -> str:
     return hit["call"] if best >= 0.6 else ""
 
 
+def chapter_numbers(rows: list[dict[str, Any]]) -> dict[int, tuple[str, str]]:
+    """The decisions by chapter, but only for the manual they were written for."""
+    found = sum(r["depth"] == 1 for r in rows), sum(r["depth"] >= 2 and not NOT_A_FEATURE.match(r["title"]) for r in rows)
+    return chapters.decisions() if found == chapters.MADE_FOR else {}
+
+
 def features(rows: list[dict[str, Any]], index: Any, version: str) -> list[dict[str, Any]]:
     """One entry for each heading that names something to do (the two lowest levels)."""
-    out, seen = [], {}
+    out, seen, chapter, known = [], {}, 0, chapter_numbers(rows)
     for r in rows:
+        chapter += r["depth"] == 1
         if r["depth"] < 2 or NOT_A_FEATURE.match(r["title"]):
             continue
         seen[r["page"]] = seen.get(r["page"], 0) + 1
         kind = "ai_feature" if AI.search(r["title"]) else "feature"
         title = STUDIO.sub("", r["title"]).strip()
         hint = close_task(title, index)
+        can, tool = known.get(chapter, ("", ""))
+        why = {"no": chapters.WHY_NOT, "info": chapters.WHY_INFO}.get(can, chapters.WHY_AREA if can else "Nobody matched this part of the manual to a tool.")
+        start = f"Start with {tool}" + (", which does only part of it. " if can == "partly" else ". ") if tool and can in ("yes", "partly") else ""
         out.append(
             entry(
                 kind,
                 f"manual/p{r['page']:04d}/{seen[r['page']]}",
                 label=title,
                 page=page_of(r["above"]),
-                no_route_reason="No person has matched this heading of the manual to a tool yet.",
-                workaround=(f"Maybe: {hint}. " if hint else "") + f"By hand: manual page {r['page']}.",
+                no_route_reason=why,
+                workaround=start + (f"Maybe: {hint}. " if hint and can != "info" else "") + f"By hand: manual page {r['page']}.",
                 requirements={"studio_only": title != r["title"]},
                 doc_ref=f"Reference Manual, page {r['page']}",
                 status={"documented": True, "live_result": "untested", "tested_build": version},
-                provenance={"source": "bookmarks of the reference manual", "under": r["above"]},
+                provenance={"source": "bookmarks of the reference manual", "under": r["above"], "chapter": chapter, "can": can, "start_with": tool if start else ""},
             )
         )
     return out

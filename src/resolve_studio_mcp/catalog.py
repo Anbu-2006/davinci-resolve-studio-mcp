@@ -54,6 +54,8 @@ def hit(e: dict[str, Any]) -> dict[str, Any]:
             out["needs"] = route["preconditions"]
     else:
         out |= {"route": "none", "why": e["no_route_reason"], "instead": e["workaround"]}
+        if e["provenance"].get("start_with"):
+            out["tools"] = [e["provenance"]["start_with"]]
     if e["requirements"].get("studio_only"):
         out["studio_only"] = True
     out["live_result"] = e["status"].get("live_result", "untested")

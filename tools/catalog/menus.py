@@ -24,7 +24,7 @@ from base import ROOT  # noqa: E402
 from resolve_studio_mcp.config import Config  # noqa: E402
 from resolve_studio_mcp.connection import Connection  # noqa: E402
 
-PAGES = ("media", "cut", "edit", "fusion", "color", "fairlight", "deliver")
+PAGES = ("media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo")
 EXPECTED = {"File", "Edit", "Timeline", "View", "Workspace", "Help"}  # otherwise the interface is not English
 EXPAND_COLLAPSE = 10005
 MAX_DEPTH = 3

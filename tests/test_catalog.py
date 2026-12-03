@@ -235,3 +235,27 @@ def test_menu_items_and_private_names() -> None:
     assert by["File > New Project"]["routes"] and by["File > New Project"]["page"] == ["edit"]
     assert not by["Mark > Add > Red"]["routes"] and by["Mark > Add > Red"]["pitfalls"]
     assert "must not close" in by["DaVinci Resolve > Quit DaVinci Resolve"]["no_route_reason"]
+
+
+def test_chapter_decisions_name_real_tools(specs: dict[str, Any]) -> None:
+    import chapters
+
+    d = chapters.decisions()
+    assert sorted(d) == list(range(1, 204))
+    for number, (can, tool) in d.items():
+        assert can in ("yes", "partly", "no", "info"), number
+        assert not tool or tool in specs, (number, tool)
+        assert (can in ("yes", "partly")) <= bool(tool), number  # a covered chapter names its tool
+
+
+def test_chapter_decisions_are_only_used_for_their_own_manual(monkeypatch: pytest.MonkeyPatch) -> None:
+    import chapters
+
+    rows = [{"depth": 1, "title": "A", "page": 1, "above": []}, {"depth": 2, "title": "Wide Things", "page": 2, "above": ["A", "A"]}]
+    assert manual.chapter_numbers(rows) == {}
+    monkeypatch.setattr(chapters, "MADE_FOR", (1, 1))
+    monkeypatch.setattr(chapters, "decisions", lambda: {1: ("partly", "set_item")})
+    from resolve_studio_mcp.index import CapabilityIndex
+
+    one = manual.features(rows, CapabilityIndex({}), "1")[0]
+    assert not one["routes"] and "Start with set_item, which does only part" in one["workaround"] and report.problems([one]) == []

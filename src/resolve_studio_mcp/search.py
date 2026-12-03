@@ -24,41 +24,151 @@ STOP = frozenset(
 KEEP = frozenset(["up", "out", "down", "all"])  # 'zoom out', 'all clips': only dropped when nothing else is left
 # Words an editor uses for the same thing. The first word of a line stands for the line.
 SYNONYMS = """
-blade razor slice split chop
-vertical portrait 9:16 reel reels tiktok shorts short story
+blade razor slice split chop splice sever scissor
+vertical portrait 9:16 reel tiktok
 square 1:1
-subtitle subtitles caption captions cc
-title text words lettering heading
-duck ducking sidechain
-louder loud volume loudness quiet quieter lufs level
-noise noisy hum hiss hiss denoise
-um uh filler fillers umm ahs stutter
-silence pause pauses silent quietness
-music song soundtrack track-music tune
-beat beats rhythm bpm tempo
-color colour grade grading
-export render deliver output encode
-undo revert rollback restore
-stabilize stabilise shaky shake wobbly jittery
-speed slow slowmo fast faster slower retime timelapse
-zoom punch scale enlarge
-green-screen greenscreen chroma chromakey keying keyer
-transition dissolve crossfade wipe
-effect effects fx plugin filter
-marker markers bookmark note
-bin bins folder folders
+subtitle caption cc srt vtt
+title text word lettering heading typography font typeface
+duck sidechain
+loud volume loudness quiet lufs gain amplitude
+noise noisy hum hiss rumble buzz crackle
+um uh filler umm ah stutter stammer
+silence pause silent quietness deadair
+music song soundtrack tune melody score jingle
+beat rhythm bpm tempo downbeat
+color colour grade hue tint chroma
+export render deliver output encode transcode bounce
+undo revert rollback restore backtrack
+stabilize stabilise shaky shake wobbly jitter judder handheld gimbal
+speed slow slowmo fast retime timelapse hyperlapse timewarp
+zoom punch scale enlarge magnify
+greenscreen keying chromakey bluescreen
+transition dissolve crossfade wipe morph
+effect fx plugin filter vfx ofx
+marker bookmark note annotation
+bin folder directory
 import ingest load
-delete remove erase
-picture image frame screenshot still
-voice voiceover narration speech
-person people face faces subject
-lut cube
-match same consistent
-compound nest nested
-proxy proxies
-backup copy-project
+delete remove erase trash discard
+picture image frame screenshot still snapshot
+voice voiceover narration speech dialogue dialog narrator
+person people face subject human
+lut cube lookup
+match same consistent equalise harmonize
+compound nest precompose precomp
+proxy optimized lowres
+backup archive
 transcript transcribe transcription
 youtube yt
+thumbnail cover poster
+logo watermark bug brand
+intro opener
+outro closing ending endcard
+vignette corner darken
+blur defocus soften bokeh
+sharpen crisp sharpness clarity
+brightness exposure luminance lightness brighten
+dark underexposed dim
+contrast punchy punchier
+saturation vibrance vivid
+warm orange tungsten
+cool cold bluish
+skin complexion
+sky clouds
+cinematic filmic movie film
+vintage retro nostalgic
+monochrome bw grayscale greyscale
+grain texture gritty
+glow bloom halation
+shadow dropshadow
+border outline stroke
+overlay superimpose
+opacity transparent transparency translucent alpha
+crop trimframe cutoff
+rotate tilt spin
+flip mirror
+resize resolution dimension
+framerate fps
+4k uhd
+hd 1080p fullhd
+landscape widescreen 16:9
+reverse backward rewind
+freeze hold
+fade ramp
+gap hole blank
+track layer lane
+timeline sequence
+footage rush
+interview talkinghead podcast
+broll cutaway
+angle camera cam
+multicam multicamera
+sync synchronize align
+microphone mic lavalier
+echo reverb roomtone
+eq equalizer
+compressor limiter
+stereo panning
+mono monaural
+mix mixdown premix
+mp4 h264 avc
+h265 hevc
+prores quicktime mov
+wav aiff pcm
+mp3 aac
+preset template
+project document
+save store
+rename retitle
+duplicate copy clone
+find search locate lookfor
+replace swap substitute
+relink reconnect offline
+missing lost
+metadata tag keyword
+rating star
+review qa inspect
+mistake error problem
+check verify validate
+compare difference diff
+preview show
+fix repair correct
+animate animation keyframe
+callout arrow pointer
+progress countdown
+lowerthird chyron nametag
+credit attribution
+license licence rights
+stock royaltyfree
+download fetch
+upload publish
+trailer teaser promo
+highlight recap
+montage compilation
+assemble stringout
+tighten condense
+trim shorten
+extend lengthen
+scene shotchange
+mask rotoscope matte
+node graph
+stream broadcast
+card sd
+tape vtr
+premiere adobe
+finalcut fcp
+avid mediacomposer
+aaf omf
+edl cmx
+otio opentimelineio
+xml fcpxml
+drp projectfile
+drx stillgrade
+cdl asc
+aces colorscience
+hdr dolby
+log slog clog vlog
+raw braw r3d
+gallery powergrade
 """
 _WORD = re.compile(r"[a-z]+|[0-9]+(?::[0-9]+)?")
 
