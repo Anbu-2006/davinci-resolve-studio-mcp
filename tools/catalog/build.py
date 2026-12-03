@@ -11,18 +11,41 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 import fusion  # noqa: E402
 import live  # noqa: E402
+import more  # noqa: E402
+import report  # noqa: E402
 import stub  # noqa: E402
-from base import open_catalog, raw  # noqa: E402
+from base import ROOT, open_catalog, raw, stub_sha  # noqa: E402
 
+from resolve_studio_mcp import indexer  # noqa: E402
 from resolve_studio_mcp.config import Config  # noqa: E402
 from resolve_studio_mcp.connection import Connection  # noqa: E402
 from resolve_studio_mcp.index import CapabilityIndex  # noqa: E402
 
 PROJECT = os.environ.get("RSMCP_LIVETEST_PROJECT", "MCP_TEST")
+
+
+def factory_keys(app: Any) -> str:
+    """The built-in shortcut list as text. The preset in use stays the same."""
+    before = app.GetCurrentKeyboardPreset()
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "factory.txt"
+        app.ExportKeyboardPreset("DaVinci Resolve", str(path))
+        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    if app.GetCurrentKeyboardPreset() != before:
+        raise SystemExit("The keyboard preset changed, which must never happen.")
+    return text
+
+
+def native_words() -> dict[str, str]:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import inventory
+
+    return inventory.NATIVE_IN_OUR_WORDS
 
 
 def main() -> int:
@@ -33,19 +56,20 @@ def main() -> int:
     if not index.available:
         print("Resolve's API file was not found, so there is nothing to build from.")
         return 2
-    data, reg = None, {}
+    data, reg, keys = None, {}, ""
     if args.live:
         conn = Connection(Config.from_env())
         try:
             data = conn.call(lambda app: live.collect(app, PROJECT, lambda c, m: index.method(c, m) is not None), "catalog", 180)
             reg = conn.call(fusion.registry, "Fusion registry", 180)
+            keys = conn.call(factory_keys, "keyboard export", 60)
         finally:
             conn.shutdown()
     version = data["version"] if data else index.data["source"]["scripting_changelog_latest"] or "unknown"
     catalog = open_catalog(version)
     try:
         catalog.fact("version", version)
-        catalog.fact("pyi_sha256", index.data["source"]["pyi_sha256"])
+        catalog.fact("pyi_sha256", stub_sha())
         print("methods:", catalog.put("stub methods", stub.methods(index)))
         print("option keys:", catalog.put("stub options", stub.option_keys(index)))
         if data:
@@ -59,10 +83,20 @@ def main() -> int:
             print("Fusion:", {k: v if isinstance(v, int) else len(v) for k, v in diff.items()})
             print("  only in Resolve:", diff["only_in_resolve"][:12])
             print("  only in the reference:", diff["only_in_reference"][:12])
+            print("keyboard:", catalog.put("keyboard", more.keyboard(keys, version)))
+            bundle = indexer.default_paths()["app"] / "Fusion" / "Templates" / "Templates.drfx"
+            if bundle.is_file():
+                print("templates:", catalog.put("templates", more.templates(more.template_names(bundle), version)))
+            print("native tools:", catalog.put("native", more.native(native_words(), version)))
             for cls, d in live.compare(data, index).items():
                 print(f"  {cls}: only in file {d['only_in_file'][:6]}, only on object {d['only_on_object'][:8]}")
             print("  lists that did not answer:", [k for k, v in data["lists"].items() if not live.good(v)])
-        print("counts:", catalog.counts())
+        everything = catalog.all()
+        wrong = report.problems(everything)
+        print("problems:", len(wrong), wrong[:6])
+        if data:
+            (ROOT / "docs" / "COVERAGE.md").write_text(report.markdown(everything, catalog.facts()), encoding="utf-8", newline="\n")
+        print("counts:", catalog.counts(), "all:", len(everything))
         print("file:", catalog.path.name)
     finally:
         catalog.close()

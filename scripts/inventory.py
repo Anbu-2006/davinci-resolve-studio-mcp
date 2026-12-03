@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import platform
@@ -77,6 +78,10 @@ def registered_pythons() -> list[str]:
     return out
 
 
+def fingerprint(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+
+
 def environment() -> list[tuple[str, str]]:
     paths = indexer.default_paths()
     return [
@@ -84,6 +89,7 @@ def environment() -> list[tuple[str, str]]:
         ("Resolve program", "found" if paths["app"].exists() else "missing"),
         ("Scripting library (fusionscript)", "found" if paths["lib"].is_file() else "missing"),
         ("API file (.pyi)", "found" if (paths["scripting"] / "DaVinciResolveScript.pyi").is_file() else "missing"),
+        ("API file fingerprint (SHA-256)", fingerprint(paths["scripting"] / "DaVinciResolveScript.pyi")),
         ("README.txt", "found" if (paths["scripting"] / "README.txt").is_file() else "not there since 21.1 (README.md instead)"),
         ("RESOLVE_SCRIPT_API", "set" if os.environ.get("RESOLVE_SCRIPT_API") else "not set (the server fills it in)"),
         ("RESOLVE_SCRIPT_LIB", "set" if os.environ.get("RESOLVE_SCRIPT_LIB") else "not set (the server fills it in)"),

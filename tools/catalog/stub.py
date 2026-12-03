@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from base import entry
@@ -68,14 +69,35 @@ def methods(index: Any) -> list[dict[str, Any]]:
     return out
 
 
-def option_keys(index: Any) -> list[dict[str, Any]]:
-    """The keys of every option table in the API file, and the methods that use the table."""
-    users: dict[str, list[str]] = {}
+def named(text: str, tables: Any) -> set[str]:
+    """The option tables named in a type, as whole words: 'list[AppendClipInfo]' -> {'AppendClipInfo'}."""
+    return {w for w in re.findall(r"[A-Za-z_]+[A-Za-z0-9_]*", text or "") if w in tables}
+
+
+def table_users(index: Any) -> dict[str, list[str]]:
+    """{table: methods that take it or answer with it}, also through tables inside tables."""
+    tables = index.typed_dicts
+    inside = {t: {n for f in i.get("fields", []) for n in named(str(f.get("type")), tables)} for t, i in tables.items()}
+    out: dict[str, list[str]] = {}
     for cls, info in index.classes.items():
         for m in info["methods"]:
-            for table in index.typed_dicts:
-                if table in f"{m['signature']} {m.get('returns') or ''}":
-                    users.setdefault(table, []).append(f"{cls}.{m['name']}")
+            todo = set(named(m.get("returns") or "", tables))
+            for p in m.get("params", []):
+                todo |= named(str(p.get("type")), tables)
+            seen: set[str] = set()
+            while todo:
+                table = todo.pop()
+                if table not in seen:
+                    seen.add(table)
+                    todo |= inside.get(table, set())
+            for table in sorted(seen):
+                out.setdefault(table, []).append(f"{cls}.{m['name']}")
+    return out
+
+
+def option_keys(index: Any) -> list[dict[str, Any]]:
+    """The keys of every option table in the API file, and the methods that use the table."""
+    users = table_users(index)
     out = []
     for table, info in index.typed_dicts.items():
         for f in info.get("fields", []):

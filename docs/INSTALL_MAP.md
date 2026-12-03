@@ -8,6 +8,7 @@ Made by `python scripts/inventory.py` on 2026-12-03. Source of each line: the pr
 | Resolve program | found |
 | Scripting library (fusionscript) | found |
 | API file (.pyi) | found |
+| API file fingerprint (SHA-256) | 0157d58c67961f7512236227b0692a8cb8986a9643794a35d00ffc30288fb37b |
 | README.txt | not there since 21.1 (README.md instead) |
 | RESOLVE_SCRIPT_API | not set (the server fills it in) |
 | RESOLVE_SCRIPT_LIB | not set (the server fills it in) |

@@ -1,0 +1,153 @@
+"""The catalog builder, on a small API file of our own. No Resolve and no Blackmagic file needed."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "tools/catalog"))
+import base  # noqa: E402
+import fusion  # noqa: E402
+import live  # noqa: E402
+import more  # noqa: E402
+import report  # noqa: E402
+import stub  # noqa: E402
+
+
+def method(name: str, params: list[dict[str, str]] | None = None, returns: str = "bool") -> dict[str, Any]:
+    return {
+        "name": name,
+        "signature": f"{name}()",
+        "params": params or [],
+        "returns": returns,
+        "doc": "",
+        "risk": "write",
+        "studio_only": False,
+        "added_in": "21.2",
+        "needs_extras": False,
+        "deprecated_in_readme": False,
+    }
+
+
+INDEX = SimpleNamespace(
+    classes={
+        "Resolve": {"methods": [method("Quit")], "constants": ["EXPORT_X"]},
+        "Pool": {"methods": [method("Append", [{"name": "x", "type": "list[Info]"}]), method("Read", returns="Outer | None")]},
+    },
+    typed_dicts={
+        "Info": {"fields": [{"name": "start", "type": "int"}]},
+        "Outer": {"fields": [{"name": "parts", "type": "list[Inner]"}]},
+        "Inner": {"fields": [{"name": "a", "type": "int"}]},
+        "InfoLonger": {"fields": [{"name": "b", "type": "int"}]},
+    },
+)
+
+
+def test_tables_are_matched_to_methods_also_inside_other_tables() -> None:
+    users = stub.table_users(INDEX)
+    assert users == {"Info": ["Pool.Append"], "Outer": ["Pool.Read"], "Inner": ["Pool.Read"]}  # InfoLonger only looks like Info
+
+
+def test_entries_have_a_route_or_a_reason() -> None:
+    rows = [*stub.methods(INDEX), *stub.option_keys(INDEX)]
+    assert report.problems(rows) == []
+    by_id = {e["id"]: e for e in rows}
+    assert not by_id["api_method:Resolve.Quit"]["routes"] and by_id["api_method:Resolve.Quit"]["no_route_reason"]
+    assert by_id["setting_key:Info.start"]["routes"][0]["call_template"] == "Pool.Append"
+    assert by_id["setting_key:InfoLonger.b"]["no_route_reason"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"routes": [], "no_route_reason": "", "workaround": "x"},
+        {"routes": [], "no_route_reason": "x", "workaround": ""},
+        {"routes": [{"via": "api"}]},
+        {"no_route_reason": "needs research", "workaround": "x"},
+        {"no_route_reason": "x", "workaround": "x", "provenance": {}},
+        {"no_route_reason": "x", "workaround": "x", "status": {"live_result": "verified"}},
+    ],
+)
+def test_the_check_finds_bad_entries(bad: dict[str, Any]) -> None:
+    assert report.problems([base.entry("feature", "x", **{"provenance": {"source": "t"}, **bad})])
+
+
+def test_unknown_fields_and_kinds_are_refused() -> None:
+    with pytest.raises(AssertionError):
+        base.entry("feature", "x", colour="red")
+    with pytest.raises(AssertionError):
+        base.entry("thing", "x")
+
+
+def test_a_source_replaces_only_its_own_entries(tmp_path: Path) -> None:
+    c = base.Catalog(tmp_path / "c.sqlite")
+    try:
+        c.put("one", [base.entry("feature", "a"), base.entry("feature", "b")])
+        c.put("two", [base.entry("preset", "p")])
+        c.put("one", [base.entry("feature", "b")])
+        assert [e["id"] for e in c.all()] == ["feature:b", "preset:p"] and c.counts() == {"feature": 1, "preset": 1}
+        assert "built:one" in c.facts()
+    finally:
+        c.close()
+
+
+def test_keyboard_lines() -> None:
+    text = "# a note\nresolveQuit := Ctrl+Q\neditCut := Ctrl+X | Shift+Del\nviewPlus := Ctrl++\nopenPrefs := Ctrl+,\nnoKey := \n#offCommand := F1\n"
+    rows = {r["id"]: r for r in more.parse_keys(text)}
+    assert rows["editCut"]["keys"] == ["Ctrl+X", "Shift+Del"] and rows["viewPlus"]["keys"] == ["Ctrl++"] and rows["openPrefs"]["keys"] == ["Ctrl+,"]
+    assert rows["noKey"]["keys"] == [] and rows["offCommand"]["switched_off"] and len(rows) == 6
+    entries = more.keyboard(text, "1")
+    assert report.problems(entries) == []
+    assert {e["id"] for e in entries if not e["routes"]} == {"keyboard_command:resolveQuit", "keyboard_command:offCommand"}
+    assert more.words_of("editMulticamCutToAngle1") == "edit multicam cut to angle 1"
+
+
+def test_templates_and_native_tools() -> None:
+    names = ["Edit/Titles/A.setting", "Edit/Titles/More/B.setting", "Edit/Transitions/C.setting", "Fusion/Shaders/D.setting"]
+    rows = more.templates(names, "1")
+    assert [e["kind"] for e in rows] == ["title", "title", "transition", "generator"] and report.problems(rows) == []
+    native = more.native({"run_script_unsafe": "x", "get_image": "y"}, "1")
+    assert report.problems(native) == [] and not native[0]["routes"] and native[1]["routes"]
+
+
+def test_fusion_tools_of_both_lists() -> None:
+    reg = {f"T{n}": {"REGI_ClassType": 3.0, "REGB_Hide": False, "REGS_Name": f"T{n}"} for n in range(7)}
+    reg["Hidden"] = {"REGI_ClassType": 3.0, "REGB_Hide": True}
+    reg["Viewer"] = {"REGI_ClassType": 9.0, "REGB_Hide": False}
+    reference = {f"T{n}": {"name": f"Tool {n}", "controls": [{"label": "Size", "ids": ["Size"]}]} for n in range(6)}
+    reference["Gone"] = {"name": "Gone", "controls": [{"label": "x", "ids": ["x"]}]}
+    diff = fusion.compare(reg, reference)
+    assert diff["only_in_resolve"] == ["T6"] and diff["only_in_reference"] == ["Gone"] and diff["tools_in_resolve"] == 7
+    rows = fusion.entries(reg, reference, "1")
+    assert report.problems(rows) == []
+    assert {e["id"] for e in rows if not e["routes"]} == {"fusion_tool:Gone", "fusion_input:Gone.x"}
+
+
+def test_live_lists_that_fail_do_not_stop_the_rest() -> None:
+    data = {
+        "version": "1",
+        "lists": {
+            "effects_video": [{"category": "fusion", "id": "g", "name": "Glow"}],
+            "effects_audio": {"error": "x"},
+            "render_formats": {"MP4": "mp4"},
+            "render_codecs": {"MP4": {"H.264": "H264"}},
+            "render_presets": ["YouTube"],
+            "project_settings": {"k": "v"},
+        },
+    }
+    rows = live.entries(data)
+    assert report.problems(rows) == []
+    assert {e["kind"] for e in rows} == {"effect", "render_format", "render_codec", "preset", "setting_key"}
+
+
+def test_coverage_document_is_clean() -> None:
+    text = (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8")
+    assert "needs research" not in text.lower() and "| **All** |" in text
+    for line in text.split("## Entries without a route")[1].splitlines():
+        if line.startswith("| ") and not line.startswith("| Entry"):
+            assert all(cell.strip() for cell in line.strip("|").split("|")), line

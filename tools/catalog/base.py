@@ -101,12 +101,16 @@ def data_dir() -> Path:
 
 def key_of(version: str) -> str:
     """Resolve version and fingerprint of its API file: if either changes, the catalog is built again."""
+    return f"{version}-{stub_sha()[:12]}"
+
+
+def stub_sha() -> str:
     import hashlib
 
     from resolve_studio_mcp import indexer
 
     stub = indexer.default_paths()["scripting"] / "DaVinciResolveScript.pyi"
-    return f"{version}-{hashlib.sha256(stub.read_bytes()).hexdigest()[:12]}"
+    return hashlib.sha256(stub.read_bytes()).hexdigest()
 
 
 def open_catalog(version: str) -> Catalog:
