@@ -216,6 +216,7 @@ class Screen:
 def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--pages", nargs="*", default=list(PAGES), choices=PAGES)
+    ap.add_argument("--selected", action="store_true", help="select every clip first (Ctrl+A) and keep the result apart")
     ap.add_argument("--seconds", type=float, default=520, help="stop after this time; run again to go on")
     args = ap.parse_args()
     conn, end = Connection(Config.from_env()), time.monotonic() + args.seconds
@@ -238,18 +239,24 @@ def main() -> int:
             conn.call(lambda app, p=page: app.OpenPage(p), "page", 30)
             time.sleep(2.0)
             screen.close_menus()
+            key = page
+            if args.selected:
+                key = page + "+selected"
+                screen.need_front()
+                screen.keys("^a")
+                time.sleep(0.8)
             names = [i.window_text() for i in screen.bar() if i.window_text()]
             if not set(names) >= EXPECTED:
                 raise Stop("The menus are not in English.")
             for name in names:
-                if name in done.get(page, {}):
+                if name in done.get(key, {}):
                     continue
                 if time.monotonic() > end:
                     print("time is up, run again to go on")
                     return 3
-                done.setdefault(page, {})[name] = screen.menu(name)
+                done.setdefault(key, {})[name] = screen.menu(name)
                 file.write_text(json.dumps(done, indent=1, ensure_ascii=False), encoding="utf-8")
-            for name, rows in done[page].items():
+            for name, rows in done[key].items():
                 if time.monotonic() > end:
                     print("time is up, run again to go on")
                     return 3
@@ -257,7 +264,7 @@ def main() -> int:
                 file.write_text(json.dumps(done, indent=1, ensure_ascii=False), encoding="utf-8")
                 if left:
                     print(f"  {page} > {name}: {left} submenus still not read")
-            print(page, {n: len(x) for n, x in done[page].items()})
+            print(page, {n: len(x) for n, x in done[key].items()})
         print("finished:", sorted(done))
         return 0
     except Stop as exc:

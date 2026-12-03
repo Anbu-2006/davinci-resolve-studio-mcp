@@ -232,9 +232,28 @@ def test_menu_items_and_private_names() -> None:
     assert report.problems(made) == [] and "Secret client" not in str(made)
     by = {e["id"].split(":", 1)[1]: e for e in made}
     assert set(by) == {"File > New Project", "Mark > Add > Red", "DaVinci Resolve > Quit DaVinci Resolve"}
-    assert by["File > New Project"]["routes"] and by["File > New Project"]["page"] == ["edit"]
-    assert not by["Mark > Add > Red"]["routes"] and by["Mark > Add > Red"]["pitfalls"]
-    assert "must not close" in by["DaVinci Resolve > Quit DaVinci Resolve"]["no_route_reason"]
+    assert [r["executor"] for r in by["File > New Project"]["routes"]] == ["keyboard_command", "menu"] and by["File > New Project"]["page"] == ["edit"]
+    assert [r["executor"] for r in by["Mark > Add > Red"]["routes"]] == ["menu"] and by["Mark > Add > Red"]["pitfalls"]
+    assert "never chooses" in by["DaVinci Resolve > Quit DaVinci Resolve"]["no_route_reason"]
+
+
+def test_discovery_keeps_only_what_changed() -> None:
+    import discover
+
+    a = {"project": {"x": "1", "y": "2"}, "clip": {"Zoom": 1}}
+    b = {"project": {"x": "1", "y": "3"}, "clip": {"Zoom": 1}, "timeline": {"new": 5}}
+    assert discover.difference(a, b) == [
+        {"where": "project", "key": "y", "before": "2", "after": "3"},
+        {"where": "timeline", "key": "new", "before": None, "after": 5},
+    ]
+
+
+def test_second_guide_has_its_own_ids() -> None:
+    from resolve_studio_mcp.index import CapabilityIndex
+
+    rows = [{"depth": 1, "title": "AI Blemish Removal", "page": 4, "above": ["Photo"]}]
+    made = manual.features(rows, CapabilityIndex({}), "1", book="new21", lowest=1)
+    assert made[0]["id"] == "ai_feature:new21/p0004/1" and "New Features" in made[0]["doc_ref"] and report.problems(made) == []
 
 
 def test_chapter_decisions_name_real_tools(specs: dict[str, Any]) -> None:

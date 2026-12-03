@@ -10,6 +10,8 @@ from typing import Any
 
 from base import entry
 
+from resolve_studio_mcp import screen
+
 LINE = re.compile(r"^(?P<off>#?)\s*(?P<id>[A-Za-z][\w.]*)\s*:=\s*(?P<keys>.*?)\s*$")
 PAGE_OF = {
     "media": "media",
@@ -178,7 +180,7 @@ def menu_paths(data: dict[str, dict[str, list[dict[str, Any]]]]) -> dict[tuple[s
 
 
 def menus(data: dict[str, Any], keys: str, version: str) -> list[dict[str, Any]]:
-    """A menu item gets a route only if exactly one keyboard command has the same letters as its path."""
+    """Every menu item has the menu tool; the key comes first if exactly one keyboard command has the same letters as its path."""
     commands: dict[str, list[dict[str, Any]]] = {}
     for k in parse_keys(keys):
         if not k["switched_off"] and k["id"] != "resolveQuit":
@@ -187,26 +189,32 @@ def menus(data: dict[str, Any], keys: str, version: str) -> list[dict[str, Any]]
     for path, pages in sorted(menu_paths(data).items()):
         found = {k["id"]: k for text in (path[0] + path[-1], "".join(path)) for k in commands.get(letters(text), [])}
         one = next(iter(found.values())) if len(found) == 1 else None
-        closes = letters(path[-1]).startswith("quit")
-        route = {
+        closes = screen.refused(list(path))
+        key = {
             "tier": 8,
             "via": "keyboard",
             "executor": "keyboard_command",
-            "call_template": f"keyboard_command action=press shortcut={one['keys'][0]}" if one and one["keys"] else "needs a key first: RSMCP keyboard preset",
+            "call_template": f"keyboard_command action=press command={one['id']}" if one else "",
             "preconditions": ["RESOLVE_STUDIO_MCP_ENABLE_UI=1", "Resolve is in front", "no dialog is open"],
             "risk": "destructive" if re.search(r"delete|remove|clear|reset|close", path[-1], re.I) else "additive",
             "verifier": "read the state with the API, or look at a frame",
         }
-        why = "The AI must not close Resolve." if closes else "The server has no tool that uses menus yet, and no keyboard command has the same name."
+        line = key | {
+            "tier": 9,
+            "via": "uia",
+            "executor": "menu",
+            "call_template": f"menu action=choose path={list(path)}",
+            "preconditions": [*key["preconditions"], "English interface"],
+        }
         out.append(
             entry(
                 "menu_item",
                 " > ".join(path),
                 label=path[-1],
-                page=sorted(pages),
-                routes=[route] if one and not closes else [],
-                no_route_reason="" if one and not closes else why,
-                workaround="" if one and not closes else ("Ask the user to close it." if closes else "Ask the user to choose it in the menu."),
+                page=sorted({p.split("+")[0] for p in pages}),
+                routes=[] if closes else [*([key] if one and one["keys"] else []), line],
+                no_route_reason="This server never chooses it: it closes Resolve or deletes or resets something for good." if closes else "",
+                workaround="Ask the user to do it." if closes else "",
                 pitfalls=[] if pages else ["It was greyed out on every page when the menus were read."],
                 status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version},
                 provenance={"source": "Windows UI Automation"} | ({"keyboard_command": one["id"]} if one else {}),

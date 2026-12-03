@@ -113,12 +113,15 @@ def chapter_numbers(rows: list[dict[str, Any]]) -> dict[int, tuple[str, str]]:
     return chapters.decisions() if found == chapters.MADE_FOR else {}
 
 
-def features(rows: list[dict[str, Any]], index: Any, version: str) -> list[dict[str, Any]]:
+BOOKS = {"manual": "Reference Manual", "new21": "New Features Guide 21"}
+
+
+def features(rows: list[dict[str, Any]], index: Any, version: str, book: str = "manual", lowest: int = 2) -> list[dict[str, Any]]:
     """One entry for each heading that names something to do (the two lowest levels)."""
-    out, seen, chapter, known = [], {}, 0, chapter_numbers(rows)
+    out, seen, chapter, known = [], {}, 0, chapter_numbers(rows) if book == "manual" else {}
     for r in rows:
         chapter += r["depth"] == 1
-        if r["depth"] < 2 or NOT_A_FEATURE.match(r["title"]):
+        if r["depth"] < lowest or NOT_A_FEATURE.match(r["title"]):
             continue
         seen[r["page"]] = seen.get(r["page"], 0) + 1
         kind = "ai_feature" if AI.search(r["title"]) else "feature"
@@ -130,15 +133,15 @@ def features(rows: list[dict[str, Any]], index: Any, version: str) -> list[dict[
         out.append(
             entry(
                 kind,
-                f"manual/p{r['page']:04d}/{seen[r['page']]}",
+                f"{book}/p{r['page']:04d}/{seen[r['page']]}",
                 label=title,
                 page=page_of(r["above"]),
                 no_route_reason=why,
-                workaround=start + (f"Maybe: {hint}. " if hint and can != "info" else "") + f"By hand: manual page {r['page']}.",
+                workaround=start + (f"Maybe: {hint}. " if hint and can != "info" else "") + f"By hand: {BOOKS[book]}, page {r['page']}.",
                 requirements={"studio_only": title != r["title"]},
-                doc_ref=f"Reference Manual, page {r['page']}",
+                doc_ref=f"{BOOKS[book]}, page {r['page']}",
                 status={"documented": True, "live_result": "untested", "tested_build": version},
-                provenance={"source": "bookmarks of the reference manual", "under": r["above"], "chapter": chapter, "can": can, "start_with": tool if start else ""},
+                provenance={"source": f"bookmarks of the {BOOKS[book]}", "under": r["above"], "chapter": chapter, "can": can, "start_with": tool if start else ""},
             )
         )
     return out

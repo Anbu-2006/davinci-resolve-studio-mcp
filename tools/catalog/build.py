@@ -98,6 +98,9 @@ def main() -> int:
             book = indexer.default_paths()["app"] / "Documents" / "DaVinci Resolve.pdf"
             rows = manual.headings(book) if book.is_file() else []
             print("manual headings:", len(rows), "entries:", catalog.put("manual", manual.features(rows, index, version)))
+            guide = ROOT / ".inventory" / version / "docs" / "new_features_21.pdf"
+            if guide.is_file():
+                print("new features:", catalog.put("new features", manual.features(manual.headings(guide), index, version, "new21", 1)))
             seen = ROOT / ".inventory" / version / "menus.json"
             if seen.is_file():
                 print("menu items:", catalog.put("menus", more.menus(json.loads(seen.read_text(encoding="utf-8")), keys, version)))
