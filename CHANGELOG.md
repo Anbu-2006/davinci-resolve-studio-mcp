@@ -1,4 +1,14 @@
 # Changelog
+## Not released yet
+- **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,
+  `external_render` (graphics with versions from pil, ffmpeg, HyperFrames, Blender or Manim).
+- **Keys, menus and mouse** (Windows, off by default): `menu`, `keyboard_command`, `ui_look`, `ui_locate`, `ui_screen`, with eight recipes.
+- **Signed jobs inside Resolve** (off by default): `run_inside`.
+- **The next way takes over.** `perform` tries scripts, keys and menus in order and undoes a half-done try. `routes` shows what is open.
+- **Log to Rec.709** LUTs for S-Log3, V-Log, LogC3, Canon Log 3 and DaVinci Intermediate, calculated from published formulas.
+- Fixed: Resolve started by the server was closed together with the AI app. It now stays open.
+- Fixed: importing a Fusion composition replaced the old one without asking. It now asks and keeps a copy.
+- The live test now covers every way to work, with pictures before and after.
 ## 0.2.0
 - **Plan first.** Every change is a dry run. It gives a plan and a token that works once, for five minutes, for exactly that plan.
 - **Named timeline.** A change names its timeline by its handle. Snapshots before each change, with a list of changes and a way back.

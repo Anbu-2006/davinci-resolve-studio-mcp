@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from resolve_studio_mcp import external
+from resolve_studio_mcp.config import Config
 from resolve_studio_mcp.errors import ResolveError
 
 NEEDS_FFMPEG = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
@@ -46,9 +47,31 @@ def test_blender_never_runs_scripts_of_the_file(tmp_path: Path, monkeypatch: pyt
     monkeypatch.setattr(external, "blender", lambda: "blender")
     (tmp_path / "s.blend").write_bytes(b"x")
     cmd = external.command("blender", external.clean({"blend": str(tmp_path / "s.blend"), **SMALL}), tmp_path, tmp_path / "x.mov")
-    assert "--disable-autoexec" in cmd and "-P" not in cmd and cmd[cmd.index("-e") + 1] == "12"
+    assert "--disable-autoexec" in cmd and "-P" not in cmd and "resolution_x = 160" in cmd[cmd.index("--python-expr") + 1] and cmd[cmd.index("-e") + 1] == "12"
     with pytest.raises(ResolveError):
         external.command("blender", external.clean({"blend": str(tmp_path / "none.blend")}), tmp_path, tmp_path / "x.mov")
+
+
+def test_outside_programs_do_not_get_the_python_settings_for_resolve(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    from resolve_studio_mcp import mediatools
+
+    seen: list[dict[str, str]] = []
+    monkeypatch.setenv("PYTHONHOME", "x")
+    monkeypatch.setenv("PYTHONPATH", "y")
+    class Proc:
+        def __init__(self, cmd: list[str], **kw: Any) -> None:
+            seen.append(kw["env"])
+
+        def poll(self) -> int:
+            return 0
+
+    monkeypatch.setattr(mediatools.subprocess, "Popen", Proc)
+    jobs = mediatools.Jobs(Config(data_dir=tmp_path, output_dir=tmp_path))
+    for program in ("manim", sys.executable):
+        jobs.start("x", [program], lambda _: {})
+    assert all("PYTHONHOME" not in e for e in seen) and "PYTHONPATH" not in seen[0] and seen[1]["PYTHONPATH"] == "y"
 
 
 def test_manim_needs_permission_for_scripts(box: Any, tmp_path: Path) -> None:
@@ -130,6 +153,14 @@ def test_render_in_place_switches_clips_back_on_after_a_failure(box: Any, monkey
 
 
 # ------------------------------------------------------------------------------------ several ways
+def fast(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Waiting takes no time: every look at the clock is one second later."""
+    from types import SimpleNamespace
+
+    clock = iter(range(10**9))
+    monkeypatch.setattr("resolve_studio_mcp.toolsets.fallback.time", SimpleNamespace(sleep=lambda s: None, monotonic=lambda: float(next(clock))))
+
+
 def mid(b: Any) -> int:
     return int(b.app.project.current.tracks["video"][0][0].start - 86400 + 5)
 
@@ -183,7 +214,7 @@ def test_a_half_done_way_stops_everything(box: Any, no_real_screen: Any, monkeyp
     tl = b.app.project.current
     tl.tracks["audio"][0].clear()
     b.app.broken["drop_appends"] = "yes"  # the trim works, the second half never arrives
-    monkeypatch.setattr("resolve_studio_mcp.toolsets.fallback.time.sleep", lambda s: None)
+    fast(monkeypatch)
     res = b.call("perform", operation="split", frame=mid(b), confirm=True)
     assert not res["ok"] and "halfway" in res["error"]["message"] and "timeline_versions" in res["error"]["fix"], res
     log = no_real_screen.log  # undo did not help here: every step is given back, and no second way is tried on top
@@ -205,7 +236,7 @@ def test_a_half_done_way_is_undone_and_the_next_one_works(box: Any, no_real_scre
     first = tl.tracks["video"][0][0]
     start, frames = first.start, first.frames
     b.app.broken["drop_appends"] = "yes"
-    monkeypatch.setattr("resolve_studio_mcp.toolsets.fallback.time.sleep", lambda s: None)
+    fast(monkeypatch)
 
     def press(self: Any, combo: str) -> None:
         w.log.append(combo)
@@ -253,6 +284,73 @@ def test_a_split_is_all_or_nothing(box: Any, no_real_screen: Any) -> None:
     finally:
         w.press = old
     assert done["via"] == "keyboard" and done["verify"] == "verified", done
+
+
+def test_undo_waits_for_a_slow_resolve(box: Any, no_real_screen: Any) -> None:
+    """Resolve shows each step late. Pressing on would go back too far."""
+    import threading
+
+    b, w = box(), no_real_screen
+    tl = b.app.project.current
+    snap = b.call("timeline_versions", action="snapshot", timeline=b.tl())["snapshot"]
+    first = tl.tracks["video"][0][0]
+    frames = first.frames
+    first.frames = frames - 2
+
+    def slow(self: Any, combo: str) -> None:
+        w.log.append(combo)
+        threading.Timer(0.6, lambda: setattr(first, "frames", first.frames + 1)).start()
+
+    old, w.press = w.press, slow
+    try:
+        done = b.call("perform", operation="undo", snapshot=snap, confirm=True)
+    finally:
+        w.press = old
+    assert done["verify"] == "verified" and w.log == ["Ctrl+Z"] * 2 and first.frames == frames, done
+
+
+def test_undo_goes_on_after_another_window_came_in_front(box: Any, no_real_screen: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    b, w = box(), no_real_screen
+    fast(monkeypatch)
+    snap = b.call("timeline_versions", action="snapshot", timeline=b.tl())["snapshot"]
+    first = b.app.project.current.tracks["video"][0][0]
+    first.frames -= 2
+    other = [True]
+
+    def press(self: Any, combo: str) -> None:
+        if other[0]:
+            other[0] = False
+            raise ResolveError("UI_NOT_FOREGROUND", "Resolve is not the window in front.")
+        w.log.append(combo)
+        first.frames += 1
+
+    old, w.press = w.press, press
+    try:
+        done = b.call("perform", operation="undo", snapshot=snap, confirm=True)
+    finally:
+        w.press = old
+    assert done["verify"] == "verified" and w.log == ["Ctrl+Z"] * 2, done
+
+
+def test_undo_stops_when_the_timeline_is_gone(box: Any, no_real_screen: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from resolve_studio_mcp.toolsets import fallback
+
+    b, w = box(), no_real_screen
+    snap = b.call("timeline_versions", action="snapshot", timeline=b.tl())["snapshot"]
+    b.app.project.current.tracks["video"][0][0].frames -= 2
+    real, gone = fallback.state, [False]
+    monkeypatch.setattr(fallback, "state", lambda p: None if gone[0] else real(p))
+
+    def press(self: Any, combo: str) -> None:
+        w.log.append(combo)
+        gone[0] = combo == "Ctrl+Z"
+
+    old, w.press = w.press, press
+    try:
+        res = b.call("perform", operation="undo", snapshot=snap, confirm=True)
+    finally:
+        w.press = old
+    assert not res["ok"] and w.log == ["Ctrl+Z", "Ctrl+Shift+Z"], res
 
 
 def test_undo_goes_back_to_a_snapshot(box: Any, no_real_screen: Any) -> None:

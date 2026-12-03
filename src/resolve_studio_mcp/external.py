@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -64,8 +65,8 @@ def write_manifest(folder: Path, version: int, engine: str, spec: dict[str, Any]
 
 
 def blender() -> str | None:
-    own = shutil.which("blender")
-    if own:
+    own = os.environ.get("RESOLVE_STUDIO_MCP_BLENDER") or shutil.which("blender")
+    if own and Path(own).is_file():
         return own
     base = Path("C:/Program Files/Blender Foundation")
     found = sorted(base.glob("Blender */blender.exe")) if base.is_dir() else []
@@ -95,12 +96,20 @@ def command(engine: str, spec: dict[str, Any], work: Path, out: Path) -> list[st
         source = FFMPEG_SOURCES[spec["source"]].format(**values, color=str(spec["color"])[:7], hex=str(spec["color"])[1:7])
         return [program("ffmpeg"), "-y", "-v", "error", "-f", "lavfi", "-i", source, "-frames:v", str(frames_of(spec)), *PRORES, str(out)]
     if engine == "blender":
-        exe = need(blender(), "DEPENDENCY_MISSING", "Blender is not installed.", "Install it: winget install BlenderFoundation.Blender.")
+        exe = need(blender(), "DEPENDENCY_MISSING", "Blender is not installed.", "Install it: winget install BlenderFoundation.Blender, or set RESOLVE_STUDIO_MCP_BLENDER to blender.exe.")
         scene = Path(str(spec.get("blend", "")))
         need(scene.is_file() and scene.suffix == ".blend", "NOT_FOUND", "spec.blend must be a .blend file.")
-        # scripts inside the file are not run; the pictures are put together afterwards
+        # scripts inside the file are not run; only these fixed settings, made of checked numbers
+        fps = float(spec["fps"])
+        whole = round(fps) if abs(fps - round(fps)) < 0.001 else math.ceil(fps)
+        setup = (
+            "import bpy; r = bpy.context.scene.render; "
+            f"r.resolution_x = {int(spec['width'])}; r.resolution_y = {int(spec['height'])}; r.resolution_percentage = 100; "
+            f"r.fps = {whole}; r.fps_base = {whole / fps:.9f}; r.film_transparent = {bool(spec.get('transparent', True))}; "
+            "r.use_sequencer = False; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'"
+        )
         pictures = work / "frame_####"
-        return [str(exe), "-b", str(scene), "--disable-autoexec", "-o", str(pictures), "-F", "PNG", "-s", "1", "-e", str(frames_of(spec)), "-a"]
+        return [str(exe), "-b", str(scene), "--disable-autoexec", "--python-expr", setup, "-o", str(pictures), "-s", "1", "-e", str(frames_of(spec)), "-a"]
     if engine == "manim":
         exe = need(manim(), "DEPENDENCY_MISSING", "Manim is not installed.", "Install it: uv tool install manim.")
         script, scene_name = Path(str(spec.get("script", ""))), str(spec.get("scene", ""))

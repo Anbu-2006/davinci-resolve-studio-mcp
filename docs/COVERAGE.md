@@ -20,10 +20,10 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | preset | 59 | 59 | 0 | 0 |
 | render_codec | 343 | 343 | 0 | 0 |
 | render_format | 30 | 30 | 0 | 0 |
-| setting_key | 1311 | 1311 | 0 | 0 |
+| setting_key | 1279 | 1279 | 0 | 0 |
 | title | 134 | 134 | 0 | 0 |
 | transition | 67 | 67 | 0 | 0 |
-| **All** | **22920** | **18701** | **4219** | **0** |
+| **All** | **22888** | **18669** | **4219** | **0** |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
 
@@ -33,7 +33,7 @@ A route means: there is a way to ask for it. It does not mean that it was tried.
 |---|---|
 | fusion | 14212 |
 | none | 4219 |
-| api | 2872 |
+| api | 2840 |
 | uia | 921 |
 | keyboard | 536 |
 | file | 143 |

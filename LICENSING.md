@@ -22,6 +22,8 @@ They are started as separate programs. Nothing of them is copied into this proje
 | yt-dlp | Unlicense | downloads you have the rights for |
 | ffmpeg-skill (kajisho5) | MIT | silence and loudness, optional |
 | HyperFrames (HeyGen) | Apache-2.0 | transparent motion graphics |
+| Blender | GPL | 3D graphics, optional, started as its own program |
+| Manim | MIT | animations, optional, started as its own program |
 | GSAP | its own free licence, see gsap.com | loaded by the ready-made overlay styles |
 
 ## Ideas

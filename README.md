@@ -57,7 +57,7 @@ The AI starts with about 35 tools and can load more when it needs them (`activat
 | `analysis` | on demand | speech to text, pauses, scenes, beats, loudness, faces (extra programs needed) |
 | `ingest` | on demand | downloads you have the rights for, stock media, licence list |
 | `overlay` | on demand | transparent motion graphics rendered outside Resolve |
-| `ui` | on demand | key presses, off unless you allow it |
+| `ui` | on demand | menus, keys, mouse, jobs inside Resolve; off unless you allow it |
 | `advanced` | on demand | API lookup, presets, Extras, cloud, card copies |
 
 [docs/API_COVERAGE.md](docs/API_COVERAGE.md) lists every Resolve API method and the tool that uses it.
@@ -79,23 +79,30 @@ a Python of their own (about 2 GB, asks first). Motion graphics with transparenc
 - "Make a 9:16 version for Reels and render it."
 
 ## What works
-| Area | Way | Checked on a live Resolve |
+| Area | Way | Checked on a live Resolve 21.2 |
 |---|---|---|
-| Import, timelines, clips, tracks, markers | Resolve's own API | not yet |
-| Whole edits from one plan | new timeline, compared with the plan | not yet |
-| Titles, zooms, reframing | Fusion | not yet |
-| Color: CDL, LUTs, looks, versions, groups | Resolve's own API | not yet |
-| Sound: voice isolation, loudness | Resolve's own API | not yet |
-| Music under speech | ffmpeg, as a new file | no Resolve needed, tested |
-| Speech to text, scenes, beats, faces | extra packages | tested without the packages |
-| Checks of finished files | ffmpeg | no Resolve needed, tested |
-| Transparent overlays | HyperFrames | not yet |
+| Import, timelines, clips, tracks, markers | Resolve's own API | yes |
+| Whole edits from one plan | new timeline, compared with the plan | yes |
+| Split, insert, overwrite, ripple trim, fit to fill | built from API calls | yes |
+| Titles, zooms, reframing | Fusion | yes |
+| Color: CDL, LUTs, looks, log to Rec.709, versions, groups | API and files | yes |
+| Sound: voice isolation, loudness | Resolve's own API | yes |
+| Render in place | range render, import, placed above | yes |
+| Graphics with versions | pil, ffmpeg, HyperFrames, Blender, Manim (each optional) | yes |
+| Speed ramps, freeze, reverse, music under speech | ffmpeg, as a new file | yes |
+| Menus, keys, mouse | Windows only, off by default | yes |
+| Wheels, curves, qualifier, window, Magic Mask, fader, automation, subtitle style | mouse, with a recipe for each | yes, by hand with the tools |
+| Signed jobs inside Resolve | a small script in Resolve's Scripts menu, off by default | yes |
+| Speech to text, scenes, beats, faces | extra packages | no Resolve needed, tested |
+
+`routes` shows which ways are open on your computer. `perform` tries them in order: API, keys, menus. A way that fails halfway is undone first.
 
 Results of a live test go to [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).
 
 ## What Resolve does not allow
-Scripts cannot use the razor, insert or overwrite edits, build color nodes, move wheels or curves, use the mixer, change most plugin
-settings, draw Magic Mask strokes or run trackers. The AI is told about these limits (`guide` topic `quirks`).
+Scripts cannot build color nodes, use the mixer, change most plugin settings or run trackers. Some of this works with keys, menus or the
+mouse, if you turn them on. Those ways are slower and break more easily: panels move, and other windows can come in front. The AI is told
+about these limits (`guide` topic `quirks`).
 
 ## Safety
 - **Plan first.** A change does nothing at first. It returns a plan and a token. The token works once, for five minutes, and only
@@ -109,7 +116,7 @@ settings, draw Magic Mask strokes or run trackers. The AI is told about these li
 - **Read back.** Each answer says `verified`, `silent_failure` (Resolve said yes but nothing changed), `contradiction`,
   `mismatch` or `unverifiable`.
 - **Files.** Written only to the server's folders and the ones you allow.
-- **Off unless you turn it on:** Fusion scripts, keyboard commands, starting Resolve. The network is off unless you turn it on.
+- **Off unless you turn it on:** Fusion scripts, jobs inside Resolve, menus, keys and mouse, starting Resolve. The network is off unless you turn it on.
 
 One thing to know: the AI sends the token itself. Your AI app should show you each tool call, so read the plan before you allow it.
 
@@ -119,13 +126,14 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_PROJECTS` | projects that may be changed, separated by commas; `*` = all | none |
 | `RESOLVE_STUDIO_MCP_TOOLSETS` | see above | core,edit |
 | `RESOLVE_STUDIO_MCP_READONLY` | `1` removes every tool that changes something | off |
-| `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT` | `1` offers `run_fusion_script` | off |
-| `RESOLVE_STUDIO_MCP_ENABLE_UI` | `1` offers `keyboard_command` (Windows) | off |
+| `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT` | `1` offers `run_fusion_script`, `run_inside`, and Manim in `external_render` | off |
+| `RESOLVE_STUDIO_MCP_ENABLE_UI` | `1` offers `menu`, `keyboard_command`, `ui_look`, `ui_locate`, `ui_screen` (Windows) | off |
 | `RESOLVE_STUDIO_MCP_ALLOW_LAUNCH` | `1` offers `start_resolve` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
 | `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY` | your own free keys for `stock` | none |
 | `RESOLVE_STUDIO_MCP_TOOLS_VENV` | Python with the analysis packages | in the data folder |
 | `RESOLVE_STUDIO_MCP_FFMPEG_SKILL` | folder of [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), optional | none |
+| `RESOLVE_STUDIO_MCP_BLENDER` | blender.exe, if it is not in the usual place | none |
 | `RESOLVE_STUDIO_MCP_OUTPUT_DIR` | renders, exports, stills | Documents/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_ALLOWED_DIRS` | more folders to write to, separated by `;` | none |
 | `RESOLVE_STUDIO_MCP_DATA_DIR` | backups, logs, index | %LOCALAPPDATA%/resolve-studio-mcp |

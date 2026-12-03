@@ -26,6 +26,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 from live_rest import ON_PURPOSE, rest  # noqa: E402
+from live_routes import routes  # noqa: E402
 
 PROJECT = os.environ.get("RSMCP_LIVETEST_PROJECT", "MCP_TEST")
 Call = Callable[..., Awaitable[dict[str, Any]]]
@@ -38,6 +39,12 @@ class Run:
         self.needs_timeline: set[str] = set()
         self.all_tools: list[str] = []
         self.traps: list[dict[str, str]] = []
+        self.pictures: list[tuple[str, float]] = []
+
+    def add(self, label: str, tool: str, good: bool, data: dict[str, Any]) -> None:
+        why = "" if good else json.dumps(data.get("error") or {k: v for k, v in data.items() if k != "_images"}, default=str, ensure_ascii=False)[:300]
+        self.results.append({"test": label, "tool": tool, "result": "PASS" if good else "FAIL", "verify": data.get("verification") or "", "ms": 0, "why": why})
+        print(f"{'PASS' if good else 'FAIL':5} {label}" + (f"  {why}" if why else ""))
 
     async def call(self, tool: str, **args: Any) -> dict[str, Any]:
         """Dry run, then the real run with its token. The result and the outer answer are put together."""
@@ -58,7 +65,7 @@ class Run:
             data = await self.call(tool, **args)
             ok = bool(data.get("ok")) and (check is None or bool(check(data)))
             why = "" if ok else json.dumps(data.get("error") or data, default=str, ensure_ascii=False)[:300]
-            result = "PASS" if ok else ("N/A" if data.get("error", {}).get("code") == "NOT_SUPPORTED_IN_THIS_VERSION" else "FAIL")
+            result = "PASS" if ok else ("N/A" if data.get("error", {}).get("code") in ("NOT_SUPPORTED_IN_THIS_VERSION", "INDEX_MISSING") else "FAIL")
         except Exception as exc:  # noqa: BLE001
             data, result, why = {}, "ERROR", f"{type(exc).__name__}: {exc}"
         self.results.append({"test": label, "tool": tool, "result": result, "verify": data.get("verification") or "", "ms": round((time.perf_counter() - t0) * 1000), "why": why})
@@ -332,10 +339,13 @@ class Run:
             "|---|---|",
             *[f"| {t['trap']} | {t['found'].replace('|', '/')} |" for t in self.traps],
         ]
+        if self.pictures:
+            lines += ["", "## Pictures before and after", "", "The number is the mean difference of the exported frames (0 to 765).", "", "![before and after](live_routes.jpg)", ""]
+            lines += ["| What | Difference |", "|---|---|", *[f"| {n} | {v} |" for n, v in self.pictures]]
         left = [t for t in self.all_tools if t not in tried and t not in ON_PURPOSE]
         lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(left) or "none"]
         lines += ["", "## Tools left out on purpose (NOT RUN)", "", "| Tool | Why |", "|---|---|"]
-        lines += [f"| {k} | {v} |" for k, v in ON_PURPOSE.items()]
+        lines += [f"| {k} | {v} |" for k, v in ON_PURPOSE.items() if k not in tried]
         path = self.out / "LIVE_TEST_REPORT.md"
         path.write_text(self.private("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
         return path
@@ -359,7 +369,7 @@ def not_run_report() -> str:
     )
 
 
-async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None) -> int:
+async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None, screen: bool = False) -> int:
     status = await call("status")
     status = {**status, **(status.get("result") or {})}
     project = (status.get("resolve") or {}).get("project")
@@ -372,7 +382,12 @@ async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[
         if {"timeline", "dry_run"} <= set(t.inputSchema.get("properties", {})) or t.name == "review":
             run.needs_timeline.add(t.name)
     await run.look()
-    for name, wanted, part in (("changes", write, run.write), ("other tools", write, lambda: rest(run)), ("render", render, run.render)):
+    for name, wanted, part in (
+        ("changes", write, run.write),
+        ("other tools", write, lambda: rest(run)),
+        ("render", render, run.render),
+        ("all ways", screen, lambda: routes(run)),
+    ):
         try:
             if wanted:
                 await part()
@@ -388,6 +403,7 @@ async def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--write", action="store_true", help="also make changes inside MCP_TEST")
     ap.add_argument("--render", action="store_true", help="also render a short file")
+    ap.add_argument("--screen", action="store_true", help="also try keys, menus, the mouse and jobs inside Resolve")
     ap.add_argument("--report", type=Path, help="also copy the report to this file")
     ap.add_argument("--not-run", action="store_true", help="only write the NOT RUN report to --report, without Resolve")
     ap.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "livetest")
@@ -406,6 +422,7 @@ async def main() -> int:
         "RESOLVE_STUDIO_MCP_PROJECTS": PROJECT,
         "RESOLVE_STUDIO_MCP_TOOLSETS": "all",
         "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": str(args.out),
+        **({"RESOLVE_STUDIO_MCP_ENABLE_UI": "1", "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "1"} if args.screen else {}),
     }
     async with (
         stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w),
@@ -419,10 +436,12 @@ async def main() -> int:
             data["_images"] = [c for c in res.content if c.type == "image"]
             return data
 
-        code = await run_all(call, args.out, args.write, args.render, (await s.list_tools()).tools)
+        code = await run_all(call, args.out, args.write, args.render, (await s.list_tools()).tools, args.screen)
         made = args.out / "LIVE_TEST_REPORT.md"
         if args.report and made.is_file():
             shutil.copy2(made, args.report)
+            if (args.out / "live_routes.jpg").is_file() and args.screen:
+                shutil.copy2(args.out / "live_routes.jpg", args.report.parent / "live_routes.jpg")
         return code
 
 

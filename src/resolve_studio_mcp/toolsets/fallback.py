@@ -53,21 +53,48 @@ def menu(*path: str, at_frame: bool = False) -> Callable[[Ctx, dict[str, Any]], 
     return go
 
 
+def state(p: dict[str, Any]) -> dict[str, Any] | None:
+    """What is on the timeline, or None if the timeline is gone (undo went back before it was made)."""
+    try:
+        return versions.structure(p["tl"])
+    except (TypeError, AttributeError, ResolveError):
+        return None
+
+
+def step(w: Any, p: dict[str, Any], combo: str, seconds: float = 1.5) -> dict[str, Any] | None:
+    """One key press, and wait until Resolve shows it: a slow computer is behind, and more presses would go too far."""
+    before = state(p)
+    for n in range(3):
+        try:
+            w.press(combo)
+            break
+        except ResolveError as exc:  # another window came in front: no key was pressed. Bring Resolve back and go on
+            if exc.code != "UI_NOT_FOREGROUND" or n == 2:
+                raise
+            time.sleep(0.5)
+            w.to_front()
+    end = time.monotonic() + seconds
+    while True:
+        time.sleep(0.15)
+        now = state(p)
+        if now is None or before is None or versions.diff(before, now) or time.monotonic() >= end:
+            return now
+
+
 def undo(c: Ctx, p: dict[str, Any]) -> Any:
     """Ctrl+Z so many times, or until the timeline is as in a snapshot. One edit of this server can be several of Resolve's steps."""
-    goal = p.get("goal")
-    w = ui.session(c, "edit")
-    steps, limit = 0, p.get("limit", 60) if goal is not None else p["times"]
-    while steps < limit and (goal is None or versions.diff(goal, versions.structure(p["tl"]))):
-        w.press("Ctrl+Z")
-        steps += 1
-        time.sleep(0.35)
+    goal, w = p.get("goal"), ui.session(c, "edit")
     if goal is None:
-        return {"steps": steps, "verify": "unverifiable"}
-    if versions.diff(goal, versions.structure(p["tl"])):
+        for _ in range(p["times"]):
+            step(w, p, "Ctrl+Z")
+        return {"steps": p["times"], "verify": "unverifiable"}
+    steps, now = 0, state(p)
+    while steps < p.get("limit", 60) and now is not None and versions.diff(goal, now):
+        now = step(w, p, "Ctrl+Z")
+        steps += 1
+    if now is None or versions.diff(goal, now):
         for _ in range(steps):  # not found: give every step back, so that no earlier work of the user is lost
-            w.press("Ctrl+Shift+Z")
-            time.sleep(0.35)
+            step(w, p, "Ctrl+Shift+Z")
         raise ResolveError("CALL_FAILED", f"After {steps} undo steps the timeline was not as in the snapshot; they were done again.", "Use timeline_versions action=rollback.")
     return {"steps": steps, "verify": "verified"}
 

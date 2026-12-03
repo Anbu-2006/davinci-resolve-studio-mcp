@@ -8,6 +8,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -113,6 +114,9 @@ class Jobs:
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
         for k in [k for k in env if k.startswith(PREFIX) and k.endswith("_KEY")]:
             del env[k]  # stock keys are nobody else's business
+        env.pop("PYTHONHOME", None)  # set for Resolve; another program with its own Python breaks with it
+        if cmd[0] != sys.executable:
+            env.pop("PYTHONPATH", None)
         with out.open("wb") as o, err.open("wb") as e:
             proc = subprocess.Popen(cmd, stdout=o, stderr=e, stdin=subprocess.DEVNULL, env=env, cwd=cwd, creationflags=FLAGS)
         job = Job(job_id, kind, proc, out, err, finish)
