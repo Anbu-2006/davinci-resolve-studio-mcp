@@ -9,21 +9,21 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 524 |
 | Not covered | 6 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 100 |
+| Tools | 102 |
 
 ## Resolve (44 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 79 more | safe | <=20.x |
+| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 81 more | safe | <=20.x |
 | GetMediaStorage | covered | batch, browse_storage, call and 4 more | safe | <=20.x |
-| Fusion | covered | edit_fusion, fusion_action, get_fusion and 1 more | safe | 21.2 |
+| Fusion | covered | edit_fusion, file_apply, fusion_action and 2 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
-| OpenPage | covered | arrange_items, keyboard_command, luts and 3 more | nav | <=20.x |
-| GetCurrentPage | covered | arrange_items, get_page, keyboard_command and 5 more | safe | <=20.x |
+| OpenPage | covered | arrange_items, grade_library, keyboard_command and 4 more | nav | <=20.x |
+| GetCurrentPage | covered | arrange_items, get_page, grade_library and 6 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
 | GetVersionString | covered | state_snapshot, status | safe | <=20.x |
@@ -55,7 +55,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | ExportKeyboardPreset | covered | keyboard_command, presets | export | <=20.x |
 | GetKeyframeMode | covered | keyframe_mode | safe | <=20.x |
 | SetKeyframeMode | covered | keyframe_mode | write | <=20.x |
-| GetFairlightPresets | covered | get_audio | safe | 20.2.2 |
+| GetFairlightPresets | covered | file_apply, get_audio | safe | 20.2.2 |
 | DisableBackgroundTasksForCurrentResolveSession | not covered | left out on purpose: cannot be undone without a restart | destructive | 21.0 |
 | ValidateDCTL | covered | luts | safe | 21.1 |
 | EncryptDCTL | covered | luts | export | 21.1 |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 77 more | safe | <=20.x |
+| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 79 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -102,8 +102,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | analyze, analyze_media, append_clips and 39 more | safe | <=20.x |
-| GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 50 more | safe | <=20.x |
+| GetMediaPool | covered | analyze, analyze_media, append_clips and 40 more | safe | <=20.x |
+| GetCurrentTimeline | covered | analyze_timeline, append_clips, apply_grade and 52 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, manage_timeline, reframe_timeline and 2 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
 | GetTimelineByIndex | covered | list_timelines | safe | <=20.x |
@@ -111,7 +111,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetPhotoAlbumByIndex | covered | get_photos | safe | <=20.x |
 | GetCurrentPhotoAlbum | covered | color_groups, get_photos, manage_photos and 1 more | safe | <=20.x |
 | SetCurrentPhotoAlbum | covered | manage_photos | nav | <=20.x |
-| GetGallery | covered | batch, call, gallery and 2 more | safe | <=20.x |
+| GetGallery | covered | batch, call, gallery and 3 more | safe | <=20.x |
 | GetName | covered | (used by every tool) | safe | <=20.x |
 | SetName | covered | project_manager | write | 20.2 |
 | GetProjectSettingsPresetList | covered | presets | safe | <=20.x |
@@ -161,7 +161,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetColorGroupsList | covered | color_groups | safe | <=20.x |
 | AddColorGroup | covered | color_groups | write | <=20.x |
 | DeleteColorGroup | covered | color_groups | destructive | <=20.x |
-| ApplyFairlightPresetToCurrentTimeline | covered | edit_audio | destructive | 20.2.2 |
+| ApplyFairlightPresetToCurrentTimeline | covered | edit_audio, file_apply | destructive | 20.2.2 |
 | ResetIntellisearchAnalysis | covered | resolve_system | destructive | <=20.x |
 | GenerateSpeech | covered | generate_speech | write | 21.0 |
 | GetTranscribeAudioStatus | covered | analyze_media, analyze_timeline, async_jobs and 2 more | safe | <=20.x |
@@ -178,7 +178,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentFolder | covered | analyze_media, gather_clips, import_media and 2 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
 | SetCurrentFolder | covered | import_media, manage_media, manage_timeline | nav | <=20.x |
-| GetRootFolder | covered | analyze, analyze_media, append_clips and 36 more | safe | <=20.x |
+| GetRootFolder | covered | analyze, analyze_media, append_clips and 37 more | safe | <=20.x |
 | CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
 | AppendToTimeline | covered | append_clips, timeline_edit | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, manage_timeline | write | <=20.x |
@@ -204,7 +204,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
 | AutoSyncAudio | covered | sync_clips | write | <=20.x |
-| GetSelectedClips | covered | analyze, analyze_media, append_clips and 32 more | safe | 21.0.4 |
+| GetSelectedClips | covered | analyze, analyze_media, append_clips and 33 more | safe | 21.0.4 |
 | SetSelectedClip | covered | manage_media | nav | <=20.x |
 
 ## MediaPoolItem (49 of 49)
@@ -268,15 +268,15 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetName | covered | (names and handles in every answer) | safe | <=20.x |
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
-| SetIsEnabled | covered | clip_zoom, edit_fusion, fusion_action and 11 more | write | 21.1.2 |
+| SetIsEnabled | covered | clip_zoom, edit_fusion, file_apply and 13 more | write | 21.1.2 |
 | GetStartFrame | covered | find, get_timeline, review and 2 more | safe | <=20.x |
 | GetEndFrame | covered | fusion_templates, get_timeline, insert_element and 2 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 11 more | safe | <=20.x |
 | GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 10 more | safe | <=20.x |
 | GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
 | GetCurrentTimecode | covered | export_current_frame, export_frame, fusion_templates and 3 more | safe | <=20.x |
-| SetCurrentTimecode | covered | fusion_templates, insert_element, playhead | nav | <=20.x |
-| GetCurrentVideoItem | covered | analyze_timeline, apply_grade, arrange_items and 31 more | safe | <=20.x |
+| SetCurrentTimecode | covered | fusion_templates, grade_library, insert_element and 1 more | nav | <=20.x |
+| GetCurrentVideoItem | covered | analyze_timeline, apply_grade, arrange_items and 33 more | safe | <=20.x |
 | AddMarker | covered | edit_markers, review | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
@@ -305,14 +305,14 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetTrackName | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | SetTrackName | covered | manage_tracks | write | <=20.x |
 | DuplicateTimeline | covered | manage_timeline, reframe_timeline | write | <=20.x |
-| GrabStill | covered | gallery, grab_still, look_library | write | <=20.x |
+| GrabStill | covered | gallery, grab_still, grade_library and 1 more | write | <=20.x |
 | GrabAllStills | covered | gallery, grab_still | write | <=20.x |
 | CreateCompoundClip | covered | arrange_items | write | <=20.x |
 | CreateFusionClip | covered | arrange_items | write | <=20.x |
 | Export | covered | interchange | export | 21.1 |
-| GetSettings | covered | export_current_frame, export_frame, fusion_templates and 6 more | safe | <=20.x |
+| GetSettings | covered | export_current_frame, export_frame, fusion_templates and 7 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
-| GetStartTimecode | covered | export_current_frame, export_frame, fusion_templates and 2 more | safe | <=20.x |
+| GetStartTimecode | covered | export_current_frame, export_frame, fusion_templates and 3 more | safe | <=20.x |
 | SetStartTimecode | covered | manage_timeline | write | <=20.x |
 | ImportIntoTimeline | covered | interchange | write | <=20.x |
 | InsertGeneratorIntoTimeline | covered | insert_element | write | <=20.x |
@@ -342,9 +342,9 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 |---|---|---|---|---|
 | GetType | covered | get_item, review | safe | 21.1 |
 | AddTransition | covered | clip_effects | write | 21.1 |
-| GetName | covered | apply_grade, arrange_items, clip_effects and 4 more | safe | <=20.x |
+| GetName | covered | apply_grade, arrange_items, clip_effects and 5 more | safe | <=20.x |
 | SetName | covered | set_item | write | 20.2 |
-| GetStart | covered | analyze_timeline, arrange_items, edit_audio and 10 more | safe | <=20.x |
+| GetStart | covered | analyze_timeline, arrange_items, edit_audio and 11 more | safe | <=20.x |
 | GetEnd | covered | analyze_timeline, arrange_items, edit_audio and 10 more | safe | <=20.x |
 | GetSourceStartFrame | covered | get_item, timeline_edit | safe | <=20.x |
 | GetSourceEndFrame | covered | get_item | safe | <=20.x |
@@ -355,13 +355,13 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetRightOffset | covered | get_item, timeline_edit | safe | <=20.x |
 | SetLeftOffset | covered | set_item, timeline_edit | write | <=20.x |
 | SetRightOffset | covered | set_item, timeline_edit | write | <=20.x |
-| GetFusionCompCount | covered | clip_zoom, fusion_comps, get_fusion | safe | <=20.x |
-| GetFusionCompNameList | covered | fusion_comps, get_fusion | safe | <=20.x |
-| GetFusionCompByIndex | covered | clip_zoom, edit_fusion, fusion_action and 4 more | safe | <=20.x |
-| GetFusionCompByName | covered | edit_fusion, fusion_action, get_fusion and 1 more | safe | <=20.x |
-| AddFusionComp | covered | clip_zoom, fusion_comps | write | <=20.x |
+| GetFusionCompCount | covered | clip_zoom, file_apply, fusion_comps and 1 more | safe | <=20.x |
+| GetFusionCompNameList | covered | file_apply, fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompByIndex | covered | clip_zoom, edit_fusion, file_apply and 5 more | safe | <=20.x |
+| GetFusionCompByName | covered | edit_fusion, file_apply, fusion_action and 2 more | safe | <=20.x |
+| AddFusionComp | covered | clip_zoom, file_apply, fusion_comps | write | <=20.x |
 | AddEffect | covered | clip_effects | write | 21.1.2 |
-| GetEffects | covered | clip_effects, edit_fusion, fusion_action and 3 more | safe | 21.1.2 |
+| GetEffects | covered | clip_effects, edit_fusion, file_apply and 4 more | safe | 21.1.2 |
 | DeleteEffects | covered | clip_effects | destructive | 21.1.2 |
 | GetMediaPoolItem | covered | get_item, timeline_edit | safe | <=20.x |
 | AddMarker | covered | edit_markers | write | <=20.x |
@@ -387,15 +387,15 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetClipColor | covered | get_item, set_item | safe | <=20.x |
 | SetClipColor | covered | set_item | write | <=20.x |
 | ClearClipColor | covered | set_item | write | <=20.x |
-| ImportFusionComp | covered | fusion_comps | write | <=20.x |
-| ExportFusionComp | covered | fusion_comps | export | <=20.x |
-| DeleteFusionCompByName | covered | fusion_comps | destructive | <=20.x |
-| LoadFusionCompByName | covered | fusion_comps | write | <=20.x |
-| RenameFusionCompByName | covered | fusion_comps | write | <=20.x |
+| ImportFusionComp | covered | file_apply, fusion_comps | write | <=20.x |
+| ExportFusionComp | covered | file_apply, fusion_comps | export | <=20.x |
+| DeleteFusionCompByName | covered | file_apply, fusion_comps | destructive | <=20.x |
+| LoadFusionCompByName | covered | file_apply, fusion_comps | write | <=20.x |
+| RenameFusionCompByName | covered | file_apply, fusion_comps | write | <=20.x |
 | RenameVersionByName | covered | grade_versions | write | <=20.x |
-| DeleteVersionByName | covered | grade_versions | destructive | <=20.x |
-| LoadVersionByName | covered | grade_versions | write | <=20.x |
-| AddVersion | covered | grade_versions | write | <=20.x |
+| DeleteVersionByName | covered | grade_library, grade_versions | destructive | <=20.x |
+| LoadVersionByName | covered | grade_library, grade_versions | write | <=20.x |
+| AddVersion | covered | grade_library, grade_versions | write | <=20.x |
 | GetVersionNameList | covered | grade_versions | safe | <=20.x |
 | SetCDL | covered | set_grade | write | <=20.x |
 | GetCDL | covered | get_grade, set_grade | safe | 21.2 |
@@ -415,7 +415,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CopyAttributes | covered | arrange_items, timeline_edit | write | 21.1.2 |
 | GetClipEnabled | covered | get_item | safe | <=20.x |
 | SetClipEnabled | covered | set_item | write | <=20.x |
-| GetCurrentVersion | covered | get_grade, grade_versions | safe | <=20.x |
+| GetCurrentVersion | covered | get_grade, grade_library, grade_versions | safe | <=20.x |
 | UpdateSidecar | covered | arrange_items | write | <=20.x |
 | GetUniqueId | covered | arrange_items, get_item | safe | <=20.x |
 | LoadBurnInPreset | covered | set_item | write | <=20.x |
@@ -469,7 +469,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetInfo | covered | clip_effects, get_item | safe | 21.1.2 |
 | GetIsEnabled | covered | clip_effects, get_item | safe | 21.1.2 |
 | SetIsEnabled | covered | clip_effects | write | 21.1.2 |
-| GetFusionComp | covered | edit_fusion, fusion_action, get_fusion and 1 more | safe | 21.1.2 |
+| GetFusionComp | covered | edit_fusion, file_apply, fusion_action and 2 more | safe | 21.1.2 |
 | GetIndex | covered | clip_effects, get_item | safe | 21.1.2 |
 | SetIndex | covered | clip_effects | write | 21.1.2 |
 
@@ -498,7 +498,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 |---|---|---|---|---|
 | GetAlbumName | covered | gallery, grab_still | safe | <=20.x |
 | SetAlbumName | covered | gallery | write | <=20.x |
-| GetCurrentStillAlbum | covered | gallery, grab_still, look_library | safe | <=20.x |
+| GetCurrentStillAlbum | covered | gallery, grab_still, grade_library and 1 more | safe | <=20.x |
 | SetCurrentStillAlbum | covered | gallery | nav | <=20.x |
 | CreateGalleryStillAlbum | covered | gallery | write | <=20.x |
 | CreateGalleryPowerGradeAlbum | covered | gallery | write | <=20.x |
@@ -513,8 +513,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetLabel | covered | gallery | safe | <=20.x |
 | SetLabel | covered | gallery, grab_still | write | <=20.x |
 | ImportStills | covered | gallery | write | <=20.x |
-| ExportStills | covered | gallery, look_library | export | <=20.x |
-| DeleteStills | covered | gallery | destructive | <=20.x |
+| ExportStills | covered | gallery, grade_library, look_library | export | <=20.x |
+| DeleteStills | covered | gallery, grade_library | destructive | <=20.x |
 
 ## Graph (15 of 15)
 
@@ -572,19 +572,19 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetName | covered | apply_grade, clip_effects, fusion_comps and 2 more | safe | <=20.x |
+| GetName | covered | apply_grade, clip_effects, file_apply and 3 more | safe | <=20.x |
 | SetName | covered | set_photo | write | 20.2 |
 | GetUniqueId | covered | get_photos | safe | <=20.x |
-| GetFusionCompCount | covered | fusion_comps, get_fusion | safe | <=20.x |
-| GetFusionCompNameList | covered | fusion_comps, get_fusion | safe | <=20.x |
-| GetFusionCompByIndex | covered | edit_fusion, fusion_action, get_fusion and 1 more | safe | <=20.x |
-| GetFusionCompByName | covered | edit_fusion, fusion_action, get_fusion and 1 more | safe | <=20.x |
-| AddFusionComp | covered | fusion_comps | write | <=20.x |
-| DeleteFusionCompByName | covered | fusion_comps | destructive | <=20.x |
-| LoadFusionCompByName | covered | fusion_comps | write | <=20.x |
-| RenameFusionCompByName | covered | fusion_comps | write | <=20.x |
-| ImportFusionComp | covered | fusion_comps | write | <=20.x |
-| ExportFusionComp | covered | fusion_comps | export | <=20.x |
+| GetFusionCompCount | covered | file_apply, fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompNameList | covered | file_apply, fusion_comps, get_fusion | safe | <=20.x |
+| GetFusionCompByIndex | covered | edit_fusion, file_apply, fusion_action and 2 more | safe | <=20.x |
+| GetFusionCompByName | covered | edit_fusion, file_apply, fusion_action and 2 more | safe | <=20.x |
+| AddFusionComp | covered | file_apply, fusion_comps | write | <=20.x |
+| DeleteFusionCompByName | covered | file_apply, fusion_comps | destructive | <=20.x |
+| LoadFusionCompByName | covered | file_apply, fusion_comps | write | <=20.x |
+| RenameFusionCompByName | covered | file_apply, fusion_comps | write | <=20.x |
+| ImportFusionComp | covered | file_apply, fusion_comps | write | <=20.x |
+| ExportFusionComp | covered | file_apply, fusion_comps | export | <=20.x |
 | GetMediaPoolItem | covered | get_photos | safe | <=20.x |
 | AddFlag | covered | set_photo | write | <=20.x |
 | GetFlagList | covered | get_photos, set_photo | safe | <=20.x |
@@ -615,7 +615,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetRatings | covered | get_photos | safe | <=20.x |
 | SetRatings | covered | set_photo | write | <=20.x |
 | AddEffect | covered | clip_effects | write | 21.1.2 |
-| GetEffects | covered | clip_effects, edit_fusion, fusion_action and 3 more | safe | 21.1.2 |
+| GetEffects | covered | clip_effects, edit_fusion, file_apply and 4 more | safe | 21.1.2 |
 | DeleteEffects | covered | clip_effects | destructive | 21.1.2 |
 | ExportFrame | covered | export_current_frame, export_frame, review | safe | 21.1.2 |
 | GetProperties | covered | get_photos | safe | <=20.x |

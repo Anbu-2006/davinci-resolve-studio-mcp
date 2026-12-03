@@ -313,6 +313,14 @@ CASES: list[tuple[str, dict[str, Any]]] = [
         for a in ("list", "add", "load", "rename", "delete")
     ],
     ("grade_versions", {"action": "list", "item": P}),
+    ("file_apply", {"path": "<cube>", "item": I, "confirm": True}),
+    ("file_apply", {"path": "<file>", "kind": "grade", "item": I, "confirm": True}),
+    ("file_apply", {"path": "<file>", "kind": "comp", "item": I, "confirm": True}),
+    ("file_apply", {"path": "<file>", "kind": "render_preset", "name": "x", "confirm": True}),
+    ("file_apply", {"path": "<file>", "kind": "project_settings_preset", "name": "x", "confirm": True}),
+    ("file_apply", {"path": "<file>", "kind": "layout_preset", "name": "x", "confirm": True}),
+    ("grade_library", {"action": "list"}),
+    ("grade_library", {"action": "build", "item": I, "confirm": True}),
     ("color_groups", {}),
     ("color_groups", {"action": "create", "name": "G"}),
     *[
@@ -462,6 +470,14 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("menu", {"action": "undo", "times": 2, "confirm": True}),
 ]
 ELSEWHERE = {
+    ("file_apply", "auto"),
+    ("file_apply", "lut"),
+    ("file_apply", "dctl"),
+    ("file_apply", "cdl"),
+    ("file_apply", "macro"),
+    ("file_apply", "template"),
+    ("file_apply", "fairlight_preset"),
+    ("grade_library", "apply"),
     ("timeline_versions", "diff"),
     ("timeline_versions", "rollback"),
     ("edit_markers", "set_custom_data"),
@@ -745,3 +761,97 @@ def test_a_command_that_adds_a_marker_is_verified(box: Any, no_real_screen: Any)
     tl = b.app.project.current
     w.on_choose = lambda: tl.AddMarker(7, "Blue", "x", "", 1)
     assert b.call("menu", action="choose", path=["Mark", "Add Marker"], confirm=True)["verify"] == "verified"
+
+
+def test_file_apply_finds_the_way(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from resolve_studio_mcp.toolsets import color, files
+
+    monkeypatch.setattr(color, "lut_folder", lambda: tmp_path / "LUT")
+    monkeypatch.setattr(files, "template_folder", lambda: tmp_path / "Templates" / "Edit")
+    b = box()
+    item = b.item()
+    cdl = tmp_path / "a.cdl"
+    cdl.write_text(
+        '<ColorDecisionList xmlns="urn:ASC:CDL:v1.2"><ColorDecision><ColorCorrection><SOPNode><Slope>1.1 1 0.9</Slope><Offset>0.01 0 0</Offset>'
+        "<Power>1 1 1</Power></SOPNode><SatNode><Saturation>1.2</Saturation></SatNode></ColorCorrection></ColorDecision></ColorDecisionList>"
+    )
+    res = b.call("file_apply", path=str(cdl), item=item)
+    assert res["kind"] == "cdl" and res["values"]["slope"] == [1.1, 1.0, 0.9] and res["results"]["cdl"]["status"] == "verified", res
+    for bad in ("not xml", "<a/>", '<!DOCTYPE a [<!ENTITY x "y">]><a><Slope>1 1 1</Slope></a>', "<a><Slope>1 x 1</Slope></a>"):
+        cdl.write_text(bad)
+        assert b.code("file_apply", path=str(cdl), item=item) == "BAD_ARGUMENTS", bad
+    lut = tmp_path / "l.cube"
+    lut.write_text("x")
+    assert b.code("file_apply", path=str(lut), item=item) == "CONFIRMATION_REQUIRED" and not (tmp_path / "LUT").exists()
+    assert b.call("file_apply", path=str(lut), item=item, confirm=True)["results"]["lut"]["status"] == "verified"
+    bundle = tmp_path / "t.drfx"
+    bundle.write_bytes(b"zip")
+    b.call("file_apply", path=str(bundle), confirm=True)
+    assert (tmp_path / "Templates" / "t.drfx").is_file()
+    macro = tmp_path / "m.setting"
+    macro.write_text("{ Tools = { x = FuScript { } } }")
+    assert b.code("file_apply", path=str(macro), item=item, confirm=True) == "FEATURE_DISABLED"
+    macro.write_text("{ Tools = { Glow1 = Glow { } } }")
+    done = b.call("file_apply", path=str(macro), item=item, confirm=True)
+    assert done["ok"], done
+    assert done["verify"] == "verified" and done["added"] == ["Glow1"] and Path(done["backup"]).is_file(), done
+    assert b.code("file_apply", path=str(macro), item=item, confirm=True) == "BAD_ARGUMENTS"  # the name is taken now
+    assert b.code("file_apply", path=str(tmp_path / "none.cube")) == "NOT_FOUND"
+    odd = tmp_path / "x.xyz"
+    odd.write_text("x")
+    assert b.code("file_apply", path=str(odd)) == "BAD_ARGUMENTS"
+    assert b.code("file_apply", kind="fairlight_preset", name="nope") == "NOT_FOUND"
+
+
+def test_grade_library_puts_the_grade_back(box: Any) -> None:
+    b = box()
+    item = b.item()
+    assert b.code("grade_library", action="apply", name="warm", item=item) == "NOT_FOUND"
+    made = b.call("grade_library", action="build", item=item, confirm=True)
+    assert made["verify"] == "verified" and len(made["made"]) == 7, made
+    assert b.app.project.current.tracks["video"][0][0].versions[0] == ["Version 1"] and b.app.gallery.current.stills == []
+    assert b.call("grade_library", action="list")["grades"]["warm"]["file_is_there"]
+    assert b.call("grade_library", action="apply", name="warm", item=item, confirm=True)["applied"] == "warm"
+    b.app.gallery_visible = False
+    assert b.call("grade_library", action="build", item=item, confirm=True)["verify"] == "mismatch"
+
+
+def test_an_imported_timeline_gets_a_free_name(box: Any, tmp_path: Path) -> None:
+    b = box()
+    (tmp_path / "Main.otio").write_text("x")
+    (tmp_path / "cut.fcpxml").mkdir()
+    (tmp_path / "cut.fcpxml" / "Info.fcpxml").write_text("x")
+    taken = b.app.project.current.name
+    (tmp_path / f"{taken}.otio").write_text("x")
+    assert b.call("interchange", action="import", path=str(tmp_path / f"{taken}.otio"))["timeline"]["name"] == f"{taken} 2"
+    assert b.call("interchange", action="import", path=str(tmp_path / "cut.fcpxml"))["timeline"]["name"] == "cut"
+    (tmp_path / "empty.fcpxml").mkdir()
+    assert b.code("interchange", action="import", path=str(tmp_path / "empty.fcpxml")) == "NOT_FOUND"
+
+
+def test_import_of_a_composition_asks_and_keeps_the_old_one(box: Any, tmp_path: Path) -> None:
+    b = box()
+    item = b.item()
+    (tmp_path / "x.comp").write_text("{ Tools = ordered() { Blur1 = Blur { } } }")
+    b.call("fusion_comps", action="add", item=item)
+    assert b.code("fusion_comps", action="import", item=item, path=str(tmp_path / "x.comp")) == "CONFIRMATION_REQUIRED"
+    done = b.call("fusion_comps", action="import", item=item, path=str(tmp_path / "x.comp"), confirm=True)
+    assert done["verify"] == "verified" and Path(done["replaced_one_saved_at"]).is_file(), done
+
+
+def test_fusion_text_files() -> None:
+    from resolve_studio_mcp import settingfile
+    from resolve_studio_mcp.errors import ResolveError
+
+    comp = '{ Version = "x }", Prefs = { Tools = { Not = Me { } } }, Tools = ordered() { MediaIn1 = MediaIn { A = "a } b", }, MediaOut1 = MediaOut { } }, Views = { } }'
+    macro = "{ Tools = ordered() { RS = Blur { Inputs = { S = Input { Value = 1, }, }, }, }, ActiveTool = \"RS\" }"
+    assert settingfile.names(comp) == ["MediaIn1", "MediaOut1"] and settingfile.names(macro) == ["RS"]
+    whole, new = settingfile.merge(comp, macro)
+    assert new == ["RS"] and settingfile.names(whole) == ["MediaIn1", "MediaOut1", "RS"] and whole.endswith("Views = { } }")
+    for bad in ("", "no braces", "{ Tools = {", "{ Views = { } }", "{ A = [[ never closed }"):
+        with pytest.raises(ResolveError):
+            settingfile.names(bad)
+    with pytest.raises(ResolveError):
+        settingfile.merge(comp, "{ Tools = { MediaIn1 = MediaIn { } } }")
+    with pytest.raises(ResolveError):
+        settingfile.merge(comp, "{ Tools = { } }")

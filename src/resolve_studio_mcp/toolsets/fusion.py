@@ -6,6 +6,8 @@ import os
 import platform
 import re
 import shutil
+import time
+import uuid
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -100,7 +102,25 @@ def fusion_comps(
     elif action == "import":
         missing(path=path)
         need(Path(path).is_file(), "NOT_FOUND", f"There is no file {path}.")
-        need(c.api(it, "TimelineItem|PhotoAlbumItem.ImportFusionComp", path, kind=kind), "CALL_FAILED", "The composition was not imported.")
+        saved = ""
+        if before:  # Resolve replaces the composition that is there, without a word (measured on 21.2.0.6): the old one is kept as a file
+            c.ask("replace the clip's Fusion composition with a file (the old one is saved first)", clip=it.GetName(), file=path)
+            keep = c.rt.config.data_subdir("comps") / f"{time.strftime('%Y%m%d-%H%M%S')}_{uuid.uuid4().hex[:6]}.comp"
+            c.changing("save the composition and import another one", file=path)
+            c.api(it, "TimelineItem|PhotoAlbumItem.ExportFusionComp", str(keep), 1, kind=kind)
+            need(keep.is_file(), "CALL_FAILED", "The old composition could not be saved, so nothing was imported.")
+            saved = str(keep)
+        need(
+            c.api(it, "TimelineItem|PhotoAlbumItem.ImportFusionComp", path, kind=kind), "CALL_FAILED", "The composition was not imported."
+        )
+        names = list(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind) or [])
+        return {
+            "comps": names,
+            "count_before": before,
+            "count_now": len(names),
+            "replaced_one_saved_at": saved or None,
+            "verify": "verified" if names else "mismatch",
+        }
     elif action == "export":
         missing(path=path)
         c.api(it, "TimelineItem|PhotoAlbumItem.ExportFusionComp", path, index, kind=kind)

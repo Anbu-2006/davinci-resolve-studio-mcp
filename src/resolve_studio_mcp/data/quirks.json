@@ -657,6 +657,52 @@
    "what": "If Windows runs out of memory while encoding, Resolve 21.2.0.6 goes on saying Rendering and never moves. Stopping it may not end it.",
    "workaround": "Close other programs before rendering. If it is stuck, stop the render; if that does not help, restart Resolve.",
    "handled": "render_timeline says when nothing moved for 60 seconds."
+  },
+  {
+   "id": "import-comp-replaces",
+   "applies_to": "ImportFusionComp",
+   "severity": "data-loss",
+   "methods": [
+    "TimelineItem.ImportFusionComp"
+   ],
+   "level": "note",
+   "what": "ImportFusionComp replaces the composition that is there and says yes (measured on 21.2.0.6).",
+   "workaround": "Export the composition first.",
+   "handled": "fusion_comps and file_apply ask first and keep the old one as a file."
+  },
+  {
+   "id": "fusion-page-comp-of-another-clip",
+   "applies_to": "Fusion GetCurrentComp",
+   "severity": "side-effect",
+   "methods": [],
+   "level": "note",
+   "what": "The composition open on the Fusion page can belong to another clip than the one under the playhead (measured on 21.2.0.6).",
+   "workaround": "Name the clip instead of using item='page'.",
+   "handled": "Macros are merged into the named clip's composition."
+  },
+  {
+   "id": "export-own-render-presets-only",
+   "applies_to": "ExportRenderPreset",
+   "severity": "limitation",
+   "methods": [
+    "Resolve.ExportRenderPreset"
+   ],
+   "level": "note",
+   "what": "Built-in render presets cannot be exported; presets you saved can (measured on 21.2.0.6).",
+   "workaround": "Load the built-in preset, save it under a new name, and export that.",
+   "handled": "Said in the answer."
+  },
+  {
+   "id": "delete-many-timelines",
+   "applies_to": "DeleteTimelines",
+   "severity": "silent",
+   "methods": [
+    "MediaPool.DeleteTimelines"
+   ],
+   "level": "note",
+   "what": "Deleting a list that includes the open timeline can say yes and delete nothing (measured on 21.2.0.6).",
+   "workaround": "Delete them one by one, and check.",
+   "handled": "manage_timeline deletes one and looks whether it is gone."
   }
  ]
 }

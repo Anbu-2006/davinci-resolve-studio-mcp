@@ -236,6 +236,12 @@ def timecode_of(frame: int, fps: float, drop: bool = False) -> str:
     return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}{';' if drop else ':'}{f:02d}"
 
 
+def rate(c: Ctx, tl: Any) -> tuple[float, bool]:
+    """(frames per second, drop frame) of a timeline."""
+    fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
+    return fps, ";" in str(c.api(tl, "Timeline.GetStartTimecode") or "")
+
+
 def insert_safely(c: Ctx, tl: Any, insert: Callable[[], Any]) -> Any:
     """Insert a title or generator after the last clip. At the playhead, Resolve would cut the clip there and push all later clips back
     (measured on 21.2.0.6). The caller moves the new item to its place afterwards."""

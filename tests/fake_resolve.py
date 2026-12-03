@@ -304,10 +304,27 @@ class Graded(Flagged):
         return made
 
     def ImportFusionComp(self, path: str) -> Any:
-        return self.AddFusionComp()
+        """Replaces the composition that is there, as measured on 21.2.0.6."""
+        import re
+
+        if not self.comps:
+            self.AddFusionComp()
+        name = next(iter(self.comps))
+        comp = Comp()
+        found = re.findall(r"(\w+) = ([A-Za-z]\w*) \{", Path(path).read_text(encoding="utf-8", errors="replace"))
+        if found:
+            comp.tools.clear()
+            for tool, reg in found:
+                if reg not in ("ordered", "Input"):
+                    made = comp.AddTool(reg)
+                    made.attrs["TOOLS_Name"] = tool
+        self.comps[name] = comp
+        return comp
 
     def ExportFusionComp(self, path: str, i: int) -> bool:
-        Path(path).write_text("comp")
+        comp = list(self.comps.values())[i - 1]
+        inside = ", ".join(f"{x.attrs['TOOLS_Name']} = {x.attrs['TOOLS_RegID']} {{ }}" for x in comp.tools)
+        Path(path).write_text("{ Tools = ordered() { " + inside + " } }")
         return True
 
     def DeleteFusionCompByName(self, n: str) -> bool:
@@ -1257,6 +1274,8 @@ class Comp:
     def DoAction(self, action: str, args: dict[str, Any]) -> Any:
         if action == "AddTool":
             return {"tool": self.AddTool(args["id"])}
+        if action == "AddSetting":
+            return {"tool": self.AddTool("Glow")}
         if action == "Comp_Undo":
             self.tools.pop()
             return {}

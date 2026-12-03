@@ -44,9 +44,9 @@ EXPORTS = {  # format -> (constant, file ending, what is lost; see guide topic '
     "fcpxml": ("EXPORT_FCPXML_1_10", ".fcpxml", "Clip colors, markers, fades. Resolve writes a folder that holds Info.fcpxml."),
     "fcpxml_1_8": ("EXPORT_FCPXML_1_8", ".fcpxml", "Clip colors, markers, fades."),
     "fcpxml_1_9": ("EXPORT_FCPXML_1_9", ".fcpxml", "Clip colors, markers, fades."),
-    "xml": ("EXPORT_FCP_7_XML", ".xml", "Clip colors, clip markers, some transforms."),
-    "aaf": ("EXPORT_AAF", ".aaf", "Clip colors, clip markers, transforms."),
-    "edl": ("EXPORT_EDL", ".edl", "Everything except one video track, dissolves and constant speed."),
+    "xml": ("EXPORT_FCP_7_XML", ".xml", "Markers, clip colors, some transforms. A steady speed stays (measured); a speed ramp does not arrive as one."),
+    "aaf": ("EXPORT_AAF", ".aaf", "The clip speed (measured: 50 % arrived as 100 %), clip colors, transforms."),
+    "edl": ("EXPORT_EDL", ".edl", "Markers, and everything except one video track, dissolves and a steady speed."),
     "ale": ("EXPORT_ALE", ".ale", "A list of clips, not an edit."),
     "ale_cdl": ("EXPORT_ALE_CDL", ".ale", "A list of clips with CDL values, not an edit."),
     "csv": ("EXPORT_TEXT_CSV", ".csv", "A list, not an edit."),
@@ -921,13 +921,20 @@ def interchange(
         return {"file": str(made or file), "exists": made is not None, "lost_in_this_format": lost}
     missing(path=path)
     need(Path(path).expanduser().exists(), "NOT_FOUND", f"There is no file {path}.")
+    if Path(path).expanduser().is_dir():  # Resolve writes FCPXML as a folder, but reads only the file in it (measured on 21.2.0.6)
+        inside = Path(path).expanduser() / "Info.fcpxml"
+        path = str(need(inside if inside.is_file() else None, "NOT_FOUND", "There is no Info.fcpxml in this folder."))
     if action == "import_into_current":
         tl = c.timeline()
         c.api(tl, "Timeline.ImportIntoTimeline", path, options)
     else:
         drt = path.lower().endswith(".drt")  # Resolve ignores these options for DRT
+        taken = {x.GetName() for x in timelines(c.project)}
         if name:
-            need(all(t.GetName() != name for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{name}' already exists.")
+            need(name not in taken, "BAD_ARGUMENTS", f"A timeline named '{name}' already exists.")
+        elif not drt:  # Resolve imports nothing, without a word, if the name is taken (measured on 21.2.0.6)
+            stem = Path(path).parent.stem if Path(path).name == "Info.fcpxml" else Path(path).stem
+            name = next(x for x in (stem, *(f"{stem} {n}" for n in range(2, 1000))) if x not in taken)
         opts = {} if drt else pick(timelineName=name or None, importSourceClips=import_source_clips, sourceClipsPath=source_clips_path or None)
         tl = c.api(c.pool, "MediaPool.ImportTimelineFromFile", path, opts or None)
         need(tl, "CALL_FAILED", "Resolve did not import the file.", "Check the file type and use a timeline name that is not in use.")

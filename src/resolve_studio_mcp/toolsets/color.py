@@ -133,6 +133,8 @@ def set_grade(
         need(1 <= node <= count, "NOT_FOUND", f"There is no node {node}; this grade has {count}.")
         if lut is not None:
             r["lut"] = c.put(graph, "Graph.SetLUT", node, lut)
+            if str(r["lut"].get("now", "")).replace("\\", "/").lower() == lut.replace("\\", "/").lower():
+                r["lut"] = {"status": "verified", "now": lut}  # Resolve answers with its own kind of slash
             if r["lut"]["status"] != "verified":
                 r["lut"]["hint"] = "Only files inside Resolve's own LUT folder work; install the file with luts action=install first."
         if label is not None:
