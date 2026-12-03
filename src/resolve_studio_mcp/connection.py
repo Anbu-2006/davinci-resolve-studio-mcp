@@ -198,8 +198,15 @@ class Connection:
         )
         if not exe.exists():
             raise ResolveError("NOT_FOUND", f"Resolve was not found at {exe}.", "Install DaVinci Resolve Studio.")
-        subprocess.Popen([str(exe)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return {"launched": True, "path": str(exe), "next": "Wait until Resolve is ready, then call status."}
+        # Windows ends everything a server started when the AI app closes it. Explorer starts Resolve on its own, so it stays open.
+        cmd = ["explorer.exe", str(exe)] if platform.system() == "Windows" else [str(exe)]
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=platform.system() != "Windows")
+        end = time.monotonic() + 15
+        while resolve_process_running() is False and time.monotonic() < end:
+            time.sleep(0.5)
+        if resolve_process_running() is False:
+            raise ResolveError("CALL_FAILED", "Resolve did not start within 15 seconds.", "Start Resolve yourself.")
+        return {"launched": True, "path": str(exe), "next": "Wait until Resolve is ready (about a minute), then call status."}
 
     def shutdown(self) -> None:
         self._executor.shutdown(wait=False, cancel_futures=True)

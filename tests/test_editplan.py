@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from resolve_studio_mcp import editplan, fusion_build, looks, mediacheck
+from resolve_studio_mcp import editplan, fusion_build, loglut, looks, mediacheck
 from resolve_studio_mcp.toolsets import color, fusion
 
 
@@ -393,6 +393,16 @@ def test_looks_are_valid_luts(name: str) -> None:
     for r in rows:
         assert all(0 <= float(x) <= 1 for x in r.split())
     assert sum(float(x) for x in rows[0].split()) < 0.35 and sum(float(x) for x in rows[-1].split()) > 2.6
+
+
+@pytest.mark.parametrize("camera", sorted(loglut.CAMERAS))
+def test_log_is_converted_with_the_right_gray(camera: str) -> None:
+    _, curve, gray, _ = loglut.CAMERAS[camera]
+    assert abs(curve(gray) - 0.18) < 0.002  # the makers' own number for 18 % gray
+    steps = [curve(n / 200) for n in range(201)]
+    assert all(a < b for a, b in zip(steps, steps[1:]))  # no jump where the two parts of the curve meet
+    out = loglut.converter(camera)((gray, gray, gray))
+    assert max(out) - min(out) < 0.002 and abs(out[0] - 0.4408) < 0.005  # gray stays gray
 
 
 def test_look_library(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

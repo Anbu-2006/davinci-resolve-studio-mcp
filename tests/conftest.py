@@ -117,7 +117,7 @@ class Box:
 
 
 @pytest.fixture(autouse=True)
-def no_real_screen(monkeypatch: pytest.MonkeyPatch) -> Any:
+def no_real_screen(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
     """No test may press a key or click on this computer."""
     from resolve_studio_mcp import screen
 
@@ -125,6 +125,7 @@ def no_real_screen(monkeypatch: pytest.MonkeyPatch) -> Any:
 
     FakeWindow.open_dialog, FakeWindow.in_front, FakeWindow.log, FakeWindow.on_choose = "", True, [], None
     monkeypatch.setattr(screen, "Window", FakeWindow)
+    monkeypatch.setattr("resolve_studio_mcp.dispatch.scripts_folder", lambda: tmp_path / "ResolveScripts")
     return FakeWindow
 
 

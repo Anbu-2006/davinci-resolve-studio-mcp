@@ -193,7 +193,8 @@ def look_library(
     item: Annotated[str, Field(description="save_from_clip: clip whose grade is saved; apply: clip that gets it")] = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Looks: six calculated LUTs (contrast, teal_orange, black_white, warm, cool, faded) to install, and your own grade files. save_from_clip
+    """Looks: calculated LUTs (contrast, teal_orange, black_white, warm, cool, faded; log to Rec.709 for slog3, vlog, logc3, clog3, davinci)
+    to install, and your own grade files. save_from_clip
     keeps the grade of a clip as .drx (Color page with the Gallery panel open); apply replaces a clip's grade with a saved one."""
     folder = c.rt.config.data_dir / "grades"
     saved = sorted(p.stem for p in folder.glob("*.drx")) if folder.is_dir() else []
@@ -206,13 +207,13 @@ def look_library(
                 n: {"what": d, "installed": (here / f"{n}.cube").is_file(), "lut": f"{NAMESPACE}/looks/{n}.cube"} for n, (d, _) in looks.LOOKS.items()
             },
             "saved_grades": saved,
-            "note": "For Rec.709 pictures. Log footage needs color management or a camera LUT first.",
+            "note": "The looks are for Rec.709 pictures. Log footage: first node the fitting ..._to_rec709 LUT, next node the look.",
         }
     if action == "install":
         from .color import NAMESPACE, lut_folder
 
         dest = lut_folder() / NAMESPACE / "looks"
-        c.ask("copy six LUT files into Resolve's shared LUT folder", to=str(dest), files=[f"{n}.cube" for n in looks.LOOKS])
+        c.ask(f"copy {len(looks.LOOKS)} LUT files into Resolve's shared LUT folder", to=str(dest), files=[f"{n}.cube" for n in looks.LOOKS])
         with tempfile.TemporaryDirectory() as tmp:
             made = looks.write(Path(tmp))
             try:

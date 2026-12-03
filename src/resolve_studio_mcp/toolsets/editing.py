@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
@@ -10,7 +12,8 @@ from ..engine import Ctx
 from ..errors import need
 from ..handles import track_items, uid
 from ..registry import tool
-from .common import Confirm, FolderRef, ItemRef, TimelineRef, missing, pick
+from . import render
+from .common import AsyncCtx, Confirm, FolderRef, ItemRef, TimelineRef, Wait, missing, pick
 
 EVERYTHING = {"allClipAttributes": True, "allVideoAttributes": True, "allAudioAttributes": True}
 
@@ -52,8 +55,8 @@ def place(c: Ctx, tl: Any, clip: Any, src_in: int, src_out: int, frame: int, tra
     return need(new, "CALL_FAILED", "Resolve did not place the clip.", "Something may be in the way on that track. Look with get_timeline.")
 
 
-def cut(c: Ctx, tl: Any, it: Any, frame: int) -> list[Any]:
-    """Cut a clip and its linked sound at a timeline frame. Returns the new right-hand pieces."""
+def cut_plan(c: Ctx, tl: Any, it: Any, frame: int) -> list[tuple[Any, Any, int, tuple[str, int]]]:
+    """What a cut of this clip and its linked sound needs; an error if it is not possible. Changes nothing."""
     s, e = span(c, it)
     need(s < frame < e, "BAD_ARGUMENTS", f"Frame {frame} is not inside the clip ({s} to {e}).")
     group = [it, *(c.api(it, "TimelineItem.GetLinkedItems") or [])]
@@ -67,6 +70,13 @@ def cut(c: Ctx, tl: Any, it: Any, frame: int) -> list[Any]:
         need(abs(speed - 100) < 0.01, "NOT_SUPPORTED_IN_THIS_VERSION", "Clips with changed speed cannot be cut this way.", "Use the razor key.")
         need(same_rate(c, tl, clip), "NOT_SUPPORTED_IN_THIS_VERSION", "The clip has another frame rate than the timeline.", "Use the razor key.")
         plan.append((g, clip, int(c.api(g, "TimelineItem.GetSourceStartFrame") or 0), lane(c, g)))
+    return plan
+
+
+def cut(c: Ctx, tl: Any, it: Any, frame: int) -> list[Any]:
+    """Cut a clip and its linked sound at a timeline frame. Returns the new right-hand pieces."""
+    plan = cut_plan(c, tl, it, frame)
+    s, e = span(c, it)
     spare = float(c.api(it, "TimelineItem.GetRightOffset") or 0)
     c.api(it, "TimelineItem.SetRightOffset", spare + (e - frame))
     for g, *_ in plan:
@@ -91,6 +101,8 @@ def at(c: Ctx, tl: Any, frame: int, kinds: tuple[str, ...] = ("video", "audio"),
 
 
 def cut_all(c: Ctx, tl: Any, frame: int, kinds: tuple[str, ...] = ("video", "audio"), track: int = 0) -> int:
+    for i in at(c, tl, frame, kinds, track):  # all or none: nothing is cut if one of them cannot be
+        cut_plan(c, tl, i, frame)
     n = 0
     while True:
         todo = at(c, tl, frame, kinds, track)
@@ -146,6 +158,8 @@ def timeline_edit(
     if action == "split":
         todo = [c.item(item)] if item else at(c, tl, spot)
         need(todo, "NOT_FOUND", f"No clip is at frame {frame}.", "Look at the frames with get_timeline.")
+        for i in todo:  # all or none
+            cut_plan(c, tl, i, spot)
         if c.planning:
             c.changing("cut clips", frame=frame, clips=[i.GetName() for i in todo])
         done: set[str | None] = set()
@@ -199,6 +213,9 @@ def timeline_edit(
             c.api(new, "TimelineItem.SetRightOffset", float(c.api(new, "TimelineItem.GetRightOffset") or 0) - (length - (e - s)), allow_false=True)
         return {"placed": c.ref(new, "TimelineItem"), "speed_percent": round(size / length * 100, 3), "verify": check(c, new, spot, length)}
     hit = [i for tt, n, i in track_items(tl) if tt in kinds and n == track and i.GetStart() < spot + size and spot < i.GetEnd()]
+    for f in (spot, spot + size):
+        for i in at(c, tl, f, kinds, track):
+            cut_plan(c, tl, i, f)  # before anything is changed
     c.ask("overwrite a part of the timeline", clip=m.GetName(), frame=frame, frames=size, touched=[i.GetName() for i in hit])
     for f in (spot, spot + size):
         cut_all(c, tl, f, kinds, track)
@@ -239,3 +256,107 @@ def gather_clips(
     c.api(c.pool, "MediaPool.MoveClips", found, goal)
     have = {uid(m) for m in c.api(goal, "Folder.GetClipList") or []}
     return {**out, "moved_to": c.ref(goal, "Folder"), "verify": "verified" if all(uid(m) in have for m in found) else "mismatch"}
+
+
+def open_above(c: Ctx, tl: Any, n: int, start: int, end: int) -> int:
+    """A free place directly above video track n. If it is taken, all upper clips go up by one track (Resolve cannot add one in between)."""
+    count = int(c.api(tl, "Timeline.GetTrackCount", "video") or 0)
+    if n >= count:
+        c.api(tl, "Timeline.AddTrack", "video")
+        return n + 1
+    if not [i for tt, k, i in track_items(tl) if tt == "video" and k == n + 1 and i.GetStart() < end and start < i.GetEnd()]:
+        return n + 1
+    c.api(tl, "Timeline.AddTrack", "video")
+    need(int(c.api(tl, "Timeline.GetTrackCount", "video") or 0) == count + 1, "CALL_FAILED", "Resolve did not add a video track.")
+    for k in range(count, n, -1):
+        for i in list(c.api(tl, "Timeline.GetItemListInTrack", "video", k) or []):
+            at_frame = int(i.GetStart())
+            c.api(i, "TimelineItem.SetPosition", {"trackIndex": k + 1, "startFrame": at_frame}, False)
+            need(lane(c, i) == ("video", k + 1) and int(i.GetStart()) == at_frame, "CALL_FAILED", "A clip did not move up.", "Roll back with timeline_versions.")
+    return n + 1
+
+
+@tool("render", destructive=True, timeout=180)
+async def render_in_place(
+    a: AsyncCtx,
+    item: Annotated[str, Field(description="Video clip on the timeline")] = "",
+    format: str = "mov",
+    codec: Annotated[str, Field(description="From get_render_info what=codecs")] = "ProRes422HQ",
+    job_id: Annotated[str, Field(description="Continue a render of this tool")] = "",
+    wait_seconds: Wait = 45,
+    timeline: TimelineRef = "current",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Like Resolve's Render in Place: render one clip with its effects and grade to a new file, and put that file directly above the clip. The
+    clip itself stays, but is switched off. While it renders, the other video clips at this place are switched off, and on again afterwards."""
+    memory = a.rt.jobs.setdefault("render in place", {})
+
+    def begin(c: Ctx) -> dict[str, Any]:
+        missing(item=item)
+        tl = c.timeline(timeline)
+        it = c.item(item)
+        s, e = span(c, it)
+        kind, n = lane(c, it)
+        need(kind == "video", "BAD_ARGUMENTS", "Only video clips can be rendered in place.")
+        others = [i for tt, k, i in track_items(tl) if tt == "video" and k != n and i.GetStart() < e and s < i.GetEnd() and i.GetClipEnabled()]
+        c.ask("render a clip to a new file and switch the clip off", clip=it.GetName(), frames=e - s, switched_off_meanwhile=[i.GetName() for i in others])
+        for i in others:
+            c.api(i, "TimelineItem.SetClipEnabled", False)
+        return {"item": item, "start": s, "end": e, "others": [f"ti:{uid(i)}" for i in others], "name": f"{Path(it.GetName()).stem[:30]}_in_place_{time.strftime('%H%M%S')}"}
+
+    def back_on(c: Ctx, handles: list[str]) -> None:
+        for h in handles:
+            c.api(c.item(h), "TimelineItem.SetClipEnabled", True)
+
+    if job_id:
+        plan = need(memory.get(job_id), "NOT_FOUND", f"There is no render in place with the job {job_id}.")
+        more: dict[str, Any] = {"job_id": job_id}
+        if a.planning:  # the plan of going on
+            await a.run(lambda c: c.ask("put the finished render above the clip", clip=plan["item"]), write=True)
+    else:
+        plan = await a.run(begin, write=True)
+        more = {}
+    try:
+        if more:
+            res = await render.render_steps(a, job_id=job_id, wait_seconds=wait_seconds)
+        else:
+            folder = str(a.config.subdir("generated"))
+            res = await render.render_steps(
+                a,
+                timeline=timeline,
+                format=format,
+                codec=codec,
+                folder=folder,
+                file_name=plan["name"],
+                mark_in=plan["start"],
+                mark_out=plan["end"] - 1,
+                wait_seconds=wait_seconds,
+            )
+    except BaseException:
+        await a.run(lambda c: back_on(c, plan["others"]), write=True)
+        raise
+    if not res.get("finished"):
+        memory[str(res["job_id"])] = plan
+        return {**res, "next": "Still rendering: call render_in_place with this job_id. Other clips at this place are switched off until then."}
+    memory.pop(str(res.get("job_id", "")), None)
+
+    def finish(c: Ctx) -> dict[str, Any]:
+        back_on(c, plan["others"])
+        check_ = res.get("check") or {}
+        need(check_.get("status") == "verified", "CALL_FAILED", f"The render is not complete: {check_}.", "Look at the render queue.")
+        got = need(c.api(c.storage, "MediaStorage.AddItemListToMediaPool", [{"media": check_["file"]}]), "CALL_FAILED", "Resolve did not import the render.")
+        tl = c.timeline(timeline)
+        old = c.item(plan["item"])
+        size = plan["end"] - plan["start"]
+        track = open_above(c, tl, lane(c, old)[1], plan["start"], plan["end"])
+        new = place(c, tl, got[0], 0, size, plan["start"], ("video", track))
+        off = c.put(old, "TimelineItem.SetClipEnabled", False, getter_args=())
+        return {
+            "file": check_["file"],
+            "placed": c.ref(new, "TimelineItem"),
+            "track": track,
+            "old_clip_switched_off": off["status"],
+            "verify": "verified" if span(c, new) == (plan["start"], plan["end"]) and off["status"] == "verified" else "mismatch",
+        }
+
+    return {"finished": True, **await a.run(finish, write=True, timeout=120)}

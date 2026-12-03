@@ -7,7 +7,7 @@
    "severity": "crash",
    "seen_on": "Studio 21.1.2.10",
    "what": "Appending an SRT/subtitle media pool clip with a clipInfo dict aborts Resolve; the plain form places nothing.",
-   "workaround": "Import the SRT, then drag it to a subtitle track by hand, or generate captions with CreateSubtitlesFromAudio.",
+   "workaround": "Import the SRT, then drag it to a subtitle track with the mouse (by hand, or with ui_screen: guide topic=subtitle-style), or generate captions with CreateSubtitlesFromAudio.",
    "handled": "append_clips and call refuse it (KNOWN_CRASH).",
    "methods": [],
    "level": "note"

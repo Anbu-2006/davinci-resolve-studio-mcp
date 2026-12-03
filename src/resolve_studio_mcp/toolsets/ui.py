@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import screen
+from .. import dispatch, screen
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import track_items
@@ -239,6 +239,14 @@ TEMPORARY = "RSMCP_temporary"
 SPARE = [f"Ctrl+Alt+Shift+F{n}" for n in range(12, 0, -1)]
 
 
+def window_found() -> bool:
+    try:
+        screen.Window()
+    except ResolveError:
+        return False
+    return True
+
+
 def note_file(c: Ctx) -> Path:
     return c.rt.config.data_subdir("ui") / "keyboard_preset_to_restore.json"
 
@@ -339,3 +347,39 @@ def keyboard_command(
 
 
 _last_press = [0.0]
+
+
+@tool("ui", destructive=True, gate="enable_script", timeout=90)
+def run_inside(
+    c: Ctx,
+    action: Literal["status", "install", "remove", "run"],
+    job: Literal["ping", "page_tools", "fusion_action"] = "ping",
+    args: Annotated[dict[str, Any] | None, Field(description="fusion_action: {action, values}")] = None,
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Jobs that run inside Resolve, through a small script in its Scripts menu: signed, at most 60 seconds old, only the named jobs, never
+    code. install puts the script there (restart Resolve once). Needs RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1, and ..._ENABLE_UI=1 to start it."""
+    if not c.rt.config.enable_script:
+        raise ResolveError("FEATURE_DISABLED", "Scripts are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1 and restart the server.")
+    target = dispatch.scripts_folder() / f"{dispatch.NAME}.py"
+    if action == "status":
+        return {"installed": dispatch.installed(c.rt.config), "file": str(target)}
+    if action == "install":
+        c.ask("put a small script into Resolve's Scripts folder", to=str(target), replaces_existing_file=target.exists())
+        dispatch.key(c.rt.config)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(dispatch.script_text(c.rt.config), encoding="utf-8", newline="\n")
+        c.rt.safety.audit(event="install_script", path=str(target))
+        return {"installed": str(target), "verify": "verified" if dispatch.installed(c.rt.config) else "mismatch", "next": "Restart Resolve once, then use action=run."}
+    if action == "remove":
+        c.ask("remove the script from Resolve's Scripts folder", file=str(target))
+        target.unlink(missing_ok=True)
+        return {"removed": str(target), "verify": "verified" if not target.exists() else "mismatch"}
+    allowed(c)
+    need(dispatch.installed(c.rt.config), "NOT_FOUND", "The script is not installed, or it is an old one.", "Use action=install.")
+    c.ask("run a job inside Resolve", job=job, args=args)
+    c.changing("run a job inside Resolve", job=job)
+    w = session(c, "")
+    job_id = dispatch.put_job(c.rt.config, job, args or {}, str(c.project_name()))
+    w.choose(["Workspace", "Scripts", dispatch.NAME])
+    return {"job": job, "result": dispatch.answer(c.rt.config, job_id, 20), "verify": "verified"}

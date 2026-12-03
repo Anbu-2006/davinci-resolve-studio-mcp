@@ -6,6 +6,8 @@ import math
 from collections.abc import Callable
 from pathlib import Path
 
+from . import loglut
+
 RGB = tuple[float, float, float]
 
 
@@ -64,12 +66,14 @@ LOOKS: dict[str, tuple[str, Callable[[RGB], RGB]]] = {
     "faded": ("Lifted blacks, less color", faded),
 }
 
+LOOKS.update({f"{n}_to_rec709": (f"{about} to Rec.709", loglut.converter(n)) for n, (about, *_) in loglut.CAMERAS.items()})
+
 
 def cube(name: str, size: int = 33) -> str:
     title, fn = LOOKS[name]
     rows = [
         f'TITLE "RSMCP {name}"',
-        f"# {title}. For Rec.709 pictures; it does not convert log footage.",
+        f"# {title}." + ("" if name.endswith("_to_rec709") else " For Rec.709 pictures; it does not convert log footage."),
         f"LUT_3D_SIZE {size}",
         "DOMAIN_MIN 0 0 0",
         "DOMAIN_MAX 1 1 1",

@@ -150,6 +150,7 @@ def load_all() -> dict[str, ToolSpec]:
         edit,
         editing,
         fairlight,
+        fallback,
         files,
         fusion,
         ingest,

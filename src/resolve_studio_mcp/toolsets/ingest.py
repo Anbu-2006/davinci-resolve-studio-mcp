@@ -16,9 +16,9 @@ from urllib import parse
 
 from pydantic import Field
 
-from .. import mediacheck, mediatools, overlays, retime
+from .. import external, mediacheck, mediatools, overlays, retime
 from ..config import PREFIX
-from ..errors import need
+from ..errors import ResolveError, need
 from ..media_worker import FILLERS
 from ..registry import tool
 from .common import AsyncCtx, Wait, missing
@@ -603,3 +603,71 @@ def installed(config: Any) -> dict[str, Any]:
         "network_allowed": config.enable_network,
         "stock_keys": [p for p in HOSTS if os.environ.get(f"{PREFIX}{p.upper()}_KEY")],
     }
+
+
+# ------------------------------------------------------------------------------------ graphics from outside programs
+@tool("overlay", write=True, tokenless=True)
+async def external_render(
+    a: AsyncCtx,
+    engine: Literal["pil", "ffmpeg", "hyperframes", "blender", "manim"] = "pil",
+    slot: Annotated[str, Field(description="Name of the place in the edit, e.g. intro_title. Each render of a slot is a new version")] = "",
+    spec: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description=(
+                "width, height, fps, duration, color, accent; pil: {kind: title|counter|progress_bar|bars|gradient|border, text, from, to, values, "
+                "labels}; ffmpeg: {source: color|test|gradient|noise|mandelbrot|life}; hyperframes: {style, text} or {html}; blender: {blend}; "
+                "manim: {script, scene}"
+            )
+        ),
+    ] = None,
+    job_id: JobId = "",
+    wait_seconds: Wait = 45,
+) -> dict[str, Any]:
+    """Make a graphic outside Resolve with exactly the right size, speed and number of frames, with transparency, as a numbered version of a
+    slot (ProRes 4444). Frames are counted and empty pictures are named. Blender and Manim only if they are installed; Manim runs the Python
+    script you name, so it also needs RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1."""
+    if job_id:
+        return await follow(a, a.rt.media.get(job_id), wait_seconds, "external_render")
+    missing(slot=slot, spec=spec)
+    full = external.clean(spec or {})
+    folder = external.slot_folder(a.config.subdir("generated"), slot)
+    if engine == "manim" and not a.config.enable_script:
+        raise ResolveError("FEATURE_DISABLED", "Manim runs a Python script.", "Set RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1 and restart the server.")
+    have = external.versions(folder)
+    number = (have[-1] if have else 0) + 1
+    work = a.config.data_subdir("overlays") / uuid.uuid4().hex[:10]
+    out = folder / f"v{number}.mov"
+    if engine == "hyperframes":
+        checked = overlays.check_spec(full, a.config.enable_network)
+        cmd = overlays.command(a.config, work, out, "mov", float(checked["fps"]))
+    else:
+        cmd = external.command(engine, full, _made(work), out)
+    folder.mkdir(parents=True, exist_ok=True)
+    work.mkdir(exist_ok=True)
+    if engine == "hyperframes":
+        (work / "index.html").write_text(checked["page"], encoding="utf-8")
+
+    def done(_: str) -> dict[str, Any]:
+        external.collect(engine, work, out, full)
+        need(out.is_file() and out.stat().st_size > 500, "CALL_FAILED", f"{engine} made no file.", "Check the spec.")
+        facts = external.check(out, full)
+        external.write_manifest(folder, number, engine, full, {k: facts[k] for k in ("frames_made", "transparent", "verify")})
+        older = str(folder / f"v{have[-1]}.mov") if have else None
+        return {
+            "file": str(out),
+            "slot": slot,
+            "version": number,
+            "older_version": older,
+            **facts,
+            "next": "In Resolve already? manage_media action=replace with this file, and every place in the timeline shows the new version."
+            if older
+            else "import_media folder='Generated', then append_clips on track 2 or higher, media='video'.",
+        }
+
+    return await follow(a, a.rt.media.start(f"external {engine}", cmd, done), wait_seconds, "external_render")
+
+
+def _made(folder: Path) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder

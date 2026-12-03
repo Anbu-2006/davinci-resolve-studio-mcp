@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import __version__, bootstrap, indexer, mediatools
+from . import __version__, bootstrap, external, indexer, mediatools
 from .config import DEFAULT_TOOLSETS, TOOLSETS, Config, parse_toolsets
 from .connection import Connection, resolve_process_running
 from .errors import ResolveError
@@ -299,6 +299,8 @@ def doctor(config: Config) -> list[dict[str, Any]]:
         ),
         ("Node.js", have["node"], "needed for HyperFrames", "winget install --id OpenJS.NodeJS.LTS -e"),
         ("HyperFrames", have["hyperframes"], "transparent motion graphics", "npm install -g hyperframes"),
+        ("Blender", bool(external.blender()), "optional: 3D graphics", "winget install --id BlenderFoundation.Blender -e"),
+        ("Manim", bool(external.manim()), "optional: animations from a Python script", "uv tool install manim"),
     ]
     return [{"check": n, "ok": True if ok else None, "detail": "found" if ok else f"missing ({why})", "fix": fix} for n, ok, why, fix in rows]
 

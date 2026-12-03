@@ -189,7 +189,7 @@ def test_upload_needs_confirm(box: Any) -> None:
 
 def test_gates(box: Any) -> None:
     b = box(enable_script=False, enable_ui=False)
-    for name in ("run_fusion_script", "keyboard_command", "start_resolve"):
+    for name in ("run_fusion_script", "run_inside", "keyboard_command", "menu", "ui_screen", "start_resolve"):
         assert name not in b.server.specs
         assert b.code(name) == "FEATURE_DISABLED"
     h = b.item()

@@ -546,3 +546,36 @@ def test_extension_file_holds_only_our_files(tmp_path: Path) -> None:
         names
     )
     assert not [n for n in names if n.endswith((".pyc", ".pyi", ".dll"))]
+
+
+@pytest.mark.parametrize("system", ["Windows", "Linux"])
+def test_resolve_stays_open_when_the_server_closes(system: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows ends all programs a server started when the AI app closes it; so Explorer has to start Resolve."""
+    from resolve_studio_mcp import connection
+    from resolve_studio_mcp.errors import ResolveError
+
+    exe = tmp_path / ("Resolve.exe" if system == "Windows" else "bin/resolve")
+    exe.parent.mkdir(exist_ok=True)
+    exe.write_text("x")
+    started: list[tuple[list[str], dict[str, Any]]] = []
+    running = [False]
+    monkeypatch.setattr(connection.platform, "system", lambda: system)
+    monkeypatch.setattr(connection, "default_paths", lambda: {"app": tmp_path})
+    monkeypatch.setattr(connection, "resolve_process_running", lambda: running[0])
+    monkeypatch.setattr(connection.time, "sleep", lambda s: None)
+
+    def popen(cmd: list[str], **kw: Any) -> None:
+        started.append((cmd, kw))
+        running[0] = True
+
+    monkeypatch.setattr(connection.subprocess, "Popen", popen)
+    link = connection.Connection(Config(data_dir=tmp_path, output_dir=tmp_path, allow_launch=True))
+    assert link.launch()["launched"]
+    assert started[0][0][0] == ("explorer.exe" if system == "Windows" else str(exe)) and started[0][1]["start_new_session"] is (system != "Windows")
+    assert not link.launch()["launched"]  # already running
+    running[0] = False
+    monkeypatch.setattr(connection.subprocess, "Popen", lambda cmd, **kw: None)
+    clock = iter(range(0, 1000, 5))
+    monkeypatch.setattr(connection.time, "monotonic", lambda: float(next(clock)))
+    with pytest.raises(ResolveError, match="did not start"):
+        link.launch()

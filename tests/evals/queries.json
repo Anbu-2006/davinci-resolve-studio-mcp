@@ -1,8 +1,8 @@
 {
 "about": "Questions as editors ask them, and the tools that are right answers. 'tune' may be used to improve the search. 'held_out' is only for the score: never change words, tasks or weights because of one of its questions.",
 "tune": [
-["cut this clip at 10 seconds", ["edit_plan"]],
-["blade at 00:10", ["edit_plan"]],
+["cut this clip at 10 seconds", ["perform", "timeline_edit", "edit_plan"]],
+["blade at 00:10", ["perform", "timeline_edit", "edit_plan"]],
 ["make it vertical", ["reframe_timeline"]],
 ["i need a 9:16 version for reels", ["reframe_timeline"]],
 ["duck music under the voice", ["audio_premix"]],
@@ -43,7 +43,7 @@
 ["speed ramp", ["edit_plan", "retime_media"]]
 ],
 "held_out": [
-["slice the shot in two", ["edit_plan"]],
+["slice the shot in two", ["perform", "timeline_edit", "edit_plan"]],
 ["chop the interview into pieces", ["edit_plan", "append_clips"]],
 ["turn this into a tiktok", ["reframe_timeline"]],
 ["square version for instagram", ["reframe_timeline"]],

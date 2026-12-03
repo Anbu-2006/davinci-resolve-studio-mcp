@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import typing
 from pathlib import Path
 from typing import Any, Literal
@@ -241,6 +242,11 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("timeline_edit", {"action": "ripple_trim", "item": I, "by": 5, "confirm": True}),
     ("timeline_edit", {"action": "fit_to_fill", "frame": 900, "clip": "B.mov", "in_frame": 0, "out_frame": 48, "length": 24, "media": "video"}),
     ("gather_clips", {"where": {"Type": "Audio"}}),
+    ("routes", {}),
+    ("perform", {"operation": "split", "frame": 10, "confirm": True}),
+    ("perform", {"operation": "close_gaps", "confirm": True}),
+    ("perform", {"operation": "ripple_delete", "items": [I], "confirm": True}),
+    ("perform", {"operation": "undo", "confirm": True}),
     ("gather_clips", {"where": {"Type": "Audio"}, "target": "Day 1"}),
     ("clip_effects", {"action": "available", "query": "glow"}),
     ("clip_effects", {"action": "add", "effect": "glow.id", "item": I}),
@@ -467,6 +473,9 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("keyboard_command", {"action": "list", "query": "split"}),
     ("menu", {"action": "list", "path": ["Trim"]}),
     ("ui_locate", {"query": "Play"}),
+    ("run_inside", {"action": "status"}),
+    ("run_inside", {"action": "install", "confirm": True}),
+    ("run_inside", {"action": "remove", "confirm": True}),
     ("ui_look", {}),
     ("ui_look", {"page": "color"}),
     ("ui_screen", {"action": "click", "x": 0.5, "y": 0.5, "confirm": True}),
@@ -480,6 +489,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("menu", {"action": "undo", "times": 2, "confirm": True}),
 ]
 ELSEWHERE = {
+    ("run_inside", "run"),
     ("file_apply", "auto"),
     ("file_apply", "lut"),
     ("file_apply", "dctl"),
@@ -526,6 +536,8 @@ IN_OTHER_FILES = {
     "render_overlay",
     "audio_premix",
     "retime_media",
+    "external_render",
+    "render_in_place",
     "edit_plan",
     "review",
     "fusion_templates",
@@ -569,7 +581,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
-    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py"))
+    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py"))
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
@@ -894,6 +906,88 @@ def test_screen_actions_have_limits(box: Any, no_real_screen: Any) -> None:
     assert b.code("ui_screen", action="more") == "CONFIRMATION_REQUIRED"
     assert b.call("ui_screen", action="more", confirm=True)["left"] == ui.BUDGET
     assert b.call("ui_screen", action="click", x=0.5, y=0.5, confirm=True)["ok"]
+
+
+def load_dispatch(b: Any) -> Any:
+    """The script as it would run inside Resolve."""
+    from resolve_studio_mcp import dispatch
+
+    space: dict[str, Any] = {"__name__": "dispatch"}
+    exec(compile(dispatch.script_text(b.config), "rsmcp_dispatch", "exec"), space)  # noqa: S102 - our own file
+    return space
+
+
+def test_jobs_inside_resolve(box: Any, no_real_screen: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from resolve_studio_mcp import dispatch
+
+    monkeypatch.setattr(dispatch, "scripts_folder", lambda: tmp_path / "Scripts")
+    b, w = box(), no_real_screen
+    assert b.code("run_inside", action="run") == "NOT_FOUND"
+    assert b.code("run_inside", action="install") == "CONFIRMATION_REQUIRED" and not (tmp_path / "Scripts").exists()
+    assert b.call("run_inside", action="install", confirm=True)["verify"] == "verified"
+    space = load_dispatch(b)
+    w.on_choose = lambda: space["main"](b.app)
+    done = b.call("run_inside", action="run", confirm=True)
+    assert done["ok"] and done["result"]["project"] == "MCP_TEST" and w.log[-1] == ("Workspace", "Scripts", "rsmcp_dispatch"), done
+    b.call("fusion_comps", action="add", item=b.item())
+    done = b.call("run_inside", action="run", job="fusion_action", args={"action": "AddTool", "values": {"id": "Glow"}}, confirm=True)
+    assert done["result"]["added"], done
+    for bad in ("License_Deactivate", "RunScript", ""):
+        res = b.call("run_inside", action="run", job="fusion_action", args={"action": bad}, confirm=True)
+        assert not res["ok"] and "not allowed" in res["error"]["message"], bad
+
+
+def test_forged_old_and_foreign_jobs_are_refused(box: Any, tmp_path: Path) -> None:
+    import time
+
+    from resolve_studio_mcp import dispatch
+    from resolve_studio_mcp.errors import ResolveError
+
+    b = box()
+    space = load_dispatch(b)
+    place = dispatch.folder(b.config)
+    secret = dispatch.key(b.config)
+
+    def attempt(change: Any, **kw: Any) -> str:
+        job_id = dispatch.put_job(b.config, kw.get("job", "ping"), {}, kw.get("project", "MCP_TEST"))
+        f = place / "jobs" / f"{job_id}.json"
+        data = json.loads(f.read_text(encoding="utf-8"))
+        f.write_text(change(data) if change else json.dumps(data), encoding="utf-8")
+        space["main"](b.app)
+        assert not list((place / "jobs").glob("*.json"))  # a job is used up, also a bad one
+        try:
+            dispatch.answer(b.config, job_id, 0.3)
+        except ResolveError as exc:
+            return exc.message
+        return "done"
+
+    def edit(**values: Any) -> Any:
+        def change(d: dict[str, Any]) -> str:
+            d["body"].update(values)
+            return json.dumps(d)
+
+        return change
+
+    def resign(**values: Any) -> Any:
+        def change(d: dict[str, Any]) -> str:
+            d["body"].update(values)
+            d["sig"] = dispatch.signature(secret, d["body"])
+            return json.dumps(d)
+
+        return change
+
+    assert attempt(None) == "done"
+    assert "signature" in attempt(edit(job="page_tools"))
+    assert "signature" in attempt(lambda d: json.dumps({**d, "sig": "0" * 64}))
+    assert "too old" in attempt(resign(expires=time.time() - 60)) and "too old" in attempt(resign(expires=time.time() + 9999))
+    assert "another project" in attempt(None, project="Client film")
+    assert "no such job" in attempt(resign(job="system"))
+    assert "failed" in attempt(lambda d: "not json") and "too large" in attempt(lambda d: json.dumps(d) + " " * 30000)
+    space["main"](b.app)  # nothing waits: nothing happens
+    answer = place / "done" / "a.json"
+    answer.write_text(json.dumps({"body": {"ok": True, "result": {}}, "sig": "x"}), encoding="utf-8")
+    with pytest.raises(ResolveError, match="signature"):
+        dispatch.answer(b.config, "a", 0.3)
 
 
 def test_screen_tools_are_off_without_permission(box: Any, no_real_screen: Any) -> None:
