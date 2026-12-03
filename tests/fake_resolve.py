@@ -1151,7 +1151,11 @@ class App(Fake):
         return True
 
     def Fusion(self) -> Any:
-        return type("FusionApp", (), {"GetCurrentComp": lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]})()
+        names = ("AddTool", "Comp_Undo", "View_Show", "Comp_Motion_Blur", "App_Quit", "RunScript", "Comp_Save", "License_Deactivate")
+        acts = {n: type("Action", (), {"ID": x, "Name": x})() for n, x in enumerate(names, 1)}
+        manager = type("Manager", (), {"GetActions": lambda s: acts})()
+        comp = lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]  # noqa: E731
+        return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager})()
 
 
 # ------------------------------------------------------------------------------------------- Fusion
@@ -1212,6 +1216,14 @@ class Comp:
 
     def GetToolList(self, selected: bool) -> dict[int, FTool]:
         return dict(enumerate(self.tools, 1))
+
+    def DoAction(self, action: str, args: dict[str, Any]) -> Any:
+        if action == "AddTool":
+            return {"tool": self.AddTool(args["id"])}
+        if action == "Comp_Undo":
+            self.tools.pop()
+            return {}
+        return {} if action == "View_Show" else False  # False for an action that does not work here, as measured on 21.2.0.6
 
     def Execute(self, code: str) -> str:
         self.ran.append(code)

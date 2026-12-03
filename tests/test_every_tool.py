@@ -343,6 +343,8 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ],
     ("edit_fusion", {"op": "add_tool", "item": I, "tool_id": "TextPlus", "new_name": "T"}),
     ("fusion_tools", {"query": "text"}),
+    ("fusion_action", {"op": "list", "query": "comp"}),
+    ("fusion_action", {"op": "run", "action": "AddTool", "args": {"id": "Glow"}, "item": I}),
     ("fusion_tools", {"tool_id": "TextPlus"}),
     ("install_fusion_template", {"path": "<setting>", "confirm": True}),
     ("run_fusion_script", {"code": "x=1", "confirm": True}),
@@ -671,3 +673,20 @@ def test_listing_shortcuts_needs_no_token_and_pressing_shows_the_key(box: Any) -
     assert listed["ok"] and "confirm_token" not in listed, listed
     plan = b.envelope("keyboard_command", action="press", shortcut="Ctrl+B", timeline=b.tl())
     assert plan["destructive"] and "Ctrl+B" in str(plan["result"]["plan"])
+
+
+def test_fusion_actions(box: Any) -> None:
+    b = box()
+    item = b.item()
+    b.call("fusion_comps", action="add", item=item)
+    made = b.call("fusion_action", op="run", action="AddTool", args={"id": "Glow"}, item=item)
+    assert made["verify"] == "verified" and made["added"], made
+    assert b.code("fusion_action", op="run", action="Comp_Undo", item=item) == "CONFIRMATION_REQUIRED"
+    gone = b.call("fusion_action", op="run", action="Comp_Undo", item=item, confirm=True)
+    assert gone["removed"] == made["added"]
+    assert b.call("fusion_action", op="run", action="View_Show", item=item)["verify"] == "unverifiable"
+    assert b.code("fusion_action", op="run", action="Comp_Motion_Blur", item=item) == "CALL_FAILED"
+    assert b.code("fusion_action", op="run", action="Nothing", item=item) == "NOT_FOUND"
+    for bad in ("App_Quit", "RunScript", "Comp_Save", "License_Deactivate"):
+        assert b.code("fusion_action", op="run", action=bad, item=item) == "FEATURE_DISABLED", bad
+    assert b.code("fusion_action", op="run", action="AddTool", args={"id": ["x"]}, item=item) == "BAD_ARGUMENTS"

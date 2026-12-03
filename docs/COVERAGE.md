@@ -10,7 +10,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | api_method | 530 | 528 | 2 | 0 |
 | effect | 261 | 261 | 0 | 0 |
 | feature | 4370 | 0 | 4370 | 0 |
-| fusion_action | 200 | 199 | 1 | 0 |
+| fusion_action | 200 | 62 | 138 | 0 |
 | fusion_input | 13347 | 13347 | 0 | 0 |
 | fusion_tool | 522 | 522 | 0 | 0 |
 | generator | 187 | 187 | 0 | 0 |
@@ -23,7 +23,7 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | setting_key | 1311 | 1311 | 0 | 0 |
 | title | 134 | 134 | 0 | 0 |
 | transition | 67 | 67 | 0 | 0 |
-| **All** | **22920** | **18462** | **4458** | **0** |
+| **All** | **22920** | **18325** | **4595** | **0** |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
 
@@ -31,12 +31,11 @@ A route means: there is a way to ask for it. It does not mean that it was tried.
 
 | Route | Entries |
 |---|---|
-| fusion | 13869 |
-| none | 4458 |
+| fusion | 13931 |
+| none | 4595 |
 | api | 2777 |
 | uia | 921 |
 | keyboard | 536 |
-| dispatcher | 199 |
 | file | 143 |
 | native_mcp | 17 |
 
@@ -50,7 +49,144 @@ none
 |---|---|---|
 | api_method:Resolve.DisableBackgroundTasksForCurrentResolveSession | Cannot be undone without a restart. | Ask the user. |
 | api_method:Resolve.Quit | The AI must not close Resolve. | Ask the user to close it. |
-| fusion_action:App_Exit | The AI must not close Resolve. | Ask the user to close it. |
+| fusion_action:ACTION_CLOSE_COMP | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:ACTION_GET_UI_LAYOUT | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:ACTION_INSTALL_FILE | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:ACTION_PRINT_CONSOLE | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:ACTION_SET_UI_LAYOUT | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:ACTION_SHOW_CONSOLE | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:AddLUT | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:AddSetting | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_About | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_CustomizeHotkeys | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_CustomizeToolBars | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_Exit | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_Help | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_NewImageView | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_OnlyActiveComp | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:App_ShowUI | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bin_Icon_Size | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bin_New_Folder | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bin_New_Item | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bin_New_Reel | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bin_Show_Checker | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bin_View_Mode | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bins_Delete | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bins_Play | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bins_Refresh | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bins_Rename | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bins_SelectAll | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Bins_Stop | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Close_Frame | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Abort | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_BackgroundRender | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Choose_Action | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Choose_Tool | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Close | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_New | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_NewFloatFrame | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_NewTabbedFrame | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Open | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Opened | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Play_Loop | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Play_PingPong | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Recent_Clear | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Recent_Open | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Render | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Render_End | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Render_Frame | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Reset | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Save | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_SaveAs | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_SaveCopyAs | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_SaveVersion | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_ShowTimeCode | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_StartRender | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_Start_Render | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Comp_TimeCodeFormat | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Console_Show | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Drag_Drop | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Effects_Search | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Effects_ShowSearch | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Execute | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Expose_Tool_Name_Mode | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Flow_Add_Bookmark | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Flow_Go_To_Bookmark | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Flow_Manage_Bookmarks | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Frame_Activate_Frame | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Frame_Activate_Next | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Frame_Activate_Prev | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Frame_Activate_SubWnd | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Fusion_Screen_Mode | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Fusion_View_Show | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Fusion_Zone_Expand | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:GraphView_SortMenu | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:GraphView_ZoomToRect | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Inspector_Combining | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:KeyframeView_ZoomY | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Layout_Load | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Layout_Reset | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Layout_Save | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Layout_Switch | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:License_Deactivate | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:MultiView_Popout | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:NetRender_Allow | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:No_Action | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Playback_Mode | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Playback_Seek | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Playback_Seek_End | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Playback_Seek_Start | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Channel | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Device_DeckLink | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Gain | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Gamma | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Guide_Enable | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Guide_Select | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Item_Next | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Item_Prev | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Loop_Reset | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Loop_Set_In | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Loop_Set_Out | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Loop_Set_Shot | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Play | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Play_Forward | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Play_Reverse | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Seek_By | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Seek_End | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Seek_Next | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Seek_Prev | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Seek_Start | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Seek_To | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Set_FPS | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Set_Loop | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Set_Time | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Show_Metadata | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Sync_Mode | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Trim_Set_In | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Player_Trim_Set_Out | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Prefs_Show | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Reel_Delete_Selected | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:RunScript | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Script_Edit | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:ShapeViewer_Checker_Enable | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Target_Show_Menu | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Target_Show_Scripts | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Utility_Show | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:View_Zoom_Rectangle | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_3D_Lights | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_3D_Transparency | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_Controls_Show | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_LUT_Edit | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_LUT_Enable | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_Layer | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_Layer_Change | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_Layer_Toggle | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_ROI_Lock | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_ROI_Set | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_Show_GainGamma | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_SubView_Enable | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_SubView_Swap | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:Viewer_Tools_Disable | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
 | keyboard_command:controlAudioStepForward | The command is switched off in Resolve's own list. | Search for the same task with capabilities. |
 | keyboard_command:controlAudioStepReverse | The command is switched off in Resolve's own list. | Search for the same task with capabilities. |
 | keyboard_command:nodesDeleteCurrent | The command is switched off in Resolve's own list. | Search for the same task with capabilities. |

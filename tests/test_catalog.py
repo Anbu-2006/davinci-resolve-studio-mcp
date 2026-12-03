@@ -177,6 +177,8 @@ def test_fusion_actions_are_counted_once_and_never_close_resolve(tmp_path: Path)
     rows = [{"id": "Comp_Undo", "name": "Undo"}, {"id": "Comp_Undo", "name": "Undo"}, {"id": "App_Quit", "name": "Quit"}]
     made = manual.actions(rows, "1")
     assert report.problems(made) == [] and {e["id"] for e in made if not e["routes"]} == {"fusion_action:App_Quit"}
+    danger = manual.actions([{"id": x, "name": x} for x in ("License_Deactivate", "ACTION_INSTALL_FILE", "RunScript", "AddSetting")], "1")
+    assert not any(e["routes"] for e in danger)
     c = base.Catalog(tmp_path / "c.sqlite")
     try:
         assert c.put("a", made) == 2

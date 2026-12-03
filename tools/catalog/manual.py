@@ -12,6 +12,8 @@ from typing import Any
 import chapters
 from base import entry
 
+from resolve_studio_mcp.toolsets.fusion import OK_ACTIONS
+
 PART_PAGE = {
     "media": "media",
     "cut": "cut",
@@ -39,15 +41,14 @@ def action_list(app: Any) -> list[dict[str, str]]:
 def actions(rows: list[dict[str, str]], version: str) -> list[dict[str, Any]]:
     out = []
     for r in rows:
-        closes = bool(re.search(r"quit|exit", r["id"], re.I))
+        allowed = r["id"] in OK_ACTIONS
         route = {
             "tier": 7,
-            "via": "dispatcher",
-            "executor": "run_fusion_script",
-            "call_template": f"comp:DoAction('{r['id']}', {{}})",
-            "preconditions": ["RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1", "the Fusion page is open"],
-            "risk": "destructive" if re.search(r"delete|remove|clear|reset|cut$", r["id"], re.I) else "additive",
-            "verifier": "read the composition, then look at a frame",
+            "via": "fusion",
+            "executor": "fusion_action",
+            "call_template": f"fusion_action op=run action={r['id']}",
+            "risk": "destructive" if re.search(r"delete|cut|undo", r["id"], re.I) else "additive",
+            "verifier": "the tools before and after, then look at a frame",
         }
         out.append(
             entry(
@@ -55,10 +56,10 @@ def actions(rows: list[dict[str, str]], version: str) -> list[dict[str, Any]]:
                 r["id"],
                 label=r["name"],
                 page=["fusion"],
-                routes=[] if closes else [route],
-                no_route_reason="The AI must not close Resolve." if closes else "",
-                workaround="Ask the user to close it." if closes else "",
-                pitfalls=["Not every action works inside Resolve: some belong to the separate Fusion program."],
+                routes=[route] if allowed else [],
+                no_route_reason="" if allowed else "Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window.",
+                workaround="" if allowed else "Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page.",
+                pitfalls=["Some actions need a selected tool or the Fusion page."],
                 status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version},
                 provenance={"source": "ActionManager.GetActions"},
             )

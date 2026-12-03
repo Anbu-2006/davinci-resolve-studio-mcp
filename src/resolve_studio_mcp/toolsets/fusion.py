@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -265,6 +266,64 @@ def install_fusion_template(
     shutil.copy2(src, dest)
     c.rt.safety.audit(event="install_template", path=str(dest))
     return {"installed": str(dest), "next": f"Restart Resolve, then use insert_element with name='{src.stem}'."}
+
+
+# Only these actions are ever run. Fusion has others that close Resolve, run scripts, install files, save, or even give back the
+# licence, so every action that is not named here is refused.
+OK_ACTIONS = frozenset(
+    ["AddTool", "Comp_Undo", "Comp_Redo", "App_Copy", "App_Cut", "App_Paste", "App_PasteSettings", "App_SelectAll", "App_DeselectAll", "App_Delete", "Comp_Activate_Tool", "Comp_Proxy", "Comp_Auto_Proxy", "Comp_High_Quality", "Comp_Motion_Blur", "Comp_Set_Active", "Fusion_Time_Get", "Fusion_Time_Set", "Time_Set", "Time_Step_Back", "Time_Step_Forward", "Time_Step_NextKey", "Time_Step_PrevKey", "Time_Goto_GlobalStart", "Time_Goto_GlobalEnd", "Time_Goto_RenderStart", "Time_Goto_RenderEnd", "Time_Goto_Key_Next", "Time_Goto_Key_Prev", "Tool_ViewOn", "Tool_ViewClear", "Tool_Settings_Store", "Tool_Settings_Activate", "Recenter_To_Pivot", "View_Show", "View_Zoom_Fit", "View_Zoom_In", "View_Zoom_Out", "GraphView_ZoomToFit", "GraphView_ZoomX", "GraphView_ZoomY", "Viewer_Buffer", "Viewer_Channel", "Viewer_Reset", "Viewer_Scale_Abs", "Viewer_Scale_Rel", "Viewer_Unview_All", "Viewer_Guides_Show", "Viewer_Checker_Enable", "Viewer_ROI_Enable", "Viewer_ROI_Reset", "Viewer_ROI_Auto", "Viewer_DOD_Enable", "Viewer_QuadView", "Viewer_Lock", "Viewer_3D_FitAll", "Viewer_3D_FitSelected", "Viewer_3D_CentreSelected", "Viewer_3D_Lighting", "Viewer_3D_Shadows", "Viewer_3D_Wireframe", "Viewer_3D_Solid"]
+)
+
+
+def action_names(c: Ctx) -> list[str]:
+    manager = c.api(c.app, "Resolve.Fusion").ActionManager
+    found = manager.GetActions() or {}
+    return sorted({str(a.ID) for a in (found.values() if isinstance(found, dict) else found)})
+
+
+@tool("fusion", destructive=True, timeout=60)
+def fusion_action(
+    c: Ctx,
+    op: Literal["list", "run"],
+    query: str = "",
+    action: Annotated[str, Field(description="run: an action from op=list, e.g. Comp_Undo")] = "",
+    args: Annotated[dict[str, Any] | None, Field(description="run: plain values the action takes, e.g. {id: 'Glow'} for AddTool")] = None,
+    item: Where = "current",
+    comp: str = "",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Run an action of Fusion in a composition, such as undo, redo, copy, paste or align: for things without a tool of their own. Says which
+    tools were added, removed or changed. Only a fixed list of harmless actions is allowed."""
+    names = action_names(c)
+    if op == "list":
+        return paginate([{"action": n, "allowed": n in OK_ACTIONS} for n in names if query.lower() in n.lower()], 100)
+    missing(action=action)
+    need(action in names, "NOT_FOUND", f"There is no Fusion action '{action}'.", "Find it with op=list.")
+    need(action in OK_ACTIONS, "FEATURE_DISABLED", f"'{action}' is never run by this server.", "Ask the user to do it.")
+    plain_values = all(isinstance(v, (str, int, float, bool)) for v in (args or {}).values())
+    need(plain_values, "BAD_ARGUMENTS", "args may only hold texts, numbers and true or false.")
+    cp = comp_of(c, item, comp)
+    if re.search(r"delete|remove|clear|reset|cut|undo", action, re.I):
+        c.ask("run an action that can remove things in a Fusion composition", fusion_action=action, values=args)
+    c.changing(f"run the Fusion action {action}", values=args)
+
+    def state() -> dict[str, Any]:
+        return {n: (t.GetAttrs() or {}).get("TOOLB_PassThrough") for n, t in tools_of(cp).items()}
+
+    before = state()
+    result = cp.DoAction(action, args or {})
+    after = state()
+    need(result is not False, "CALL_FAILED", f"Fusion did not run '{action}'.", "Some actions need a selected tool or the Fusion page.")
+    out = {
+        "action": action,
+        "added": sorted(set(after) - set(before)),
+        "removed": sorted(set(before) - set(after)),
+        "changed": sorted(n for n in before if n in after and before[n] != after[n]),
+    }
+    out["verify"] = "verified" if before != after else "unverifiable"
+    if before == after:
+        out["next"] = "No tool was added or removed. Look at the result with get_fusion and export_frame."
+    return out
 
 
 @tool("fusion", destructive=True, gate="enable_script", timeout=120)
