@@ -235,6 +235,13 @@ CASES: list[tuple[str, dict[str, Any]]] = [
         }.items()
     ],
     ("playhead", {"timecode": "01:00:01:00"}),
+    ("timeline_edit", {"action": "split", "frame": 10}),
+    ("timeline_edit", {"action": "insert", "frame": 10, "clip": "B.mov", "in_frame": 0, "out_frame": 12}),
+    ("timeline_edit", {"action": "overwrite", "frame": 10, "clip": "B.mov", "in_frame": 0, "out_frame": 12, "media": "video", "confirm": True}),
+    ("timeline_edit", {"action": "ripple_trim", "item": I, "by": 5, "confirm": True}),
+    ("timeline_edit", {"action": "fit_to_fill", "frame": 900, "clip": "B.mov", "in_frame": 0, "out_frame": 48, "length": 24, "media": "video"}),
+    ("gather_clips", {"where": {"Type": "Audio"}}),
+    ("gather_clips", {"where": {"Type": "Audio"}, "target": "Day 1"}),
     ("clip_effects", {"action": "available", "query": "glow"}),
     ("clip_effects", {"action": "add", "effect": "glow.id", "item": I}),
     ("clip_effects", {"action": "list", "item": I}),

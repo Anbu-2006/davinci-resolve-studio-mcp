@@ -148,6 +148,7 @@ def load_all() -> dict[str, ToolSpec]:
         color,
         core,
         edit,
+        editing,
         fairlight,
         fusion,
         ingest,

@@ -336,6 +336,7 @@ class Item(Graded, Marked):
     def __init__(self, app: App, name: str, start: int, frames: int, clip: Clip | None, track: tuple[str, int]) -> None:
         super().__init__(app, name)
         self.start, self.frames, self.clip, self.track, self.linked = start, frames, clip, track, []
+        self.src = 0
         self._setup()
         self.state[("ClipEnabled", ())] = True
         self.state[("Properties", ())] = {"ZoomX": 1.0, "Opacity": 100.0, "CompositeMode": 0.0}
@@ -361,16 +362,24 @@ class Item(Graded, Marked):
     def GetType(self) -> str:
         return self.track[0]
 
+    def GetSourceStartFrame(self) -> int:
+        return self.src
+
     def GetLinkedItems(self) -> list[Any]:
-        return self.linked
+        return [x for x in self.linked if x.uid]
 
     def SetLeftOffset(self, v: float, *a: Any) -> bool:
-        self.state[("LeftOffset", ())] = v
+        by = int(v - (self.state.get(("LeftOffset", ())) or 0))
+        for i in [self, *self.linked]:  # linked sound goes along, as measured on 21.2.0.6
+            i.start, i.frames, i.src = i.start + by, i.frames - by, i.src + by
+            i.state[("LeftOffset", ())] = v
         return True
 
     def SetRightOffset(self, v: float, *a: Any) -> bool:
-        self.frames -= int(v - (self.state.get(("RightOffset", ())) or 0))
-        self.state[("RightOffset", ())] = v
+        by = int(v - (self.state.get(("RightOffset", ())) or 0))
+        for i in [self, *self.linked]:
+            i.frames -= by
+            i.state[("RightOffset", ())] = v
         return True
 
     def GetPosition(self, sub: bool = False) -> dict[str, Any]:
@@ -545,7 +554,13 @@ class Timeline(Marked):
         return True
 
     def MoveItems(self, items: list[Item], p: dict[str, Any], *a: Any) -> bool:
-        return all(i.SetPosition(p) for i in items)
+        """The leftmost goes to the place, the others keep their distance, as measured on 21.2.0.6."""
+        by = int(p["startFrame"]) - min(i.start for i in items)
+        for i in items:
+            i.start += by
+            if "trackIndex" in p:
+                i.SetPosition({"trackIndex": p["trackIndex"]})
+        return True
 
     def _new(self, name: str, frames: int = 48) -> Item:
         it = Item(self.app_, name, self.GetEndFrame(), frames, None, ("video", 1))
@@ -847,6 +862,7 @@ class Pool(Fake):
             it = Item(
                 self.app_, i["mediaPoolItem"].name, i.get("recordFrame", tl.GetEndFrame()), frames, i["mediaPoolItem"], (lane, i.get("trackIndex", 1))
             )
+            it.src = i.get("startFrame", 0)
             there = tl.tracks[lane][i.get("trackIndex", 1) - 1]
             overlap = any(x.start < it.start + it.frames and it.start < x.start + x.frames for x in there)  # dropped without a word, as in Resolve
             if self.app_.broken.get("drop_appends") != "yes" and not overlap:
