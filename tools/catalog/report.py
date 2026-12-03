@@ -65,5 +65,11 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
     lines += ["", "## Sources not read yet", ""]
     lines += [f"- {k}: {v}" for k, v in missing.items()] or ["none"]
     lines += ["", "## Entries without a route", "", "| Entry | Why | Instead |", "|---|---|---|"]
-    lines += [f"| {e['id']} | {e['no_route_reason']} | {e['workaround']} |" for e in entries if not e["routes"]]
+    without = [e for e in entries if not e["routes"]]
+    lines += [f"| {e['id']} | {e['no_route_reason']} | {e['workaround']} |" for e in without if "/p" not in e["id"]]
+    pages = [e for e in without if "/p" in e["id"]]
+    if pages:
+        lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. No person has matched them to tools yet, so this part is not finished."]
+        lines += ["Instead: do it by hand, on the named page of the manual (p0053/2 is the second heading on page 53).", ""]
+        lines += [", ".join(e["id"].split("/", 1)[1] for e in pages)]
     return "\n".join(lines) + "\n"

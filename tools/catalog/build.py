@@ -16,6 +16,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 import fusion  # noqa: E402
 import live  # noqa: E402
+import manual  # noqa: E402
 import more  # noqa: E402
 import report  # noqa: E402
 import stub  # noqa: E402
@@ -56,13 +57,14 @@ def main() -> int:
     if not index.available:
         print("Resolve's API file was not found, so there is nothing to build from.")
         return 2
-    data, reg, keys = None, {}, ""
+    data, reg, keys, acts = None, {}, "", []
     if args.live:
         conn = Connection(Config.from_env())
         try:
             data = conn.call(lambda app: live.collect(app, PROJECT, lambda c, m: index.method(c, m) is not None), "catalog", 180)
             reg = conn.call(fusion.registry, "Fusion registry", 180)
             keys = conn.call(factory_keys, "keyboard export", 60)
+            acts = conn.call(manual.action_list, "Fusion actions", 120)
         finally:
             conn.shutdown()
     version = data["version"] if data else index.data["source"]["scripting_changelog_latest"] or "unknown"
@@ -87,6 +89,11 @@ def main() -> int:
             bundle = indexer.default_paths()["app"] / "Fusion" / "Templates" / "Templates.drfx"
             if bundle.is_file():
                 print("templates:", catalog.put("templates", more.templates(more.template_names(bundle), version)))
+            raw(version, "fusion_actions", acts)
+            print("Fusion actions:", catalog.put("fusion actions", manual.actions(acts, version)))
+            book = indexer.default_paths()["app"] / "Documents" / "DaVinci Resolve.pdf"
+            rows = manual.headings(book) if book.is_file() else []
+            print("manual headings:", len(rows), "entries:", catalog.put("manual", manual.features(rows, index, version)))
             print("native tools:", catalog.put("native", more.native(native_words(), version)))
             for cls, d in live.compare(data, index).items():
                 print(f"  {cls}: only in file {d['only_in_file'][:6]}, only on object {d['only_on_object'][:8]}")

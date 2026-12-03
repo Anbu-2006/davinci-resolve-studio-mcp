@@ -1,0 +1,133 @@
+"""C6 and C10: Fusion actions, and the headings of the reference manual. Reads only: no action is run, no manual text is copied.
+
+The headings stay in the local catalog. In git they are only page numbers and counts.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+from base import entry
+
+PART_PAGE = {
+    "media": "media",
+    "cut": "cut",
+    "edit": "edit",
+    "fusion": "fusion",
+    "color": "color",
+    "fairlight": "fairlight",
+    "deliver": "deliver",
+    "photo": "photo",
+}
+# Headings about reading the manual itself, not about something Resolve can do.
+NOT_A_FEATURE = re.compile(r"^(contents|introduction|about|overview|welcome|regulatory|safety|warranty|copyright|index|glossary)\b", re.I)
+AI = re.compile(r"\b(ai|intelli\w*|magic mask|smart reframe|super ?scale|speed warp|voice isolation|neural|relight|depth map|cinefocus|ultranr|transcri\w+)\b", re.I)
+STUDIO = re.compile(r"[(]Studio( Version)? Only[)]", re.I)
+
+
+# ------------------------------------------------------------------------------------ Fusion actions
+def action_list(app: Any) -> list[dict[str, str]]:
+    """[{id, name}] of every Fusion action. ActionManager and GetActions are in dir() of the running Resolve."""
+    manager = app.Fusion().ActionManager
+    found = manager.GetActions() or {}
+    return [{"id": str(a.ID), "name": str(a.Name)} for a in (found.values() if isinstance(found, dict) else found)]
+
+
+def actions(rows: list[dict[str, str]], version: str) -> list[dict[str, Any]]:
+    out = []
+    for r in rows:
+        closes = bool(re.search(r"quit|exit", r["id"], re.I))
+        route = {
+            "tier": 7,
+            "via": "dispatcher",
+            "executor": "run_fusion_script",
+            "call_template": f"comp:DoAction('{r['id']}', {{}})",
+            "preconditions": ["RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1", "the Fusion page is open"],
+            "risk": "destructive" if re.search(r"delete|remove|clear|reset|cut$", r["id"], re.I) else "additive",
+            "verifier": "read the composition, then look at a frame",
+        }
+        out.append(
+            entry(
+                "fusion_action",
+                r["id"],
+                label=r["name"],
+                page=["fusion"],
+                routes=[] if closes else [route],
+                no_route_reason="The AI must not close Resolve." if closes else "",
+                workaround="Ask the user to close it." if closes else "",
+                pitfalls=["Not every action works inside Resolve: some belong to the separate Fusion program."],
+                status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version},
+                provenance={"source": "ActionManager.GetActions"},
+            )
+        )
+    return out
+
+
+# ------------------------------------------------------------------------------------ manual
+def headings(pdf: Path) -> list[dict[str, Any]]:
+    """The bookmarks of the manual: depth, title, page, and the titles above. Needs the package pypdf; without it: an empty list."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return []
+    reader, rows = PdfReader(str(pdf)), []
+
+    def walk(items: list[Any], depth: int, above: list[str]) -> None:
+        last = ""
+        for x in items:
+            if isinstance(x, list):
+                walk(x, depth + 1, [*above, last])
+                continue
+            last = " ".join(str(x.title).split())
+            rows.append({"depth": depth, "title": last, "page": reader.get_destination_page_number(x) + 1, "above": above})
+
+    walk(reader.outline, 0, [])
+    return rows
+
+
+def page_of(above: list[str]) -> list[str]:
+    part = " ".join(above[:1]).lower()
+    return sorted({p for word, p in PART_PAGE.items() if re.search(rf"\b{word}\b", part)})
+
+
+def close_task(title: str, index: Any) -> str:
+    """The call of an everyday task whose words are nearly all in the heading; otherwise ''. Only a hint: nobody checked it."""
+    from resolve_studio_mcp import search
+
+    said = set(search.query_words(title))
+    hit = next(iter(index.search(title, 1, ("task",))), None)
+    if hit is None or len(said) < 2 or hit["possible"] == "no":
+        return ""
+    task = next(x for x in search.tasks() if x["id"] == hit["id"])
+    phrases = [set(search.query_words(x)) for x in (task["what"], *task["say"])]
+    best = max(len(said & ph) / len(said | ph) for ph in phrases if ph)
+    return hit["call"] if best >= 0.6 else ""
+
+
+def features(rows: list[dict[str, Any]], index: Any, version: str) -> list[dict[str, Any]]:
+    """One entry for each heading that names something to do (the two lowest levels)."""
+    out, seen = [], {}
+    for r in rows:
+        if r["depth"] < 2 or NOT_A_FEATURE.match(r["title"]):
+            continue
+        seen[r["page"]] = seen.get(r["page"], 0) + 1
+        kind = "ai_feature" if AI.search(r["title"]) else "feature"
+        title = STUDIO.sub("", r["title"]).strip()
+        hint = close_task(title, index)
+        out.append(
+            entry(
+                kind,
+                f"manual/p{r['page']:04d}/{seen[r['page']]}",
+                label=title,
+                page=page_of(r["above"]),
+                no_route_reason="No person has matched this heading of the manual to a tool yet.",
+                workaround=(f"Maybe: {hint}. " if hint else "") + f"By hand: manual page {r['page']}.",
+                requirements={"studio_only": title != r["title"]},
+                doc_ref=f"Reference Manual, page {r['page']}",
+                status={"documented": True, "live_result": "untested", "tested_build": version},
+                provenance={"source": "bookmarks of the reference manual", "under": r["above"]},
+            )
+        )
+    return out

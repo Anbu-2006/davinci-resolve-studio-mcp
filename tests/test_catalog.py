@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools/catalog"))
 import base  # noqa: E402
 import fusion  # noqa: E402
 import live  # noqa: E402
+import manual  # noqa: E402
 import more  # noqa: E402
 import report  # noqa: E402
 import stub  # noqa: E402
@@ -151,3 +152,33 @@ def test_coverage_document_is_clean() -> None:
     for line in text.split("## Entries without a route")[1].splitlines():
         if line.startswith("| ") and not line.startswith("| Entry"):
             assert all(cell.strip() for cell in line.strip("|").split("|")), line
+
+
+def test_manual_headings_are_never_called_a_route() -> None:
+    """Matching by words was wrong for about half of 20 headings read by eye. So a match is only a hint."""
+    from resolve_studio_mcp.index import CapabilityIndex
+
+    rows = [
+        {"depth": 0, "title": "Edit", "page": 1, "above": []},
+        {"depth": 2, "title": "Lens Distortion (Studio Version Only)", "page": 7, "above": ["Edit", "x"]},
+        {"depth": 2, "title": "Green Screen", "page": 7, "above": ["Fusion", "x"]},
+        {"depth": 3, "title": "Introduction to Trimming", "page": 8, "above": ["Edit", "x", "y"]},
+        {"depth": 3, "title": "Using the Magic Mask", "page": 9, "above": ["Color", "x", "y"]},
+    ]
+    made = manual.features(rows, CapabilityIndex({}), "1")
+    assert report.problems(made) == [] and all(not e["routes"] for e in made)
+    assert [e["id"] for e in made] == ["feature:manual/p0007/1", "feature:manual/p0007/2", "ai_feature:manual/p0009/1"]
+    lens, green, _ = made
+    assert lens["requirements"]["studio_only"] and lens["label"] == "Lens Distortion" and "Maybe" not in lens["workaround"]
+    assert "edit_fusion" in green["workaround"] and green["page"] == ["fusion"] and "page 7" in green["workaround"]
+
+
+def test_fusion_actions_are_counted_once_and_never_close_resolve(tmp_path: Path) -> None:
+    rows = [{"id": "Comp_Undo", "name": "Undo"}, {"id": "Comp_Undo", "name": "Undo"}, {"id": "App_Quit", "name": "Quit"}]
+    made = manual.actions(rows, "1")
+    assert report.problems(made) == [] and {e["id"] for e in made if not e["routes"]} == {"fusion_action:App_Quit"}
+    c = base.Catalog(tmp_path / "c.sqlite")
+    try:
+        assert c.put("a", made) == 2
+    finally:
+        c.close()
