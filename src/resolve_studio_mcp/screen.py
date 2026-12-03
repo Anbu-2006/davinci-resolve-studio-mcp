@@ -6,9 +6,11 @@ Before every key or click it checks that Resolve is in front and that no dialog 
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes
 import platform
 import re
 import time
+from pathlib import Path
 from typing import Any
 
 from .errors import ResolveError, need
@@ -55,6 +57,8 @@ EXTENDED = {0x25, 0x26, 0x27, 0x28, 0x24, 0x23, 0x2E, 0x2D, 0x21, 0x22}  # arrow
 NUMPAD = {"+": 0x6B, "-": 0x6D, "*": 0x6A, "/": 0x6F, ".": 0x6E, "ENTER": 0x0D}
 # Never chosen, whatever the caller says. Compared without case, dots and spaces at the end.
 NEVER = re.compile(r"^(quit|exit)\b|^delete (project|database|library)|^(reset|revert) .*(preferences|layout)|^uninstall", re.I)
+# Buttons and places that are never clicked by position.
+DANGER = re.compile(r"\b(quit|exit|delete|overwrite|replace|discard|don't save|do not save|erase|reset|remove all|format|uninstall|deactivate)\b", re.I)
 KEY_LINE = re.compile(r"^(?P<id>[A-Za-z][\w.]*)\s*:=\s*(?P<keys>.*?)\s*$")
 
 
@@ -299,3 +303,123 @@ class Window:
         finally:
             if not done:
                 self.close_menus()
+
+    # ------------------------------------------------------------ looking and pointing (places are parts of the window, 0 to 1)
+    def rect(self) -> tuple[int, int, int, int]:
+        """The inside of Resolve's window on the screen: left, top, width, height."""
+        from ctypes import wintypes
+
+        r, p = wintypes.RECT(), wintypes.POINT(0, 0)
+        self.user.GetClientRect(self.handle, ctypes.byref(r))
+        self.user.ClientToScreen(self.handle, ctypes.byref(p))
+        need(r.right > 100 and r.bottom > 100, "UI_NOT_FOREGROUND", "Resolve's window is too small or hidden.")
+        return p.x, p.y, r.right, r.bottom
+
+    def shot(self, path: Path) -> Path:
+        """A picture of Resolve's window only, never of the rest of the screen."""
+        from PIL import ImageGrab
+
+        self.ready()
+        x, y, w, h = self.rect()
+        ImageGrab.grab(bbox=(x, y, x + w, y + h), all_screens=True).convert("RGB").save(path, quality=85)
+        return path
+
+    def point(self, x: float, y: float) -> tuple[int, int]:
+        need(0.0 < x < 1.0 and 0.0 < y < 1.0, "BAD_ARGUMENTS", "x and y are parts of the window, from 0 to 1.", "Take them from ui_look or ui_locate.")
+        left, top, w, h = self.rect()
+        return int(left + x * w), int(top + y * h)
+
+    def name_at(self, x: int, y: int) -> str:
+        """What is at this place, as Windows names it; '' if unknown."""
+        try:
+            from pywinauto.uia_defines import IUIA
+
+            pt = ctypes.wintypes.POINT(x, y)
+            el = IUIA().iuia.ElementFromPoint(pt)
+            return " ".join(str(v) for v in (el.CurrentName, el.CurrentAutomationId) if v)[:200]
+        except Exception:  # noqa: BLE001 - not every place has a name
+            return ""
+
+    def safe_point(self, x: float, y: float) -> tuple[int, int]:
+        """A place that may be clicked: inside the window, below the title and menu bar, over Resolve itself, not on a dangerous button."""
+        px, py = self.point(x, y)
+        left, top, _, _ = self.rect()
+        need(py - top > 30, "FEATURE_DISABLED", "The title and menu bar are not clicked by position.", "Use the menu tool.")
+        under = self.user.WindowFromPoint(ctypes.wintypes.POINT(px, py))
+        need(self._pid(under) == self.pid, "UI_NOT_FOREGROUND", "Another program is over this place.", "Move it away.")
+        name = self.name_at(px, py)
+        need(not DANGER.search(name), "FEATURE_DISABLED", f"'{name}' is never clicked by this server.", "Ask the user to do it.")
+        return px, py
+
+    def point_click(self, x: float, y: float, double: bool = False) -> None:
+        px, py = self.safe_point(x, y)
+        self.click(px, py)
+        if double:
+            time.sleep(0.08)
+            self.click(px, py)
+
+    def drag(self, x: float, y: float, x2: float, y2: float, seconds: float = 0.5) -> None:
+        a, b = self.safe_point(x, y), self.point(x2, y2)
+        self.ready()
+        self.move(*a)
+        time.sleep(0.08)
+        self.user.mouse_event(2, 0, 0, 0, 0)
+        try:
+            steps = max(8, int(seconds * 60))
+            for n in range(1, steps + 1):
+                self.ready()
+                self.move(int(a[0] + (b[0] - a[0]) * n / steps), int(a[1] + (b[1] - a[1]) * n / steps))
+                time.sleep(seconds / steps)
+        finally:
+            self.user.mouse_event(4, 0, 0, 0, 0)  # the button must never stay down
+
+    def scroll(self, x: float, y: float, amount: int) -> None:
+        self.move(*self.point(x, y))
+        self.ready()
+        self.user.mouse_event(0x0800, 0, 0, ctypes.c_ulong(120 * amount & 0xFFFFFFFF).value, 0)
+
+    def type_text(self, text: str) -> None:
+        """Type plain text, letter by letter, in any language."""
+
+        class KeyInput(ctypes.Structure):
+            _fields_ = [("vk", ctypes.c_ushort), ("scan", ctypes.c_ushort), ("flags", ctypes.c_ulong), ("time", ctypes.c_ulong), ("extra", ctypes.c_void_p)]
+
+        class Union(ctypes.Union):
+            _fields_ = [("ki", KeyInput), ("pad", ctypes.c_byte * 32)]
+
+        class Input(ctypes.Structure):
+            _fields_ = [("type", ctypes.c_ulong), ("u", Union)]
+
+        for unit in memoryview(text.encode("utf-16-le")).cast("H"):
+            self.ready()
+            for flags in (4, 6):  # 4 = a letter, 2 = key up
+                one = Input(1, Union(ki=KeyInput(0, unit, flags, 0, None)))
+                self.user.SendInput(1, ctypes.byref(one), ctypes.sizeof(Input))
+            time.sleep(0.01)
+
+    def find_named(self, query: str, limit: int) -> list[dict[str, Any]]:
+        """Parts of the window whose name contains the query, with their place (0 to 1)."""
+        left, top, w, h = self.rect()
+        out = []
+        for d in self._wrap(self.handle).descendants():
+            e = d.element_info
+            text = " ".join(x for x in (e.name, e.automation_id) if x)
+            if query.lower() not in f"{text} {e.control_type}".lower():
+                continue
+            r = e.rectangle
+            if r.width() < 2 or r.height() < 2:
+                continue
+            out.append(
+                {
+                    "name": (e.name or "")[:80],
+                    "kind": e.control_type,
+                    "x": round((r.mid_point().x - left) / w, 4),
+                    "y": round((r.mid_point().y - top) / h, 4),
+                    "width": round(r.width() / w, 4),
+                    "height": round(r.height() / h, 4),
+                    "enabled": bool(e.enabled),
+                }
+            )
+            if len(out) >= limit:
+                break
+        return out

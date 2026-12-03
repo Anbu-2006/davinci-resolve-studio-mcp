@@ -9,21 +9,21 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 524 |
 | Not covered | 6 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 102 |
+| Tools | 105 |
 
 ## Resolve (44 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 81 more | safe | <=20.x |
+| GetProjectManager | covered | analyze, analyze_media, analyze_timeline and 84 more | safe | <=20.x |
 | GetMediaStorage | covered | batch, browse_storage, call and 4 more | safe | <=20.x |
 | Fusion | covered | edit_fusion, file_apply, fusion_action and 2 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
-| OpenPage | covered | arrange_items, grade_library, keyboard_command and 4 more | nav | <=20.x |
-| GetCurrentPage | covered | arrange_items, get_page, grade_library and 6 more | safe | <=20.x |
+| OpenPage | covered | arrange_items, grade_library, keyboard_command and 7 more | nav | <=20.x |
+| GetCurrentPage | covered | arrange_items, get_page, grade_library and 9 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
 | GetVersionString | covered | state_snapshot, status | safe | <=20.x |
@@ -47,10 +47,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteBurnInPreset | covered | presets | destructive | <=20.x |
 | ImportBurnInPreset | covered | presets | write | <=20.x |
 | ExportBurnInPreset | covered | presets | export | <=20.x |
-| GetKeyboardPresetList | covered | keyboard_command, menu, presets | safe | <=20.x |
-| LoadKeyboardPreset | covered | keyboard_command, menu, presets | write | <=20.x |
-| DeleteKeyboardPreset | covered | keyboard_command, menu, presets | destructive | <=20.x |
-| GetCurrentKeyboardPreset | covered | keyboard_command, menu, presets and 1 more | safe | <=20.x |
+| GetKeyboardPresetList | covered | keyboard_command, menu, presets and 3 more | safe | <=20.x |
+| LoadKeyboardPreset | covered | keyboard_command, menu, presets and 3 more | write | <=20.x |
+| DeleteKeyboardPreset | covered | keyboard_command, menu, presets and 3 more | destructive | <=20.x |
+| GetCurrentKeyboardPreset | covered | keyboard_command, menu, presets and 4 more | safe | <=20.x |
 | ImportKeyboardPreset | covered | keyboard_command, presets | write | <=20.x |
 | ExportKeyboardPreset | covered | keyboard_command, presets | export | <=20.x |
 | GetKeyframeMode | covered | keyframe_mode | safe | <=20.x |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 79 more | safe | <=20.x |
+| GetCurrentProject | covered | analyze, analyze_media, analyze_timeline and 82 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -130,7 +130,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetQuickExportEnabledForRenderPreset | covered | presets | write | 21.1 |
 | StartRendering | covered | render_jobs, render_timeline, review | write | <=20.x |
 | StopRendering | covered | render_jobs | nav | <=20.x |
-| IsRenderingInProgress | covered | get_render_info, keyboard_command, menu and 4 more | safe | <=20.x |
+| IsRenderingInProgress | covered | get_render_info, keyboard_command, menu and 7 more | safe | <=20.x |
 | AddRenderJob | covered | render_jobs, render_timeline, review | write | <=20.x |
 | DeleteRenderJob | covered | render_jobs, render_timeline, review | destructive | <=20.x |
 | DeleteAllRenderJobs | covered | render_jobs | destructive | <=20.x |
@@ -268,7 +268,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetName | covered | (names and handles in every answer) | safe | <=20.x |
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
-| SetIsEnabled | covered | clip_zoom, edit_fusion, file_apply and 13 more | write | 21.1.2 |
+| SetIsEnabled | covered | clip_zoom, edit_fusion, file_apply and 14 more | write | 21.1.2 |
 | GetStartFrame | covered | find, get_timeline, review and 2 more | safe | <=20.x |
 | GetEndFrame | covered | fusion_templates, get_timeline, insert_element and 2 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 11 more | safe | <=20.x |

@@ -466,6 +466,16 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ],
     ("keyboard_command", {"action": "list", "query": "split"}),
     ("menu", {"action": "list", "path": ["Trim"]}),
+    ("ui_locate", {"query": "Play"}),
+    ("ui_look", {}),
+    ("ui_look", {"page": "color"}),
+    ("ui_screen", {"action": "click", "x": 0.5, "y": 0.5, "confirm": True}),
+    ("ui_screen", {"action": "double_click", "x": 0.5, "y": 0.5, "confirm": True}),
+    ("ui_screen", {"action": "drag", "x": 0.5, "y": 0.5, "x2": 0.6, "y2": 0.6, "confirm": True}),
+    ("ui_screen", {"action": "scroll", "x": 0.5, "y": 0.5, "amount": 2, "confirm": True}),
+    ("ui_screen", {"action": "type", "text": "hello", "confirm": True}),
+    ("ui_screen", {"action": "key", "text": "Ctrl+Z", "confirm": True}),
+    ("ui_screen", {"action": "more", "confirm": True}),
     ("menu", {"action": "choose", "path": ["Trim", "Razor"], "confirm": True}),
     ("menu", {"action": "undo", "times": 2, "confirm": True}),
 ]
@@ -855,3 +865,55 @@ def test_fusion_text_files() -> None:
         settingfile.merge(comp, "{ Tools = { MediaIn1 = MediaIn { } } }")
     with pytest.raises(ResolveError):
         settingfile.merge(comp, "{ Tools = { } }")
+
+
+def test_screen_actions_have_limits(box: Any, no_real_screen: Any) -> None:
+    from resolve_studio_mcp.toolsets import ui
+
+    b, w = box(), no_real_screen
+    assert b.code("ui_screen", action="click", x=0.5, y=0.5) == "CONFIRMATION_REQUIRED" and w.log == []
+    done = b.call("ui_screen", action="click", x=0.5, y=0.5, confirm=True)
+    assert done["actions_left"] == ui.BUDGET - 1 and done["picture_changed"] > 0.5 and done["_images"]
+    for keys in ("Ctrl+Q", "Alt+F4"):
+        assert b.code("ui_screen", action="key", text=keys, confirm=True) == "FEATURE_DISABLED"
+    for bad in ({"action": "type"}, {"action": "key"}, {"action": "scroll"}):
+        assert b.code("ui_screen", confirm=True, **bad) == "BAD_ARGUMENTS"
+    w.open_dialog = "Delete project?"
+    assert b.code("ui_screen", action="click", x=0.5, y=0.5, confirm=True) == "RESOLVE_BUSY"
+    w.open_dialog = ""
+    w.in_front = False
+    assert b.code("ui_screen", action="click", x=0.5, y=0.5, confirm=True) == "UI_NOT_FOREGROUND"
+    w.in_front = True
+    n = len(w.log)
+    for _ in range(ui.BUDGET):
+        last = b.call("ui_screen", action="scroll", x=0.5, y=0.5, amount=1, confirm=True)
+        if not last["ok"]:
+            break
+    assert last["error"]["code"] == "FEATURE_DISABLED" and len(w.log) - n == ui.BUDGET - 1
+    assert b.call("ui_look")["ok"]  # looking costs nothing
+    assert b.code("ui_screen", action="more") == "CONFIRMATION_REQUIRED"
+    assert b.call("ui_screen", action="more", confirm=True)["left"] == ui.BUDGET
+    assert b.call("ui_screen", action="click", x=0.5, y=0.5, confirm=True)["ok"]
+
+
+def test_screen_tools_are_off_without_permission(box: Any, no_real_screen: Any) -> None:
+    b = box(enable_ui=False)
+    for name in ("menu", "keyboard_command", "ui_locate", "ui_look", "ui_screen"):
+        assert name not in b.server.specs, name
+
+
+def test_dangerous_places_are_named() -> None:
+    from resolve_studio_mcp import screen
+
+    for bad in ("Delete", "Delete Project", "Overwrite", "Quit DaVinci Resolve", "Don't Save", "Reset All Grades and Nodes", "Deactivate License"):
+        assert screen.DANGER.search(bad), bad
+    for good in ("Play", "Lift", "Magic Mask", "Add Node", "Undeleted"):
+        assert not screen.DANGER.search(good), good
+
+
+def test_looking_opens_the_page_but_a_dry_run_does_not(box: Any, no_real_screen: Any) -> None:
+    b = box()
+    assert b.call("ui_look", page="color")["page"] == "color" and b.app.page == "color"
+    assert b.envelope("menu", action="list", path=["Edit"], page="edit", timeline=b.tl())["error"]["fix"].startswith("Open it first")
+    assert b.app.page == "color"
+    assert b.call("menu", action="choose", path=["Edit", "Razor"], page="edit", confirm=True)["ok"] and b.app.page == "edit"

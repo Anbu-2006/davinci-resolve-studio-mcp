@@ -18,7 +18,7 @@ from ..errors import ResolveError, need
 from ..handles import track_items
 from ..registry import tool
 from ..serialize import page as paginate
-from .common import Confirm, TimelineRef, missing
+from .common import Confirm, TimelineRef, missing, pick
 
 Page8 = Literal["", "media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"]
 
@@ -33,9 +33,12 @@ def session(c: Ctx, page: str) -> screen.Window:
     need(not c.api(c.project, "Project.IsRenderingInProgress"), "RESOLVE_BUSY", "Resolve is rendering.", "Wait until it is finished.")
     put_back(c)
     if page and c.api(c.app, "Resolve.GetCurrentPage") != page:
+        need(not c.planning, "BAD_ARGUMENTS", f"The page {page} is not open.", "Open it first with open_page.")  # a dry run does not move the view
         c.api(c.app, "Resolve.OpenPage", page)
+        end = time.monotonic() + 8  # the Color page can take several seconds
+        while (now := c.api(c.app, "Resolve.GetCurrentPage")) != page and time.monotonic() < end:
+            time.sleep(0.25)
         time.sleep(1.0)
-        now = c.api(c.app, "Resolve.GetCurrentPage")
         need(now == page, "CALL_FAILED", f"Resolve did not open the page {page}; it is on {now}.")
     w = screen.Window()
     w.to_front()
@@ -94,6 +97,131 @@ def menu(
     elif before == after:
         out["next"] = "No clip or marker changed. Look at the result with export_frame or get_timeline."
     return out
+
+
+BUDGET = 25  # screen actions until the user agrees to more
+
+
+def spend(c: Ctx) -> int:
+    """Use one screen action. Returns how many are left."""
+    state = c.rt.jobs.setdefault("screen actions", {"left": BUDGET})
+    need(state["left"] > 0, "FEATURE_DISABLED", f"{BUDGET} screen actions were used.", "Ask the user, then call ui_screen action=more.")
+    state["left"] -= 1
+    return int(state["left"])
+
+
+def screen_file(c: Ctx) -> Path:
+    return c.rt.config.data_subdir("frames") / f"screen_{uuid.uuid4().hex[:8]}.jpg"
+
+
+def changed_share(a: Path, b: Path) -> float:
+    """Which share of the picture is different."""
+    from PIL import Image, ImageChops
+
+    with Image.open(a) as one, Image.open(b) as two:
+        if one.size != two.size:
+            return 1.0
+        diff = ImageChops.difference(one.convert("L"), two.convert("L")).point(lambda v: 255 if v > 24 else 0)
+        return round(diff.histogram()[255] / max(1, diff.width * diff.height), 4)
+
+
+@tool("ui", gate="enable_ui", timeout=60)
+def ui_locate(
+    c: Ctx,
+    query: Annotated[str, Field(description="Part of a name, or a kind such as Button, CheckBox, Slider")],
+    page: Page8 = "",
+    limit: Annotated[int, Field(ge=1, le=200)] = 40,
+) -> dict[str, Any]:
+    """Find buttons, fields and other parts of Resolve's window by name, with their place (0 to 1). Changes nothing. Many of Resolve's own
+    controls have no name: look at a picture with ui_look then. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI=1."""
+    allowed(c)
+    found = session(c, page).find_named(query, limit)
+    return {"found": len(found), "parts": found}
+
+
+@tool("ui", gate="enable_ui", timeout=60)
+def ui_look(c: Ctx, page: Page8 = "", max_size: Annotated[int, Field(ge=400, le=2400)] = 1600) -> dict[str, Any]:
+    """A picture of Resolve's window, to find places for ui_screen: x = pixel / width, y = pixel / height. Changes nothing. Only Resolve's own
+    window is in the picture. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI=1."""
+    from .vision import Picture, shrink
+
+    allowed(c)
+    w = session(c, page)
+    data, mime, pw, ph = shrink(w.shot(screen_file(c)), max_size)
+    return Picture(data, mime, width=pw, height=ph, page=c.api(c.app, "Resolve.GetCurrentPage"), dialogs=[t for _, t in w.dialogs()])
+
+
+@tool("ui", destructive=True, gate="enable_ui", timeout=90)
+def ui_screen(
+    c: Ctx,
+    action: Literal["click", "double_click", "drag", "scroll", "type", "key", "more"],
+    x: Annotated[float, Field(ge=0, le=1, description="Place in Resolve's window: 0 = left, 1 = right")] = 0,
+    y: Annotated[float, Field(ge=0, le=1, description="0 = top, 1 = bottom")] = 0,
+    x2: Annotated[float, Field(ge=0, le=1, description="drag: where to")] = 0,
+    y2: Annotated[float, Field(ge=0, le=1)] = 0,
+    text: Annotated[str, Field(max_length=500, description="type: the text; key: a shortcut such as Ctrl+Z")] = "",
+    amount: Annotated[int, Field(ge=-20, le=20, description="scroll: up is positive")] = 0,
+    undo_if_unchanged: Annotated[bool, Field(description="Press Ctrl+Z if nothing is different afterwards")] = False,
+    page: Page8 = "",
+    timeline: TimelineRef = "current",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Last resort: use the mouse and keys in Resolve's window, for things that have no other way (Magic Mask strokes, wheels,
+    curves, windows, faders). Only inside Resolve, 25 actions until the user agrees to more, never on delete, overwrite or quit. After each
+    action you get a picture. Try every other tool first. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI=1."""
+    from .vision import Picture, shrink
+
+    allowed(c)
+    if action == "more":
+        c.ask(f"allow {BUDGET} more screen actions", actions=BUDGET)
+        c.rt.jobs["screen actions"] = {"left": BUDGET}
+        return {"left": BUDGET}
+    if action == "type":
+        missing(text=text)
+    if action == "key":
+        missing(text=text)
+        screen.parse(text)
+        need(text.replace(" ", "").lower() not in ("ctrl+q", "alt+f4"), "FEATURE_DISABLED", "These keys close Resolve.", "Ask the user to close it.")
+    if action == "scroll":
+        need(amount, "BAD_ARGUMENTS", "scroll needs an amount.", "Use a number from -20 to 20.")
+    c.ask("use the mouse or keys in Resolve's window", **pick(screen_action=action, x=x, y=y, x2=x2 or None, y2=y2 or None, text=text or None))
+    c.changing(f"screen {action}", x=x, y=y, text=text)
+    w = session(c, page)
+    left = spend(c)
+    before, shot1 = clips_now(c), w.shot(screen_file(c))
+    if action in ("click", "double_click"):
+        w.point_click(x, y, action == "double_click")
+    elif action == "drag":
+        w.drag(x, y, x2, y2)
+    elif action == "scroll":
+        w.scroll(x, y, amount)
+    elif action == "type":
+        w.type_text(text)
+    else:
+        w.press(text)
+    time.sleep(0.7)
+    open_now = [t or "without a title" for _, t in w.dialogs()]
+    share = changed_share(shot1, w.shot(screen_file(c))) if w.front() else 1.0
+    undone = False
+    if undo_if_unchanged and not open_now and share < 0.002 and before == clips_now(c) and action not in ("scroll",):
+        w.press("Ctrl+Z")
+        undone = True
+    after = clips_now(c)
+    c.rt.safety.audit(event="screen", action=action, x=x, y=y, text=text, project=c.project_name())
+    last = screen_file(c)
+    data, mime, pw, ph = shrink(w.shot(last), 1600) if w.front() else (b"", "", 0, 0)
+    facts: dict[str, Any] = {
+        "done": action,
+        "picture_changed": share,
+        "timeline_changed": before != after,
+        "undone": undone,
+        "actions_left": left,
+        "verify": "verified" if before != after else "unverifiable",
+        "next": "Look at the picture. Then check the result with export_frame or get_timeline.",
+    }
+    if open_now:
+        facts["dialog_open"] = open_now
+    return Picture(data, mime, width=pw, height=ph, **facts)
 
 
 def shortcuts(c: Ctx) -> list[dict[str, Any]]:

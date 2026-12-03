@@ -800,6 +800,28 @@ class FakeWindow:
     def list_menu(self, path: list[str]) -> list[dict[str, Any]]:
         return [{"name": "Razor", "enabled": True}]
 
+    def front(self) -> bool:
+        return FakeWindow.in_front
+
+    def shot(self, path: Path) -> Path:
+        Image.new("RGB", (320, 180), ((len(FakeWindow.log) % 2) * 200,) * 3).save(path)
+        return path
+
+    def point_click(self, x: float, y: float, double: bool = False) -> None:
+        FakeWindow.log.append(("click", x, y, double))
+
+    def drag(self, *place: float) -> None:
+        FakeWindow.log.append(("drag", *place))
+
+    def scroll(self, x: float, y: float, amount: int) -> None:
+        FakeWindow.log.append(("scroll", amount))
+
+    def type_text(self, text: str) -> None:
+        FakeWindow.log.append(("type", text))
+
+    def find_named(self, query: str, limit: int) -> list[dict[str, Any]]:
+        return [{"name": query, "kind": "Button", "x": 0.5, "y": 0.5}]
+
     def choose(self, path: list[str]) -> None:
         FakeWindow.log.append(tuple(path))
         if FakeWindow.on_choose:
