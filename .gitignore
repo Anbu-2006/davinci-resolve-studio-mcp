@@ -20,3 +20,4 @@ DaVinciResolveScript.pyi
 .inventory/
 .tools-venv/
 ledger.json
+tests/evals/model_results/
