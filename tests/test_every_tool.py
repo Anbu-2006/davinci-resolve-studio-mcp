@@ -537,6 +537,8 @@ IN_OTHER_FILES = {
     "render_overlay",
     "audio_premix",
     "retime_media",
+    "brief",
+    "edit_job",
     "external_render",
     "render_in_place",
     "edit_plan",
@@ -582,7 +584,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
-    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py"))
+    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py"))
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)

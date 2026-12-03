@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "resolve-studio-mcp/brief/1.0",
+  "title": "Brief 1.0",
+  "description": "What the user wants. A person approves it before anything is cut.",
+  "type": "object",
+  "required": ["goal", "video_type", "target_seconds", "deliverables", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "goal": {"type": "string", "minLength": 5, "maxLength": 2000},
+    "video_type": {"enum": ["shortform", "talking_head", "longform", "motion_graphics", "music_video", "ad", "tutorial", "cinematic", "other"]},
+    "target_seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 36000},
+    "tolerance_seconds": {"type": "number", "minimum": 0},
+    "loudness": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"lufs": {"type": "number", "minimum": -40, "maximum": -5}, "true_peak": {"type": "number", "minimum": -20, "maximum": 0}, "tolerance": {"type": "number", "minimum": 0.1, "maximum": 5}}
+    },
+    "captions": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"style": {"type": "string"}, "safe_zone": {"enum": ["none", "tiktok", "instagram_reels", "youtube_shorts", "tv"]}}
+    },
+    "must_keep": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "must_cut": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "brand": {"type": "object", "additionalProperties": false, "properties": {"fonts": {"type": "array", "items": {"type": "string"}}, "colors": {"type": "array", "items": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}}}},
+    "sources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "deliverables": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["name", "width", "height", "fps"], "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Za-z0-9 _-]{1,60}$"},
+          "width": {"type": "integer", "minimum": 16, "maximum": 8192}, "height": {"type": "integer", "minimum": 16, "maximum": 8192},
+          "fps": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
+          "format": {"type": "string"}, "codec": {"type": "string"}, "pix_fmt": {"type": "string"}, "video_codec": {"type": "string"},
+          "audio_rate": {"type": "integer"}, "audio_channels": {"type": "integer"},
+          "broadcast": {"type": "boolean"}, "silent": {"type": "boolean"}
+        }
+      }
+    },
+    "limits": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"revise_passes": {"type": "integer", "minimum": 0, "maximum": 3}, "minutes": {"type": "number", "exclusiveMinimum": 0}, "renders": {"type": "integer", "minimum": 1}}
+    },
+    "checks": {
+      "type": "object", "description": "Own limits for the checks, see guide topic=skill:review-qa",
+      "additionalProperties": {"type": ["number", "boolean", "string"]}
+    },
+    "notes": {"type": "string", "maxLength": 4000}
+  }
+}
