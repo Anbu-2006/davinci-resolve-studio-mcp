@@ -9,18 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from . import indexer
+from .search import Entry, Search, task_entries, tool_entries
 
 API_ROOT_CLASSES = ("Resolve", "ProjectManager", "Project", "MediaPool", "MediaStorage", "Gallery")
-_WORD = re.compile(r"[A-Za-z][a-z0-9]*|[0-9]+")
-
-
-def _tokens(text: str) -> set[str]:
-    """Split CamelCase and punctuation into lowercase tokens."""
-    out = set()
-    for chunk in re.split(r"[^A-Za-z0-9]+", text or ""):
-        for t in _WORD.findall(chunk):
-            out.add(t.lower())
-    return out
+KINDS = ("task", "tool", "feature", "method", "fusion_tool", "doc")
 
 
 def load_capability_map() -> dict[str, Any]:
@@ -41,6 +33,7 @@ class CapabilityIndex:
         self.docs: dict[str, list[dict[str, Any]]] = data.get("docs", {})
         self._doc_by_id = {s["id"]: s for secs in self.docs.values() for s in secs}
         self.map = capability_map if capability_map is not None else load_capability_map()
+        self._search: Search | None = None
         self._methods: dict[tuple[str, str], dict[str, Any]] = {}
         for cls, info in self.classes.items():
             for m in info.get("methods", []):
@@ -137,89 +130,59 @@ class CapabilityIndex:
         return m["risk"] if m else indexer.classify_risk(name)
 
     # ------------------------------------------------------------------ search
-    def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = ("feature", "method", "fusion_tool", "doc")) -> list[dict[str, Any]]:
-        q = _tokens(query)
-        ql = query.lower().strip()
-        if not q:
-            return []
-        hits: list[tuple[float, dict[str, Any]]] = []
+    def _searcher(self) -> Search:
+        if self._search is None:
+            self._search = Search(self._entries())
+        return self._search
 
+    def _entries(self) -> list[Entry]:
+        from . import registry
+        from .config import DEFAULT_TOOLSETS
         from .coverage import tools_by_method
 
-        covered = tools_by_method()
+        specs, covered = registry.load_all(), tools_by_method()
+        out = [*task_entries(specs, DEFAULT_TOOLSETS), *tool_entries(specs, DEFAULT_TOOLSETS)]
+        for f in self.map.get("features", []):
+            routes = sorted(f["routes"])
+            hit = {
+                "type": "feature",
+                "page": f["page"],
+                "feature": f["feature"],
+                "edition": f["edition"],
+                "routes": routes,
+                "best_route": best_route(routes),
+                "how": route_how(f["routes"]),
+                "tested": f.get("tested", False),
+            }
+            out.append(Entry("feature", f["feature"], hit, f["feature"], (), f["page"]))
+        for (cls, name), m in self._methods.items():
+            hit = {
+                "type": "method",
+                "method": f"{cls}.{name}",
+                "signature": m["signature"],
+                "risk": m["risk"],
+                "studio_only": m["studio_only"],
+                "added_in": m["added_in"],
+                "tools": list(covered.get(f"{cls}.{name}", ())[:4]) or ["call"],
+            }
+            out.append(Entry("method", f"{cls}.{name}", hit, f"{cls} {name}", (), m.get("doc", "")[:160]))
+        for tid, tool in self.fusion_tools.items():
+            hit = {
+                "type": "fusion_tool",
+                "id": tid,
+                "name": tool["name"],
+                "category": tool.get("category"),
+                "controls": len(tool.get("controls", [])),
+                "tools": ["edit_fusion", "fusion_tools"],
+            }
+            out.append(Entry("fusion_tool", tid, hit, f"{tid} {tool['name']}", (tool.get("category") or "",), tool.get("summary", "")[:120]))
+        for s in self._doc_by_id.values():
+            hit = {"type": "doc", "id": s["id"], "title": s["title"], "how": f"guide(topic='{s['id']}')"}
+            out.append(Entry("doc", s["id"], hit, s["title"], (), s["text"][:600]))
+        return out
 
-        def score(text: str, name: str = "") -> float:
-            toks = _tokens(text)
-            s = len(q & toks) / len(q)
-            if ql and ql in text.lower():
-                s += 1.0
-            if name and ql == name.lower():
-                s += 2.0
-            return s
-
-        if "feature" in kinds:
-            for f in self.map.get("features", []):
-                text = f"{f['page']} {f['feature']}"
-                s = score(text)
-                if s > 0:
-                    routes = sorted(f["routes"])
-                    hits.append(
-                        (
-                            s + 0.3,
-                            {
-                                "type": "feature",
-                                "page": f["page"],
-                                "feature": f["feature"],
-                                "edition": f["edition"],
-                                "routes": routes,
-                                "best_route": best_route(routes),
-                                "how": route_how(f["routes"]),
-                                "tested": f.get("tested", False),
-                            },
-                        )
-                    )
-        if "method" in kinds:
-            for (cls, name), m in self._methods.items():
-                s = score(f"{cls} {name} {m.get('doc', '')[:160]}", name)
-                if s > 0:
-                    hits.append(
-                        (
-                            s,
-                            {
-                                "type": "method",
-                                "method": f"{cls}.{name}",
-                                "signature": m["signature"],
-                                "risk": m["risk"],
-                                "studio_only": m["studio_only"],
-                                "added_in": m["added_in"],
-                                "tools": list(covered.get(f"{cls}.{name}", ())[:4]) or ["call"],
-                            },
-                        )
-                    )
-        if "fusion_tool" in kinds:
-            for tid, t in self.fusion_tools.items():
-                s = score(f"{tid} {t['name']} {t.get('category') or ''} {t.get('summary', '')[:120]}", t["name"])
-                if s > 0:
-                    hits.append(
-                        (
-                            s * 0.9,
-                            {
-                                "type": "fusion_tool",
-                                "id": tid,
-                                "name": t["name"],
-                                "category": t.get("category"),
-                                "controls": len(t.get("controls", [])),
-                                "tools": ["edit_fusion", "fusion_tools"],
-                            },
-                        )
-                    )
-        if "doc" in kinds:
-            for s in self._doc_by_id.values():
-                sc = score(f"{s['title']} {s['title']} {s['text'][:600]}", s["title"])
-                if sc > 0:
-                    hits.append((sc * 0.8, {"type": "doc", "id": s["id"], "title": s["title"], "how": f"guide(topic='{s['id']}')"}))
-        hits.sort(key=lambda h: -h[0])
-        return [h[1] | {"score": round(h[0], 2)} for h in hits[:limit]]
+    def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
+        return [e.hit | {"score": round(points, 2)} for points, e in self._searcher().find(query, limit, kinds)]
 
     def stats(self) -> dict[str, Any]:
         base = dict(self.data.get("stats", {}))

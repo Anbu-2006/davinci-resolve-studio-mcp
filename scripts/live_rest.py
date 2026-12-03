@@ -184,6 +184,7 @@ async def rest(run: Any) -> None:
     file = quiet.get("file")
     if file:
         await t("pieces of a plan", "plan_parts", None, action="cuts", analysis_file=file, fps=24, source="a", total_seconds=10)
+    await t("sound classification", "analyze_media", None, op="classify_audio", clip=sound or movie, wait_seconds=40)
     await t("scene cuts", "analyze_timeline", None, op="scene_cuts", wait_seconds=40)
 
     # ------------------------------------------------------------ photos

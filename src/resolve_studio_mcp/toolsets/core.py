@@ -84,11 +84,16 @@ async def guide(
 
 @tool("core")
 async def capabilities(
-    a: AsyncCtx, query: Annotated[str, Field(description="What you want to do, in plain words")], limit: Annotated[int, Field(ge=1, le=50)] = 12
+    a: AsyncCtx, query: Annotated[str, Field(description="What you want to do, in plain words")], limit: Annotated[int, Field(ge=1, le=50)] = 8
 ) -> dict[str, Any]:
-    """Search all Resolve features, API methods, Fusion tools and documentation, and get the tool that does it.
-    Use when you do not know which tool fits. Works without Resolve running."""
-    return {"query": query, "results": a.rt.index.search(query, limit)}
+    """Find the right tool for any editing task, in plain words ('make it vertical', 'duck the music', 'slow motion'). Gives the call to
+    use, says if something is only partly possible or not possible, and what to do instead. Works without Resolve running."""
+    results = a.rt.index.search(query, limit)
+    best = next((r for r in results if r["type"] == "task"), None)
+    out: dict[str, Any] = {"query": query, "results": results}
+    if best is not None and best["possible"] != "yes":
+        out["note"] = f"'{best['task']}' is {'only partly' if best['possible'] == 'partly' else 'not'} possible by script: {best['how']}"
+    return out
 
 
 @tool("core", title="Job status")
