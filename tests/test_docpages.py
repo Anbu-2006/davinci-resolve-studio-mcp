@@ -16,7 +16,7 @@ from urllib.parse import quote
 import pytest
 from pydantic import TypeAdapter
 
-from resolve_studio_mcp import catalog, docpages, embed, indexer, registry, search, server
+from resolve_studio_mcp import catalog, docpages, embed, examples, indexer, registry, search, server
 from resolve_studio_mcp.index import CapabilityIndex
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -252,33 +252,38 @@ def test_live_status_is_from_the_report() -> None:
 
 
 # ------------------------------------------------------------------------------------ search by meaning
-class FakeWorker:
-    """Answers like the worker: the entries in a fixed order."""
+class FakeMeaning:
+    """Answers like the model: fixed examples."""
 
-    def __init__(self, best: list[list[float]]) -> None:
-        self.best = best
+    def __init__(self, best: list[tuple[int, float]]) -> None:
+        self.best, self.proc, self.dead = best, object(), False
 
-    def attach(self, m: embed.Meaning, entries: list[search.Entry]) -> None:
-        m.entries, m.proc = entries, typing.cast(Any, object())
-        m.ready.set()
-        m.near = lambda q, n: [(int(a), float(b)) for a, b in self.best]  # type: ignore[method-assign]
+    def near(self, query: str, limit: int) -> list[tuple[int, float]]:
+        return self.best
 
 
-def test_meaning_only_helps_when_the_words_are_unsure() -> None:
-    entries = [
-        search.Entry("task", "a", {"type": "task", "id": "task:a"}, "duck the music", ("sidechain",)),
-        search.Entry("task", "b", {"type": "task", "id": "task:b"}, "make a vertical copy"),
-    ]
-    s = search.Search(entries)
-    m = embed.Meaning(Path("x"), Path("y"))
-    FakeWorker([[1, 0.9], [0, 0.1]]).attach(m, entries)
-    sure = m.merge("duck the music", s.find("duck the music", 5, ("task",)), s, 5, ("task",))
-    assert sure[0][1].key == "a"  # the words fit: the model is not asked
-    unsure = m.merge("phone held upright format music", s.find("phone held upright format music", 5, ("task",)), s, 5, ("task",))
-    assert unsure[0][1].key in ("a", "b") and {e.key for _, e in unsure} == {"a", "b"}
-    nothing = m.merge("zzz", [], s, 5, ("task",))
-    assert nothing[0][1].key == "b"
-    assert m.merge("zzz", [], s, 5, ("tool",)) == []
+def test_meaning_finds_what_the_words_do_not_say() -> None:
+    index = CapabilityIndex({})
+    assert index.search("zzz qqq", 3) == []
+    n = next(n for n, (_, a) in enumerate(examples.pairs()) if a == ("task:duck",))
+    index.meaning = FakeMeaning([(n, 0.9)])
+    assert index.search("zzz qqq", 3)[0]["id"] == "task:duck"
+    assert index.search("zzz qqq", 3, ("tool",)) == []  # only the kinds that were asked for
+    index.meaning = FakeMeaning([])  # not ready yet: by words
+    assert index.search("duck the music", 3)[0]["id"] == "task:duck"
+
+
+def test_an_example_can_be_left_out_for_the_measurement() -> None:
+    index = CapabilityIndex({})
+    question = next(q for q, a in examples.pairs() if a == ("task:duck",))
+    with_it = index.search(question, 1)[0]["score"]
+    index.skip = question.lower()
+    assert index.search(question, 1)[0]["score"] < with_it
+
+
+def test_a_model_with_other_bytes_is_not_kept(tmp_path: Path, box: Any) -> None:
+    config = box().config
+    assert embed.download(config, lambda url: b"something else") is False and not embed.installed(config)
 
 
 def test_without_the_model_the_search_uses_words(box: Any) -> None:
@@ -287,9 +292,8 @@ def test_without_the_model_the_search_uses_words(box: Any) -> None:
 
 
 def test_a_broken_worker_never_breaks_the_search(tmp_path: Path) -> None:
-    m = embed.Meaning(tmp_path / "no-python.exe", tmp_path)
-    s = search.Search([search.Entry("task", "a", {"type": "task", "id": "task:a"}, "duck")])
-    assert m.merge("zzz", [], s, 5, ("task",)) == [] and m.dead
-    slow = embed.Meaning(Path(sys.executable), tmp_path)  # a program that never answers properly
-    assert slow.merge("zzz", [], s, 5, ("task",)) == []
-    slow.stop()
+    for program in (tmp_path / "no-python.exe", Path(sys.executable)):  # missing, and one without the model
+        index = CapabilityIndex({})
+        index.meaning = embed.Meaning(program, tmp_path)
+        assert index.search("duck the music", 3)[0]["id"] == "task:duck"
+        index.meaning.stop()

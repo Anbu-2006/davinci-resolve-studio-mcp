@@ -17,9 +17,14 @@ from typing import Any
 
 WEIGHTS = {"name": 3.0, "say": 2.0, "text": 1.0}
 # A task answers "how do I", so it goes first when it fits about as well as the others.
-KIND = {"task": 1.6, "tool": 1.15, "feature": 0.85, "method": 0.8, "fusion_tool": 0.75, "doc": 0.55, "catalog": 0.5}
+KIND = {"task": 1.6, "tool": 1.35, "feature": 0.85, "method": 0.8, "fusion_tool": 0.75, "doc": 0.55, "catalog": 0.5}
 STOP = frozenset(
     ["a", "an", "the", "of", "to", "in", "on", "at", "for", "from", "with", "by", "is", "are", "be", "it", "its", "this", "that", "these", "those", "my", "your", "our", "me", "i", "we", "you", "he", "she", "they", "them", "and", "or", "but", "so", "as", "can", "could", "would", "should", "please", "want", "need", "how", "do", "does", "did", "what", "which", "when", "some", "any", "all", "into", "out", "up", "down", "more", "very", "just", "make", "made", "let", "get", "put", "give", "have", "has", "will", "there", "here", "then", "than", "also", "video", "clip", "clips", "shot"]
+)
+WEAK_SHARE = 0.7
+# Words that say little about what is wanted: they count, but less.
+WEAK = frozenset(
+    ["add", "remove", "delete", "show", "set", "change", "new", "open", "start", "stop", "find", "list", "look", "use", "take", "load", "save", "read", "write", "first", "second", "third", "last", "one", "two", "three", "left", "right", "top", "bottom", "all", "every", "other", "another", "same", "whole", "good", "best", "now", "file", "picture", "project", "timeline", "resolve", "film", "footage", "sound", "time"]
 )
 KEEP = frozenset(["up", "out", "down", "all"])  # 'zoom out', 'all clips': only dropped when nothing else is left
 # Words an editor uses for the same thing. The first word of a line stands for the line.
@@ -199,6 +204,7 @@ def words(text: str) -> list[str]:
 
 
 _STOP = frozenset(stem(w) for w in STOP)
+_WEAK = frozenset(stem(w) for w in WEAK)
 
 
 def query_words(text: str) -> list[str]:
@@ -251,7 +257,7 @@ class Search:
             for term, share in ((w, 1.0), ("~" + synonyms[w] if w in synonyms else "", 0.6)):
                 if not term:
                     continue
-                idf = self._idf(term)
+                idf = self._idf(term) * (WEAK_SHARE if w in _WEAK else 1.0)
                 for n in self.places.get(term, ()):
                     e = self.entries[n]
                     if e.kind not in kinds or (share < 1 and w in e.count):
@@ -263,7 +269,7 @@ class Search:
         out = []
         for n, p in points.items():
             e = self.entries[n]
-            part = len(covered[n]) / max(1, len(wanted))
+            part = sum(WEAK_SHARE if w in _WEAK else 1.0 for w in covered[n]) / max(0.1, sum(WEAK_SHARE if w in _WEAK else 1.0 for w in wanted))
             exact = 1.35 if any(ph and ph <= goal for ph in e.phrases) else 1.0  # a whole phrase of the entry is in the question
             out.append((p * (0.4 + 0.6 * part) * exact * KIND[e.kind], e))
         out.sort(key=lambda x: (-x[0], ":photo/" in x[1].key, x[1].key))  # the Photo page has copies of the video effects
@@ -301,6 +307,8 @@ def task_entries(specs: dict[str, Any], at_start: tuple[str, ...]) -> list[Entry
 
 
 def tool_entries(specs: dict[str, Any], at_start: tuple[str, ...]) -> list[Entry]:
+    from .docpages import notes
+
     out = []
     for s in specs.values():
         doc = " ".join((s.fn.__doc__ or "").split())
@@ -315,5 +323,6 @@ def tool_entries(specs: dict[str, Any], at_start: tuple[str, ...]) -> list[Entry
             hit["actions"] = actions
         if load := where(s.toolsets, at_start):
             hit["load_first"] = load
-        out.append(Entry("tool", s.name, hit, s.name, tuple(actions), doc))
+        note = notes("tools").get(s.name, {})
+        out.append(Entry("tool", s.name, hit, s.name, (*actions, *note.get("say", ())), f"{doc} {note.get('when', '')}"))
     return out

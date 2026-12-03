@@ -8,7 +8,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import indexer
+from . import examples, indexer
 from .catalog import catalog_entries
 from .search import Entry, Search, task_entries, tool_entries
 
@@ -37,6 +37,9 @@ class CapabilityIndex:
         self._search: Search | None = None
         self._more: Search | None = None
         self.meaning: Any = None  # embed.Meaning, if the small model is installed
+        self.skip = ""  # an example question to leave out: only for the measurement of the search
+        self._examples: examples.Examples | None = None
+        self._at: dict[str, Entry] = {}
         self.catalog_dir: Path | None = None
         self._methods: dict[tuple[str, str], dict[str, Any]] = {}
         for cls, info in self.classes.items():
@@ -200,9 +203,24 @@ class CapabilityIndex:
         return [e.hit | {"score": round(points, 2)} for points, e in self._found(query, limit, kinds)]
 
     def _found(self, query: str, limit: int, kinds: tuple[str, ...] = KINDS) -> list[tuple[float, Entry]]:
-        """Words (BM25), merged with meaning (a small local model) if that is installed."""
+        """Words of the entry (BM25), and the nearest example questions: by meaning if the small model is there, otherwise by words."""
         by_words = self._searcher().find(query, max(limit, 50), kinds)
-        return by_words[:limit] if self.meaning is None else self.meaning.merge(query, by_words, self._searcher(), limit, kinds)
+        if self._examples is None:
+            self._examples = examples.Examples()
+            self._at = {}
+            for e in self._searcher().entries:
+                for name in examples.names(e):
+                    self._at.setdefault(name, e)
+        near: list[tuple[int, float]] = []
+        if self.meaning is not None:
+            if self.meaning.proc is None and not self.meaning.dead:
+                self.meaning.start([q for q, _ in self._examples.pairs])
+            near = self.meaning.near(query, 200)
+        if near:
+            answers, how = self._examples.answers(near, 6, self.skip), examples.BY_MEANING
+        else:
+            answers, how = self._examples.answers(self._examples.by_words(query), 4, self.skip), examples.BY_WORDS
+        return examples.mix(by_words, answers, how, self._at, kinds, limit)
 
     def more(self) -> Search:
         """Kinds that are only searched when asked for: every Fusion input, setting key, codec, ..."""

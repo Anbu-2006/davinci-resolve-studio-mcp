@@ -47,4 +47,5 @@ ignore = ["E731", "B006", "B008", "B905", "SIM105", "SIM211", "E741", "E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-p no:cacheprovider"
