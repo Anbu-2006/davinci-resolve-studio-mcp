@@ -274,6 +274,8 @@ def test_a_checked_point_that_is_wrong_is_a_finding(job: Any) -> None:
     b.do("qa")
     out = b.do("findings", checklist=[{"check": "Titles do not cover faces", "ok": False}])
     assert out["problems"][0]["what"] == "Titles do not cover faces" and out["problems"][0]["severity"] == "medium"
+    one = b.do("findings", checklist=[{"check": "Not too dark", "ok": False}], findings=[{"problem": "dark at the start", "severity": "low", "check": "Not too dark"}])
+    assert len(one["problems"]) == 1  # the same problem counts once
     for bad in ({"checklist": []}, {"checklist": LOOKED, "findings": [{"problem": "x"}]}, {"checklist": LOOKED, "findings": [{"problem": "x", "severity": "high", "timecode": "soon"}]}):
         assert b.code("edit_job", action="findings", job=b.job, **bad) == "BAD_ARGUMENTS", bad
 
@@ -469,5 +471,7 @@ def test_the_question_really_reaches_the_app(box: Any, answer: str) -> None:
 
     out = asyncio.run(go())
     assert out["ok"] is (answer == "accept"), out
+    why = {"accept but not ticked": "the box was not ticked", "decline": "declined", "cancel": "the window was closed"}.get(answer)
+    assert why is None or why in out["error"]["message"]
     assert b.call("brief", action="show", job=made["job"])["approved"] is (answer == "accept")
     assert len(seen) == (0 if answer == "app cannot ask" else 1)

@@ -104,6 +104,12 @@ def test_examples_make_sense_to_the_tool(name: str, box: Any) -> None:
         assert result.get("ok") or result["error"]["code"] not in ("BAD_ARGUMENTS", "INTERNAL"), (e, result["error"])
 
 
+def test_the_example_plan_is_a_valid_plan() -> None:
+    from resolve_studio_mcp import editplan
+
+    assert [p for p in editplan.validate(NOTES["edit_plan"]["examples"][0]["plan"]) if p.level == "error"] == []
+
+
 def test_enough_entries_have_a_written_page() -> None:
     assert len(docpages.notes("entries")) + len(search.tasks()) >= 300
     for key, n in docpages.notes("entries").items():

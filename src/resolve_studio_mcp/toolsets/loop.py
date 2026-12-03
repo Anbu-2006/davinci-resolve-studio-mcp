@@ -548,7 +548,7 @@ async def edit_job(
     plan: Annotated[dict[str, Any] | None, Field(description="plan, revise: a whole edit plan (see guide topic=edit-plan)")] = None,
     changes: Annotated[list[dict[str, Any]], Field(description="revise: [{op: set|remove|add, path: 'clips/#intro/src_out', value}] on the last plan")] = [],  # noqa: B006
     snap: Annotated[bool, Field(description="plan, revise: move cuts out of words")] = True,
-    findings: Annotated[list[dict[str, Any]], Field(description="findings: [{problem, severity: high|medium|low, timecode, fix}] from looking; empty list = you looked and found nothing")] = [],  # noqa: B006
+    findings: Annotated[list[dict[str, Any]], Field(description="findings: [{problem, severity: high|medium|low, timecode, fix, check: the point of the checklist it belongs to}] from looking; empty list = you looked and found nothing")] = [],  # noqa: B006
     checklist: Annotated[list[dict[str, Any]], Field(description="findings: the checklist from action=look, each with ok true, false, or null for not checked")] = [],  # noqa: B006
     shot_notes: Annotated[list[dict[str, Any]], Field(description="shots: [{source, second, what}]")] = [],  # noqa: B006
     deliverable: Annotated[str, Field(description="render: name from the brief")] = "",
@@ -622,7 +622,7 @@ async def edit_job(
         q = need(j.qa(j.version), "BAD_ARGUMENTS", "This version was not checked yet.", "Use action=qa first.")
         if action == "findings":
             need(checklist, "BAD_ARGUMENTS", "The checklist is missing.", "Answer every point of the checklist from action=look; ok null means not checked.")
-            bad = [{"problem": str(x.get("check")), "severity": "medium", "timecode": x.get("timecode"), "fix": ""} for x in checklist if x.get("ok") is False and not any(x.get("check") in str(f.get("problem")) for f in findings)]
+            bad = [{"problem": str(x.get("check")), "severity": "medium", "timecode": x.get("timecode"), "fix": ""} for x in checklist if x.get("ok") is False and not any(x.get("check") == f.get("check") or x.get("check") in str(f.get("problem")) for f in findings)]
             for f in findings:
                 need(f.get("problem") and f.get("severity") in ("high", "medium", "low"), "BAD_ARGUMENTS", "Each finding needs problem and severity (high, medium, low).")
                 try:

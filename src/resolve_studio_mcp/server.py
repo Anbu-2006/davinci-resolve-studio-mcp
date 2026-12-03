@@ -263,7 +263,11 @@ class ResolveServer(FastMCP):
             log.info("the app could not ask the person", exc_info=True)
             return "cannot", ""
         content = answer.content or {}
-        return ("yes", str(content.get("words") or "")) if answer.action == "accept" and content.get("approve") is True else ("no", str(content.get("words") or ""))
+        words = str(content.get("words") or "")
+        if answer.action == "accept" and content.get("approve") is True:
+            return "yes", words
+        how = {"accept": "the box was not ticked", "decline": "declined", "cancel": "the window was closed"}.get(answer.action, "")
+        return "no", f"{how}: {words}" if words else how
 
     # -------------------------------------------------------------- tools
     def _add(self, spec: registry.ToolSpec) -> None:
