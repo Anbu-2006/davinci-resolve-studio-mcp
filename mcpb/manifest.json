@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "resolve-studio-mcp",
   "display_name": "DaVinci Resolve Studio",
-  "version": "0.4.0-dev",
+  "version": "0.4.0",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio from Claude, with plans and backups.",
   "long_description": "Needs DaVinci Resolve **Studio** 21 on this computer, with Preferences > System > General > External scripting using = **Local**. The first start downloads Python packages and needs internet once. Independent project, not made by Blackmagic Design.",
   "author": {
@@ -43,7 +43,11 @@
         "RESOLVE_STUDIO_MCP_FREESOUND_KEY": "${user_config.freesound_key}",
         "RESOLVE_STUDIO_MCP_YOUTUBE_CHANNELS": "${user_config.own_youtube_channel_ids}",
         "RESOLVE_STUDIO_MCP_READONLY": "${user_config.readonly}",
-        "PYTHONUTF8": "1"
+        "PYTHONUTF8": "1",
+        "RESOLVE_STUDIO_MCP_COVERR_KEY": "${user_config.coverr_key}",
+        "RESOLVE_STUDIO_MCP_UNSPLASH_KEY": "${user_config.unsplash_key}",
+        "RESOLVE_STUDIO_MCP_UNSPLASH_OK": "${user_config.unsplash_on}",
+        "RESOLVE_STUDIO_MCP_FREESOUND_CLIENT_ID": "${user_config.freesound_client_id}"
       }
     }
   },
@@ -151,6 +155,37 @@
       "description": "Your own free key, for sounds",
       "default": "",
       "sensitive": true,
+      "required": false
+    },
+    "coverr_key": {
+      "type": "string",
+      "title": "Coverr key",
+      "description": "Your own free key, for stock video from Coverr",
+      "default": "",
+      "sensitive": true,
+      "required": false
+    },
+    "unsplash_key": {
+      "type": "string",
+      "title": "Unsplash key",
+      "description": "Your own key, for photos from Unsplash (you pick each one)",
+      "default": "",
+      "sensitive": true,
+      "required": false
+    },
+    "unsplash_on": {
+      "type": "boolean",
+      "title": "Allow Unsplash",
+      "description": "Offers Unsplash photos; you approve each one in a window",
+      "default": false,
+      "required": false
+    },
+    "freesound_client_id": {
+      "type": "string",
+      "title": "Freesound client id",
+      "description": "For original sound files from Freesound (you log in once)",
+      "default": "",
+      "sensitive": false,
       "required": false
     },
     "own_youtube_channel_ids": {

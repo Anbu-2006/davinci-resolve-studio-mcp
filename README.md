@@ -49,14 +49,14 @@ The AI starts with about 40 tools and can load more when it needs them (`activat
 | `edit` | always | timelines, tracks, clips, titles, effects, subtitles |
 | `media` | on demand | import, bins, clip details, markers, sync, transcription |
 | `color` | on demand | nodes, CDL, LUTs, versions, groups, gallery, looks |
-| `fusion` | on demand | animation with easing, node graphs, compositions, inputs, templates, zooms |
+| `fusion` | on demand | animation with easing, 28 ready motions, 16 recipes, node graphs, compositions, inputs, templates |
 | `fairlight` | on demand | voice isolation, loudness, silence, speech |
 | `render` | on demand | formats, queue, whole renders with a check of the file |
-| `vision` | on demand | pictures of the timeline, so the AI can see its work |
+| `vision` | on demand | pictures of the timeline and of motion (preview_animation, audit_motion, cut_review, scopes, safe_zone) |
 | `photo` | on demand | Photo page albums and photos |
 | `interchange` | on demand | AAF, XML, OTIO, EDL and subtitle files |
 | `analysis` | on demand | speech to text, pauses, scenes, beats, loudness, faces (extra programs needed) |
-| `ingest` | on demand | downloads you have the rights for, stock media, licence list |
+| `ingest` | on demand | stock media with licences, fonts, LUTs, AI generators, downloads you have the rights for, credits |
 | `overlay` | on demand | transparent motion graphics rendered outside Resolve |
 | `ui` | on demand | menus, keys, mouse, jobs inside Resolve; off unless you allow it |
 | `advanced` | on demand | API lookup, presets, Extras, cloud, card copies |
@@ -65,8 +65,9 @@ The AI starts with about 40 tools and can load more when it needs them (`activat
 
 There are 15 skills for kinds of video (`guide topic='resolve-studio'` lists them; also resources `resolve-studio://skills/...`).
 There are also six resources (`resolve://status`, `resolve://project/current`, `resolve://timeline/current`, `resolve://mediapool/tree`,
-`resolve://render/queue`, `resolve://docs/api`) and five prompts (`rough_cut_from_folder`, `add_subtitles`, `color_match_shots`,
-`export_for_instagram_reel`, `render_youtube_1080p`).
+`resolve://render/queue`, `resolve://docs/api`) and eight prompts (`rough_cut_from_folder`, `add_subtitles`, `color_match_shots`,
+`export_for_instagram_reel`, `render_youtube_1080p`, `make_motion_title`, `review_my_animation`, `build_vertical_short`).
+The manual for motion graphics is in `learn` and in the resources `resolve-studio://manual/...`.
 
 ## Extra programs (optional)
 `resolve-studio-mcp-setup doctor` shows what is there. `resolve-studio-mcp-setup --install-tools` installs the analysis packages into
@@ -79,6 +80,24 @@ with transparency need Node.js and `npm install -g hyperframes`. Blender and Man
 - "Add English subtitles to this timeline."
 - "Make the selected shots look like the clip under the playhead."
 - "Make a 9:16 version for Reels and render it."
+
+## New in 0.4.0, and what is proven
+
+Live means: tried on DaVinci Resolve Studio 21.2.0.6 on Windows, in the project MCP_TEST, on 2026-12-04, with pictures or read back.
+
+| What | Proof | Not proven yet |
+|---|---|---|
+| Work sessions: one approval for a whole job | live 11 of 11 | |
+| `place_title`: exact track, start and length; nothing else moves | live 7 of 7 | |
+| A pop-in title with overshoot | live in 6 calls (0.3.0: 14), V1 unchanged, overshoot measured | from Claude chat (part D of the chat test) |
+| `animate` (28 motions), `set_keys`, `fusion_build` and the other graph tools | live 22 of 22 and 16 of 16, curves read back | |
+| 16 recipes A to P (`run_recipe`) | live 16 of 16 | trackers H and I: the nodes are made; tracking needs a person |
+| Eyes: `preview_animation`, `audit_motion`, `cut_review`, `scopes`, `safe_zone`, `compare`, `audio_view`, test renders | live 13 of 13 | |
+| Search for motion questions (45 held out) | right first 0.78, first five 0.98 (with the search model) | right first is below the goal of 0.80 |
+| Stock with licences, the ledger, fonts, LUTs, templates, credits, the licence check of the final render | live 12 of 12 | an import from Pexels (no key on the test PC); the AI generators (none installed) |
+| Next to Blackmagic's server | live 6 of 6 | |
+| The test in Claude chat (docs/CHAT_ACCEPTANCE_TEST.md) | part A by a script, 11 of 11 | parts A to J by a person |
+| 12 editing jobs by a real AI (`tests/evals/real_ai.py`) | the harness works | not run: needs your footage |
 
 ## What works
 <!-- made by tools/catalog/readme.py -->
@@ -139,6 +158,12 @@ about these limits (`guide` topic `quirks`).
   `mismatch` or `unverifiable`.
 - **Files.** Written only to the server's folders and the ones you allow.
 - **Off unless you turn it on:** Fusion scripts, jobs inside Resolve, menus, keys and mouse, starting Resolve, and the network.
+- **You approve, not the AI.** A work session, a final render and the three checkpoints of `edit_job` ask you in the app, or in a small
+  window on the computer. What the AI writes never counts. No answer in 120 seconds means no.
+- **Licences.** Every downloaded or installed file goes into a ledger. A commercial final render is refused while a file that forbids it is
+  on the timeline.
+- **One writer.** If another program changes the timeline or a Fusion composition after a plan, the change is refused
+  ([docs/COEXIST.md](docs/COEXIST.md)).
 
 One thing to know: the AI sends the token itself. Your AI app should show you each tool call, so read the plan before you allow it.
 
@@ -158,7 +183,9 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_GEMINI_KEY`, `..._GEMINI_OK` | only both together send a small preview to Google Gemini for `gemini_watch` | none |
 | `RESOLVE_STUDIO_MCP_SESSION_PROJECTS` | projects where work sessions are allowed, separated by commas | MCP_TEST |
 | `RESOLVE_STUDIO_MCP_YOUTUBE_CHANNELS` | ids of your own channels, separated by commas | none |
-| `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY` | your own free keys for `stock` | none |
+| `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY`, `..._COVERR_KEY` | your own free keys for `asset_search` and `stock` | none |
+| `RESOLVE_STUDIO_MCP_UNSPLASH_KEY`, `..._UNSPLASH_OK` | only both together offer Unsplash photos; you pick each one | none |
+| `RESOLVE_STUDIO_MCP_FREESOUND_CLIENT_ID` | for original files from Freesound (`asset_login`) | none |
 | `RESOLVE_STUDIO_MCP_TOOLS_VENV` | Python with the analysis packages | in the data folder |
 | `RESOLVE_STUDIO_MCP_FFMPEG_SKILL` | folder of [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), optional | none |
 | `RESOLVE_STUDIO_MCP_BLENDER` | blender.exe, if it is not in the usual place | none |

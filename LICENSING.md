@@ -36,11 +36,17 @@ They are started as separate programs. Nothing of them is copied into this proje
 
 ## Ideas
 The questions for choosing short clips follow claude-shorts (AgriciDaniel, MIT), in our own words. The list of known Resolve problems
-also sums up what samuelgursky/davinci-resolve-mcp (MIT) documents. No code of either project is included.
+also sums up what samuelgursky/davinci-resolve-mcp (MIT) documents. The idea of a Fusion node graph as plain data (`fusion_build`) comes
+from axcel-blade/DaVinci-Resolve-MCP (MIT), samuelgursky/davinci-resolve-mcp (MIT) and legionsound/open-fusion-mcp (MIT). The easing
+curves follow the CSS cubic-bezier definition. No code or file of any of these projects is included.
 
 ## Media
-`fetch_media` and `stock` write every file to `ledger.json` with its source and licence. `stock action=credits` writes `CREDITS.txt`.
-You are responsible for the rights to what you use. Pexels, Pixabay and Freesound have their own terms.
+`asset_import`, `fetch_media`, `stock`, `install_font`, `install_lut`, `install_fusion_template`, `generate_asset` and `generate_speech`
+write every file to the ledger (`media/ledger.json`) with its source and licence. `asset_credits action=deliver` writes `CREDITS.txt` and a
+licence report. You are responsible for the rights to what you use. Pexels, Pixabay, Freesound, Coverr and Unsplash have their own terms;
+Coverr's pages disagree about commercial use, so its files are marked for review. Fonts from Google Fonts keep their own licence (OFL,
+Apache or UFL), saved next to them. AI models are never shipped: `generate_asset` only starts models you installed, and refuses those whose
+licence forbids the use (FLUX.1 dev, MusicGen weights and lessac Piper voices for paid work; HunyuanVideo in the EU, UK and South Korea).
 
 ## Not used on purpose
 Remotion, MotionClone, mattypark/Motion-graphics-skill and clips from ghost-editor: their licences do not fit or are not clear.

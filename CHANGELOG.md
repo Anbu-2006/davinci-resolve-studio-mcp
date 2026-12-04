@@ -1,5 +1,5 @@
 # Changelog
-## 0.4.0-dev
+## 0.4.0 (2026-12-04)
 - **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.
 - **Approvals.** If an app cannot ask you, a window on your computer does. Clicks made by a program do not count. No answer in 120 s means no.

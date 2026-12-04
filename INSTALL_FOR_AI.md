@@ -103,9 +103,11 @@ Set `RESOLVE_STUDIO_MCP_PROJECTS` to `*` and `RESOLVE_STUDIO_MCP_TOOLSETS` to th
 ### Next to Blackmagic's own MCP server
 Resolve 21 has its own MCP server (File > Setup AI Assistants). Both can be connected at the same time, because they are separate programs.
 1. Set up Blackmagic's server in Resolve, and this one as above. Give them different names in the AI app.
-2. Use only one of them for a job, so that they do not change the same timeline. Plans and tokens of this server do not know about changes
-   by the other one: if the timeline changed in between, the plan is refused and must be made again.
+2. Use only one of them for changes. The other one may read. If the timeline or a Fusion composition changed after a plan of this server,
+   the plan is refused and must be made again; a work session ends.
 3. This project does not pass calls on to the other one. `capabilities` says when only the other one can do something.
+4. Deny Blackmagic's `run_script_unsafe` in the AI app (how: docs/COEXIST.md), and check the setup with `resolve-studio-mcp-setup doctor`:
+   it lists other Resolve servers, two servers with the same key, and this server registered twice.
 
 ### Extra programs (optional)
 `resolve-studio-mcp-setup doctor` shows what is missing. Ask before `resolve-studio-mcp-setup --install-tools` (about 2 GB, with a 34 MB

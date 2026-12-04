@@ -3,6 +3,8 @@ DaVinci Resolve, Fusion and Fairlight are trademarks of Blackmagic Design. This 
 The quirks list summarises behaviour measured by this project and reported by the community, including the documentation of
 samuelgursky/davinci-resolve-mcp (MIT). No code from that project is included.
 The questions for choosing short clips follow the idea of claude-shorts by AgriciDaniel (MIT), in our own words.
+The idea of a Fusion node graph as plain data follows axcel-blade/DaVinci-Resolve-MCP (MIT), samuelgursky/davinci-resolve-mcp (MIT) and
+legionsound/open-fusion-mcp (MIT). No code from these projects is included.
 The log-to-Rec.709 tables are calculated from the curves that Sony, Panasonic, ARRI, Canon and Blackmagic Design publish.
 Started as separate programs, if you install them: FFmpeg, HyperFrames (HeyGen), Blender, Manim, and the packages in LICENSING.md.
 Downloaded by the setup, after asking: the model bge-small-en-v1.5 (BAAI, MIT; ONNX version by Xenova).
