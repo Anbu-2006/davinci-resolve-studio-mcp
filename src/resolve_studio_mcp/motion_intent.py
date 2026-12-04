@@ -22,7 +22,13 @@ MOTION = re.compile(
     r"(expo|cubic|sine|quart|quint|circ|back|elastic)[ -]?(in|out|in[ -]?out|io)|out[ -]back|over \d+ frames|in \d+ frames|hold (the )?value|"
     r"(start|end|first|last) value|(timing|easing|ease) (on|of) the|(some|add|more|the|my|this) motion|motion (for|on|to)|logo reveal|"
     r"reveal(s|ing)? the logo|(title|text|logo|words?|name) (comes?|coming) in|in the (fusion )?(graph|comp|composition)|which nodes|what nodes|"
-    r"(after|before|behind|under) the \w+ node|(add|connect|wire|put|expression)\b.{0,40}\bin fusion)\b",
+    r"(after|before|behind|under) the \w+ node|(add|connect|wire|put|expression)\b.{0,40}\bin fusion|"
+    # words of tutorials and client requests (research of 2026-12-04): route lines, counters, reveals, logo stings, easing names
+    r"(route|travel|map|path) (animation|line|draw\w*)|animated (route|map|line|path|numbers?|stats?|counter)|lines? (that )?draws? itself|"
+    r"draw(s|ing)? (a |the )?(line|route|path) (along|on|across|over|from)|number counter|rolling numbers?|odometer|"
+    r"count(s|ing)?( up| down)? (from|to) \d|(mask|text|matte) reveal|reveal(s|ed|ing)? (the |a )?(\w+ )?(name|text|word|title|logo|chapter|heading)|"
+    r"from behind (an? |the )?(invisible |hidden )?(line|edge|mask|bar)|wipes? on|logo (sting|intro|animation)|word[- ]by[- ]word|"
+    r"easy ease|slow (in|out)\b(?! motion)|push(es|ing)? in slowly|pan and zoom)\b",
     re.I,
 )
 AUDIO = re.compile(r"\b(music|song|sound|audio|voice|volume|dialogue)\b", re.I)

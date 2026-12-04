@@ -40,6 +40,7 @@ What to know about these numbers:
 | with the search model | 0.800 | 0.978 | yes (right first only just) |
 | 30 newer questions, written after the first rules: first scoring | 0.800 | 0.900 | right first yes, first five NO |
 | the same 30 after the second round (not used to make it) | 0.900 | 0.933 | right first yes, first five NO |
+| the same 30 after a third round with words of tutorials and client requests (seen before: no longer a clean test) | 0.967 | 0.967 | yes |
 
 - Before the motion rules the held-out set gave 0.489 and 0.844 (with the model): a fixed value of set_item often came first.
 - Six held-out questions were replaced, because they were too close to search phrases. The new ones were not used to change the rules.
@@ -58,8 +59,19 @@ No AI took part. The jobs use simple test pictures, so they do not show taste.
 
 ## A model choosing tools
 
-NOT RUN. It needs an API key and costs money. How to run it: `tests/evals/tool_selection.py` (200 questions by default; it records the
-wrong tool, wrong arguments, no search first, and calls per question).
+First run, 2026-12-04: Claude Haiku 5.5 through OpenRouter (`--via openrouter --model anthropic/claude-haiku-5.5`), held-out questions.
+The key's spending limit of 1 dollar stopped it after 77 of 200 questions, so this is a PART result:
+
+| Questions | Right tool | Searched capabilities first | Calls per question |
+|---|---|---|---|
+| 77 | 0.377 | 0.078 | 2.99 |
+
+- Two causes. (1) The test counted the first read-only call (list_media, get_item, export_frame) as the choice, although the model was
+  only looking around: now every tool marked read-only counts as looking, so the next run is fairer. (2) Real: the model nearly never
+  searched first, because rule 1 of the server said 'status, then state_snapshot' and the search came only in rule 6. Rule 1 now says:
+  status, then capabilities with the user's words, then state_snapshot. This change is NOT measured yet.
+- The next run caches the tool list (cheaper) and keeps the results when a money limit stops it. About 1 to 3 dollars for 200 questions.
+- How to run it: `tests/evals/tool_selection.py` (records the wrong tool, wrong arguments, no search first, and calls per question).
 
 ## Real AI
 

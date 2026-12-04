@@ -228,3 +228,18 @@ def test_several_toolsets_in_one_call(box: Any) -> None:
     assert b.call("activate_toolset", toolset="color,render")["toolsets"] == ["color", "render"]
     assert "get_audio" in b.call("activate_toolset", toolsets=["fairlight"])["new_tools"]
     assert b.code("activate_toolset") == "BAD_ARGUMENTS" and b.code("activate_toolset", toolset="kitchen") == "BAD_ARGUMENTS"
+
+
+def test_an_unexpected_error_closes_the_undo_group(box: Any, monkeypatch: Any) -> None:
+    """If Fusion itself breaks in the middle of a batch, no undo group of Fusion is left open."""
+    b = box()
+    s = work(b)
+    made = one(b, "place_title", s, text="A", track="new", start="10", duration_frames=30)
+    comp = b.app.project.current.tracks["video"][1][0].comps["Composition 1"]
+
+    def broken(*a: Any, **k: Any) -> Any:
+        raise RuntimeError("the bridge broke")
+
+    monkeypatch.setattr(comp, "AddTool", broken)
+    out = one(b, "batch", s, ops=[{"tool": "edit_fusion", "args": {"op": "add_tool", "item": made["comp"], "tool_id": "Blur"}}], atomic=True)
+    assert not out["ok"] and comp.group == []

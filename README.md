@@ -179,6 +179,7 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK` | `1` offers `ui_look`, pictures of Resolve's window, without keys and clicks | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_DIAG` | `1` offers `slow_echo`, a test of how long your app waits | off |
+| `RESOLVE_STUDIO_MCP_CLIENT_GATE` | `1`: Claude Code asks you before every final render, work session, install, script, UI action and deletion (`anthropic/requiresUserInteraction`) | off |
 | `RESOLVE_STUDIO_MCP_LOAD_ALL` | `1` loads every tool at the start | off |
 | `RESOLVE_STUDIO_MCP_GEMINI_KEY`, `..._GEMINI_OK` | only both together send a small preview to Google Gemini for `gemini_watch` | none |
 | `RESOLVE_STUDIO_MCP_SESSION_PROJECTS` | projects where work sessions are allowed, separated by commas | MCP_TEST |

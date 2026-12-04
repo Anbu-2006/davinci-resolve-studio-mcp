@@ -27,7 +27,11 @@ MODEL = "claude-opus-5-5"
 PRICE = {"in": 4.0, "out": 20.0, "read": 0.2, "write": 5.0}  # dollars for a million tokens, December 2026
 SWITCH = "RESOLVE_STUDIO_MCP_MODEL_EVAL"
 SEARCH = {"capabilities", "guide"}
-LOOK = SEARCH | {"status", "state_snapshot", "routes", "api_describe", "activate_toolset"}
+LOOK = SEARCH | {"status", "state_snapshot", "routes", "api_describe", "activate_toolset"}  # and every tool marked read-only (run fills it in)
+
+
+class Stopped(Exception):
+    """The service said no more (money or key limit): the questions done so far are kept."""
 
 
 def wanted_tools(wanted: list[str]) -> set[str]:
@@ -111,6 +115,8 @@ class OpenRouter:
                 if exc.code in (429, 502, 503) and wait:
                     time.sleep(wait)
                     continue
+                if exc.code in (402, 403):
+                    raise Stopped(f"OpenRouter said {exc.code}: {text[:200]}") from None
                 raise SystemExit(f"OpenRouter said {exc.code}: {text}") from None
         raise SystemExit("OpenRouter did not answer.")
 
@@ -119,17 +125,19 @@ def openai_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{"type": "function", "function": {"name": t["name"], "description": t["description"][:4000], "parameters": t["input_schema"]}} for t in tools]
 
 
-def ask_openrouter(client: OpenRouter, box: Any, tools: list[dict[str, Any]], system: str, question: str, turns: int = 6) -> dict[str, Any]:
+def ask_openrouter(client: OpenRouter, box: Any, tools: list[dict[str, Any]], system: str, question: str, turns: int = 8) -> dict[str, Any]:
     """One question through OpenRouter. The cost comes from OpenRouter's own usage numbers."""
-    messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": question}]
+    # the tools and the system text are the same for every question: one cache mark on the system text keeps them cached (Anthropic models)
+    head = {"role": "system", "content": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]}
+    messages: list[dict[str, Any]] = [head, {"role": "user", "content": question}]
     calls: list[dict[str, Any]] = []
     usage = {"in": 0, "out": 0, "read": 0, "write": 0, "dollars": 0.0}
     stop = ""
     for _ in range(turns):
-        body = {"model": client.model, "messages": messages, "tools": openai_tools(tools), "tool_choice": "auto", "max_tokens": 2000,
-                "temperature": 0, "usage": {"include": True}, "provider": {"require_parameters": True}}
+        body = {"model": client.model, "messages": messages, "tools": openai_tools(tools), "tool_choice": "auto", "max_tokens": 1000,
+                "usage": {"include": True}}
         r = client.post(body)
-        if "choices" not in r:
+        if "choices" not in r or r.get("error"):  # an error can come inside a normal answer
             raise SystemExit(f"OpenRouter answer without choices: {str(r)[:500]}")
         u = r.get("usage") or {}
         usage["in"] += int(u.get("prompt_tokens") or 0)
@@ -184,9 +192,14 @@ def run(client: Any, part: str, limit: int, most: float) -> dict[str, Any]:
         box = Box(Path(tmp), CapabilityIndex.load(Config.from_env().data_dir / "index"), enable_ui=False, enable_script=False)
         listed = asyncio.run(box.server.list_tools())
         tools = [{"name": t.name, "description": t.description or "", "input_schema": t.inputSchema} for t in sorted(listed, key=lambda t: t.name)]
+        LOOK.update(t.name for t in listed if t.annotations and t.annotations.readOnlyHint)  # looking around is not choosing
         for question, wanted, kind in QUERIES[part][:limit]:
             asking = ask_openrouter if isinstance(client, OpenRouter) else ask
-            row = asking(client, box, tools, box.server.instructions or "", question)
+            try:
+                row = asking(client, box, tools, box.server.instructions or "", question)
+            except Stopped as exc:
+                print(f"Stopped after {len(rows)} questions: {exc}")
+                break
             rows.append({"question": question, "kind": kind, **row, **judge(row["calls"], wanted_tools(wanted))})
             print(f"{'  ' if not rows[-1]['wrong_tool'] else 'X '}{question} -> {[c['tool'] for c in row['calls']]}", flush=True)
             if cost(rows) > most:

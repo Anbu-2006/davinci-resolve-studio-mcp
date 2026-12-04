@@ -236,7 +236,9 @@ def test_descriptions_are_short_enough_and_examples_are_shown(box: Any) -> None:
 
 def test_instructions() -> None:
     assert len(server.INSTRUCTIONS) < 4096
-    assert "For ANY Resolve feature, call capabilities(query) first. If it says no direct route, read" in server.INSTRUCTIONS
+    text = server.INSTRUCTIONS
+    assert "for ANY job, call capabilities(query) first" in text and "If capabilities says no direct route, read the workaround" in text
+    assert text.index("capabilities(query) first") < text.index("state_snapshot")  # search before looking around (model eval, 2026-12-04)
 
 
 def test_generic_executors_are_there(specs: dict[str, registry.ToolSpec]) -> None:

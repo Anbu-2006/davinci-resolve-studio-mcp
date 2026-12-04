@@ -43,9 +43,11 @@ LICENSES: dict[str, dict[str, Any]] = {
                 "warning": "Do not sell it unchanged. People, brands and music in it may need extra permission."},  # fmt: skip
     "unsplash": {"commercial": True, "credit": True, "restrictions": ["no_standalone_resale"], "url": "https://unsplash.com/license",
                  "warning": "Do not sell it unchanged or use it to build a similar photo service."},  # fmt: skip
-    # Coverr's pages disagree: the developer page says "free for commercial use", the API page says the free access excludes commercial use.
-    "coverr": {"commercial": "check", "credit": True, "restrictions": ["no_standalone_resale"], "url": "https://coverr.co/license",
-               "warning": "Coverr's API page and developer page disagree about commercial use: read https://coverr.co/license before a paid job."},  # fmt: skip
+    # Coverr's licence (last updated 4 Nov 2026, read 2026-12-04) has a part on the API: every API tier may be used commercially, also in
+    # video editors; free (Demo) keys must credit Coverr; a download ping is a condition; nothing may train AI. An older, undated line of the
+    # API docs still says the free access is not for commercial use: the newer, dated licence is followed, and the clip keeps a credit.
+    "coverr": {"commercial": True, "credit": True, "restrictions": ["no_standalone_resale", "no_ai_training"], "url": "https://coverr.co/license",
+               "warning": "Credit Coverr (needed with a free key). Do not sell the clip unchanged, and never use it to train or test AI. AI-made Coverr clips are marked."},  # fmt: skip
     "ofl": {"commercial": True, "credit": False, "restrictions": ["no_standalone_resale"], "url": "https://openfontlicense.org/"},
     "apache-2.0": {"commercial": True, "credit": False, "url": "https://www.apache.org/licenses/LICENSE-2.0"},
     "ufl": {"commercial": True, "credit": False, "url": "https://ubuntu.com/legal/font-licence"},
@@ -470,6 +472,18 @@ class Web:
         except OSError as exc:
             raise ResolveError("CALL_FAILED", f"{parse.urlsplit(url).hostname} answered: {getattr(exc, 'code', exc)}", "Check the code and try again.") from None
 
+    def ping(self, url: str, hosts: tuple[str, ...], headers: dict[str, str]) -> bool:
+        """PATCH without a body (Coverr counts a real download this way). True if the server said yes."""
+        from .mediatools import SameHosts, check_host
+
+        check_host(url, hosts)
+        req = request.Request(url, data=b"", headers={"User-Agent": APP, **headers}, method="PATCH")
+        try:
+            with request.build_opener(SameHosts(hosts)).open(req, timeout=20) as r:
+                return 200 <= r.status < 300
+        except OSError:
+            return False
+
     def download(self, url: str, dest: Path, hosts: tuple[str, ...], headers: dict[str, str] | None = None) -> Path:
         from .mediatools import download
 
@@ -606,7 +620,8 @@ def shape(provider: str, kind: str, h: dict[str, Any]) -> dict[str, Any] | None:
         return {**base, "id": f"coverr:video:{h['id']}", "provider_asset_id": str(h["id"]), "title": h.get("title", ""), "author": "Coverr", "author_url": "https://coverr.co",
                 "page": f"https://coverr.co/videos/{h.get('slug') or h['id']}", "thumb": h.get("thumbnail") or h.get("poster", ""), "preview": urls.get("mp4_preview") or urls.get("mp4", ""),
                 "original": urls.get("mp4_download") or urls.get("mp4", ""), "width": h.get("max_width"), "height": h.get("max_height"), "seconds": h.get("duration"),
-                "license": "coverr", "vertical": bool(h.get("is_vertical"))}  # fmt: skip
+                "license": "coverr", "vertical": bool(h.get("is_vertical")), "ai_generated": bool(h.get("is_ai_generated")),
+                **({"note": "Made with AI (Coverr says so). Say so where the platform asks."} if h.get("is_ai_generated") else {})}  # fmt: skip
     if provider == "unsplash":
         urls, links, user = h.get("urls") or {}, h.get("links") or {}, h.get("user") or {}
         return {**base, "id": f"unsplash:photo:{h['id']}", "provider_asset_id": str(h["id"]), "title": h.get("description") or h.get("alt_description") or "",

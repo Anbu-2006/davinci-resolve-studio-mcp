@@ -583,3 +583,17 @@ def test_resolve_stays_open_when_the_server_closes(system: str, tmp_path: Path, 
     monkeypatch.setattr(connection.time, "monotonic", lambda: float(next(clock)))
     with pytest.raises(ResolveError, match="did not start"):
         link.launch()
+
+
+def test_claude_code_must_ask_the_person_only_when_switched_on(box: Any) -> None:
+    """client_gate: the person's decisions, installs, scripts, UI and deletions carry anthropic/requiresUserInteraction (Claude Code)."""
+    from resolve_studio_mcp import registry, server
+
+    assert set(registry.load_all()) >= server.CLIENT_GATED  # every name is a real tool
+    key = "anthropic/requiresUserInteraction"
+    plain = {t.name: t for t in asyncio.run(box().server.list_tools())}
+    assert not any((t.meta or {}).get(key) for t in plain.values())
+    gated = {t.name: t for t in asyncio.run(box(client_gate=True).server.list_tools())}
+    marked = {n for n, t in gated.items() if (t.meta or {}).get(key) is True}
+    assert {"render_timeline", "begin_work_session", "install_font"} <= marked and marked <= server.CLIENT_GATED
+    assert "status" not in marked and "capabilities" not in marked

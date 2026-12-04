@@ -810,7 +810,7 @@
    "applies_to": "Composition undo",
    "severity": "silent",
    "seen_on": "Studio 21.2.0.6",
-   "what": "StartUndo and EndUndo are not in Blackmagic's reference, but a group of them is taken back as one step by the action Comp_Undo (measured).",
+   "what": "StartUndo(name) and EndUndo(keep) are not in the Resolve .pyi, but they are in Blackmagic's Fusion 8 Scripting Guide (Composition, pp. 70 and 92). A group of them is taken back as one step by the action Comp_Undo (measured).",
    "workaround": "-",
    "handled": "batch atomic uses it and compares the composition afterwards.",
    "methods": [],

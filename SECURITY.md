@@ -34,6 +34,10 @@ These are off unless you set `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1`, except where 
   computer with Resolve. Nothing that the AI writes counts. No answer in 120 seconds means no. Every question and answer is in the audit log.
 - On Windows the window does not accept a click or a key that was made by a program. An AI that can move the mouse cannot approve for you. Remote
   control programs also make such clicks, so approve at the computer itself. While the window is open, the server's own keys and clicks are refused.
+- A second lock in Claude Code (off by default): `RESOLVE_STUDIO_MCP_CLIENT_GATE=1` (in the desktop extension: "Claude must ask me first")
+  marks final renders, work sessions, edit jobs, installs, generated assets, scripts, UI control and deleting projects, timelines or
+  media with `anthropic/requiresUserInteraction`. Claude Code then asks you before every such call, no allow rule skips it, and runs
+  without a person (`claude -p`) are refused. With it on you are asked twice: once by Claude Code, once by the server.
 - The job folder is a normal folder: a program that may write your files could change it.
 - List only projects the AI may change.
 

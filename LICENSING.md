@@ -44,7 +44,7 @@ curves follow the CSS cubic-bezier definition. No code or file of any of these p
 `asset_import`, `fetch_media`, `stock`, `install_font`, `install_lut`, `install_fusion_template`, `generate_asset` and `generate_speech`
 write every file to the ledger (`media/ledger.json`) with its source and licence. `asset_credits action=deliver` writes `CREDITS.txt` and a
 licence report. You are responsible for the rights to what you use. Pexels, Pixabay, Freesound, Coverr and Unsplash have their own terms;
-Coverr's pages disagree about commercial use, so its files are marked for review. Fonts from Google Fonts keep their own licence (OFL,
+Coverr's licence of 4 Nov 2026 allows its API clips in video editors (with a credit for free keys, never for AI training); each real download is counted as its licence asks. Fonts from Google Fonts keep their own licence (OFL,
 Apache or UFL), saved next to them. AI models are never shipped: `generate_asset` only starts models you installed, and refuses those whose
 licence forbids the use (FLUX.1 dev, MusicGen weights and lessac Piper voices for paid work; HunyuanVideo in the EU, UK and South Korea).
 

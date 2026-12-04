@@ -39,6 +39,18 @@
   result in Resolve, and gives you a score sheet (docs/TASTE_SCORES.md). The chat test (docs/CHAT_ACCEPTANCE_TEST.md) now has parts D to J.
   Five safety evals for 0.4.0 are in tests/test_safety_evals.py.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
+- **Search first.** Rule 1 of the server now says: status, then `capabilities` with the user's words, then `state_snapshot`. A first
+  model eval (Claude Haiku 5.5 through OpenRouter, 77 of 200 questions) showed that models nearly never searched while the search was rule 6.
+  `tests/evals/tool_selection.py` runs through OpenRouter too (`--via openrouter`), caches the tool list and keeps the results of a run
+  that a money limit stops; read-only tools count as looking around, not as the choice.
+- **Motion search.** More everyday words for motion (easing names, values over N frames, logo reveals, route lines, number counters,
+  mask reveals): held-out motion questions 0.800 right first, 0.978 in the first five.
+- **Coverr follows its own licence of 4 Nov 2026:** commercial use is allowed (credit with a free key), each real download is counted
+  as the licence asks, and Coverr clips are never used to train or test AI (the real-AI eval refuses them).
+- **Claude Code can ask you first** (`RESOLVE_STUDIO_MCP_CLIENT_GATE`, off): final renders, work sessions, installs, scripts, UI control
+  and deletions are marked `anthropic/requiresUserInteraction`.
+- StartUndo/EndUndo, GetToolList, Image.DataWindow and FontManager are documented in Blackmagic's Fusion 8 Scripting Guide; the notes now
+  say so. A batch closes Fusion's undo groups even when Fusion itself fails in the middle.
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,
   `external_render` (graphics with versions from pil, ffmpeg, HyperFrames, Blender or Manim).

@@ -394,8 +394,12 @@ async def asset_import(
             ext = Path(h.get("title") or "").suffix or ".wav"
         folder = a.config.subdir("media") / provider
         dest = folder / f"{safe_name(h.get('title') or '')}_{h['provider_asset_id']}{ext}"
+        pinged = None
         if not dest.is_file():
             await asyncio.to_thread(assets.WEB.download, url, dest, p.hosts, headers)
+            if provider == "coverr":  # Coverr's licence: count each real download (never a preview); the link itself is not kept
+                ping = f"https://api.coverr.co/videos/{h['provider_asset_id']}/stats/downloads"
+                pinged = await asyncio.to_thread(assets.WEB.ping, ping, p.hosts, {"x-api-key": assets.key_of(provider) or ""})
         want = fps or await a.run(lambda c: float((c.api(c.project, "Project.GetSettings") or {}).get("timelineFrameRate") or 0) or None)
         path, extra = await asyncio.to_thread(normalise, dest, kind, want)
         record = Ledger.record(
@@ -424,7 +428,7 @@ async def asset_import(
     if rec.get("project") and rec["project"] not in ledger.load().get("projects", {}):
         ledger.set_project_use(rec["project"], project_use)  # the first use said is kept; asset_credits changes it
     return {**done, "asset_id": rec["asset_id"], **verdict.as_dict(), "credit": rec.get("attribution") or None, "converted": extra, "ledger": str(ledger.path),
-            "next": "Credits are written at delivery: asset_credits action='deliver'."}  # fmt: skip
+            **({"download_counted": pinged} if pinged is not None else {}), "next": "Credits are written at delivery: asset_credits action='deliver'."}  # fmt: skip
 
 
 @tool("ingest", write=True, tokenless=True, gate="enable_network")
@@ -560,7 +564,7 @@ def remove_font(path: Path) -> None:
 
 
 def fusion_fonts(c: Ctx, scan: bool = False) -> dict[str, Any]:
-    """Fusion's font list. FontManager.GetFontList and ScanDir are used in Blackmagic's Fuse examples (Developer/Fusion Fuse)."""
+    """Fusion's font list. Fusion.FontManager with GetFontList and ScanDir: Blackmagic's Fusion 8 Scripting Guide (pp. 98, 99, 103) and Fuse examples."""
     fu = c.api(c.app, "Resolve.Fusion")
     try:
         fm = fu.FontManager

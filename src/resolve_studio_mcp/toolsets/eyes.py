@@ -124,8 +124,8 @@ def lines_of(moving: dict[str, dict[str, Any]]) -> dict[str, dict[float, dict[An
 def boxes(comp: Any, at: list[int]) -> dict[int, tuple[float, float, float, float] | None]:
     """Where the picture of a composition has content, per frame: (left, bottom, right, top) from 0 to 1.
 
-    GetValue is in Blackmagic's reference. DataWindow is only in dir() of the picture (undocumented): it is read here, never written, and if it is
-    missing the answer is None."""
+    GetValue is in Blackmagic's reference. Image.DataWindow is not in the Resolve .pyi but in Blackmagic's Fusion 8 Scripting Guide (p. 144,
+    read-only, pixels left, bottom, right, top): it is read here, never written, and if it is missing the answer is None."""
     media = next((t for t in tools_of(comp).values() if reg_id(t) == "MediaOut"), None)
     src = fusiongraph.driver(media, "Input") if media is not None else None
     out: dict[int, tuple[float, float, float, float] | None] = {}
@@ -275,7 +275,7 @@ def preview_animation(
         safe = [r["safe"] for r in rows if r.get("safe") is not None]
         facts["safe_zone"] = {"platform": OVERLAY[overlay], "all_frames_inside": all(safe) if safe else None, "outside_at": [r["frame"] for r in rows if r.get("safe") is False]}
     if where and any(where.values()):
-        facts["box_note"] = "box = where the composition has content; read from the picture's data window (undocumented, read only)"
+        facts["box_note"] = "box = where the composition has content; read from the picture's data window (Fusion 8 Scripting Guide p. 144, read only)"
     return evidence(c, place.tl, "preview", place.code(at[0]), img, edge, True, **facts)
 
 

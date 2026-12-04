@@ -52,7 +52,7 @@ description: "Bring in media safely: own files, downloads the user has rights fo
 | CC BY-NC | no | yes |
 | Pexels, Pixabay | yes, not unchanged as a product | nice, not required |
 | Unsplash | yes, not unchanged as a product | yes (with the link the tool makes) |
-| Coverr | unclear: its pages disagree; a person must read coverr.co/license | yes |
+| Coverr | yes (its licence of 4 Nov 2026 allows the API in video editors), not unchanged as a product, never to train AI | yes with a free key |
 | OFL, Apache fonts | yes, not sold on their own | no |
 
 Recognizable people, brands, buildings and music can need extra permission. This is not legal advice: say so.

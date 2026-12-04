@@ -6,7 +6,7 @@ footage. OFF by default: it uses your Claude account, it changes MCP_TEST, and Y
     python -m tests.evals.real_ai --smoke          # one short read-only run: checks that the harness works
 
 The footage folder needs (by name): talk.* (a talking clip of 60 s or more), screen.* (a screen recording), logo.png, music.* (a song you
-may use), product.* (a product clip). Only your own or licensed files. Each run gets a new RSMCP timeline with the files it needs.
+may use), product.* (a product clip). Only your own or licensed files; never stock whose licence forbids testing AI (Coverr). Each run gets a new RSMCP timeline with the files it needs.
 Results: tests/evals/real_ai_results/*.json (not in git), the table in docs/EVAL_REPORT.md (python -m tests.evals.report), and a score
 sheet docs/TASTE_SCORES.md that you fill in (1 = bad, 5 = as a good editor would do it)."""
 
@@ -185,6 +185,17 @@ async def verify(task: Task, before: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def refuse_ai_test_ban(cfg: Any, files: list[str]) -> None:
+    """Some licences forbid using a file to train or test AI (Coverr says so). Such files never go into this eval."""
+    from resolve_studio_mcp.assets import Ledger
+
+    ledger = Ledger(cfg)
+    for f in files:
+        rec = ledger.find(file=f) or {}
+        if "no_ai_training" in (rec.get("restrictions") or []):
+            raise SystemExit(f"{Path(f).name} comes from {rec.get('provider') or 'a source'} whose licence forbids using it to train or test AI. Use your own file.")
+
+
 async def prepare(task: Task, footage: Path) -> dict[str, Any]:
     """A new RSMCP timeline with the footage the task needs; returns its handle and state before the run."""
     from resolve_studio_mcp import server
@@ -203,6 +214,7 @@ async def prepare(task: Task, footage: Path) -> dict[str, Any]:
         return d
 
     files = [str(next(p for p in sorted(footage.iterdir()) if p.stem.lower() == role)) for role in task.needs]
+    refuse_ai_test_ban(cfg, files)
     got = (await call("import_media", paths=sorted(set(files))))["result"]
     by_name = {c["name"]: c["handle"] for c in got["imported"] + got["already_there"]}
     t = (await call("manage_timeline", action="create", name=f"RSMCP real AI {task.n} {time.strftime('%H%M%S')}"))["result"]

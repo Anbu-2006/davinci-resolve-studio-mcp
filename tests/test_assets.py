@@ -100,6 +100,13 @@ class FakeWeb(assets.Web):
         self.seen.append(("POST", url, dict(form)))
         return {"access_token": "acc-" + form["grant_type"], "refresh_token": "ref-1", "expires_in": 86400}
 
+    def ping(self, url: str, hosts: tuple[str, ...], headers: dict[str, str]) -> bool:
+        from resolve_studio_mcp import mediatools
+
+        mediatools.check_host(url, hosts)
+        self.seen.append(("PATCH", url, headers))
+        return True
+
     def download(self, url: str, dest: Path, hosts: tuple[str, ...], headers: dict[str, str] | None = None) -> Path:
         from resolve_studio_mcp import mediatools
 
@@ -136,7 +143,7 @@ def yes(b: Any, answer: str = "yes") -> list[str]:
     [
         ("own", "commercial", "ok"), ("cc0", "commercial", "ok"), ("cc-by", "commercial", "credit"), ("cc-by-sa", "commercial", "credit"),
         ("cc-by-nc", "commercial", "blocked"), ("cc-by-nc", "personal", "credit"), ("pexels", "commercial", "ok"), ("pixabay", "commercial", "ok"),
-        ("unsplash", "commercial", "credit"), ("coverr", "commercial", "review"), ("coverr", "personal", "credit"), ("licensed", "commercial", "review"),
+        ("unsplash", "commercial", "credit"), ("coverr", "commercial", "credit"), ("coverr", "personal", "credit"), ("licensed", "commercial", "review"),
         ("permission", "commercial", "review"), ("ofl", "commercial", "ok"), ("public-domain", "commercial", "ok"), ("client", "commercial", "ok"),
     ],
 )  # fmt: skip
@@ -276,7 +283,7 @@ def test_search_gives_one_sheet_with_badges(box: Any, web: FakeWeb) -> None:
     assert [r["verdict"] for r in rows] == ["blocked", "credit", "ok"] and rows[0]["clip_color"] == "Orange"
     assert "Freesound" in d["result"]["provider_credit"]["freesound"]
     v = b.envelope("asset_search", query="sea", kind="video")
-    assert {r["provider"] for r in v["result"]["results"]} == {"pexels", "pixabay", "coverr"} and v["result"]["results"][2]["verdict"] == "review"
+    assert {r["provider"] for r in v["result"]["results"]} == {"pexels", "pixabay", "coverr"} and v["result"]["results"][2]["verdict"] == "credit"
     assert box().code("asset_search", query="x") == "FEATURE_DISABLED"
 
 
@@ -469,3 +476,16 @@ def tools_rights_cc() -> bool:
 
     r = rights_of(Config(), {"title": "Rain", "channel": "Ann", "license": "Creative Commons Attribution license (reuse allowed)", "webpage_url": "https://y/1"})
     return r["license"] == "cc-by" and r["attribution"] == '"Rain" by Ann (https://y/1), CC BY'
+
+
+def test_coverr_import_counts_the_download(box: Any, web: FakeWeb, tmp_path: Path) -> None:
+    """Coverr's licence: a real download is counted with a PATCH; a preview or a search is not."""
+    b = box(enable_network=True)
+    b.envelope("asset_search", query="sea", kind="video")
+    assert not [s for s in web.seen if s[0] == "PATCH"]
+    plan = b.envelope("asset_import", id="coverr:video:S1Yb", project_use="commercial")
+    assert plan["ok"] and not [s for s in web.seen if s[0] == "PATCH"]  # the dry run counts nothing
+    d = b.call("asset_import", id="coverr:video:S1Yb", project_use="commercial")
+    pings = [s for s in web.seen if s[0] == "PATCH"]
+    assert [u for _, u, _ in pings] == ["https://api.coverr.co/videos/S1Yb/stats/downloads"] and pings[0][2]["x-api-key"] == "key-coverr"
+    assert d["download_counted"] is True and d["verdict"] == "credit"

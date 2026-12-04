@@ -121,6 +121,7 @@ All of this is off. Tell the user what it means (SECURITY.md), and set it only i
 | `RESOLVE_STUDIO_MCP_ENABLE_UI=1` | keys, menus, mouse and pictures of the Resolve window |
 | `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1` | code inside Fusion, and signed jobs inside Resolve |
 | `RESOLVE_STUDIO_MCP_ENABLE_NETWORK=1` | downloads and stock media |
+| `RESOLVE_STUDIO_MCP_CLIENT_GATE=1` | not more but less: Claude Code asks the user before each render, session, install, script, UI action or deletion |
 
 ## 5. Try it
 With Resolve running and a project open, call these tools and show the user the answers:

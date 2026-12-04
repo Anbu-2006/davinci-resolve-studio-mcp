@@ -88,6 +88,16 @@ def take_back(c: Ctx, before: Any) -> dict[str, Any]:
     return {"undone": steps, "compositions": len(prints), "status": "verified" if not bad else "mismatch", "problems": bad}
 
 
+def close_groups(c: Ctx) -> None:
+    """End every undo group this batch opened (StartUndo/EndUndo: Fusion 8 Scripting Guide, Composition, pp. 70 and 92)."""
+    for comp in c.groups.values():
+        try:
+            comp.EndUndo(True)
+        except Exception:  # noqa: BLE001 - a broken composition must not hide the first error
+            pass
+    c.groups.clear()
+
+
 def run(c: Ctx, ops: list[dict[str, Any]], atomic: bool) -> dict[str, Any]:
     specs = load_all()
     plan: list[tuple[ToolSpec, dict[str, Any]]] = []
@@ -115,10 +125,11 @@ def run(c: Ctx, ops: list[dict[str, Any]], atomic: bool) -> dict[str, Any]:
                 return {"results": rows, "done": 0, "asked_for": len(plan), "failed_calls": [n], "atomic": True, "taken_back": back, "verify": "mismatch"}
             results.append(None)
             break
+        except BaseException:
+            close_groups(c)  # an unexpected error: Fusion's undo groups are closed, never left open
+            raise
         results.append(out)
         rows.append({"step": n, "tool": spec.name, "ok": True, "ms": round((time.perf_counter() - t0) * 1000), "result": out})
-    for comp in c.groups.values():
-        comp.EndUndo(True)
-    c.groups.clear()
+    close_groups(c)
     failed = [r["step"] for r in rows if not r["ok"]]
     return {"results": rows, "done": len(rows) - len(failed), "asked_for": len(plan), "failed_calls": failed, "atomic": atomic}
