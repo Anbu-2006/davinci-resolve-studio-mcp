@@ -1284,4 +1284,5 @@ class App(Fake):
         acts = {n: type("Action", (), {"ID": x, "Name": x})() for n, x in enumerate(names, 1)}
         manager = type("Manager", (), {"GetActions": lambda s: acts})()
         comp = lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]  # noqa: E731
-        return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager, "FindReg": lambda s, x: x == "PerturbNumber"})()
+        fonts = type("FontManager", (), {"GetFontList": lambda s: {"Open Sans": {"Regular": "C:/Windows/Fonts/OpenSans.ttf"}}, "ScanDir": lambda s: True})()
+        return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager, "FontManager": fonts, "FindReg": lambda s, x: x == "PerturbNumber"})()

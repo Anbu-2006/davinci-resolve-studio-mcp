@@ -483,7 +483,7 @@ async def final(a: AsyncCtx, j: Job, name: str, wait: float, model: str, languag
             out = await render_steps(a, run["handle"], job_id=run["render_job"], wait_seconds=max(1.0, end - time.monotonic()))
         else:
             settings = {"FormatWidth": d["width"], "FormatHeight": d["height"], **({"ExportAudio": False} if d.get("silent") else {})}
-            out = await render_steps(a, run["handle"], format=d.get("format", "mp4"), codec=d.get("codec", "H264"), folder=str(j.path("renders/x").parent), file_name=f"{j.id}_{name}_v{version}_{time.strftime('%H%M%S')}".replace(" ", "-"), settings=settings, wait_seconds=max(1.0, end - time.monotonic()))
+            out = await render_steps(a, run["handle"], format=d.get("format", "mp4"), codec=d.get("codec", "H264"), folder=str(j.path("renders/x").parent), file_name=f"{j.id}_{name}_v{version}_{time.strftime('%H%M%S')}".replace(" ", "-"), settings=settings, wait_seconds=max(1.0, end - time.monotonic()), final=True)
             j.update(renders=int(j.state.get("renders", 0)) + 1)
         run["render_job"] = out.get("job_id")
         j.update(**{key: run})

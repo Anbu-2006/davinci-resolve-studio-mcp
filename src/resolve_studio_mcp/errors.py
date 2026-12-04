@@ -30,6 +30,7 @@ FIXES: dict[str, str] = {
     "TRAP": "Read the known limitation, and pass acknowledge_trap=true only if the user accepts it.",
     "DEPENDENCY_MISSING": "Install the missing program with the command given here, then try again.",
     "LICENSE_BLOCKED": "Choose other material, or record a licence that allows this use.",
+    "RATE_LIMITED": "Wait the number of seconds given here, or use the files you already have.",
     "PROJECT_NOT_ALLOWED": "Add the project name to RESOLVE_STUDIO_MCP_PROJECTS and restart the server, or open an allowed project.",
     "NOT_APPROVED": "Change it as the user wants, and ask again.",
     "READONLY": "Remove RESOLVE_STUDIO_MCP_READONLY=1 and restart the server to allow changes.",
@@ -44,7 +45,7 @@ FIXES: dict[str, str] = {
 }
 
 
-RETRYABLE = {"RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE", "RESOLVE_BUSY", "TIMEOUT", "UI_NOT_FOREGROUND", "PLAN_MISMATCH", "TOKEN_INVALID"}
+RETRYABLE = {"RATE_LIMITED", "RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE", "RESOLVE_BUSY", "TIMEOUT", "UI_NOT_FOREGROUND", "PLAN_MISMATCH", "TOKEN_INVALID"}
 # the request was stopped by a rule, not by a fault
 BLOCKED = {
     "SESSION_ENDED",

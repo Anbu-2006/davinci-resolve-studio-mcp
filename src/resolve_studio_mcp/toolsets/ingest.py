@@ -302,49 +302,96 @@ Right = Literal["own", "client", "licensed", "cc0", "cc-by", "cc-by-sa", "cc-by-
 async def fetch_media(
     a: AsyncCtx,
     url: Annotated[str, Field(description="Address of one video")] = "",
-    rights_confirmed: Annotated[bool, Field(description="True only if the user said that they may use this video")] = False,
-    license: Annotated[Right, Field(description="Why it may be used")] = "own",
-    attribution: Annotated[str, Field(description="Credit text, needed for cc-by, cc-by-sa, cc-by-nc and permission")] = "",
+    action: Literal["check", "download"] = "download",
+    license: Annotated[Right, Field(description="Not needed for the user's own channel or a Creative Commons video: the check finds those")] = "licensed",
+    rights_confirmed: Annotated[bool, Field(description="True only if the user said that they have this licence or permission")] = False,
+    proof_file: Annotated[str, Field(description="The licence, invoice or written permission (needed unless it is the user's own channel or CC BY)")] = "",
+    attribution: Annotated[str, Field(description="Credit text; made by itself for Creative Commons videos")] = "",
     commercial: Annotated[bool, Field(description="Is the film commercial (ads, sponsored, sold)?")] = False,
     codec: Literal["h264", "dnxhr"] = "h264",
     fps: Annotated[float | None, Field(description="Frame rate of the copy; empty = as the source")] = None,
     job_id: JobId = "",
     wait_seconds: Wait = 45,
 ) -> dict[str, Any]:
-    """Download one video the user has the rights for (yt-dlp), make a copy with a constant frame rate for Resolve, and write down its
-    licence. Refused without rights_confirmed. Ask the user about the rights; never assume them. It does not remove copy protection."""
+    """Download one online video the user has the rights for (yt-dlp), make a copy with a constant frame rate, and write it into the
+    licence ledger. First action='check': one picture of the thumbnail with title, channel and licence, nothing downloaded; show it to the
+    user. Videos of the user's own channels (YOUTUBE_CHANNELS) count as own; YouTube Creative Commons videos get a credit by themselves;
+    anything else needs license='licensed' or 'permission', the user's yes and a proof file. It does not remove copy protection."""
     if job_id:
         return await follow(a, a.rt.media.get(job_id), wait_seconds, "fetch_media")
-    need(
-        rights_confirmed,
-        "LICENSE_BLOCKED",
-        "The rights for this video are not confirmed.",
-        "Ask the user whether they may use it, then call again with rights_confirmed=true.",
-    )
-    rule = mediatools.LICENSES[license]
-    need(rule["commercial"] or not commercial, "LICENSE_BLOCKED", f"{license} does not allow commercial use.", "Use other material.")
-    need(not rule["credit"] or attribution, "LICENSE_BLOCKED", f"{license} needs a credit text.", "Give attribution.")
     missing(url=url)
     address = mediatools.web_address(url)
+    try:
+        project = await a.run(lambda c: c.project_name())
+    except ResolveError:
+        project = "no_project"
     folder = a.config.subdir("media") / "downloads"
     folder.mkdir(parents=True, exist_ok=True)
+    if action == "check":
+        info_dir = a.config.data_subdir("cache") / "fetch_info"
+
+        def checked(data: dict[str, Any]) -> dict[str, Any]:
+            a.rt.stock[f"info:{address}"] = data
+            facts = {k: data.get(k) for k in ("title", "channel", "channel_id", "license", "duration", "webpage_url", "thumbnail_file")}
+            return {**facts, "rights": rights_of(a.config, data), "next": "Show this to the user, then action='download'."}
+
+        out = await follow(a, a.rt.media.worker("info", {"url": address, "folder": str(info_dir)}, checked), wait_seconds, "fetch_media")
+        thumb = out.get("thumbnail_file")
+        if out.get("finished") and thumb and Path(thumb).is_file():
+            from PIL import Image
+
+            from .assets import picture
+
+            with Image.open(thumb) as img:
+                return picture(a.rt, img.convert("RGB"), "fetch_check", True, **out)
+        return out
+    info = need(a.rt.stock.get(f"info:{address}"), "BAD_ARGUMENTS", "This video was not checked yet.", "Call fetch_media action='check' first and show the result to the user.")
+    rights = rights_of(a.config, info)
+    if rights["license"] in ("own", "cc-by"):
+        license, attribution = rights["license"], attribution or rights.get("attribution", "")
+    else:
+        need(license in ("licensed", "permission", "client") and rights_confirmed, "LICENSE_BLOCKED", "This is not the user's own channel and not a Creative Commons video.",
+             "Ask the user. Only with a licence or written permission: license='licensed' or 'permission', rights_confirmed=true and proof_file.")  # fmt: skip
+        need(proof_file and Path(proof_file).expanduser().is_file(), "LICENSE_BLOCKED", "There is no proof file.", "Give proof_file: the licence, invoice or written permission.")
+    rule = mediatools.LICENSES[license]
+    need(rule["commercial"] is not False or not commercial, "LICENSE_BLOCKED", f"{license} does not allow commercial use.", "Use other material.")
+    need(not rule["credit"] or attribution, "LICENSE_BLOCKED", f"{license} needs a credit text.", "Give attribution.")
+    safe = re.sub(r"[^\w-]+", "_", project)[:60]
+    archive = a.config.data_subdir("media") / f"downloaded_{safe}.txt"  # yt-dlp --download-archive, one per project
     args = {
         "url": address,
         "folder": str(folder),
         "codec": codec,
         "fps": fps,
+        "archive": str(archive),
         "ffmpeg": mediacheck.program("ffmpeg"),
         "ffprobe": mediacheck.program("ffprobe"),
     }
 
     def done(data: dict[str, Any]) -> dict[str, Any]:
+        if data.get("archived"):
+            row = mediatools.Licences(a.config).ledger.find(source_url=data.get("page") or address)
+            return {"already_downloaded": True, "license": row, "file": (row or {}).get("file"), "next": "It was downloaded before for this project."}
         row = mediatools.Licences(a.config).add(
-            Path(data["file"]), license, data.get("page") or address, data.get("author") or "", attribution, title=data.get("title")
-        )
-        out = {**data, "license": row, "next": "Bring it into Resolve with import_media."}
+            Path(data["file"]), license, data.get("page") or address, data.get("author") or info.get("channel") or "", attribution, title=data.get("title"),
+            provider=info.get("extractor") or "web", provider_asset_id=info.get("id"), author_url=info.get("channel_url"), proof_file=proof_file or None,
+            original=data.get("original"), project=project, site_license=info.get("license"),
+        )  # fmt: skip
+        out = {**data, "license": row, "next": "Bring it into Resolve with asset_import id=... (the asset_id) or import_media."}
         return {**out, "warning": rule["warning"]} if "warning" in rule else out
 
     return await follow(a, a.rt.media.worker("fetch", args, done), wait_seconds, "fetch_media")
+
+
+def rights_of(config: Any, info: dict[str, Any]) -> dict[str, Any]:
+    """What the facts of a video say about its rights: own channel, Creative Commons, or ask the user."""
+    ids = {str(info.get(k) or "") for k in ("channel_id", "uploader_id", "channel_url", "uploader_url")} - {""}
+    if ids & set(config.youtube_channels) or any(x and x in ids for x in config.youtube_channels):
+        return {"license": "own", "why": "It is on one of the user's own channels (YOUTUBE_CHANNELS)."}
+    if "creative commons" in str(info.get("license") or "").lower():
+        return {"license": "cc-by", "why": "The site says: Creative Commons Attribution.",
+                "attribution": f'"{info.get("title")}" by {info.get("channel") or info.get("uploader")} ({info.get("webpage_url")}), CC BY'}  # fmt: skip
+    return {"license": "ask", "why": "Not the user's channel and not Creative Commons: it needs a licence or written permission, with a proof file."}
 
 
 HOSTS = {"pexels": ("pexels.com",), "pixabay": ("pixabay.com",), "freesound": ("freesound.org",)}

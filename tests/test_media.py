@@ -223,11 +223,15 @@ def test_fetch_needs_rights(box: Any, tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setattr(mediatools.Jobs, "worker", lambda *a: started.append(a))
     b = box(enable_network=True)
     url = "https://example.com/v"
-    assert b.code("fetch_media", url=url) == "LICENSE_BLOCKED"
-    assert b.code("fetch_media", url=url, rights_confirmed=True, license="cc-by-nc", attribution="A", commercial=True) == "LICENSE_BLOCKED"
-    assert b.code("fetch_media", url=url, rights_confirmed=True, license="cc-by") == "LICENSE_BLOCKED"
+    assert b.code("fetch_media", url=url) == "BAD_ARGUMENTS"  # action='check' comes first
     for bad in ("file:///c:/a", "http://localhost/x", "http://127.0.0.1/x", "http://10.0.0.5/x", "--exec=calc", "https://user:pw@example.com/a", ""):
         assert b.code("fetch_media", url=bad, rights_confirmed=True) == "BAD_ARGUMENTS", bad
+    b.rt.stock[f"info:{url}"] = {"title": "T", "channel": "Someone", "license": None}
+    assert b.code("fetch_media", url=url) == "LICENSE_BLOCKED"
+    assert b.code("fetch_media", url=url, license="licensed", rights_confirmed=True) == "LICENSE_BLOCKED"  # no proof file
+    proof = tmp_path / "permission.pdf"
+    proof.write_text("yes")
+    assert b.code("fetch_media", url=url, license="permission", rights_confirmed=True, proof_file=str(proof)) == "LICENSE_BLOCKED"  # needs a credit
     assert not started
 
 
@@ -239,11 +243,12 @@ def test_fetch_writes_the_licence_list(box: Any, tmp_path: Path, monkeypatch: py
         monkeypatch, tmp_path, {"fetch": {"ok": True, "result": {"file": str(got), "title": "T", "author": "Ann", "page": "https://example.com/v"}}}
     )
     b = box(enable_network=True)
-    d = b.call("fetch_media", url="https://example.com/v", rights_confirmed=True, license="cc-by", attribution="T by Ann, CC BY 4.0")
+    b.rt.stock["info:https://example.com/v"] = {"title": "T", "channel": "Ann", "license": "Creative Commons Attribution license (reuse allowed)", "webpage_url": "https://example.com/v"}
+    d = b.call("fetch_media", url="https://example.com/v")
     assert d["license"]["license"] == "cc-by" and d["license"]["sha256"]
     rows = b.call("stock", action="licenses")["files"]
-    assert rows[0]["attribution"] == "T by Ann, CC BY 4.0" and rows[0]["source_url"] == "https://example.com/v"
-    assert "T by Ann" in b.call("stock", action="credits")["text"]
+    assert rows[0]["attribution"] == '"T" by Ann (https://example.com/v), CC BY' and rows[0]["source_url"] == "https://example.com/v"
+    assert '"T" by Ann' in b.call("stock", action="credits")["text"]
 
 
 # ------------------------------------------------------------------------------------ stock

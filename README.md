@@ -198,6 +198,7 @@ Every error has a code, a message and a one-sentence fix.
 | `TRAP` | Known problem: go on only if you accept it |
 | `DEPENDENCY_MISSING` | Install the program named in the answer |
 | `LICENSE_BLOCKED` | Use other material, or record a licence that allows it |
+| `RATE_LIMITED` | A provider's limit is reached: wait, or use the files you have |
 | `PROJECT_NOT_ALLOWED` | Add the project to the allow-list |
 | `READONLY` | Read-only mode is on |
 | `FEATURE_DISABLED` | Turn the feature on with its variable |

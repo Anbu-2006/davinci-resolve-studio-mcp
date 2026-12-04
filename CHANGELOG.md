@@ -18,6 +18,17 @@
   each with its spec, timing and checks. `run_recipe` does a recipe in one call. Also as resources (`resolve-studio://manual/...`) and three
   prompts. The other skills got a motion part, and review-qa a rubric for motion.
 - **Search knows motion.** For a question about animation a fixed value never comes first, and the answer names the motion tools.
+- **Stock and the licence ledger.** `asset_search` (Pexels, Pixabay, Coverr, Freesound; Unsplash when switched on) gives one sheet with
+  licence badges; `asset_preview`, `asset_import` (licence check, a copy Resolve reads well, bin AI Assets/<kind>/<provider>, metadata, clip
+  colour by risk), `asset_login` (Freesound originals; the token stays in the Windows Credential Manager). Shared rate limits per provider.
+  The ledger has one full record per file (version 2; the old list is moved over).
+- **Installers.** `install_font` (Google Fonts, for this user, licence saved; Fusion sees it without a restart), `install_lut` (checks the
+  .cube rows), and `install_fusion_template` now unpacks .drfx packages and refuses script files unless the user agrees.
+- **Generators (optional).** `generate_asset` with Kokoro, FLUX.1 schnell, SD 3.5, Wan 2.2, ACE-Step and Lottie. Models whose licence
+  forbids the use are refused. `generate_speech` takes long texts in parts of 350 characters, and a custom voice only with a consent file.
+- **Delivery.** `asset_credits` writes CREDITS.txt, a licence report and Resolve's metadata CSV. A commercial final render is refused while
+  a file that forbids it is on the timeline. `fetch_media` checks a video first (title, channel, licence, thumbnail), knows your own
+  channels and YouTube Creative Commons, and needs a proof file for anything else.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,

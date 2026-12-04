@@ -826,6 +826,28 @@
    "handled": "The graph tools do this.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "importmedia-still-dict",
+   "applies_to": "MediaPool.ImportMedia",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "ImportMedia([{'FilePath': file}]), the form the README recommends, imports nothing for a single still picture and returns an empty list. ImportMedia([path]) and MediaStorage.AddItemListToMediaPool import it.",
+   "workaround": "Use MediaStorage.AddItemListToMediaPool([{'media': path}]) for single files; keep the FilePath form for image sequences.",
+   "handled": "asset_import and import_media use AddItemListToMediaPool.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "lottie-json-is-geometry",
+   "applies_to": "MediaStorage.AddItemListToMediaPool",
+   "severity": "limitation",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "A Lottie animation (.json) is imported, but as a clip of type 'Geometry' with no frames, size or length: Resolve does not play it.",
+   "workaround": "Render the Lottie file to ProRes 4444 with alpha (generate_asset engine='lottie' with puppeteer-lottie), then import that.",
+   "handled": "generate_asset engine='lottie' renders it.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

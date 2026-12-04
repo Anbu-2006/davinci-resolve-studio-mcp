@@ -9,15 +9,15 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 524 |
 | Not covered | 6 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 142 |
+| Tools | 150 |
 
 ## Resolve (44 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | add_modifier, analyze, analyze_media and 108 more | safe | <=20.x |
+| GetProjectManager | covered | add_modifier, analyze, analyze_media and 111 more | safe | <=20.x |
 | GetMediaStorage | covered | batch, browse_storage, call and 5 more | safe | <=20.x |
-| Fusion | covered | add_modifier, animate, bulk_set and 13 more | safe | 21.2 |
+| Fusion | covered | add_modifier, animate, bulk_set and 14 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 106 more | safe | <=20.x |
+| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 109 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -102,8 +102,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | add_modifier, analyze, analyze_media and 55 more | safe | <=20.x |
-| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 74 more | safe | <=20.x |
+| GetMediaPool | covered | add_modifier, analyze, analyze_media and 57 more | safe | <=20.x |
+| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 75 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, begin_work_session, edit_job and 5 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
 | GetTimelineByIndex | covered | list_timelines | safe | <=20.x |
@@ -136,7 +136,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteAllRenderJobs | covered | render_jobs | destructive | <=20.x |
 | SetRenderSettings | covered | edit_job, render_timeline, review and 2 more | write | 21.0.4 |
 | GetRenderResolutions | covered | get_render_info | safe | <=20.x |
-| GetSettings | covered | get_project_settings, manage_timeline, reframe_timeline and 2 more | safe | <=20.x |
+| GetSettings | covered | asset_import, get_project_settings, manage_timeline and 3 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
 | GetRenderJobStatus | covered | edit_job, get_render_info, render_timeline and 3 more | safe | <=20.x |
 | GetQuickExportRenderPresets | covered | get_render_info | safe | <=20.x |
@@ -174,11 +174,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| AddSubFolder | covered | manage_media | write | <=20.x |
+| AddSubFolder | covered | asset_import, manage_media | write | <=20.x |
 | GetCurrentFolder | covered | analyze_media, gather_clips, import_media and 2 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
-| SetCurrentFolder | covered | import_media, manage_media, manage_timeline | nav | <=20.x |
-| GetRootFolder | covered | add_modifier, analyze, analyze_media and 50 more | safe | <=20.x |
+| SetCurrentFolder | covered | asset_import, import_media, manage_media and 1 more | nav | <=20.x |
+| GetRootFolder | covered | add_modifier, analyze, analyze_media and 51 more | safe | <=20.x |
 | CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
 | AppendToTimeline | covered | append_clips, render_in_place, timeline_edit | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, begin_work_session, manage_timeline | write | <=20.x |
@@ -188,7 +188,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreatePhotoAlbumFromPhotos | covered | manage_photos | write | <=20.x |
 | DeletePhotoAlbums | covered | manage_photos | destructive | <=20.x |
 | AddToPhotoAlbum | covered | manage_photos | write | <=20.x |
-| ExportMetadata | covered | manage_media | export | <=20.x |
+| ExportMetadata | covered | asset_credits, manage_media | export | <=20.x |
 | DeleteClips | covered | manage_media | destructive | <=20.x |
 | ImportFolderFromFile | covered | import_media | write | <=20.x |
 | DeleteFolders | covered | manage_media | destructive | <=20.x |
@@ -199,7 +199,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteClipMattes | covered | manage_media | destructive | <=20.x |
 | RelinkClips | covered | manage_media | write | <=20.x |
 | UnlinkClips | covered | manage_media | destructive | <=20.x |
-| ImportMedia | covered | import_media | write | <=20.x |
+| ImportMedia | covered | asset_import, import_media | write | <=20.x |
 | GetUniqueId | covered | resolve_system | safe | <=20.x |
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
@@ -216,11 +216,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetTimeline | covered | get_clip | safe | <=20.x |
 | GetPhotoAlbum | covered | get_clip | safe | <=20.x |
 | GetParentFolder | covered | get_clip, manage_timeline | safe | 21.1.2 |
-| GetMetadata | covered | gather_clips, get_clip | safe | <=20.x |
-| SetMetadata | covered | set_clip | write | <=20.x |
-| GetThirdPartyMetadata | covered | get_clip | safe | <=20.x |
-| SetThirdPartyMetadata | covered | set_clip | write | <=20.x |
-| GetMediaId | covered | get_clip | safe | <=20.x |
+| GetMetadata | covered | asset_import, gather_clips, get_clip | safe | <=20.x |
+| SetMetadata | covered | asset_import, set_clip | write | <=20.x |
+| GetThirdPartyMetadata | covered | asset_credits, asset_import, get_clip | safe | <=20.x |
+| SetThirdPartyMetadata | covered | asset_import, set_clip | write | <=20.x |
+| GetMediaId | covered | asset_credits, asset_import, get_clip | safe | <=20.x |
 | AddMarker | covered | edit_markers | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
 | ExportFrame | covered | compare, cut_review, edit_job and 6 more | safe | 21.1.2 |
@@ -235,16 +235,16 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetFlagList | covered | get_clip, set_clip | safe | <=20.x |
 | ClearFlags | covered | set_clip | write | <=20.x |
 | GetClipColor | covered | get_clip, set_clip | safe | <=20.x |
-| SetClipColor | covered | set_clip | write | <=20.x |
+| SetClipColor | covered | asset_import, set_clip | write | <=20.x |
 | ClearClipColor | covered | set_clip | write | <=20.x |
 | LinkFullResolutionMedia | covered | manage_media | write | 20.0 |
 | LinkProxyMedia | covered | manage_media | write | <=20.x |
 | UnlinkProxyMedia | covered | manage_media | write | <=20.x |
 | ReplaceClip | covered | manage_media | destructive | <=20.x |
 | ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
-| GetClipProperty | covered | analyze, audio_premix, brief and 9 more | safe | <=20.x |
+| GetClipProperty | covered | analyze, asset_credits, asset_import and 12 more | safe | <=20.x |
 | SetClipProperty | covered | set_clip | write | <=20.x |
-| GetUniqueId | covered | get_clip | safe | <=20.x |
+| GetUniqueId | covered | asset_credits, asset_import, get_clip | safe | <=20.x |
 | TranscribeAudio | covered | analyze_media | write | 21.0 |
 | ClearTranscription | covered | analyze_media | destructive | <=20.x |
 | PerformAudioClassification | covered | analyze_media | write | 21.0 |
@@ -265,10 +265,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetName | covered | (names and handles in every answer) | safe | <=20.x |
+| GetName | covered | asset_credits | safe | <=20.x |
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
-| SetIsEnabled | covered | add_modifier, animate, brief and 28 more | write | 21.1.2 |
+| SetIsEnabled | covered | add_modifier, animate, asset_import and 31 more | write | 21.1.2 |
 | GetStartFrame | covered | audio_view, clip_zoom, compare and 11 more | safe | <=20.x |
 | GetEndFrame | covered | cut_review, edit_job, fusion_templates and 6 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 15 more | safe | <=20.x |
@@ -477,10 +477,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetName | covered | list_media, manage_media | safe | <=20.x |
+| GetName | covered | asset_import, list_media, manage_media | safe | <=20.x |
 | GetParentFolder | covered | list_media | safe | 21.1.2 |
-| GetSubFolderList | covered | list_media, manage_media | safe | <=20.x |
-| GetClipList | covered | gather_clips, import_media, list_media and 1 more | safe | <=20.x |
+| GetSubFolderList | covered | asset_import, list_media, manage_media | safe | <=20.x |
+| GetClipList | covered | asset_import, gather_clips, import_media and 2 more | safe | <=20.x |
 | GetIsFolderStale | covered | manage_media | safe | <=20.x |
 | GetUniqueId | covered | (names and handles in every answer) | safe | <=20.x |
 | Export | covered | manage_media | export | 21.1 |

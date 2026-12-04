@@ -114,23 +114,40 @@ def insert_audio_at_playhead(
     return {"inserted": c.api(c.project, "Project.InsertAudioToCurrentTrackAtPlayhead", path, start_sample, duration_samples)}
 
 
-@tool("fairlight", write=True, timeout=300)
+@tool("fairlight", write=True, timeout=900)
 def generate_speech(
     c: Ctx,
-    text: Annotated[str, Field(max_length=350)],
-    voice: Annotated[str, Field(description="Voice model name as shown in Resolve")] = "",
+    text: Annotated[str, Field(max_length=5000, description="Long text is cut into parts of at most 350 characters at the ends of sentences")],
+    voice: Annotated[str, Field(description="A built-in voice model name as shown in Resolve")] = "",
     timecode: Annotated[str, Field(description="Put it on the timeline here")] = "",
     add_to_timeline: bool = False,
+    consent_file: Annotated[str, Field(description="Needed for a custom (cloned) voice: the written consent of the person whose voice it is")] = "",
     options: Annotated[
         dict[str, Any] | None, Field(description="More SpeechSettings fields: Speed, Pitch, Variation, CustomVoiceFile, AudioTrack ...")
     ] = None,
 ) -> dict[str, Any]:
-    """Make spoken audio from text with Resolve's AI Speech Generator (Studio, needs its Extras package)."""
-    settings = {"TextInput": text, **pick(VoiceModel=voice or None), "AddToTimeline": add_to_timeline, **(options or {})}
-    made = c.api(c.project, "Project.GenerateSpeech", settings, timecode or None)
-    refuse_text(made)
-    return {
-        "clip": c.ref(
-            need(made, "CALL_FAILED", "No speech was generated.", "Install the AI Speech Generator under DaVinci Resolve > Extras."), "MediaPoolItem"
-        )
-    }
+    """Make spoken audio from text with Resolve's AI Speech Generator (Studio, needs its Extras package). Long text is made in parts of
+    at most 350 characters. A custom voice is only used with a consent file of the person. Every part goes into the licence ledger as AI-made."""
+    from .. import assets, generators
+
+    custom = (options or {}).get("CustomVoiceFile")
+    if custom:
+        need(consent_file and Path(consent_file).expanduser().is_file(), "NOT_APPROVED", "A custom voice needs the written consent of the person whose voice it is.",
+             "Give consent_file: a file with their signed consent.")  # fmt: skip
+    parts = generators.chunks(text)
+    need(parts, "BAD_ARGUMENTS", "The text is empty.")
+    c.changing("make spoken audio", parts=len(parts), voice=voice or "default", custom_voice=bool(custom))
+    clips = []
+    ledger = assets.Ledger(c.rt.config)
+    for n, part in enumerate(parts):
+        settings = {"TextInput": part, **pick(VoiceModel=voice or None), "AddToTimeline": add_to_timeline, **(options or {})}
+        made = c.api(c.project, "Project.GenerateSpeech", settings, timecode if (timecode and n == 0) else None)
+        refuse_text(made)
+        m = need(made, "CALL_FAILED", "No speech was generated.", "Install the AI Speech Generator under DaVinci Resolve > Extras.")
+        path = str(c.api(m, "MediaPoolItem.GetClipProperty", "File Path") or "")
+        if path:
+            ai = {"model": "Resolve AI Speech Generator", "model_id": "resolve-speech", "model_license": "DaVinci Resolve Studio licence", "version": None, "seed": None,
+                  "prompt": part, "tool": "generate_speech", "voice": voice or "default", "custom_voice": bool(custom)}  # fmt: skip
+            ledger.add(assets.Ledger.record(file=path, kind="audio", provider="ai", license="ai-generated", title=part[:60], ai=ai, consent_file=consent_file or None))
+        clips.append(c.ref(m, "MediaPoolItem"))
+    return {"clip": clips[0], "clips": clips, "parts": len(parts)}

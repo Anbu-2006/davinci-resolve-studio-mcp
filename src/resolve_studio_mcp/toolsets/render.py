@@ -268,7 +268,7 @@ async def render_timeline(
     """Render a timeline from start to finish: settings, queue, start, progress, and a check that the file is really there. If it takes
     longer than wait_seconds the render goes on; call again with the returned job_id."""
     return await render_steps(
-        a, timeline, preset, format, codec, folder, file_name, mark_in, mark_out, settings, quick_export, upload, job_id, wait_seconds
+        a, timeline, preset, format, codec, folder, file_name, mark_in, mark_out, settings, quick_export, upload, job_id, wait_seconds, final=True
     )
 
 
@@ -287,12 +287,17 @@ async def render_steps(
     upload: bool = False,
     job_id: str = "",
     wait_seconds: float = 45,
+    final: bool = False,
 ) -> dict[str, Any]:
     def begin(c: Ctx) -> dict[str, Any]:
         p = c.project
         if c.api(p, "Project.IsRenderingInProgress"):
             raise ResolveError("RESOLVE_BUSY", "Resolve is already rendering.", "Wait for it, or stop it with render_jobs action=stop.")
         tl = c.timeline(timeline)
+        if final:  # a final render: no file on the timeline may forbid the project's use
+            from .assets import licence_gate
+
+            licence_gate(c, tl)
         c.open_timeline(tl)
         target = folder or str(c.rt.config.subdir("renders"))
         if quick_export:

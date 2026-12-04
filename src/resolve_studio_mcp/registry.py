@@ -160,6 +160,7 @@ def load_all() -> dict[str, ToolSpec]:
     """Import every toolset module (fills REGISTRY)."""
     from .toolsets import (  # noqa: F401
         advanced,
+        assets,
         client,
         color,
         core,

@@ -140,11 +140,14 @@ def fetch(a: dict[str, Any]) -> dict[str, Any]:
         "merge_output_format": "mkv",
         "max_filesize": 8 * 1024**3,
         "logtostderr": True,
+        **({"download_archive": a["archive"]} if a.get("archive") else {}),
     }
     with ytdlp.YoutubeDL(options) as y:
         info = y.extract_info(a["url"], download=True)
         if info.get("_type") == "playlist":
             raise ValueError("this address is a list of videos: give the address of one video")
+        if not info.get("requested_downloads"):  # in the archive of this project: downloaded before
+            return {"archived": True, "page": info.get("webpage_url"), "title": info.get("title")}
         got = Path(info["requested_downloads"][0]["filepath"])
     final = normalise(got, a)
     return {
@@ -156,6 +159,22 @@ def fetch(a: dict[str, Any]) -> dict[str, Any]:
         "site_license": info.get("license"),
         "seconds": info.get("duration"),
     }
+
+
+def info(a: dict[str, Any]) -> dict[str, Any]:
+    """The facts of one video and its thumbnail, without the video (yt-dlp --skip-download --write-info-json --write-thumbnail)."""
+    ytdlp = need("yt_dlp", "yt-dlp")
+    folder = Path(a["folder"])
+    folder.mkdir(parents=True, exist_ok=True)
+    options = {"skip_download": True, "writeinfojson": True, "writethumbnail": True, "outtmpl": str(folder / "%(id)s.%(ext)s"), "noplaylist": True,
+               "quiet": True, "no_warnings": True, "noprogress": True, "logtostderr": True}  # fmt: skip
+    with ytdlp.YoutubeDL(options) as y:
+        got = y.extract_info(a["url"], download=True)
+    if got.get("_type") == "playlist":
+        raise ValueError("this address is a list of videos: give the address of one video")
+    thumb = next((p for p in folder.glob(f"{got.get('id')}.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")), None)
+    keys = ("id", "title", "channel", "channel_id", "channel_url", "uploader", "uploader_id", "uploader_url", "license", "duration", "webpage_url", "extractor")
+    return {**{k: got.get(k) for k in keys}, "thumbnail_file": str(thumb) if thumb else None}
 
 
 def normalise(src: Path, a: dict[str, Any]) -> Path:
@@ -201,7 +220,7 @@ def normalise(src: Path, a: dict[str, Any]) -> Path:
     return out
 
 
-ACTIONS = {"transcribe": transcribe, "scenes": scenes, "beats": beats, "faces": faces, "fetch": fetch}
+ACTIONS = {"transcribe": transcribe, "scenes": scenes, "beats": beats, "faces": faces, "fetch": fetch, "info": info}
 
 
 def main(argv: list[str]) -> int:

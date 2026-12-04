@@ -179,71 +179,27 @@ def keep(config: Config, key: str, data: dict[str, Any]) -> str:
     return str(p)
 
 
-# ------------------------------------------------------------------------------------ licences
-LICENSES: dict[str, dict[str, Any]] = {
-    "own": {"commercial": True, "credit": False},
-    "client": {"commercial": True, "credit": False},
-    "licensed": {"commercial": True, "credit": False, "warning": "Keep the invoice or licence text: it may limit platforms, time or countries."},
-    "cc0": {"commercial": True, "credit": False},
-    "cc-by": {"commercial": True, "credit": True},
-    "cc-by-sa": {"commercial": True, "credit": True, "warning": "Share-alike: your video may have to carry the same licence."},
-    "cc-by-nc": {"commercial": False, "credit": True},
-    "pexels": {
-        "commercial": True,
-        "credit": False,
-        "warning": "Do not sell it unchanged, and do not suggest that people or brands in it support you.",
-    },
-    "pixabay": {
-        "commercial": True,
-        "credit": False,
-        "warning": "Do not sell it unchanged. People, brands and music in it may need extra permission.",
-    },
-    "public-domain": {"commercial": True, "credit": False},
-    "permission": {"commercial": True, "credit": True, "warning": "Keep the written permission."},
-}
-
-
-def cc_kind(text: str) -> str:
-    """Our name for a licence text or address of Freesound and others."""
-    t = text.lower().replace(" ", "")
-    if "zero" in t or "cc0" in t or "creativecommons0" in t:
-        return "cc0"
-    if "noncommercial" in t or "by-nc" in t or "sampling" in t:
-        return "cc-by-nc"
-    return "cc-by-sa" if "by-sa" in t else "cc-by"
+# ------------------------------------------------------------------------------------ licences (the rules and the ledger are in assets.py)
+from .assets import LICENSES, Ledger, cc_kind, credits_text, kind_of  # noqa: E402
 
 
 class Licences:
-    """ledger.json in the media folder: where every downloaded file comes from and what is allowed."""
+    """The old calls of stock and fetch_media, on the ledger of version 2."""
 
     def __init__(self, config: Config) -> None:
-        self.path = config.output_dir / "media" / "ledger.json"
+        self.ledger = Ledger(config)
+        self.path = self.ledger.path
 
     def rows(self) -> list[dict[str, Any]]:
-        return json.loads(self.path.read_text(encoding="utf-8")) if self.path.is_file() else []
+        return self.ledger.assets()
 
     def add(self, file: Path, kind: str, source_url: str, author: str = "", attribution: str = "", **more: Any) -> dict[str, Any]:
-        rule = LICENSES[kind]
-        row = {
-            "file": str(file),
-            "sha256": sha256(file),
-            "license": kind,
-            "commercial_use": rule["commercial"],
-            "credit_needed": rule["credit"],
-            "source_url": source_url,
-            "author": author,
-            "attribution": attribution or (f"{author}, {source_url} ({kind})" if rule["credit"] else ""),
-            "added": time.strftime("%Y-%m-%d %H:%M"),
-            **more,
-        }
-        rows = [r for r in self.rows() if r["file"] != row["file"]] + [row]
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-        return row
+        record = Ledger.record(file=str(file), license=kind, source_url=source_url, author=author, attribution=attribution, kind=kind_of(Path(file)), **more)
+        return self.ledger.add(record)
 
     def credits(self) -> Path:
         path = self.path.with_name("CREDITS.txt")
-        path.write_text("\n".join(r["attribution"] for r in self.rows() if r["credit_needed"]) + "\n", encoding="utf-8")
+        path.write_text(credits_text(self.rows()), encoding="utf-8")
         return path
 
 
@@ -328,4 +284,4 @@ def download(url: str, dest: Path, hosts: tuple[str, ...], headers: dict[str, st
     return dest
 
 
-__all__ = ["Jobs", "Licences", "ffmpeg_skill", "media_file", "program", "tools_python"]
+__all__ = ["LICENSES", "Jobs", "Licences", "cc_kind", "ffmpeg_skill", "media_file", "program", "tools_python"]

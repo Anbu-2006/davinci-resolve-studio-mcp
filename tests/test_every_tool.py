@@ -536,6 +536,14 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "asset_search",
+    "asset_preview",
+    "asset_import",
+    "asset_login",
+    "asset_credits",
+    "install_font",
+    "install_lut",
+    "generate_asset",
     "learn",
     "run_recipe",
     "gemini_watch",
@@ -614,7 +622,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
-    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py", "test_sessions.py", "test_motion.py", "test_eyes.py", "test_manual.py"))
+    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py", "test_sessions.py", "test_motion.py", "test_eyes.py", "test_manual.py", "test_assets.py"))
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)

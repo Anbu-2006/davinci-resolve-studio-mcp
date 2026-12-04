@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, bootstrap, embed, external, indexer, mediatools
-from .config import DEFAULT_TOOLSETS, TOOLSETS, Config, parse_toolsets
+from .config import DEFAULT_TOOLSETS, PREFIX, TOOLSETS, Config, parse_toolsets
 from .connection import Connection, resolve_process_running
 from .errors import ResolveError
 
@@ -330,6 +330,13 @@ def doctor(config: Config) -> list[dict[str, Any]]:
         ("Blender", bool(external.blender()), "optional: 3D graphics", "winget install --id BlenderFoundation.Blender -e"),
         ("Manim", bool(external.manim()), "optional: animations from a Python script", "uv tool install manim"),
     ]
+    from . import assets, generators
+
+    for name, p in assets.PROVIDERS.items():
+        key = os.environ.get(f"{PREFIX}{name.upper()}_KEY", "")
+        rows.append((f"{name} key", bool(key) and not key.startswith("${"), "optional: stock media with licences" + (", and you pick each image" if p.opt_in else ""), f"free key: {p.key_hint}"))
+    for name, e in generators.ENGINES.items():
+        rows.append((f"Generator {name}", generators.available(config, name), f"optional: {e['kind']} made by a local model; licence: {assets.MODELS[name]['license']}", e["setup"]))
     return [{"check": n, "ok": True if ok else None, "detail": "found" if ok else f"missing ({why})", "fix": fix} for n, ok, why, fix in rows]
 
 

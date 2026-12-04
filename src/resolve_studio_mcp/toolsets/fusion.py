@@ -345,20 +345,63 @@ def template_folder() -> Path:
 @tool("fusion", destructive=True)
 def install_fusion_template(
     c: Ctx,
-    path: Annotated[str, Field(description="A .setting or .drfx file")],
+    path: Annotated[str, Field(description="A .setting file or a .drfx package")],
     category: Literal["Titles", "Transitions", "Generators", "Effects"] = "Titles",
+    allow_code: Annotated[bool, Field(description="Also install script files (.fuse, .lua ...): only if the user agrees after seeing the list")] = False,
+    license: Literal["own", "client", "licensed", "permission", "cc0", "cc-by", "cc-by-sa", "cc-by-nc", "public-domain"] = "own",
+    author: str = "",
+    source_url: str = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Copy a Fusion title, transition, generator or effect template into your personal template folder. Needs the user's agreement, and a
-    restart of Resolve before it shows up. Only install files you trust: templates can contain scripts."""
-    src = Path(path)
+    """Install a Fusion title, transition, generator or effect template (.setting) or a .drfx package for the Edit page: unpacks it into a
+    new folder, lists what is inside, refuses script files unless the user agrees, copies it into this user's template folder and writes
+    the licence ledger. Resolve shows it after a restart; then fusion_templates lists it. Needs the user's agreement."""
+    import time
+    import zipfile
+
+    from .. import assets
+    from .assets import safe_name
+
+    src = Path(path).expanduser()
     need(src.is_file() and src.suffix.lower() in (".setting", ".drfx"), "NOT_FOUND", "Give an existing .setting or .drfx file.")
-    dest = template_folder() / category / NAMESPACE / src.name
-    c.ask("copy a template into your Resolve template folder", file=str(src), to=str(dest), replaces_existing_file=dest.exists())
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dest)
-    c.rt.safety.audit(event="install_template", path=str(dest))
-    return {"installed": str(dest), "next": f"Restart Resolve, then use insert_element with name='{src.stem}'."}
+    work = c.rt.config.data_subdir("templates_in") / f"{safe_name(src.stem)}_{time.strftime('%Y%m%d%H%M%S')}"
+    if src.suffix.lower() == ".drfx":
+        with zipfile.ZipFile(src) as z:
+            names = [n for n in z.namelist() if not n.endswith("/")]
+            bad = [n for n in names if n.startswith(("/", "\\")) or ".." in Path(n).parts or ":" in n]
+            need(not bad, "BAD_ARGUMENTS", f"The package has unsafe paths: {bad[:3]}.", "Do not install it.")
+            need(sum(i.file_size for i in z.infolist()) < 2 * 1024**3, "BAD_ARGUMENTS", "The package is larger than 2 GB when unpacked.")
+            z.extractall(work)
+    else:
+        work.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, work / src.name)
+    files = sorted(p for p in work.rglob("*") if p.is_file())
+    code = [str(p.relative_to(work)) for p in files if p.suffix.lower() in TEMPLATE_CODE]
+    code += [str(p.relative_to(work)) for p in files if p.suffix.lower() == ".setting" and CODE_IN_SETTING.search(p.read_text(encoding="utf-8", errors="replace"))]
+    settings = [p for p in files if p.suffix.lower() == ".setting"]
+    need(settings, "BAD_ARGUMENTS", "There is no .setting file in it.")
+    need(not code or allow_code, "NOT_APPROVED", f"The package holds code: {code[:10]}.", "Show the user this list. Only if they agree, call again with allow_code=true.")
+    dest = template_folder() / category / NAMESPACE / safe_name(src.stem)
+    c.ask("copy a template into Resolve's template folder of this user", to=str(dest), files=[str(p.relative_to(work)) for p in files][:40], code=code or "none", replaces=dest.exists())
+    c.rt.safety.audit(event="install_template", path=str(dest), code=code)
+    copied = []
+    for p in files:
+        if p.suffix.lower() in TEMPLATE_CODE and not allow_code:
+            continue
+        target = dest / p.relative_to(work)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, target)
+        copied.append(str(target))
+    names = [p.stem for p in settings]
+    assets.Ledger(c.rt.config).add(assets.Ledger.record(file=str(dest), original=str(src), kind="template", provider="own", author=author, source_url=source_url,
+                                                        license=license, title=src.stem, templates=names))  # fmt: skip
+    ok = bool(copied) and all(Path(x).is_file() for x in copied)
+    return {"installed": {"status": "verified" if ok else "mismatch", "folder": str(dest), "files": copied[:60]}, "templates": names, "code": code,
+            "next": f"Restart Resolve; then fusion_templates lists it, and insert_element name='{names[0]}' uses it."}  # fmt: skip
+
+
+TEMPLATE_CODE = {".fuse", ".lua", ".py", ".pyc", ".dll", ".so", ".dylib", ".exe", ".bat", ".cmd", ".ps1", ".sh", ".js", ".ofx", ".dctl", ".scriptlib"}
+CODE_IN_SETTING = re.compile(r"\b(os\.execute|io\.popen|bmd\.executebg|loadstring|require\s*\(|ffi\.)", re.I)
 
 
 # Only these actions are ever run. Fusion has others that close Resolve, run scripts, install files, save, or even give back the
