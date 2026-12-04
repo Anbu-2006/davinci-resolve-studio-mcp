@@ -16,7 +16,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
 | GetProjectManager | covered | add_modifier, analyze, analyze_media and 111 more | safe | <=20.x |
-| GetMediaStorage | covered | batch, browse_storage, call and 5 more | safe | <=20.x |
+| GetMediaStorage | covered | asset_import, batch, browse_storage and 6 more | safe | <=20.x |
 | Fusion | covered | add_modifier, animate, bulk_set and 14 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -199,7 +199,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteClipMattes | covered | manage_media | destructive | <=20.x |
 | RelinkClips | covered | manage_media | write | <=20.x |
 | UnlinkClips | covered | manage_media | destructive | <=20.x |
-| ImportMedia | covered | asset_import, import_media | write | <=20.x |
+| ImportMedia | covered | import_media | write | <=20.x |
 | GetUniqueId | covered | resolve_system | safe | <=20.x |
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
@@ -544,7 +544,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetSubFolderList | covered | browse_storage | safe | <=20.x |
 | GetFileList | covered | browse_storage | safe | <=20.x |
 | RevealInStorage | covered | resolve_system | nav | <=20.x |
-| AddItemListToMediaPool | covered | import_media, render_in_place | write | <=20.x |
+| AddItemListToMediaPool | covered | asset_import, import_media, render_in_place | write | <=20.x |
 | AddClipMattesToMediaPool | covered | manage_media | write | <=20.x |
 | AddTimelineMattesToMediaPool | covered | manage_media | write | <=20.x |
 | StartCloneMedia | covered | clone_media | write | 21.1 |
