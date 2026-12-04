@@ -139,7 +139,7 @@ def test_word_list_is_large_and_unambiguous() -> None:
 
 
 # ------------------------------------------------------------------------------------ motion
-MOTION_FLOOR = (0.72, 0.88)  # words only; with the small model the held-out motion questions reach 0.78 and 0.98 (docs/EVAL_REPORT.md)
+MOTION_FLOOR = (0.76, 0.90)  # words only (0.778, 0.911); with the small model the held-out motion questions reach 0.80 and 0.98 (docs/EVAL_REPORT.md)
 
 
 def test_motion_questions_find_motion_tools(index: CapabilityIndex) -> None:

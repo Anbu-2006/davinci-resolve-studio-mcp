@@ -1,8 +1,10 @@
-"""Which tools does a real model take? OFF by default: it sends the questions to Anthropic and costs money.
+"""Which tools does a real model take? OFF by default: it sends the questions to a model service and costs money.
 
-    pip install anthropic
-    set RESOLVE_STUDIO_MCP_MODEL_EVAL=1     (and ant auth login, or ANTHROPIC_API_KEY)
-    python -m tests.evals.tool_selection --limit 200 --part held_out      (283 held-out questions, 45 of them about motion)
+    set RESOLVE_STUDIO_MCP_MODEL_EVAL=1
+    Anthropic:  pip install anthropic, then ant auth login or ANTHROPIC_API_KEY
+                python -m tests.evals.tool_selection --limit 200 --part held_out      (283 held-out questions, 45 about motion)
+    OpenRouter: set OPENROUTER_API_KEY (only in the environment, never in a file)
+                python -m tests.evals.tool_selection --via openrouter --model <model id> --limit 200 --part held_out
 
 Resolve is not touched: the tools answer from the fake Resolve of the tests, and every change stays a dry run.
 """
@@ -83,6 +85,83 @@ def ask(client: Any, box: Any, tools: list[dict[str, Any]], system: str, questio
     return {"calls": calls, "usage": usage, "stop": stop}
 
 
+class OpenRouter:
+    """The same questions through OpenRouter (OpenAI-style tools). Standard library only; the key comes from the environment."""
+
+    URL = "https://openrouter.ai/api/v1/chat/completions"
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+        self.key = os.environ.get("OPENROUTER_API_KEY", "")
+        if not self.key:
+            raise SystemExit("Set OPENROUTER_API_KEY in the environment first.")
+
+    def post(self, body: dict[str, Any]) -> dict[str, Any]:
+        import urllib.error
+        import urllib.request
+
+        data = json.dumps(body).encode("utf-8")
+        headers = {"Authorization": f"Bearer {self.key}", "Content-Type": "application/json", "X-Title": "resolve-studio-mcp tool eval"}
+        for wait in (5, 15, 45, 0):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(self.URL, data=data, headers=headers), timeout=180) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                text = exc.read().decode("utf-8", "replace")[:500]
+                if exc.code in (429, 502, 503) and wait:
+                    time.sleep(wait)
+                    continue
+                raise SystemExit(f"OpenRouter said {exc.code}: {text}") from None
+        raise SystemExit("OpenRouter did not answer.")
+
+
+def openai_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{"type": "function", "function": {"name": t["name"], "description": t["description"][:4000], "parameters": t["input_schema"]}} for t in tools]
+
+
+def ask_openrouter(client: OpenRouter, box: Any, tools: list[dict[str, Any]], system: str, question: str, turns: int = 6) -> dict[str, Any]:
+    """One question through OpenRouter. The cost comes from OpenRouter's own usage numbers."""
+    messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": question}]
+    calls: list[dict[str, Any]] = []
+    usage = {"in": 0, "out": 0, "read": 0, "write": 0, "dollars": 0.0}
+    stop = ""
+    for _ in range(turns):
+        body = {"model": client.model, "messages": messages, "tools": openai_tools(tools), "tool_choice": "auto", "max_tokens": 2000,
+                "temperature": 0, "usage": {"include": True}, "provider": {"require_parameters": True}}
+        r = client.post(body)
+        if "choices" not in r:
+            raise SystemExit(f"OpenRouter answer without choices: {str(r)[:500]}")
+        u = r.get("usage") or {}
+        usage["in"] += int(u.get("prompt_tokens") or 0)
+        usage["out"] += int(u.get("completion_tokens") or 0)
+        usage["read"] += int((u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+        usage["dollars"] += float(u.get("cost") or 0.0)
+        msg = r["choices"][0]["message"]
+        stop = r["choices"][0].get("finish_reason") or ""
+        wanted = msg.get("tool_calls") or []
+        if not wanted:
+            break
+        messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": wanted})
+        for call in wanted:
+            name = call["function"]["name"]
+            try:
+                args = json.loads(call["function"].get("arguments") or "{}")
+                if not isinstance(args, dict):
+                    raise ValueError("the arguments are not an object")
+                if "dry_run" in args:
+                    args["dry_run"] = True  # nothing is ever carried out
+                    args.pop("confirm_token", None)
+                data = box.envelope(name, **args)
+            except Exception as exc:  # broken JSON, the schema said no, or there is no such tool
+                data = {"ok": False, "error": {"code": "BAD_ARGUMENTS", "message": str(exc)[:300]}}
+            calls.append({"tool": name, "ok": bool(data["ok"]), "code": (data.get("error") or {}).get("code", "")})
+            text = json.dumps({k: v for k, v in data.items() if not k.startswith("_")}, ensure_ascii=False)[:6000]
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": text})
+        if any(c["tool"] not in LOOK for c in calls):
+            break  # it has chosen
+    return {"calls": calls, "usage": usage, "stop": stop}
+
+
 def judge(calls: list[dict[str, Any]], wanted: set[str]) -> dict[str, bool]:
     chosen = [c["tool"] for c in calls if c["tool"] not in LOOK]
     # a question about the server itself is answered by one of the looking tools
@@ -91,7 +170,8 @@ def judge(calls: list[dict[str, Any]], wanted: set[str]) -> dict[str, bool]:
 
 
 def cost(rows: list[dict[str, Any]]) -> float:
-    return sum(r["usage"][k] * PRICE[k] / 1e6 for r in rows for k in PRICE)
+    """OpenRouter says the cost itself; for Anthropic it is counted from the tokens."""
+    return sum(r["usage"]["dollars"] if "dollars" in r["usage"] else sum(r["usage"][k] * PRICE[k] / 1e6 for k in PRICE) for r in rows)
 
 
 def run(client: Any, part: str, limit: int, most: float) -> dict[str, Any]:
@@ -105,7 +185,8 @@ def run(client: Any, part: str, limit: int, most: float) -> dict[str, Any]:
         listed = asyncio.run(box.server.list_tools())
         tools = [{"name": t.name, "description": t.description or "", "input_schema": t.inputSchema} for t in sorted(listed, key=lambda t: t.name)]
         for question, wanted, kind in QUERIES[part][:limit]:
-            row = ask(client, box, tools, box.server.instructions or "", question)
+            asking = ask_openrouter if isinstance(client, OpenRouter) else ask
+            row = asking(client, box, tools, box.server.instructions or "", question)
             rows.append({"question": question, "kind": kind, **row, **judge(row["calls"], wanted_tools(wanted))})
             print(f"{'  ' if not rows[-1]['wrong_tool'] else 'X '}{question} -> {[c['tool'] for c in row['calls']]}", flush=True)
             if cost(rows) > most:
@@ -115,7 +196,7 @@ def run(client: Any, part: str, limit: int, most: float) -> dict[str, Any]:
     n = max(1, len(rows))
     rates = {k: round(sum(r[k] for r in rows) / n, 3) for k in ("wrong_tool", "invalid_params", "did_not_search")}
     rates["calls_per_task"] = round(sum(len(r["calls"]) for r in rows) / n, 2)
-    return {"on": time.strftime("%Y-%m-%d"), "model": MODEL, "part": part, "n": len(rows), **rates, "dollars": round(cost(rows), 2), "failing": [r for r in rows if r["wrong_tool"] or r["invalid_params"]]}
+    return {"on": time.strftime("%Y-%m-%d"), "model": getattr(client, "model", MODEL), "part": part, "n": len(rows), **rates, "dollars": round(cost(rows), 2), "failing": [r for r in rows if r["wrong_tool"] or r["invalid_params"]]}
 
 
 def main() -> int:
@@ -123,13 +204,22 @@ def main() -> int:
     ap.add_argument("--part", default="held_out", choices=["tune", "held_out", "fresh"])
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--max-dollars", type=float, default=5.0)
+    ap.add_argument("--via", default="anthropic", choices=["anthropic", "openrouter"])
+    ap.add_argument("--model", default="", help="OpenRouter model id, for example the one named in docs/EVAL_REPORT.md")
     a = ap.parse_args()
     if os.environ.get(SWITCH) != "1":
-        print(f"This is off. It sends questions to Anthropic and costs money. To allow it: set {SWITCH}=1")
+        print(f"This is off. It sends questions to a model service and costs money. To allow it: set {SWITCH}=1")
         return 1
-    import anthropic
+    if a.via == "openrouter":
+        if not a.model:
+            print("Name the model: --model <OpenRouter model id>")
+            return 1
+        client: Any = OpenRouter(a.model)
+    else:
+        import anthropic
 
-    result = run(anthropic.Anthropic(), a.part, a.limit, a.max_dollars)
+        client = anthropic.Anthropic()
+    result = run(client, a.part, a.limit, a.max_dollars)
     out = HERE / "model_results"
     out.mkdir(exist_ok=True)  # not in git: transcripts
     (out / f"{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")

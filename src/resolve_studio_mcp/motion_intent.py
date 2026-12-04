@@ -17,7 +17,12 @@ MOTION = re.compile(
     # common motion verbs of editors and designers
     r"glid(e|es|ing)|float(s|ing)? in|drift(s|ing)? in|hop(s|ping)?|zip(s|ping)? in|snap(s|ping)? in|swoop\w*|burst(s|ing)? in|morph\w*|"
     r"shrink(s|ing)? (away|to)|tumbl\w*|roll(s|ing)? in|ris(e|es|ing) up|pops? up|emerg\w*|unfold\w*|squash|stretch(es|ing)? in|"
-    r"overshoot|spring|animation|moves? in|move(s)? into place|comes? in from|from (the )?(left|right|top|bottom|below|above|outside))\b",
+    r"overshoot|spring|animation|moves? in|move(s)? into place|comes? in from|from (the )?(left|right|top|bottom|below|above|outside)|"
+    # motion said in other words: easing names, values over frames, motion of a thing, the Fusion graph of a title
+    r"(expo|cubic|sine|quart|quint|circ|back|elastic)[ -]?(in|out|in[ -]?out|io)|out[ -]back|over \d+ frames|in \d+ frames|hold (the )?value|"
+    r"(start|end|first|last) value|(timing|easing|ease) (on|of) the|(some|add|more|the|my|this) motion|motion (for|on|to)|logo reveal|"
+    r"reveal(s|ing)? the logo|(title|text|logo|words?|name) (comes?|coming) in|in the (fusion )?(graph|comp|composition)|which nodes|what nodes|"
+    r"(after|before|behind|under) the \w+ node|(add|connect|wire|put|expression)\b.{0,40}\bin fusion)\b",
     re.I,
 )
 AUDIO = re.compile(r"\b(music|song|sound|audio|voice|volume|dialogue)\b", re.I)

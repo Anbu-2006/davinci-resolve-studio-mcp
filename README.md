@@ -93,7 +93,7 @@ Live means: tried on DaVinci Resolve Studio 21.2.0.6 on Windows, in the project 
 | `animate` (28 motions), `set_keys`, `fusion_build` and the other graph tools | live 22 of 22 and 16 of 16, curves read back | |
 | 16 recipes A to P (`run_recipe`) | live 16 of 16 | trackers H and I: the nodes are made; tracking needs a person |
 | Eyes: `preview_animation`, `audit_motion`, `cut_review`, `scopes`, `safe_zone`, `compare`, `audio_view`, test renders | live 13 of 13 | |
-| Search for motion questions (45 held out) | right first 0.78, first five 0.98 (with the search model) | right first is below the goal of 0.80 |
+| Search for motion questions (45 held out) | right first 0.80, first five 0.98 (with the search model) | goals met, right first only just; words only 0.78 and 0.91 |
 | Stock with licences, the ledger, fonts, LUTs, templates, credits, the licence check of the final render | live 12 of 12 | an import from Pexels (no key on the test PC); the AI generators (none installed) |
 | Next to Blackmagic's server | live 6 of 6 | |
 | The test in Claude chat (docs/CHAT_ACCEPTANCE_TEST.md) | part A by a script, 11 of 11 | parts A to J by a person |
