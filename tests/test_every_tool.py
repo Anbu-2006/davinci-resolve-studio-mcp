@@ -609,6 +609,8 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
     monkeypatch.setattr(color, "lut_folder", lambda: tmp_path / "LUT")
     monkeypatch.setattr(fusion, "template_folder", lambda: tmp_path / "Templates")
     b = box(projects=["*"])
+    if name == "render_timeline":
+        b.yes()  # a final render needs the person's yes
     if name in ("fusion_tools", "api_describe", "call", "batch") and not index.available:
         pytest.skip("needs Resolve's own documentation")
     files = {

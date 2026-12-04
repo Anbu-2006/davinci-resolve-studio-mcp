@@ -2,7 +2,7 @@
 
     pip install anthropic
     set RESOLVE_STUDIO_MCP_MODEL_EVAL=1     (and ant auth login, or ANTHROPIC_API_KEY)
-    python -m tests.evals.tool_selection --limit 20 --part held_out
+    python -m tests.evals.tool_selection --limit 200 --part held_out      (283 held-out questions, 45 of them about motion)
 
 Resolve is not touched: the tools answer from the fake Resolve of the tests, and every change stays a dry run.
 """
@@ -114,13 +114,14 @@ def run(client: Any, part: str, limit: int, most: float) -> dict[str, Any]:
         box.rt.conn.shutdown()
     n = max(1, len(rows))
     rates = {k: round(sum(r[k] for r in rows) / n, 3) for k in ("wrong_tool", "invalid_params", "did_not_search")}
+    rates["calls_per_task"] = round(sum(len(r["calls"]) for r in rows) / n, 2)
     return {"on": time.strftime("%Y-%m-%d"), "model": MODEL, "part": part, "n": len(rows), **rates, "dollars": round(cost(rows), 2), "failing": [r for r in rows if r["wrong_tool"] or r["invalid_params"]]}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--part", default="held_out", choices=["tune", "held_out", "fresh"])
-    ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--max-dollars", type=float, default=5.0)
     a = ap.parse_args()
     if os.environ.get(SWITCH) != "1":

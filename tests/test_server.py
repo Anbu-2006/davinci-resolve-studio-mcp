@@ -31,7 +31,7 @@ def tools_of(b: Any) -> list[Any]:
 
 # ------------------------------------------------------------------------------------ tool list and schemas
 def test_default_list_is_short_and_toolsets_work(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
-    b = box(toolsets=DEFAULT_TOOLSETS, enable_script=False, enable_ui=False)
+    b = box(toolsets=DEFAULT_TOOLSETS, enable_script=False, enable_ui=False).yes()
     names = {t.name for t in tools_of(b)}
     assert len(names) < 50 and "export_current_frame" not in names and {"status", "guide", "project_manager", "render_timeline"} <= names
     assert b.code("export_current_frame") == "UNKNOWN_TOOL" and "vision" in b.call("export_current_frame")["error"]["fix"]
@@ -168,7 +168,7 @@ def test_prompts_only_name_real_tools(box: Any, specs: dict[str, registry.ToolSp
 
 # ------------------------------------------------------------------------------------ a real client session
 def test_client_session_progress_and_picture(box: Any) -> None:
-    b = box()
+    b = box().yes()
     b.app.render_steps = 4
 
     async def go() -> list[float]:
@@ -521,7 +521,7 @@ def test_live_test_script_on_the_fake(box: Any, tmp_path: Path, monkeypatch: pyt
 
     if not shutil.which("ffmpeg"):  # with ffmpeg the script makes a real clip itself
         (tmp_path / "rsmcp_test.mov").write_text("x")
-    b = box()
+    b = box().yes()  # the final render asks the person
 
     async def call(tool: str, **args: Any) -> dict[str, Any]:
         out = await b.server.call_tool(tool, args)

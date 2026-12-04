@@ -173,7 +173,7 @@ def test_overwriting_a_file_needs_confirm(box: Any, tmp_path: Path) -> None:
 
 
 def test_render_does_not_overwrite_and_leaves_no_job_behind(box: Any) -> None:
-    b = box()
+    b = box().yes()
     out = b.config.subdir("renders") / "a.mp4"
     out.write_text("precious")
     assert b.code("render_timeline", file_name="a", wait_seconds=1) == "CONFIRMATION_REQUIRED"
@@ -182,7 +182,7 @@ def test_render_does_not_overwrite_and_leaves_no_job_behind(box: Any) -> None:
 
 
 def test_upload_needs_confirm(box: Any) -> None:
-    b = box()
+    b = box().yes()
     assert b.code("render_timeline", quick_export="YouTube", upload=True, wait_seconds=1) == "CONFIRMATION_REQUIRED"
     assert "Project.RenderWithQuickExport" not in [n for n, _ in b.app.log]
 
@@ -265,7 +265,7 @@ def test_one_job_of_a_kind(box: Any) -> None:
 
 
 def test_long_render_comes_back_and_can_be_continued(box: Any) -> None:
-    b = box()
+    b = box().yes()
     b.app.render_steps = 10_000
     first = b.call("render_timeline", file_name="long", wait_seconds=0)
     assert not first["finished"] and first["job_id"]

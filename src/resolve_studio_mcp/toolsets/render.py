@@ -265,8 +265,16 @@ async def render_timeline(
     wait_seconds: Wait = 45,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Render a timeline from start to finish: settings, queue, start, progress, and a check that the file is really there. If it takes
-    longer than wait_seconds the render goes on; call again with the returned job_id."""
+    """Render a timeline from start to finish: settings, queue, start, progress, and a check that the file is really there. A final render
+    needs the user's yes, asked in the app or in a window on the computer (what the AI writes never counts). If it takes longer than
+    wait_seconds the render goes on; call again with the returned job_id."""
+    if not job_id:  # a new final render: licences first, then the person decides, not the AI
+        from .assets import licence_gate
+        from .loop import decision
+
+        await a.run(lambda c: licence_gate(c, c.timeline(timeline)))
+        await decision(a, "a final render", {"timeline": timeline, "preset": preset or quick_export or "current settings", "folder": folder or "the renders folder",
+                                             "file_name": file_name or "from the timeline", "upload": upload})  # fmt: skip
     return await render_steps(
         a, timeline, preset, format, codec, folder, file_name, mark_in, mark_out, settings, quick_export, upload, job_id, wait_seconds, final=True
     )

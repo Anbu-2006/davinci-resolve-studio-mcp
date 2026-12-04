@@ -33,6 +33,11 @@
   and reports other Resolve servers, key clashes, this server registered twice, and whether Blackmagic's run_script_unsafe may run
   without asking. The token of a dry run now also remembers the Fusion compositions it used: changed by somebody else, the run is
   refused. See docs/COEXIST.md.
+- **A final render needs your yes.** `render_timeline` asks you in the app (or in the approval window) before every new final render,
+  after the licence check. What the AI writes never counts.
+- **Evals with a real AI.** `tests/evals/real_ai.py` runs Claude Code without a window on 12 editing jobs with your footage, checks the
+  result in Resolve, and gives you a score sheet (docs/TASTE_SCORES.md). The chat test (docs/CHAT_ACCEPTANCE_TEST.md) now has parts D to J.
+  Five safety evals for 0.4.0 are in tests/test_safety_evals.py.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,

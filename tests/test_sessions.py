@@ -118,7 +118,7 @@ def test_only_work_timelines_of_the_test_project(box: Any) -> None:
 
 
 def test_a_session_never_covers_dangerous_things(box: Any) -> None:
-    b = box()
+    b = box().yes()
     s = work(b)
     item = one(b, "place_title", s, text="HI", track="new", start="10", duration_frames=30)
     # destructive actions of tools that a session covers
@@ -200,7 +200,7 @@ def test_a_fusion_step_is_taken_back(box: Any) -> None:
 
 
 def test_steps_are_checked_before_the_first_one_runs(box: Any) -> None:
-    b = box()
+    b = box().yes()
     s = work(b)
     n = len(b.app.project.current.tracks["video"])
     for bad in ({"tool": "render_timeline"}, {"tool": "nothing"}, {"tool": "place_title", "args": {"colour": 1}}, {"tool": "place_title", "args": {"duration_frames": "long"}}, {"tool": "batch", "args": {}}, {"args": {}}, {"tool": "edit_fusion", "args": {}}):

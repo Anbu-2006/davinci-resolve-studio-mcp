@@ -29,7 +29,8 @@ These are off unless you set `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT=1`, except where 
 
 ## Approvals
 - The AI sends the token of a plan itself. Your AI app should show you each call: read the plan before you allow it.
-- `brief` and `edit_job` need your yes three times. The server asks you itself, in the app. If the app cannot ask, a small window opens on the
+- `brief` and `edit_job` need your yes three times, `begin_work_session` once for a whole session, and `render_timeline` before every final
+  render (also after the licence check). The server asks you itself, in the app. If the app cannot ask, a small window opens on the
   computer with Resolve. Nothing that the AI writes counts. No answer in 120 seconds means no. Every question and answer is in the audit log.
 - On Windows the window does not accept a click or a key that was made by a program. An AI that can move the mouse cannot approve for you. Remote
   control programs also make such clicks, so approve at the computer itself. While the window is open, the server's own keys and clicks are refused.

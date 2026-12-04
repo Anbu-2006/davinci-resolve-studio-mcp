@@ -16,7 +16,9 @@ description: "Render finished files from Resolve in the right format and check t
 - [ ] A person said the edit is finished (skill review-qa)
 - [ ] `resolve-studio:get_render_info what=options` (toolset render): presets, formats, codecs of this computer
 - [ ] Show the user: file name, folder, size, frame rate, codec, what is overwritten
-- [ ] `resolve-studio:render_timeline`. If it takes long, call again with `job_id`
+- [ ] `resolve-studio:asset_credits action=check timeline=tl:...`: do the licences allow this use?
+- [ ] `resolve-studio:render_timeline`: the user approves it in the app or in a window (your words never count). If it takes long, call again with `job_id`
+- [ ] `resolve-studio:asset_credits action=deliver`: CREDITS.txt and the licence report go with the video
 - [ ] `resolve-studio:review action=checks` with the finished file: length, loudness, silence, black picture
 - [ ] Give the user the path and the result of the checks. Give credits too (`resolve-studio:stock action=credits`)
 

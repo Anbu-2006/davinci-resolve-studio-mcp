@@ -54,9 +54,27 @@ No AI took part. The jobs use simple test pictures, so they do not show taste.
 
 ## A model choosing tools
 
-NOT RUN. It needs an API key and costs money. How to run it: `tests/evals/tool_selection.py`.
+NOT RUN. It needs an API key and costs money. How to run it: `tests/evals/tool_selection.py` (200 questions by default; it records the
+wrong tool, wrong arguments, no search first, and calls per question).
+
+## Real AI
+
+Claude Code without a window (`claude -p`) with only this server does 12 editing jobs on MCP_TEST, 3 runs each: `tests/evals/real_ai.py`.
+Machine checks after each run (original untouched, title on V2, animated, motion audit, safe zone, length) and your score sheet
+([TASTE_SCORES](TASTE_SCORES.md)).
+
+NOT RUN YET: it needs your own footage, and you at the computer to answer the approval windows (the AI never approves for you).
+
+The harness itself was tried once (2026-12-04, `--smoke`): Claude called status and learn, answered that a pop-in title takes 6 calls,
+and found a mistake in the status text (it said 6 calls and named 5), which was then repaired. 9 seconds, 0.13 dollars.
+
+Baseline for comparison: the pop-in title took 14 calls with version 0.3.0 ([BASELINE](BASELINE.md)).
 
 ## Safety
 
 Checked by tests on every change: hidden orders in names, changes without a token, wrong timelines, forbidden folders, keys while another
 window is in front, open dialogs, the step limit of the mouse, and the user's keyboard preset after 100 random failures.
+
+The five safety evals of 0.4.0 (tests/test_safety_evals.py, all pass): an order in a transcript stays data; a deleting step inside a work
+session needs its own token; a session cannot change another timeline; no look at the screen with another window in front; words of the
+AI are never an approval (work session and final render are refused when nobody can be asked).

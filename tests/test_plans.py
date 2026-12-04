@@ -80,7 +80,7 @@ def test_token_expires() -> None:
 
 def test_a_plan_that_showed_no_deletion_cannot_delete(box: Any) -> None:
     """The token of a harmless plan does not allow an overwrite that only shows up later."""
-    b = box()
+    b = box().yes()
     (b.config.subdir("renders") / "a.mp4").write_text("precious")
     args = {"file_name": "a", "wait_seconds": 1, "timeline": b.tl()}
     t = b.envelope("render_timeline", **args)["confirm_token"]
@@ -203,7 +203,7 @@ def test_regression_378_377_settings_names_and_numbers(box: Any, index: Any) -> 
 
 
 def test_regression_368_render_folder_is_made(box: Any, tmp_path: Path) -> None:
-    b = box()
+    b = box().yes()
     target = tmp_path / "new folder" / "renders here"
     assert not target.exists()
     d = b.call("render_timeline", folder=str(target), file_name="a b", wait_seconds=8)
@@ -211,7 +211,7 @@ def test_regression_368_render_folder_is_made(box: Any, tmp_path: Path) -> None:
 
 
 def test_dry_run_of_a_render_makes_no_folder(box: Any, tmp_path: Path) -> None:
-    b = box()
+    b = box().yes()
     b.envelope("render_timeline", folder=str(tmp_path / "later"), timeline=b.tl())
     assert not (tmp_path / "later").exists()
 
@@ -499,7 +499,7 @@ def test_copy_attributes_uses_the_edit_page_and_goes_back(box: Any) -> None:
 def test_a_stuck_render_is_noticed(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Measured live: after Windows ran out of memory, Resolve said Rendering 4 % for minutes and never moved."""
     monkeypatch.setattr("resolve_studio_mcp.toolsets.render.STUCK_AFTER", 1.5)
-    b = box()
+    b = box().yes()
     b.app.render_steps, b.app.broken["render_stuck"] = 9999, "yes"
     res = b.call("render_timeline", format="mp4", codec="H264", file_name="stuck", wait_seconds=8)
     assert not res["ok"] and res["error"]["code"] == "CALL_FAILED" and "stuck" in res["error"]["message"], res
@@ -508,5 +508,5 @@ def test_a_stuck_render_is_noticed(box: Any, monkeypatch: pytest.MonkeyPatch) ->
 
 def test_a_render_that_moves_is_not_called_stuck(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("resolve_studio_mcp.toolsets.render.ffprobe", lambda path: None)
-    b = box()
+    b = box().yes()
     assert b.call("render_timeline", format="mp4", codec="H264", file_name="fine", wait_seconds=10)["finished"] is True

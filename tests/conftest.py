@@ -55,6 +55,13 @@ class Box:
         data["_links"] = [c for c in out.content if c.type == "resource_link"]
         return data
 
+    def yes(self) -> Box:
+        """The person at the computer says yes in the approval window (for final renders and work sessions)."""
+        from resolve_studio_mcp import approval
+
+        self.rt.window = lambda title, text: ("yes", approval.IN_WINDOW)
+        return self
+
     def tl(self) -> str:
         return f"tl:{self.app.project.current.uid}" if self.app.project and self.app.project.current else ""
 

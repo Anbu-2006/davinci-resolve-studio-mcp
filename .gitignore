@@ -21,3 +21,4 @@ DaVinciResolveScript.pyi
 .tools-venv/
 ledger.json
 tests/evals/model_results/
+tests/evals/real_ai_results/

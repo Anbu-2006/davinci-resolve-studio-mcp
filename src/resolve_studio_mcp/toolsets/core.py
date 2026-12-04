@@ -27,7 +27,7 @@ RULES = (
 )
 START = (
     "New here? learn topic='motion-graphics' (or learn without a topic for all pages): the manual of this server.",
-    "Animation in 6 calls: begin_work_session, place_title, animate, preview_animation, end_work_session.",
+    "Animation in 6 calls: status, begin_work_session, place_title, animate, preview_animation, end_work_session.",
     "Recipes A to P: run_recipe recipe='a' comp='fc:...'.",
 )
 Page = Literal["media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"]
