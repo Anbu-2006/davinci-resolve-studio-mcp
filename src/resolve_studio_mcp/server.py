@@ -351,6 +351,7 @@ class ResolveServer(FastMCP):
 
     async def execute(self, spec: registry.ToolSpec, kwargs: dict[str, Any]) -> CallToolResult:
         rt, t0, execution_id = self.rt, time.perf_counter(), "x-" + uuid.uuid4().hex[:10]
+        rt.client_key = self.client()["key"]
         own = set(inspect.signature(spec.fn).parameters)
         args = {k: v for k, v in kwargs.items() if k not in registry.CONTROL or k in own}
         two_steps = spec.write and not spec.tokenless
@@ -568,7 +569,8 @@ class ResolveServer(FastMCP):
             env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH", "enable_network": "ENABLE_NETWORK", "enable_ui_look": "ENABLE_UI_LOOK", "enable_diag": "ENABLE_DIAG"}[
                 spec.gate
             ]
-            return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.")
+            more = " In Claude chat you can use computer_screenshot or computer_zoom on Resolve's window instead." if name == "ui_look" else ""
+            return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.{more}")
         if not set(spec.toolsets) & self.toolsets:
             return ResolveError(
                 "UNKNOWN_TOOL",

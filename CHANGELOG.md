@@ -8,6 +8,12 @@
   `place_title` puts a title on an exact track, at an exact start, with an exact length (also longer than 5 s), and checks that no other clip moved.
   `batch` takes many steps, also all-or-nothing. `activate_toolset` loads several groups at once.
 - **Right target.** Fusion compositions have handles (`fc:...`). A guess with `current` comes with a warning.
+- **Animation in Fusion.** `animate` (28 ready motions with easing), `set_keys` (keys with real curve handles), `fusion_build`,
+  `fusion_update`, `fusion_export_spec`, `bulk_set`, `add_modifier`, `duplicate_tool`, `save_macro`, `node_layout`. A graph that does not read
+  back as written is taken back completely.
+- **Eyes for motion.** `preview_animation` (frames, all moments in one picture, changes, curves), `audit_motion`, `cut_review`, `scopes`,
+  `safe_zone`, `compare`, `audio_view`, `start_preview_render` and `watch_render`. One picture per answer, never larger than 2576 pixels, and a
+  text that is enough without it. `ui_look` only looks, at one panel, and refuses when another window lies over Resolve.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,

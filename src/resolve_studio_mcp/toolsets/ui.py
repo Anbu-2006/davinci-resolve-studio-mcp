@@ -139,16 +139,48 @@ def ui_locate(
     return {"found": len(found), "parts": found}
 
 
-@tool("ui", gate="enable_ui_look", timeout=60)
-def ui_look(c: Ctx, page: Page8 = "", max_size: Annotated[int, Field(ge=400, le=2400)] = 1600) -> dict[str, Any]:
-    """A picture of Resolve's window, to find places for ui_screen: x = pixel / width, y = pixel / height. Changes nothing. Only Resolve's own
-    window is in the picture. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1."""
-    from .vision import Picture, shrink
+# Where the panels are in Resolve's default layout (left, top, right, bottom from 0 to 1), measured on 21.2.0.6 in a full-screen window.
+PANELS: dict[str, dict[str, tuple[float, float, float, float]]] = {
+    "edit": {"viewer": (0.285, 0.08, 0.728, 0.665), "timeline": (0.0, 0.665, 1.0, 0.962), "inspector": (0.727, 0.08, 1.0, 0.667)},
+    "fusion": {"viewer": (0.0, 0.08, 0.727, 0.605), "fusion_nodes": (0.0, 0.665, 0.727, 0.935), "inspector": (0.726, 0.08, 1.0, 0.945), "keyframes": (0.0, 0.665, 0.727, 0.935), "spline": (0.0, 0.665, 0.727, 0.935)},
+    "color": {"viewer": (0.32, 0.08, 0.682, 0.41), "fusion_nodes": (0.68, 0.08, 1.0, 0.41), "scopes": (0.5, 0.585, 1.0, 0.962), "timeline": (0.0, 0.41, 1.0, 0.545)},
+}
 
-    need(c.rt.config.enable_ui_look or c.rt.config.enable_ui, "FEATURE_DISABLED", "Pictures of Resolve's window are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1 and restart the server.")
-    w = session(c, page)
-    data, mime, pw, ph = shrink(w.shot(screen_file(c)), max_size)
-    return Picture(data, mime, width=pw, height=ph, page=c.api(c.app, "Resolve.GetCurrentPage"), dialogs=[t for _, t in w.dialogs()])
+
+@tool("ui", gate="enable_ui_look", timeout=60)
+def ui_look(
+    c: Ctx,
+    region: Annotated[Literal["full", "viewer", "timeline", "fusion_nodes", "inspector", "keyframes", "spline", "scopes"], Field(description="Which panel; places are those of the default layout")] = "full",
+    max_edge: Annotated[int, Field(ge=0, le=2576, description="Longest side in pixels; 0 = what the eye test found")] = 0,
+) -> Any:
+    """Look at the screen of Resolve: the node graph, the Inspector values, keyframes, spline editor, scopes, viewer or timeline, as a picture of
+    Resolve's own window. Only looks: no click, no key, no page change. For what is SET; use preview_animation or export_frame for how it LOOKS. Refuses
+    if another window is in front. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1."""
+    from PIL import Image
+
+    from .eyes import edge_for, evidence
+
+    need(c.rt.config.enable_ui_look or c.rt.config.enable_ui, "FEATURE_DISABLED", "Looking at Resolve's window is turned off.", LOOK_OFF)
+    w = screen.Window()
+    need(w.front(), "UI_NOT_FOREGROUND", "Another window is in front of Resolve, or the screen is locked.", "Click on Resolve once, then try again.")
+    over = w.covered_by()
+    need(not over, "UI_NOT_FOREGROUND", f"Another window lies over Resolve: {', '.join(over[:3])}.", "Move it away or close it, then try again. Nothing was taken.")
+    page = str(c.api(c.app, "Resolve.GetCurrentPage"))
+    place = (0.0, 0.0, 1.0, 1.0) if region == "full" else PANELS.get(page, {}).get(region)
+    need(place, "NOT_FOUND", f"The page {page} has no panel '{region}'.", f"Panels here: {', '.join(['full', *PANELS.get(page, {})])}. Other pages: open_page.")
+    path = w.shot(screen_file(c).with_suffix(".png"))
+    with Image.open(path) as img:
+        full = img.convert("RGB").copy()
+    path.unlink(missing_ok=True)
+    x0, y0, x1, y1 = place or (0.0, 0.0, 1.0, 1.0)
+    part = full.crop((int(x0 * full.width), int(y0 * full.height), int(x1 * full.width), int(y1 * full.height)))
+    facts: dict[str, Any] = {"region": region, "page": page, "place_in_window": [x0, y0, x1, y1], "dialogs": [t for _, t in w.dialogs()]}
+    if region == "full":
+        facts["note"] = "For ui_screen: x = pixel / width, y = pixel / height."
+    return evidence(c, None, "screen", f"{page}_{region}", part, edge_for(c, max_edge), False, **facts)
+
+
+LOOK_OFF = "Set RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1 and restart the server. In Claude chat you can use computer_screenshot or computer_zoom on Resolve's window instead."
 
 
 @tool("ui", destructive=True, gate="enable_ui", timeout=90)

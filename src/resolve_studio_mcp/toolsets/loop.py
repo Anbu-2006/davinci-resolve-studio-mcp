@@ -27,6 +27,26 @@ from .render import render_steps
 from .vision import Picture, shrink, write_frame
 
 JobArg = Annotated[str, Field(description="Id from brief action=create")]
+PLATFORM = {"tiktok": "tiktok", "instagram_reels": "reels", "youtube_shorts": "shorts", "tv": "title_safe"}
+
+
+def eyes_for(c: Ctx, handle: str, brief: dict[str, Any]) -> list[dict[str, Any]]:
+    """The calls that show this version: every animated graphic, every cut, the safe areas, the sound."""
+    tl = c._pin(handle)
+    calls: list[dict[str, Any]] = []
+    graphics = [i for tt, n, i in track_items(tl) if tt == "video" and n > 1 and int(i.GetFusionCompCount() or 0)]
+    for it in graphics[:12]:
+        calls.append({"tool": "preview_animation", "args": {"target": f"ti:{uid(it)}", "n": 12, "spacing": "ease"}})
+        calls.append({"tool": "audit_motion", "args": {"target": f"ti:{uid(it)}"}})
+    cuts = max(0, len(tl.GetItemListInTrack("video", 1) or []) - 1)
+    calls += [{"tool": "cut_review", "args": {"cut": n, "timeline": handle}} for n in range(1, min(cuts, 20) + 1)]
+    wanted = [str((brief.get("captions") or {}).get("safe_zone") or ""), *(str(d.get("safe_zone") or "") for d in brief.get("deliverables", []))]
+    places = {PLATFORM.get(w, "") for w in wanted} - {""}
+    for platform in sorted(places):
+        calls += [{"tool": "safe_zone", "args": {"target": f"ti:{uid(it)}", "platform": platform}} for it in graphics[:6]]
+    length = int(tl.GetEndFrame()) - int(tl.GetStartFrame())
+    calls.append({"tool": "audio_view", "args": {"target": f"0-{length}", "timeline": handle}})
+    return calls
 
 
 async def decision(a: AsyncCtx, what: str, show: dict[str, Any]) -> tuple[str, str]:
@@ -611,13 +631,18 @@ async def edit_job(
         pic = await review(a, "frames", timeline=row["handle"], max_pictures=max_pictures, cursor=cursor)
         lists = checklists()
         pic["checklist"] = [{"check": x, "ok": None} for x in [*lists["all"], *lists[j.brief["video_type"]]]]
-        pic["next"] = "Be strict: name every problem with its timecode. Then action=findings with findings and the checklist."
+        pic["look_with"] = await a.run(lambda c: eyes_for(c, row["handle"], j.brief))
+        pic["next"] = (
+            "Be strict. Look with every call in look_with (one picture each), then judge against the rubric (guide topic='motion-rubric'). Name every "
+            "problem with its timecode and the evidence id of the picture that shows it. Then action=findings with findings and the checklist."
+        )
         return pic
     if action in ("findings", "critique"):
         q = need(j.qa(j.version), "BAD_ARGUMENTS", "This version was not checked yet.", "Use action=qa first.")
         if action == "findings":
             need(checklist, "BAD_ARGUMENTS", "The checklist is missing.", "Answer every point of the checklist from action=look; ok null means not checked.")
             bad = [{"problem": str(x.get("check")), "severity": "medium", "timecode": x.get("timecode"), "fix": ""} for x in checklist if x.get("ok") is False and not any(x.get("check") == f.get("check") or x.get("check") in str(f.get("problem")) for f in findings)]
+            unproved = [f.get("problem") for f in findings if f.get("severity") in ("high", "medium") and not f.get("evidence")]
             for f in findings:
                 need(f.get("problem") and f.get("severity") in ("high", "medium", "low"), "BAD_ARGUMENTS", "Each finding needs problem and severity (high, medium, low).")
                 try:
@@ -628,7 +653,10 @@ async def edit_job(
             q["problems"] = qa.problems(q["checks"], q["findings"])
             j.write(f"qa_v{j.version}.json", q)
             j.log("looked at", version=j.version, findings=len(q["findings"]), not_checked=sum(x.get("ok") is None for x in checklist))
-            return {**verdict(j), "next": next_step(j)}
+            out = {**verdict(j), "next": next_step(j)}
+            if unproved:
+                out["note"] = f"{len(unproved)} findings name no picture. Next time add the evidence id of the picture (preview_animation, cut_review, ...)."
+            return out
         row = j.state["timelines"][str(j.version)]
         fps = float(j.plan()["target"]["fps"])
         marks = [{"frame": round(qa.second_of(p["timecode"]) * fps), "problem": f"{p['what']}: {p['detail']}"[:190], "severity": p["severity"], "fix": p["fix_hint"]} for p in q["problems"][:40]]

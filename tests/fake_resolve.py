@@ -851,6 +851,11 @@ class FakeWindow:
     def front(self) -> bool:
         return FakeWindow.in_front
 
+    over: list[str] = []  # noqa: RUF012
+
+    def covered_by(self) -> list[str]:
+        return list(FakeWindow.over)
+
     def shot(self, path: Path) -> Path:
         Image.new("RGB", (320, 180), ((len(FakeWindow.log) % 2) * 200,) * 3).save(path)
         return path

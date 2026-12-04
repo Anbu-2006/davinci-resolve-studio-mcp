@@ -193,6 +193,8 @@ def test_the_whole_way(job: Any) -> None:
     assert done["finished"] and done["verdict"] == "LOOK", done
     assert not b.do("render", deliverable="main")["ok"]  # nobody approved the final render
     pic = b.do("look", max_pictures=2)
+    calls = {x["tool"] for x in pic["look_with"]}
+    assert {"cut_review", "audio_view"} <= calls and "evidence id" in pic["next"]
     assert pic["checklist"] and "findings" in pic["next"]
     assert b.do("findings", checklist=LOOKED)["verdict"] == "PASS"
     assert b.do("approve_final")["approved"]

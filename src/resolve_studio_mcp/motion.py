@@ -408,6 +408,75 @@ def particles_logo(s: Scene, w: Wish) -> Spec:
     }
 
 
+def write_on(s: Scene, w: Wish) -> Spec:
+    """The words write themselves on, letter by letter from the left (Text+ End). Real hand painting needs the Paint tool by hand."""
+    need(s.text, "NOT_FOUND", "write_on needs a Text+.", "Use it on a title.")
+    d = w.duration or 24
+    return {"nodes": [], "connections": [], "modifiers": [], "output": "", "keys": [{"node": s.text, "input": "End", "keys": [[w.start, 0.0, w.ease or "linear"], [w.start + d, 1.0]]}]}
+
+
+def extrude_3d(s: Scene, w: Wish) -> Spec:
+    """3D letters with depth and bevel, a light, and a slow turn. A logo from an SVG file has to be brought in by hand."""
+    words = w.text or s.words or "LOGO"
+    d = w.duration or 48
+    txt, light, scene, render = s.name("logo3d_TXT"), s.name("logo3d_LGT"), s.name("logo3d_MRG3D"), s.name("logo3d_RND")
+    r, g, b = (w.color or [0.9, 0.75, 0.3])[:3]
+    return {
+        "nodes": [
+            {"name": txt, "type": "Text3D", "inputs": {"StyledText": words, "Size": 0.35 if w.amount is None else w.amount, "ExtrusionDepth": 0.08, "BevelDepth": 0.01, "BevelWidth": 0.01, "Red1": r, "Green1": g, "Blue1": b}},
+            {"name": light, "type": "LightDirectional", "inputs": {"Transform3DOp.Rotate.X": -30, "Transform3DOp.Rotate.Y": -25}},
+            {"name": scene, "type": "Merge3D"},
+            {"name": render, "type": "Renderer3D", "inputs": {"RendererType": "RendererOpenGL", "LightingEnabled": 1}},
+        ],
+        "connections": [{"from": txt, "to": scene, "input": "SceneInput1"}, {"from": light, "to": scene, "input": "SceneInput2"}, {"from": scene, "to": render, "input": "SceneInput"}],
+        "keys": [{"node": scene, "input": "Transform3DOp.Rotate.Y", "keys": [[w.start, -35.0, w.ease or "cubic_out"], [w.start + d, 0.0]]}],
+        "modifiers": [],
+        "output": render,
+    }
+
+
+def pip(s: Scene, w: Wish) -> Spec:
+    """Picture in picture: the clip small in a corner with round edges, sliding in. direction: the corner, e.g. right (bottom right) or left."""
+    d, size = w.duration or 12, 0.32 if w.amount is None else w.amount
+    corner = {"right": (0.78, 0.24), "left": (0.22, 0.24), "up": (0.78, 0.76), "down": (0.22, 0.76)}.get(w.direction or "right", (0.78, 0.24))
+    mask, xf = s.name("pip_MSK"), s.name("pip_XF")
+    return {
+        "nodes": [
+            {"name": mask, "type": "RectangleMask", "inputs": {"Width": 1.0, "Height": 1.0, "CornerRadius": 0.08}},
+            {"name": xf, "type": "Transform", "inputs": {"Size": size}},
+        ],
+        "connections": [{"from": s.output, "to": xf, "input": "Input"}, {"from": mask, "to": xf, "input": "EffectMask"}],
+        "keys": [{"node": xf, "input": "Center", "keys": [[w.start, [corner[0] + (0.5 if corner[0] > 0.5 else -0.5), corner[1]], w.ease or "cubic_out"], [w.start + d, list(corner)]]}],
+        "modifiers": [],
+        "output": xf,
+    }
+
+
+def speed_ramp(s: Scene, w: Wish) -> Spec:
+    """Speed ramp inside the clip: normal, then slow (amount = slow speed, 0.25 = a quarter), then normal again, with soft changes."""
+    slow, d = 0.25 if w.amount is None else w.amount, w.duration or 24
+    need(0.05 <= slow < 1, "BAD_ARGUMENTS", "speed_ramp: amount is the slow speed, from 0.05 to 0.99.")
+    st = s.name("ramp_TS")
+    a = w.start
+    # source frames: 1 per frame before a, slow during the ramp, normal after it
+    b = a + d
+    keys = [[0, 0.0, "linear"], [a, float(a), [0.33, 0.33, 0.6, slow]], [b, a + d * slow, [0.4, slow / 1, 0.67, 0.67]], [b + 24, a + d * slow + 24]]
+    return {"nodes": [{"name": st, "type": "TimeStretcher"}], "connections": [{"from": s.output, "to": st, "input": "Input"}], "keys": [{"node": st, "input": "SourceTime", "keys": keys}], "modifiers": [], "output": st}
+
+
+def tracker_setup(s: Scene, w: Wish) -> Spec:
+    """A Tracker on the clip with its pattern where you say (points: [[x, y]]). The tracking itself is started by hand in Fusion (Track Forward)."""
+    at = (w.points or [[0.5, 0.5]])[0]
+    t = s.name("track_TRK")
+    return {"nodes": [{"name": t, "type": "Tracker", "inputs": {"PatternCenter1": at, "TrackedCenter1": at}}], "connections": [{"from": s.output, "to": t, "input": "Input"}], "keys": [], "modifiers": [], "output": t}
+
+
+def planar_setup(s: Scene, w: Wish) -> Spec:
+    """A Planar Tracker for a flat surface (a screen, a sign). Draw the shape and track by hand in Fusion."""
+    t = s.name("plane_TRK")
+    return {"nodes": [{"name": t, "type": "Dimension.PlanarTracker", "inputs": {"Operation": "Track"}}], "connections": [{"from": s.output, "to": t, "input": "Background"}], "keys": [], "modifiers": [], "output": t}
+
+
 PRESETS: dict[str, tuple[Callable[[Scene, Wish], Spec], str]] = {
     "fade_in": (fade_in, "fades in"),
     "fade_out": (fade_out, "fades out at the end"),
@@ -431,10 +500,16 @@ PRESETS: dict[str, tuple[Callable[[Scene, Wish], Spec], str]] = {
     "logo_reveal": (logo_reveal, "two halves slide together and settle"),
     "route_draw": (route_draw, "a line draws itself through points"),
     "particles_logo": (particles_logo, "the picture falls apart into particles"),
+    "write_on": (write_on, "the words write themselves on from the left"),
+    "extrude_3d": (extrude_3d, "3D letters with depth, light and a slow turn; text = the words"),
+    "pip": (pip, "picture in picture in a corner (direction right, left, up, down), sliding in"),
+    "speed_ramp": (speed_ramp, "normal, then slow (amount 0.25), then normal, with soft changes; start and duration of the slow part"),
+    "tracker_setup": (tracker_setup, "a Tracker with its pattern at points[0]; start the track by hand"),
+    "planar_setup": (planar_setup, "a Planar Tracker for a flat surface; draw and track by hand"),
 }
 
 
 def spec_for(name: str, s: Scene, w: Wish) -> Spec:
     need(name in PRESETS, "BAD_ARGUMENTS", f"There is no animation '{name}'.", f"Use: {', '.join(PRESETS)}.")
-    need(s.output or s.text or name in ("route_draw", "lower_third"), "NOT_FOUND", "Nothing goes into MediaOut yet, so there is nothing to animate.")
+    need(s.output or s.text or name in ("route_draw", "lower_third", "extrude_3d"), "NOT_FOUND", "Nothing goes into MediaOut yet, so there is nothing to animate.")
     return PRESETS[name][0](s, w)

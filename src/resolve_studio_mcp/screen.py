@@ -155,6 +155,31 @@ class Window:
     def front(self) -> bool:
         return self._pid(self.user.GetForegroundWindow()) == self.pid
 
+    def covered_by(self) -> list[str]:
+        """Windows of other programs that lie over a real part of Resolve's window (hidden ones and thin edges do not count)."""
+        from ctypes import wintypes
+
+        left, top, width, height = self.rect()  # the inside of the window, without its frame
+        r = wintypes.RECT(left, top, left + width, top + height)
+        area = max(1, width * height)
+        found, x = [], self.user.GetWindow(self.handle, 3)  # 3: the window above in the order of the screen
+        while x:
+            cloaked = ctypes.c_int(0)
+            try:
+                ctypes.windll.dwmapi.DwmGetWindowAttribute(x, 14, ctypes.byref(cloaked), 4)
+            except OSError:
+                pass
+            q = wintypes.RECT()
+            self.user.GetWindowRect(x, ctypes.byref(q))
+            w, h = min(r.right, q.right) - max(r.left, q.left), min(r.bottom, q.bottom) - max(r.top, q.top)
+            see_through = self.user.GetWindowLongW(x, -20) & 0x20  # WS_EX_TRANSPARENT: clicks and eyes go through
+            if self.user.IsWindowVisible(x) and not cloaked.value and not see_through and self._pid(x) != self.pid and w > 0 and h > 0 and w * h > area * 0.01:
+                title = ctypes.create_unicode_buffer(120)
+                self.user.GetWindowTextW(x, title, 120)
+                found.append(title.value or "a window without a name")
+            x = self.user.GetWindow(x, 3)
+        return found
+
     def popups(self) -> list[int]:
         return [h for h, p, cls, _ in self._all() if p == self.pid and "Popup" in cls]
 
@@ -321,7 +346,8 @@ class Window:
 
         self.ready()
         x, y, w, h = self.rect()
-        ImageGrab.grab(bbox=(x, y, x + w, y + h), all_screens=True).convert("RGB").save(path, quality=85)
+        img = ImageGrab.grab(bbox=(x, y, x + w, y + h), all_screens=True).convert("RGB")
+        img.save(path) if path.suffix == ".png" else img.save(path, quality=85)
         return path
 
     def point(self, x: float, y: float) -> tuple[int, int]:

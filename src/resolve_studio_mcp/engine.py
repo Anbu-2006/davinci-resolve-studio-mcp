@@ -80,6 +80,7 @@ class Runtime:
         self.traces: deque[dict[str, Any]] = deque(maxlen=200)
         self.media = Jobs(config)  # programs outside Resolve
         self.stock: dict[str, dict[str, Any]] = {}  # results of stock searches
+        self.client_key = "unknown"  # the AI app that called last
         self.selftest = Seen(config.data_dir / "selftest.json")
         self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
         self.sessions = Sessions(config.data_dir / "sessions")

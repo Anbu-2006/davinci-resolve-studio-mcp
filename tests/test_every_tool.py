@@ -484,7 +484,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("run_inside", {"action": "install", "confirm": True}),
     ("run_inside", {"action": "remove", "confirm": True}),
     ("ui_look", {}),
-    ("ui_look", {"page": "color"}),
+    ("ui_look", {"region": "full"}),
     ("ui_screen", {"action": "click", "x": 0.5, "y": 0.5, "confirm": True}),
     ("ui_screen", {"action": "double_click", "x": 0.5, "y": 0.5, "confirm": True}),
     ("ui_screen", {"action": "drag", "x": 0.5, "y": 0.5, "x2": 0.6, "y2": 0.6, "confirm": True}),
@@ -536,6 +536,16 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "gemini_watch",
+    "preview_animation",
+    "audit_motion",
+    "cut_review",
+    "audio_view",
+    "scopes",
+    "safe_zone",
+    "compare",
+    "start_preview_render",
+    "watch_render",
     "set_keys",
     "fusion_build",
     "fusion_update",
@@ -602,7 +612,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
-    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py", "test_sessions.py", "test_motion.py"))
+    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py", "test_sessions.py", "test_motion.py", "test_eyes.py"))
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
@@ -1085,9 +1095,10 @@ def test_dangerous_places_are_named() -> None:
         assert not screen.DANGER.search(good), good
 
 
-def test_looking_opens_the_page_but_a_dry_run_does_not(box: Any, no_real_screen: Any) -> None:
+def test_looking_and_a_dry_run_do_not_change_the_page(box: Any, no_real_screen: Any) -> None:
     b = box()
-    assert b.call("ui_look", page="color")["page"] == "color" and b.app.page == "color"
+    b.app.page = "color"
+    assert b.call("ui_look")["page"] == "color" and b.app.page == "color"  # looking never changes the page
     assert b.envelope("menu", action="list", path=["Edit"], page="edit", timeline=b.tl())["error"]["fix"].startswith("Open it first")
     assert b.app.page == "color"
     assert b.call("menu", action="choose", path=["Edit", "Razor"], page="edit", confirm=True)["ok"] and b.app.page == "edit"
