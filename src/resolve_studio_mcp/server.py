@@ -125,6 +125,19 @@ def dump(data: Any) -> str:
 WORST = ("mismatch", "contradiction", "silent_failure", "unverifiable", "verified")
 
 
+def comp_prints(c: Any) -> dict[str, str]:
+    """The Fusion compositions this dry run used, as it saw them (the real run must find them the same)."""
+    from .sessions import comp_print
+
+    out = {}
+    for handle, comp in c.comps.items():
+        try:
+            out[handle] = json.dumps(comp_print(comp), default=str)
+        except Exception:  # noqa: BLE001 - a composition that is gone is found by the real run
+            continue
+    return out
+
+
 def verification_of(result: Any) -> str | None:
     """The worst check found anywhere in a result."""
     found: set[str] = set()
@@ -400,6 +413,7 @@ class ResolveServer(FastMCP):
                 if claim is not None and not seen.get("matched"):
                     rt.tokens.match(claim, check(c))
                     seen["matched"] = True
+                c.expected = claim.comps if claim is not None else {}
                 ctxs.append(c)
                 try:
                     out = fn(c)
@@ -410,6 +424,7 @@ class ResolveServer(FastMCP):
                     if two_steps:
                         # the state is measured here, in the same moment as the plan is made
                         seen["checksum"] = check(c)
+                        seen["comps"] = comp_prints(c)
                         if claim is not None:
                             seen["partial"] = list(c.calls)
                         seen["destructive"] = isinstance(exc, NeedsConfirmation) or bool(getattr(exc, "details", {}).get("destructive"))
@@ -482,7 +497,7 @@ class ResolveServer(FastMCP):
                 err = ResolveError("CONFIRMATION_REQUIRED", "A work session does not cover this: it deletes, overwrites or installs something.", "Make this change without session: first a dry run, then with its confirm_token.", preview=getattr(exc, "extra", {}).get("preview"))
                 return failure(err, execution_id, **facts())
             plan = exc.details if isinstance(exc, PlanStop) else exc.extra.get("preview", {})
-            new_token = rt.tokens.issue(seen.get("checksum", ""), bool(seen.get("destructive")))
+            new_token = rt.tokens.issue(seen.get("checksum", ""), bool(seen.get("destructive")), seen.get("comps"))
             more = {
                 "plan_checksum": seen.get("checksum", "")[:16],
                 "confirm_token": new_token,

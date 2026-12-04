@@ -337,7 +337,10 @@ def doctor(config: Config) -> list[dict[str, Any]]:
         rows.append((f"{name} key", bool(key) and not key.startswith("${"), "optional: stock media with licences" + (", and you pick each image" if p.opt_in else ""), f"free key: {p.key_hint}"))
     for name, e in generators.ENGINES.items():
         rows.append((f"Generator {name}", generators.available(config, name), f"optional: {e['kind']} made by a local model; licence: {assets.MODELS[name]['license']}", e["setup"]))
-    return [{"check": n, "ok": True if ok else None, "detail": "found" if ok else f"missing ({why})", "fix": fix} for n, ok, why, fix in rows]
+    found = [{"check": n, "ok": True if ok else None, "detail": "found" if ok else f"missing ({why})", "fix": fix} for n, ok, why, fix in rows]
+    from . import coexist
+
+    return found + coexist.scan()["findings"]  # other Resolve servers, read only
 
 
 def fetch(url: str) -> bytes:

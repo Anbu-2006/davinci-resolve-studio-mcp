@@ -8,7 +8,7 @@ import json
 import os
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .errors import ResolveError
@@ -27,6 +27,7 @@ class Claim:
     checksum: str
     destructive: bool  # the plan showed a deletion or overwrite, so the run may do it
     expires: float
+    comps: dict[str, str] = field(default_factory=dict)  # Fusion compositions as the dry run saw them
 
 
 def checksum(tool: str, args: dict[str, Any], project: str | None, state: Any) -> str:
@@ -42,13 +43,13 @@ class Tokens:
         self._claims: dict[str, Claim] = {}
         self._lock = threading.Lock()
 
-    def issue(self, check: str, destructive: bool) -> str:
+    def issue(self, check: str, destructive: bool, comps: dict[str, str] | None = None) -> str:
         expires = time.time() + self.ttl
         token = hmac.new(self._secret, f"{check}:{expires}:{destructive}:{os.urandom(8).hex()}".encode(), hashlib.sha256).hexdigest()[:32]
         with self._lock:
             now = time.time()
             self._claims = {t: c for t, c in self._claims.items() if c.expires > now}
-            self._claims[token] = Claim(check, destructive, expires)
+            self._claims[token] = Claim(check, destructive, expires, dict(comps or {}))
         return token
 
     def take(self, token: str) -> Claim:

@@ -120,6 +120,7 @@ class Ctx:
         self.groups: dict[str, Any] = {}  # compositions with an open undo group
         self.prints: dict[str, str] = {}  # these compositions before the first step
         self.made: set[str] = set()  # compositions that this call itself made
+        self.expected: dict[str, str] = {}  # compositions as the dry run saw them (from the token)
         self.undo: list[tuple[str, Callable[[], Any]]] = []  # how to take this call back, last step last
         self._members: set[str] | None = None
         self._ready = False

@@ -58,6 +58,9 @@ def touched(c: Ctx, handle: str, comp: Any) -> Any:
     """Remember which compositions a call uses; in a work session, check that nobody else changed them."""
     if c.session is not None and handle not in c.comps:  # later in the same call it is our own change
         c.session.comp(handle, comp)
+    if handle in c.expected and handle not in c.comps:  # the first use in the real run: as in the dry run?
+        need(json.dumps(comp_print(comp), default=str) == c.expected[handle], "PLAN_MISMATCH", "The Fusion composition changed since the dry run (another program or a person).",
+             "Make a new dry run and look at the composition first.")  # fmt: skip
     c.comps[handle] = comp
     if c.atomic and handle not in c.groups:
         c.prints[handle] = json.dumps(comp_print(comp), default=str)

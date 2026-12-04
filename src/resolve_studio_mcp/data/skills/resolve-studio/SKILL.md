@@ -59,5 +59,9 @@ and overwrite; `resolve-studio:retime_media` makes speed ramps. Some of the rest
 - `TRAP` means a known problem. Explain it. Go on only if the user accepts it
 
 ## Other Resolve servers
-Several AI apps or servers may know Resolve. Only one may change a project at a time: this one. Blackmagic's own server (if installed) is good for
-making LUTs and DCTLs, installing Extras packages and the list of what is new. See docs/COEXIST.md.
+They all share one Resolve. Only this server changes projects; the others may read. See docs/COEXIST.md.
+- Blackmagic's own server: LUTs and DCTLs, Extras packages, what is new. Its `run_script_unsafe` should be denied in the app's settings
+- davinci-resolve-mcp: only `.drp`/`.drx` files that are not open in Resolve
+- open-fusion-mcp: not at the same time as this server
+- If another program changes the timeline or a composition, the next change here is refused (`PLAN_MISMATCH`): look again, then dry run
+- `resolve-studio-mcp-setup doctor` lists other Resolve servers, key clashes and this server registered twice

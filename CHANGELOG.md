@@ -29,6 +29,10 @@
 - **Delivery.** `asset_credits` writes CREDITS.txt, a licence report and Resolve's metadata CSV. A commercial final render is refused while
   a file that forbids it is on the timeline. `fetch_media` checks a video first (title, channel, licence, thumbnail), knows your own
   channels and YouTube Creative Commons, and needs a proof file for anything else.
+- **Next to other Resolve servers.** `resolve-studio-mcp-setup doctor` reads (never changes) the settings of Claude Desktop and Claude Code
+  and reports other Resolve servers, key clashes, this server registered twice, and whether Blackmagic's run_script_unsafe may run
+  without asking. The token of a dry run now also remembers the Fusion compositions it used: changed by somebody else, the run is
+  refused. See docs/COEXIST.md.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,
