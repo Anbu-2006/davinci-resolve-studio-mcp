@@ -58,6 +58,18 @@ class Box:
     def tl(self) -> str:
         return f"tl:{self.app.project.current.uid}" if self.app.project and self.app.project.current else ""
 
+    def title(self) -> str:
+        """A Text+ above the first clip; its handle."""
+        tl = self.app.project.current
+        tl.tc = "01:10:00:00"  # at the end, so that nothing is cut
+        it = tl.InsertFusionTitleIntoTimeline("Text+")
+        tl.tc = "01:00:00:00"
+        tl.tracks["video"][0].remove(it)
+        tl.AddTrack("video")
+        it.start, it.track = tl.GetStartFrame() + 500, ("video", len(tl.tracks["video"]))
+        tl.tracks["video"][-1].append(it)
+        return f"ti:{it.uid}"
+
     def full(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         """Add the timeline handle, as an AI would."""
         spec = self.server.specs.get(name)

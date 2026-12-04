@@ -25,7 +25,7 @@ def work(b: Any, scope: str = "variant", answer: str = "yes", **kw: Any) -> dict
     return out
 
 
-def one(b: Any, name: str, s: dict[str, Any], **args: Any) -> dict[str, Any]:
+def one(b: Any, name: str, s: dict[str, Any], /, **args: Any) -> dict[str, Any]:
     """One call inside the session. No dry run, no token."""
     data = b.envelope(name, session=s["session"], **args)
     return {**data, **(data.get("result") or {})}

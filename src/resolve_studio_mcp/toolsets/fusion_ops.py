@@ -36,6 +36,14 @@ def plain(v: Any) -> Any:
     return [plain(x) for x in v] if isinstance(v, (list, tuple)) else str(v)
 
 
+def same_value(want: Any, got: Any) -> bool:
+    """Like same(), but a point written as [x, y] comes back as {1: x, 2: y, 3: 0}."""
+    if isinstance(want, (list, tuple)) and isinstance(got, dict) and len(want) in (2, 3):
+        flat = {int(k): v for k, v in got.items() if str(k) in "123"}
+        return all(n in flat and same(v, flat[n]) for n, v in enumerate(want, 1))
+    return same(want, got)
+
+
 def read_input(tool: Any, input_id: str, time: float | None = None) -> Any:
     return tool.GetInput(input_id, time) if time is not None else tool.GetInput(input_id)
 
@@ -73,7 +81,7 @@ def set_inputs(c: Ctx, tool: Any, inputs: dict[str, Any], time: float | None = N
             out[input_id] = {"status": "refused", "reason": str(exc)[:200]}
             continue
         after = read_input(tool, input_id, time)
-        if same(value, after):
+        if same_value(value, after):
             out[input_id] = {"status": "verified"}
         else:
             out[input_id] = {"status": "silent_failure" if same(before, after) else "mismatch", "now": plain(after)}

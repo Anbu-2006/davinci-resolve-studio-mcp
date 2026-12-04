@@ -171,6 +171,7 @@ def load_all() -> dict[str, ToolSpec]:
         ingest,
         loop,
         media,
+        motion,
         photo,
         plan,
         planparts,

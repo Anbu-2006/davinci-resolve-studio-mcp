@@ -265,9 +265,10 @@ def setting_keys(keys: dict[float, dict[Any, Any]]) -> str:
 
 
 def kind_of(d: float, dv: float, rh: dict[Any, float] | None, lh: dict[Any, float] | None) -> str:
-    """What a piece looks like: hold, linear, ease_in, ease_out, ease_in_out, overshoot or anticipate."""
+    """What a piece looks like: hold, arc (leaves and comes back), step, linear, ease_in, ease_out, ease_in_out, overshoot or anticipate."""
     if abs(dv) < 1e-9 or d <= 0:
-        return "hold"
+        bulge = max(abs(rh[2]) if rh else 0.0, abs(lh[2]) if lh else 0.0)
+        return "arc" if bulge > 1e-6 else "hold"
     if d <= 1:
         return "step"
     x1, y1 = (rh[1] / d, rh[2] / dv) if rh else (1 / 3, 1 / 3)

@@ -49,7 +49,7 @@ The AI starts with about 40 tools and can load more when it needs them (`activat
 | `edit` | always | timelines, tracks, clips, titles, effects, subtitles |
 | `media` | on demand | import, bins, clip details, markers, sync, transcription |
 | `color` | on demand | nodes, CDL, LUTs, versions, groups, gallery, looks |
-| `fusion` | on demand | compositions, tools, inputs, keyframes, templates, zooms |
+| `fusion` | on demand | animation with easing, node graphs, compositions, inputs, templates, zooms |
 | `fairlight` | on demand | voice isolation, loudness, silence, speech |
 | `render` | on demand | formats, queue, whole renders with a check of the file |
 | `vision` | on demand | pictures of the timeline, so the AI can see its work |

@@ -27,7 +27,7 @@ Toolset: edit. Frames are timeline frames; a timeline that starts at 01:00:00:00
 | Other apps | AAF, EDL, XML, FCPXML, OTIO, DRT | `interchange action='export' format='otio'` |
 
 ## Not possible by script
-Razor (split), insert, overwrite, replace, fit to fill; choosing the track for a title; keyframes of Inspector values; play and stop;
+Razor (split), insert, overwrite, replace, fit to fill; choosing the track for a title; keyframes of Inspector values (Resolve 21.2.0.6 has no script command for them: animate in Fusion); play and stop;
 changing subtitle text. To split: append the same source range twice and trim both. With RESOLVE_STUDIO_MCP_ENABLE_UI=1 the tool
 keyboard_command can press the razor shortcut.
 

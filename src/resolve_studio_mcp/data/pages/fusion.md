@@ -10,7 +10,10 @@ Toolset: fusion. A composition belongs to a timeline clip, a photo, or a Fusion 
 | Add a tool | `edit_fusion op='add_tool' tool_id='TextPlus' new_name='Title'` |
 | Change inputs (read back one by one) | `edit_fusion op='set_inputs' tool_name='Title' inputs={...}` |
 | Connect tools | `edit_fusion op='connect' tool_name='Merge1' input_id='Foreground' source_tool='Title'` |
-| Animate | `edit_fusion op='keyframes' tool_name='Title' input_id='Size' keys={...}` |
+| Ready animation | `animate comp='fc:...' preset='pop'` (22 of them, with easing) |
+| Keys with easing | `set_keys comp='fc:...' tool_name='Template' input_id='Size' keys=[[0, 0, 'out_back(0.08)'], [12, 0.1]]` |
+| Node graph from a description | `fusion_build comp='fc:...' spec={...}`, change it with `fusion_update`, read it with `fusion_export_spec` |
+| Many values at once | `bulk_set`, `add_modifier`, `duplicate_tool`, `save_macro` |
 | Install a template | `install_fusion_template path='C:/x/Title.setting' category='Titles'` |
 | Run a script (off by default) | `run_fusion_script code='...'` |
 
@@ -27,6 +30,6 @@ PolylineMask (connect to EffectMask). Looks: Blur, Glow, ColorCorrector. Keys: D
 Keep MediaIn connected through to MediaOut. Check the picture with `export_frame target='ti:...'`.
 
 ## Not possible by script
-Magic Mask strokes, running trackers, Object Removal analysis, painting, the kind of keyframe curve, ResolveFX settings on clips.
+Magic Mask strokes, running trackers, Object Removal analysis, painting, moving nodes that are there, ResolveFX settings on clips.
 
 quirks: fusion-lock-render, fusion-silent-inputs, fusion-keyframes, ofx-params, magic-mask-ui, templates-restart.

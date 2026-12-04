@@ -98,7 +98,7 @@ def test_examples_make_sense_to_the_tool(name: str, box: Any) -> None:
     for e in NOTES[name]["examples"]:
         b = box(projects=["*"])
         text = json.dumps(e)
-        for mark, real in {"ti:1": b.item(), "ti:2": b.item(), "ti:3": b.item(), "mpi:1": "A.mov", "mpi:2": "B.mov", "mpi:3": "sound.wav", "tl:1": b.tl()}.items():
+        for mark, real in {"ti:1": b.item(), "ti:2": b.item(), "ti:3": b.item(), "mpi:1": "A.mov", "mpi:2": "B.mov", "mpi:3": "sound.wav", "tl:1": b.tl(), "fc:1": f"fc:{b.title()[3:]}:Composition 1"}.items():
             text = text.replace(f'"{mark}"', f'"{real}"')
         result = b.call(name, **json.loads(text))
         assert result.get("ok") or result["error"]["code"] not in ("BAD_ARGUMENTS", "INTERNAL"), (e, result["error"])

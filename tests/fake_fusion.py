@@ -192,6 +192,14 @@ class FTool:
         if len(self.keys) > 1:
             self.keys.pop(float(t), None)
 
+    def SaveSettings(self) -> dict[str, Any]:
+        """Only what is different from the defaults, as Fusion saves it."""
+        start = DEFAULTS.get(self.ID, {})
+        rows: dict[str, Any] = {i: {"__ctor": "Input", "Value": v} for i, v in self.vals.items() if v != start.get(i)}
+        rows |= {i: {"__ctor": "Input", "SourceOp": src.Name, "Source": "Value"} for i, src in self.links.items()}
+        rows |= {i: {"__ctor": "Input", "Expression": e} for i, e in self.expressions.items() if e}
+        return {"Tools": {self.Name: {"__ctor": self.ID, "Inputs": rows}}}
+
     def ConnectInput(self, i: str, src: Any) -> bool:
         if src is None:
             self.links.pop(i, None)
@@ -311,6 +319,10 @@ class Comp:
             r = [tool.GetInput(f"TopLeft{x}", t) for x in ("Red", "Green", "Blue", "Alpha")]
             if r[3] > 0:
                 img.paste(tuple(int(255 * max(0, min(1, v))) for v in r[:3]), (0, 0, w, h), Image.new("L", img.size, int(255 * r[3] * blend)))
+        elif tool.ID == "MediaIn":  # the clip: a box in the middle, so that a zoom is visible
+            bw, bh = w * size / 2, h * size / 2
+            x, y = w * cx, h * (1 - cy)
+            ImageDraw.Draw(img).rectangle([x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2], fill=(90, 90, 120))
         elif tool.ID == "TextPlus":
             text, s, c = str(tool.GetInput("StyledText", t) or ""), float(tool.GetInput("Size", t)) * size, tool.GetInput("Center", t)
             if text and s > 0:

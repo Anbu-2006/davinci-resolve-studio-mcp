@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import fusion_build, looks
+from .. import frames, fusion_build, looks
 from ..engine import Ctx, same
 from ..errors import ResolveError, need
 from ..registry import tool
@@ -183,7 +183,19 @@ def clip_zoom(
     """Zoom and pan inside a clip with keyframes: punch-in, slow push, or zoom to a part of a screen recording."""
     it = c.item(item)
     c.changing("add a zoom to a clip", keys=keys)
-    return {"item": c.ref(it, "TimelineItem"), "verify": zoom_comp(c, it, keys)}
+    tl = c.timeline()
+    first = int(c.api(it, "TimelineItem.GetStart")) - int(c.api(tl, "Timeline.GetStartFrame"))
+    length = int(c.api(it, "TimelineItem.GetDuration"))
+    on = sorted({min(length - 1, max(0, int(k.get("frame", 0)))) for k in keys})[:4]
+    before = frames.shots(c, tl, [first + f for f in on])
+    out: dict[str, Any] = {"item": c.ref(it, "TimelineItem"), "verify": zoom_comp(c, it, keys)}
+    after = frames.shots(c, tl, [first + f for f in on])
+    share = {f: frames.changed(before[first + f], after[first + f]) for f in on}
+    moving = any(abs(float(k.get("zoom", 1)) - 1) > 0.005 or abs(float(k.get("x", 0.5)) - 0.5) > 0.005 or abs(float(k.get("y", 0.5)) - 0.5) > 0.005 for k in keys)
+    known = [v for v in share.values() if v is not None]
+    good = not known or max(known) > frames.SEEN or not moving
+    out["picture"] = {"changed_share_by_frame": share, "status": "unverifiable" if not known else "verified" if good else "mismatch"}
+    return out
 
 
 @tool("color", destructive=True, timeout=120)

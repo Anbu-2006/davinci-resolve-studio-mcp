@@ -18,10 +18,10 @@ from collections import OrderedDict
 from typing import Any
 
 from . import ease
-from .engine import Ctx, same
+from .engine import Ctx
 from .errors import ResolveError, need
 from .fusion_build import value as as_text
-from .toolsets.fusion_ops import plain, read_input, reg_id, set_inputs, tools_of
+from .toolsets.fusion_ops import plain, read_input, reg_id, same_value, set_inputs, tools_of
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,60}")
 BLOCKED = ("RunCommand", "Saver", "ExporterFBX", "uExport")  # they run programs or write files
@@ -193,6 +193,16 @@ def driver(tool: Any, input_id: str) -> Any:
     return out.GetTool() if out else None
 
 
+def settled(look: Any, seconds: float = 0.6) -> tuple[bool, bool]:
+    """Look again for a moment: Fusion can need a little time after a change."""
+    end = time.monotonic() + seconds
+    found = look()
+    while not all(found) and time.monotonic() < end:
+        time.sleep(0.1)
+        found = look()
+    return found  # type: ignore[no-any-return]
+
+
 def write_spline(c: Ctx, comp: Any, tool: Any, input_id: str, table: dict[float, dict[Any, Any]], replace: bool) -> dict[str, Any]:
     """Put a curve on one number input and read it back, with its handles."""
     sp = driver(tool, input_id)
@@ -206,7 +216,7 @@ def write_spline(c: Ctx, comp: Any, tool: Any, input_id: str, table: dict[float,
         sp = need(driver(tool, input_id), "CALL_FAILED", f"Fusion put no curve on {input_id}.")
     want = dict(sorted({**old, **table}.items()))
     sp.SetKeyFrames(want, True)
-    values, handles = close_enough(want, sp.GetKeyFrames() or {})
+    values, handles = settled(lambda: close_enough(want, sp.GetKeyFrames() or {}))
     if not (values and handles):  # the Spline editor can lock a curve, so that handles are dropped
         comp.Lock()
         try:
@@ -220,11 +230,14 @@ def write_spline(c: Ctx, comp: Any, tool: Any, input_id: str, table: dict[float,
         c.rt.safety.audit(event="trap", trap="spline-handles-dropped", input=input_id, worked=values and handles)
     for f in [f for f in sp.GetKeyFrames() or {} if not any(abs(f - w) < 0.01 for w in want)]:  # the key that AddModifier leaves at the current frame
         sp.DeleteKeyFrames(f)
-    values, handles = close_enough(want, sp.GetKeyFrames() or {})
+    values, handles = settled(lambda: close_enough(want, sp.GetKeyFrames() or {}))
     ks = sorted(want)
     spots = sorted({*ks, *((a + b) / 2 for a, b in zip(ks, ks[1:], strict=False))})[:12]
     top = max(abs(float(k[1])) for k in want.values()) + 1e-6
     off = max(abs(float(read_input(tool, input_id, f)) - ease.evaluate(want, f)) for f in spots)
+    if off > 0.01 * top + 1e-4:  # Fusion may still be busy with the change
+        time.sleep(0.3)
+        off = max(abs(float(read_input(tool, input_id, f)) - ease.evaluate(want, f)) for f in spots)
     good = values and handles and off <= 0.01 * top + 1e-4
     return {"keys": len(want), "values": "verified" if values else "mismatch", "handles": "verified" if handles else "mismatch", "curve_error": round(off / top, 5), "spline": named(sp), "status": "verified" if good else "mismatch"}
 
@@ -340,7 +353,7 @@ def build(c: Ctx, comp: Any, spec: dict[str, Any], group: Any) -> dict[str, Any]
         for n in spec["nodes"]:
             if n["name"] in tools and n["inputs"]:
                 t = tools[n["name"]]
-                todo = n["inputs"] if n["new"] else {i: v for i, v in n["inputs"].items() if isinstance(v, dict) or not same(v, read_input(t, i))}
+                todo = n["inputs"] if n["new"] else {i: v for i, v in n["inputs"].items() if isinstance(v, dict) or not same_value(v, read_input(t, i))}
                 if todo:
                     res["inputs"][n["name"]] = put_inputs(c, t, todo, n["name"])
         for m in spec["modifiers"]:
@@ -379,7 +392,7 @@ def build(c: Ctx, comp: Any, spec: dict[str, Any], group: Any) -> dict[str, Any]
             if name in tools:
                 tools[name].Delete()
     for part, found in (("connection", res["connections"]), ("keys", res["keys"]), *((name, r) for name, r in res["inputs"].items())):
-        bad += [f"{part} {i}: {r['status']}" + (f" (it is {r['now']} now)" if "now" in r else "") for i, r in found.items() if r["status"] not in ("verified", "unverifiable")]
+        bad += [f"{part} {i}: {r['status']}" + (f" (it is {r['now']} now)" if "now" in r else f" ({ {k: v for k, v in r.items() if k != 'status'} })" if part == "keys" else "") for i, r in found.items() if r["status"] not in ("verified", "unverifiable")]
     after = {n: str(reg_id(t)) for n, t in tools_of(comp).items()}
     bad += [f"{n['name']} is not there" for n in spec["nodes"] if n["new"] and after.get(n["name"]) != n["type"]]
     return {"added": sorted(set(after) - before), "tools": after, "results": res, "problems": bad, "status": "verified" if not bad else "mismatch"}
