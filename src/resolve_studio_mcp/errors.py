@@ -24,6 +24,7 @@ FIXES: dict[str, str] = {
     "CONFIRMATION_REQUIRED": "Show the plan to the user and, if they agree, repeat the same call with dry_run=false and confirm_token.",
     "TOKEN_INVALID": "Run the call again with dry_run=true to get a new confirm_token.",
     "PLAN_MISMATCH": "Run the call again with dry_run=true, because the request or the timeline changed since the plan was made.",
+    "SESSION_ENDED": "Start a new work session with begin_work_session, or make the change with a dry run.",
     "TIMELINE_REQUIRED": "Pass timeline with a handle (tl:...) from list_timelines.",
     "WRONG_TIMELINE": "Pass the handle of the timeline that holds these clips.",
     "TRAP": "Read the known limitation, and pass acknowledge_trap=true only if the user accepts it.",
@@ -46,6 +47,7 @@ FIXES: dict[str, str] = {
 RETRYABLE = {"RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE", "RESOLVE_BUSY", "TIMEOUT", "UI_NOT_FOREGROUND", "PLAN_MISMATCH", "TOKEN_INVALID"}
 # the request was stopped by a rule, not by a fault
 BLOCKED = {
+    "SESSION_ENDED",
     "CONFIRMATION_REQUIRED",
     "NOT_APPROVED",
     "TOKEN_INVALID",

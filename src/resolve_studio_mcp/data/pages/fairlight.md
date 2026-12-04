@@ -3,7 +3,7 @@ Toolset: fairlight (volume and pan are in edit).
 
 | What | Tool |
 |---|---|
-| Tracks, voice isolation, loudness modes, presets | `get_audio timeline='current'` |
+| Tracks, voice isolation, loudness modes, presets | `get_audio timeline='tl:...'` |
 | Volume -100 to +30 dB, pan, pitch | `set_item items=['ti:...'] properties={...}` with AudioVolume, AudioPan, AudioPitchSemiTones |
 | Measure loudness and peak | `measure_audio item='ti:...' standard='EBU R128'` |
 | Voice isolation on clips or a track | `edit_audio action='voice_isolation' track=1 amount=60` |

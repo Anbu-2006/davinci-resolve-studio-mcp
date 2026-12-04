@@ -376,7 +376,7 @@ def get_markers(
     return {"target": target, "markers": [{"frame": int(float(f)), **c.json(m)} for f, m in sorted(marks.items(), key=lambda kv: float(kv[0]))]}
 
 
-@tool("media", "edit", destructive=True)
+@tool("media", "edit", destructive=True, session=True)
 def edit_markers(
     c: Ctx,
     action: Literal["add", "delete_frames", "delete_color", "delete_custom_data", "set_custom_data"],

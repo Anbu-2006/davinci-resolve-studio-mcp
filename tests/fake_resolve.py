@@ -13,7 +13,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageDraw
+
+from .fake_fusion import Comp
 
 SHAPE: dict[str, Any] = json.loads((Path(__file__).parent / "fixtures" / "api_shape.json").read_text(encoding="utf-8"))
 CONSTANTS = {name: float(i) for i, name in enumerate(SHAPE["_constants"], 1)}
@@ -145,9 +147,29 @@ class Flagged(Fake):
         return self.state.get(("ClipColor", ()), "")
 
 
-def frame_picture(opts: dict[str, Any]) -> dict[str, Any]:
-    Image.new("RGB", (320, 180), (200, 30, 30)).save(opts["filePath"])
-    return {"success": True, "error": "", "width": 320, "height": 180}
+def frame_picture(opts: dict[str, Any], img: Image.Image | None = None) -> dict[str, Any]:
+    img = img or Image.new("RGB", (320, 180), (200, 30, 30))
+    img.save(opts["filePath"], quality=95)
+    return {"success": True, "error": "", "width": img.width, "height": img.height}
+
+
+def picture_of(tl: Timeline, frame: int, opts: dict[str, Any]) -> Image.Image:
+    """A very simple picture of a timeline: a color per clip of the lowest track, then the titles above it."""
+    edge = min(int(opts.get("maxDimension") or 320), 960)
+    w, h = (edge, edge * 9 // 16) if int(tl.settings.get("timelineResolutionWidth", 1920)) >= int(tl.settings.get("timelineResolutionHeight", 1080)) else (edge * 9 // 16, edge)
+    img = Image.new("RGB", (w, h), (0, 0, 0))
+    if isinstance(frame, list):  # thumbnails: the first one is enough
+        frame = int(frame[0]) if frame else 0
+    at = tl.GetStartFrame() + frame
+    for lane in tl.tracks["video"]:
+        for i in lane:
+            if i.start <= at < i.start + i.frames and i.state.get(("ClipEnabled", ()), True):
+                if i.clip is not None:
+                    shade = 60 + sum(map(ord, i.name)) % 120
+                    ImageDraw.Draw(img).rectangle([0, 0, w, h], fill=(shade, 30, 30))
+                for comp in i.comps.values():
+                    comp.draw(img, at - i.start)
+    return img
 
 
 class Clip(Marked, Flagged):
@@ -604,10 +626,29 @@ class Timeline(Marked):
                 i.frames = at - i.start
             elif i.start >= at:
                 i.start += frames
+        marks = self.state.get("inout")
+        if marks:  # in and out marks set the length, as measured on 21.2.0.6
+            frames = marks["video"]["out"] - marks["video"]["in"] + 1
         it = Item(self.app_, name, at, frames, None, ("video", 1))
+        for comp in it.comps.values():
+            comp.length = frames
+            for t in [x for x in comp.tools if x.ID == "MediaIn"]:
+                t.Delete()
         lane.append(it)
         lane.sort(key=lambda x: x.start)
         return it
+
+    def GetMarkInOut(self) -> dict[str, Any]:
+        return dict(self.state.get("inout") or {})
+
+    def SetMarkInOut(self, i: int, o: int, kind: str = "all") -> bool:
+        both = {k: {"in": i, "out": o} for k in ("video", "audio")}
+        self.state["inout"] = both if kind == "all" else {**(self.state.get("inout") or {}), kind: {"in": i, "out": o}}
+        return True
+
+    def ClearMarkInOut(self, kind: str = "all") -> bool:
+        self.state["inout"] = None
+        return True
 
     def InsertTitleIntoTimeline(self, n: str) -> Item | None:
         return self._insert(n) if n != "No Such Title" else None
@@ -625,13 +666,15 @@ class Timeline(Marked):
         if n.startswith("RSMCP "):  # one macro with published inputs, the tools inside are hidden
             comp.AddTool("RSMCP_" + n[6:].replace(" ", ""))
         else:
-            comp.AddTool("TextPlus")
+            text = comp.AddTool("TextPlus")
+            text.attrs["TOOLS_Name"] = "Template"
+            comp.FindTool("MediaOut1").ConnectInput("Input", text)
+            text.vals["StyledText"] = "Custom Title"
         return it
 
     def DuplicateTimeline(self, name: str) -> Timeline:
         t = Timeline(self.app_, name)
-        for lane in self.tracks["video"]:
-            t.tracks["video"][0] += [Item(self.app_, i.name, i.start, i.frames, i.clip, ("video", 1)) for i in lane]
+        t.tracks["video"] = [[Item(self.app_, i.name, i.start, i.frames, i.clip, ("video", n)) for i in lane] for n, lane in enumerate(self.tracks["video"], 1)]
         self.app_.project.timelines.append(t)
         self.app_.project.current = t
         return t
@@ -659,7 +702,7 @@ class Timeline(Marked):
         return ["EBU R128", "Sample Peak Program"]
 
     def ExportFrame(self, f: int, opts: dict[str, Any] | None = None) -> dict[str, Any]:
-        return frame_picture(opts or {})
+        return frame_picture(opts, picture_of(self, f, opts))
 
     ExportThumbnails = ExportFrame
 
@@ -1237,102 +1280,3 @@ class App(Fake):
         manager = type("Manager", (), {"GetActions": lambda s: acts})()
         comp = lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]  # noqa: E731
         return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager, "FindReg": lambda s, x: x == "PerturbNumber"})()
-
-
-# ------------------------------------------------------------------------------------------- Fusion
-class FInput:
-    def __init__(self, tool: FTool, name: str) -> None:
-        self.tool, self.name = tool, name
-
-    def GetConnectedOutput(self) -> Any:
-        src = self.tool.links.get(self.name)
-        return type("Out", (), {"GetTool": lambda s: src})() if src else None
-
-    def GetAttrs(self) -> dict[str, str]:
-        return {"INPS_ID": self.name, "INPS_Name": self.name, "INPS_DataType": "Number"}
-
-    def SetExpression(self, text: str | None) -> None:
-        self.tool.expressions[self.name] = text
-
-    def GetExpression(self) -> str | None:
-        return self.tool.expressions.get(self.name)
-
-
-class FTool:
-    def __init__(self, comp: Comp, reg: str) -> None:
-        self.comp, self.vals, self.keys, self.links = comp, {}, {}, {}
-        self.expressions: dict[str, str | None] = {}
-        self.attrs = {"TOOLS_Name": f"{reg}{sum(t.attrs['TOOLS_RegID'] == reg for t in comp.tools) + 1}", "TOOLS_RegID": reg}
-
-    def GetAttrs(self) -> dict[str, str]:
-        return dict(self.attrs)
-
-    def SetAttrs(self, a: dict[str, str]) -> None:
-        self.attrs.update(a)
-
-    def SetInput(self, i: str, v: Any, t: float | None = None) -> None:
-        if i != "Misspelled":  # Fusion ignores unknown ids without an error
-            (self.vals if t is None else self.keys.setdefault(i, {}))[i if t is None else t] = v
-
-    def GetInput(self, i: str, t: float | None = None) -> Any:
-        return self.vals.get(i) if t is None else self.keys.get(i, {}).get(t)
-
-    def GetInputList(self) -> dict[int, FInput]:
-        return {1: FInput(self, "Size"), 2: FInput(self, "StyledText")}
-
-    def AddModifier(self, i: str, m: str) -> bool:
-        if m == "Shake":
-            self.comp.AddTool("Shake")
-        return True
-
-    def GetKeyFrames(self) -> dict[int, float]:
-        return {1: 0.0}
-
-    def ConnectInput(self, i: str, src: Any) -> bool:
-        self.links[i] = src
-        setattr(self, i, FInput(self, i))
-        return True
-
-    def Delete(self) -> None:
-        self.comp.tools.remove(self)
-
-
-class Comp:
-    def __init__(self) -> None:
-        self.tools: list[FTool] = []
-        self.ran: list[str] = []
-        self.locked = False
-        self.AddTool("MediaOut").ConnectInput("Input", self.AddTool("MediaIn"))  # as in a new composition
-
-    def Lock(self) -> None:
-        self.locked = True
-
-    def Unlock(self) -> None:
-        self.locked = False
-
-    def AddTool(self, reg: str, *a: Any) -> FTool:
-        if reg == "Loader" and not self.locked:
-            raise AssertionError("a file window would open and block Resolve")
-        self.tools.append(FTool(self, reg))
-        return self.tools[-1]
-
-    def GetToolList(self, selected: bool) -> dict[int, FTool]:
-        return dict(enumerate(self.tools, 1))
-
-    def DoAction(self, action: str, args: dict[str, Any]) -> Any:
-        if action == "AddTool":
-            return {"tool": self.AddTool(args["id"])}
-        if action == "AddSetting":
-            return {"tool": self.AddTool("Glow")}
-        if action == "Comp_Undo":
-            self.tools.pop()
-            return {}
-        return {} if action == "View_Show" else False  # False for an action that does not work here, as measured on 21.2.0.6
-
-    def Execute(self, code: str) -> str:
-        self.ran.append(code)
-        if "AddTool" in code:  # the script runs a moment later, as measured
-            import threading
-
-            threading.Timer(0.4, lambda: self.AddTool("Blur")).start()
-        return "ok"

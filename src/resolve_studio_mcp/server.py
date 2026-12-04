@@ -32,7 +32,7 @@ from pydantic import AnyUrl, ValidationError
 from . import __version__, approval, bootstrap, docpages, knowledge, prompts, registry, search, versions
 from .config import TOOLSETS, Config
 from .engine import Ctx, Runtime
-from .errors import BLOCKED, NeedsConfirmation, ResolveError
+from .errors import BLOCKED, NeedsConfirmation, ResolveError, need
 from .handles import track_items, walk_folders
 from .outputs import OUTPUTS
 from .plans import PlanStop, checksum
@@ -46,7 +46,7 @@ VIEW_TOOLS = {"open_page", "playhead", "activate_toolset"}  # change what you se
 # Apps that load tools only when needed should always have these.
 ALWAYS = ("status", "capabilities", "guide", "state_snapshot", "edit_plan")
 # Tools with many options: their examples are in the description and in the schema.
-SHOW_EXAMPLES = ("edit_plan", "set_grade", "insert_element", "render_timeline", "keyboard_command", "ui_screen", "external_render")
+SHOW_EXAMPLES = ("edit_plan", "set_grade", "place_title", "render_timeline", "keyboard_command", "ui_screen", "external_render")
 
 
 def describe(spec: registry.ToolSpec) -> str:
@@ -228,19 +228,20 @@ class ResolveServer(FastMCP):
         return new
 
     async def activate(self, toolset: str) -> dict[str, Any]:
-        self.toolsets.add(toolset)
+        names = [n for n in toolset.split(",") if n]
+        self.toolsets.update(names)
         new = self._load_tools()
         if new:
             try:
                 await self.get_context().session.send_tool_list_changed()
             except Exception:  # noqa: BLE001 - some apps only read the list once
                 log.debug("tool list change not delivered", exc_info=True)
-        spec = [s for s in registry.load_all().values() if toolset in s.toolsets]
+        spec = [s for s in registry.load_all().values() if set(names) & set(s.toolsets)]
         return {
-            "toolset": toolset,
+            "toolsets": names,
             "new_tools": new,
             "tools": {s.name: " ".join((s.fn.__doc__ or "").split())[:140] for s in spec if s.name in self.specs},
-            "note": "If your app does not show the new tools, restart it with RESOLVE_STUDIO_MCP_TOOLSETS=core,edit," + toolset + ".",
+            "note": "If your app does not show the new tools, restart it with RESOLVE_STUDIO_MCP_TOOLSETS=core,edit," + ",".join(names) + ".",
         }
 
     async def list_tools(self) -> list[Any]:
@@ -353,10 +354,20 @@ class ResolveServer(FastMCP):
         own = set(inspect.signature(spec.fn).parameters)
         args = {k: v for k, v in kwargs.items() if k not in registry.CONTROL or k in own}
         two_steps = spec.write and not spec.tokenless
+        work = None
+        if kwargs.get("session") and "session" not in own:
+            try:
+                work = rt.sessions.get(str(kwargs["session"]))
+                work.usable()
+            except ResolveError as exc:
+                return failure(exc, execution_id)
+            two_steps = False
         dry_run, token = bool(kwargs.get("dry_run", True)), str(kwargs.get("confirm_token") or "") if two_steps else ""
         pin = str(args.get("timeline") or "") if spec.write else ""
         if pin == "current":
             pin = ""
+        if work is not None and not pin and len(work.timelines) == 1:
+            pin = f"tl:{next(iter(work.timelines))}"
         if "timeline" not in own:
             args.pop("timeline", None)
         ctxs: list[Ctx] = []
@@ -380,13 +391,20 @@ class ResolveServer(FastMCP):
                     plan=planning,
                     pin=(on or pin) if write else "",
                     acknowledge=bool(kwargs.get("acknowledge_trap")),
+                    session=work if write else None,
                 )
+                if c.session is not None:
+                    need(c.pinned is not None, "TIMELINE_REQUIRED", "A change in a work session needs the timeline's handle.")
+                    c.session.before(c)
                 if claim is not None and not seen.get("matched"):
                     rt.tokens.match(claim, check(c))
                     seen["matched"] = True
                 ctxs.append(c)
                 try:
-                    return fn(c)
+                    out = fn(c)
+                    if c.session is not None:
+                        c.session.after(c, spec.name, args, out, c.snapshot)
+                    return out
                 except (PlanStop, NeedsConfirmation) as exc:
                     if two_steps:
                         # the state is measured here, in the same moment as the plan is made
@@ -458,6 +476,10 @@ class ResolveServer(FastMCP):
             else:
                 result = await run(lambda c: spec.fn(c, **call_args), write=spec.write)
         except (PlanStop, NeedsConfirmation) as exc:
+            if work is not None:
+                trace("blocked", None, facts().get("changes", []), "CONFIRMATION_REQUIRED")
+                err = ResolveError("CONFIRMATION_REQUIRED", "A work session does not cover this: it deletes, overwrites or installs something.", "Make this change without session: first a dry run, then with its confirm_token.", preview=getattr(exc, "extra", {}).get("preview"))
+                return failure(err, execution_id, **facts())
             plan = exc.details if isinstance(exc, PlanStop) else exc.extra.get("preview", {})
             new_token = rt.tokens.issue(seen.get("checksum", ""), bool(seen.get("destructive")))
             more = {

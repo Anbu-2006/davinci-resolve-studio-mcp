@@ -88,6 +88,7 @@ class Config:
     allow_launch: bool = False  # start_resolve
     enable_network: bool = False  # fetch_media, stock, model downloads
     enable_diag: bool = False  # slow_echo
+    session_projects: list[str] = field(default_factory=lambda: ["MCP_TEST"])  # where work sessions are allowed
     youtube_channels: list[str] = field(default_factory=list)  # the user's own channels
     call_timeout: float = 30.0
     output_dir: Path = field(default_factory=default_output_dir)
@@ -108,6 +109,7 @@ class Config:
             allow_launch=_flag("ALLOW_LAUNCH"),
             enable_network=_flag("ENABLE_NETWORK"),
             enable_diag=_flag("ENABLE_DIAG"),
+            session_projects=_list(_env("SESSION_PROJECTS")) or ["MCP_TEST"],
             youtube_channels=_list(_env("YOUTUBE_CHANNELS")),
             call_timeout=_float("CALL_TIMEOUT", 30.0),
             output_dir=Path(_env("OUTPUT_DIR")) if _env("OUTPUT_DIR") else default_output_dir(),

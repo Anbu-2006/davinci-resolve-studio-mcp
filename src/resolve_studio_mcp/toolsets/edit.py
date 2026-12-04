@@ -234,7 +234,7 @@ def manage_timeline(
     return {"marks": c.json(c.api(tl, "Timeline.GetMarkInOut"))}
 
 
-@tool("edit", write=True, timeout=180)
+@tool("edit", write=True, timeout=180, session=True)
 def append_clips(
     c: Ctx,
     clips: Annotated[
@@ -304,7 +304,7 @@ def append_clips(
     }
 
 
-@tool("edit", destructive=True)
+@tool("edit", destructive=True, session=True)
 def manage_tracks(
     c: Ctx,
     action: Literal["add", "delete", "rename", "lock", "unlock", "enable", "disable"],
@@ -426,7 +426,7 @@ ENUM_PROPERTIES = {
 }
 
 
-@tool("edit", write=True)
+@tool("edit", write=True, session=True)
 def set_item(
     c: Ctx,
     items: ItemRefs,
@@ -635,7 +635,7 @@ def all_items(c: Ctx, tl: Any) -> list[tuple[str, int, Any]]:
     ]
 
 
-@tool("edit", write=True)
+@tool("edit", write=True, session=True)
 def insert_element(
     c: Ctx,
     kind: Literal["title", "fusion_title", "generator", "fusion_generator", "ofx_generator", "fusion_composition"],

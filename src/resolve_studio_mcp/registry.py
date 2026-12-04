@@ -45,6 +45,8 @@ LAYOUT: dict[str, tuple[str, ...]] = {
             "confirm_selftest",
             "client_diag",
             "slow_echo",
+            "begin_work_session",
+            "end_work_session",
         ),
         ("core",),
     ),
@@ -55,7 +57,7 @@ LAYOUT: dict[str, tuple[str, ...]] = {
             "get_item",
             "set_item",
             "arrange_items",
-            "insert_element",
+            "place_title",
             "clip_effects",
             "edit_markers",
             "analyze_timeline",
@@ -84,6 +86,7 @@ LAYOUT: dict[str, tuple[str, ...]] = {
         ),
         ("media",),
     ),
+    "insert_element": ("media",),  # place_title does the same, exactly
     "list_media": ("media",),
     "get_clip": ("media",),
 }
@@ -104,10 +107,13 @@ class ToolSpec:
     title: str = ""
     methods: frozenset[str] = field(default_factory=frozenset)
     tokenless: bool = False  # makes its own plan and token (edit_plan) or changes only the server (activate_toolset)
+    session: bool = False  # harmless and easy to take back: may run in one call inside a work session
 
     @property
     def on_timeline(self) -> bool:
         """Can change a timeline, so it needs the timeline's handle."""
+        if self.name in ("begin_work_session", "end_work_session"):  # they name their timelines themselves
+            return False
         has = any(m.startswith(("Timeline.", "TimelineItem.", "Graph.", "Effect.")) for m in self.methods)
         return self.write and (has or "timeline" in inspect.signature(self.fn).parameters)
 
@@ -123,6 +129,7 @@ def tool(
     timeout: float | None = None,
     title: str = "",
     tokenless: bool = False,
+    session: bool = False,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     def wrap(fn: Callable[..., Any]) -> Callable[..., Any]:
         name = fn.__name__
@@ -141,6 +148,7 @@ def tool(
             timeout,
             title or name.replace("_", " ").capitalize(),
             tokenless=tokenless,
+            session=session,
         )
         return fn
 
@@ -167,7 +175,9 @@ def load_all() -> dict[str, ToolSpec]:
         plan,
         planparts,
         render,
+        session,
         templates,
+        titles,
         ui,
         vision,
         workflow,
@@ -259,7 +269,8 @@ DRY_RUN = Annotated[bool, Field(description="true: only show the plan and get a 
 TOKEN = Annotated[str, Field(description="From the dry run of exactly this call. Works once, for five minutes.")]
 TRAP = Annotated[bool, Field(description="Only if the user accepted the known problem named in the error TRAP.")]
 FORMAT = Annotated[Literal["concise", "detailed"], Field(description="concise leaves out empty values and shortens long lists.")]
-CONTROL = ("dry_run", "confirm_token", "acknowledge_trap", "response_format")
+SESSION = Annotated[str, Field(description="Id from begin_work_session: the change runs at once, without a dry run.")]
+CONTROL = ("dry_run", "confirm_token", "acknowledge_trap", "response_format", "session")
 
 
 def signature_without_ctx(
@@ -277,6 +288,8 @@ def signature_without_ctx(
         if spec.write and not spec.tokenless:
             typed.append(inspect.Parameter("dry_run", kw, default=True, annotation=DRY_RUN))
             typed.append(inspect.Parameter("confirm_token", kw, default="", annotation=TOKEN))
+            if spec.session:
+                typed.append(inspect.Parameter("session", kw, default="", annotation=SESSION))
             if acknowledge:
                 typed.append(inspect.Parameter("acknowledge_trap", kw, default=False, annotation=TRAP))
         if not spec.write:

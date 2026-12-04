@@ -107,8 +107,13 @@ def server_command() -> list[str]:
     return [str(Path(found).absolute())] if found else [sys.executable, "-m", "resolve_studio_mcp.server"]
 
 
-def server_env(projects: str, toolsets: str) -> dict[str, str]:
-    return {"RESOLVE_STUDIO_MCP_PROJECTS": projects, "RESOLVE_STUDIO_MCP_TOOLSETS": toolsets}
+def server_env(projects: str, toolsets: str, output_dir: str = "", diag: bool = False) -> dict[str, str]:
+    env = {"RESOLVE_STUDIO_MCP_PROJECTS": projects, "RESOLVE_STUDIO_MCP_TOOLSETS": toolsets}
+    if output_dir:
+        env["RESOLVE_STUDIO_MCP_OUTPUT_DIR"] = output_dir
+    if diag:
+        env["RESOLVE_STUDIO_MCP_ENABLE_DIAG"] = "1"
+    return env
 
 
 def entry(command: list[str], env: dict[str, str]) -> dict[str, Any]:
@@ -367,6 +372,8 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
     ap = argparse.ArgumentParser(prog="resolve-studio-mcp-setup", description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--projects", default="", help="projects the AI may change, comma separated (for example MCP_TEST); * = all")
     ap.add_argument("--toolsets", default=",".join(DEFAULT_TOOLSETS), help=f"from: {', '.join(TOOLSETS)}; or all")
+    ap.add_argument("--output-dir", default="", help="folder for renders, exports and pictures; it is made if it is not there")
+    ap.add_argument("--diag", action="store_true", help="also offer slow_echo, a test of how long the app waits")
     ap.add_argument("--install-claude-desktop", action="store_true", help="add the server to the Claude desktop app (asks first, makes a backup)")
     ap.add_argument("--install-claude-code", action="store_true", help="add the server to Claude Code (asks first, makes a backup)")
     ap.add_argument("--claude-desktop-config", type=Path, help="settings file of the Claude desktop app, if the found one is wrong")
@@ -399,7 +406,10 @@ def main(argv: list[str] | None = None, ask: Callable[[str], str] = input) -> in
         except (OSError, SyntaxError) as exc:
             report["index"] = {"error": str(exc)}
     report["verdict"] = verdict(report["checks"], None if args.no_probe else probe())
-    command, env = server_command(), server_env(args.projects, toolsets)
+    folder = str(Path(args.output_dir).expanduser().absolute()) if args.output_dir else ""
+    if folder and (args.install_claude_desktop or args.install_claude_code):
+        Path(folder).mkdir(parents=True, exist_ok=True)
+    command, env = server_command(), server_env(args.projects, toolsets, folder, args.diag)
     report["clients"] = client_settings(command, env)
 
     if args.json:

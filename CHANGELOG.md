@@ -4,6 +4,10 @@
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.
 - **Approvals.** If an app cannot ask you, a window on your computer does. Clicks made by a program do not count. No answer in 120 s means no.
   The old setting that let the AI pass on your words (`RESOLVE_STUDIO_MCP_CHAT_APPROVALS`) is gone.
+- **Fewer calls.** `begin_work_session` asks you once, then titles, Fusion graphics and keys need one call each on a copy of your timeline.
+  `place_title` puts a title on an exact track, at an exact start, with an exact length (also longer than 5 s), and checks that no other clip moved.
+  `batch` takes many steps, also all-or-nothing. `activate_toolset` loads several groups at once.
+- **Right target.** Fusion compositions have handles (`fc:...`). A guess with `current` comes with a warning.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,

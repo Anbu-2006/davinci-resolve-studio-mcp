@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
+import json
 import os
 import platform
 import re
 import shutil
 import time
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -15,22 +18,77 @@ from pydantic import Field
 
 from ..engine import Ctx
 from ..errors import ResolveError, need
+from ..handles import uid
 from ..registry import tool
 from ..serialize import page as paginate
+from ..sessions import comp_print
 from .common import GRADED, AsyncCtx, Confirm, missing
 from .fusion_ops import plain, read_input, reg_id, set_inputs, tool_named, tools_of, write_input
 
 Where = Annotated[
-    str, Field(description="Timeline clip or photo handle; 'current' = clip under the playhead; 'page' = the comp open on the Fusion page")
+    str,
+    Field(
+        description=(
+            "Composition handle (fc:... from place_title or get_fusion), or timeline clip or photo handle (ti:..., pai:...); 'page' = the comp open on "
+            "the Fusion page. 'current' (clip under the playhead) only if the user asks for exactly that clip"
+        )
+    ),
 ]
 NAMESPACE = "resolve-studio-mcp"
+
+
+def clip_of(c: Ctx, item: str) -> tuple[Any, str]:
+    """(clip, kind). A composition handle names its clip, too. 'current' is a guess, so it comes with a warning."""
+    need(item, "BAD_ARGUMENTS", "Which clip? Give its handle (ti:... or fc:...).", "place_title and get_timeline give the handles.")
+    if item.startswith("fc:"):
+        item = "ti:" + item[3:].partition(":")[0]
+    if item == "current":
+        c.warnings.append("'current' is the clip under the playhead. That may be another clip than you think: use handles.")
+    return c.any(item, GRADED)
+
+
+def comp_handle(c: Ctx, it: Any, comp: str = "", kind: str = "TimelineItem") -> str:
+    """fc:<clip>:<name of the composition>"""
+    names = list(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind) or [])
+    name = comp if comp and not comp.isdigit() else names[int(comp or 1) - 1] if len(names) >= int(comp or 1) else ""
+    return f"fc:{uid(it)}:{name}"
+
+
+def touched(c: Ctx, handle: str, comp: Any) -> Any:
+    """Remember which compositions a call uses; in a work session, check that nobody else changed them."""
+    if c.session is not None and handle not in c.comps:  # later in the same call it is our own change
+        c.session.comp(handle, comp)
+    c.comps[handle] = comp
+    if c.atomic and handle not in c.groups:
+        c.prints[handle] = json.dumps(comp_print(comp), default=str)
+        comp.StartUndo("RSMCP batch")
+        c.groups[handle] = comp
+    return comp
+
+
+@contextlib.contextmanager
+def undo_group(c: Ctx, comp: Any, name: str) -> Iterator[None]:
+    """One step for Ctrl+Z. Inside an atomic batch the batch's own group is enough."""
+    if c.groups:
+        yield
+        return
+    comp.StartUndo(name)
+    try:
+        yield
+    finally:
+        comp.EndUndo(True)
 
 
 def comp_of(c: Ctx, item: str, comp: str = "", effect: int = 0) -> Any:
     if item == "page":
         fusion = c.api(c.app, "Resolve.Fusion")
         return need(fusion and fusion.GetCurrentComp(), "NOT_FOUND", "No composition is open.", "Open the Fusion page on a clip first.")
-    it, kind = c.any(item, GRADED)
+    if item.startswith("fc:"):
+        u, _, name = item[3:].partition(":")
+        it, kind = c.any(f"ti:{u}", GRADED)
+        found = c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompByName", name, kind=kind)
+        return touched(c, item, need(found, "NOT_FOUND", f"This clip has no composition '{name}' any more.", "Look with get_fusion."))
+    it, kind = clip_of(c, item)
     if effect:
         found = c.api(it, "TimelineItem|PhotoAlbumItem.GetEffects", "fusion", kind=kind) or []
         need(1 <= effect <= len(found), "NOT_FOUND", f"There is no Fusion effect number {effect} on this clip.")
@@ -39,13 +97,14 @@ def comp_of(c: Ctx, item: str, comp: str = "", effect: int = 0) -> Any:
         got = c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompByName", comp, kind=kind)
     else:
         got = c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompByIndex", int(comp or 1), kind=kind)
-    return need(got, "NOT_FOUND", "This clip has no such Fusion composition.", "Add one with fusion_comps action=add.")
+    need(got, "NOT_FOUND", "This clip has no such Fusion composition.", "Add one with fusion_comps action=add.")
+    return touched(c, comp_handle(c, it, comp, kind), got) if kind == "TimelineItem" else got
 
 
 @tool("fusion")
 def get_fusion(
     c: Ctx,
-    item: Where = "current",
+    item: Where = "",
     comp: Annotated[str, Field(description="Composition name or number; empty = the first")] = "",
     effect: Annotated[int, Field(description="Look inside Fusion effect number N instead of a composition")] = 0,
     tool_name: Annotated[str, Field(description="Also list the inputs of this tool with their values")] = "",
@@ -57,7 +116,7 @@ def get_fusion(
     """Look inside Fusion: the compositions of a clip, the tools in one of them, and the inputs and values of a tool."""
     out: dict[str, Any] = {}
     if item != "page":
-        it, kind = c.any(item, GRADED)
+        it, kind = clip_of(c, item)
         out = {
             **(c.ref(it, kind) or {}),
             "comps": c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind),
@@ -66,6 +125,7 @@ def get_fusion(
         if not effect and not out["comp_count"]:
             return out
     cp = comp_of(c, item, comp, effect)
+    out["comp"] = next(iter(c.comps), None)
     tools = tools_of(cp)
     out["tools"] = [{"name": n, "id": reg_id(t)} for n, t in tools.items()]
     if tool_name:
@@ -82,11 +142,11 @@ def get_fusion(
     return out
 
 
-@tool("fusion", destructive=True)
+@tool("fusion", destructive=True, session=True)
 def fusion_comps(
     c: Ctx,
     action: Literal["add", "import", "export", "load", "rename", "delete"],
-    item: Where = "current",
+    item: Where = "",
     name: Annotated[str, Field(description="Composition name for load, rename and delete")] = "",
     new_name: str = "",
     path: Annotated[str, Field(description=".comp or .setting file for import and export")] = "",
@@ -95,10 +155,12 @@ def fusion_comps(
 ) -> dict[str, Any]:
     """Fusion compositions of a timeline clip or photo: add an empty one, import or export a .comp file, load (make active), rename or
     delete. Deleting needs the user's agreement. Only import files you trust: compositions can contain scripts."""
-    it, kind = c.any(item, GRADED)
+    it, kind = clip_of(c, item)
     before = int(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompCount", kind=kind) or 0)
     if action == "add":
         need(c.api(it, "TimelineItem|PhotoAlbumItem.AddFusionComp", kind=kind), "CALL_FAILED", "The composition was not added.")
+        names = list(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind) or [])
+        return {"comp": comp_handle(c, it, names[-1], kind) if names else None, "comps": names, "count_before": before, "count_now": len(names), "verify": "verified" if len(names) == before + 1 else "mismatch"}
     elif action == "import":
         missing(path=path)
         need(Path(path).is_file(), "NOT_FOUND", f"There is no file {path}.")
@@ -148,11 +210,11 @@ def registered(c: Ctx, tool_id: str) -> bool:
     return bool(fusion and fusion.FindReg(tool_id))
 
 
-@tool("fusion", destructive=True)
+@tool("fusion", destructive=True, session=True)
 def edit_fusion(
     c: Ctx,
     op: Literal["add_tool", "delete_tool", "rename_tool", "set_inputs", "connect", "disconnect", "keyframes"],
-    item: Where = "current",
+    item: Where = "",
     comp: str = "",
     effect: int = 0,
     tool_id: Annotated[str, Field(description="add_tool: script ID such as TextPlus, Merge, Transform, Blur (see fusion_tools)")] = "",
@@ -319,7 +381,7 @@ def fusion_action(
     query: str = "",
     action: Annotated[str, Field(description="run: an action from op=list, e.g. Comp_Undo")] = "",
     args: Annotated[dict[str, Any] | None, Field(description="run: plain values the action takes, e.g. {id: 'Glow'} for AddTool")] = None,
-    item: Where = "current",
+    item: Where = "",
     comp: str = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
@@ -386,14 +448,14 @@ def safe_expression(text: str) -> str:
     return text
 
 
-@tool("fusion", write=True)
+@tool("fusion", write=True, session=True)
 def fusion_call(
     c: Ctx,
     method: Annotated[str, Field(description="For example SetExpression, GetExpression, GetKeyFrames, AddModifier, SetActiveTool")],
     tool_name: Annotated[str, Field(description="Tool in the composition; empty = the composition itself")] = "",
     input_id: Annotated[str, Field(description="Input of the tool, e.g. Angle; for methods of an input")] = "",
     args: Annotated[list[Any], Field(description="Plain values in order. SetExpression: ['sin(time/10)'], empty text removes it. AddModifier: ['Angle', 'Shake']")] = [],  # noqa: B006
-    item: Where = "current",
+    item: Where = "",
     comp: str = "",
 ) -> dict[str, Any]:
     """Call a Fusion scripting method on a composition, a tool or an input: expressions, modifiers, key frames. Only a fixed list of

@@ -771,6 +771,61 @@
    "what": "The answer is None while the project window or a dialog is open (measured on 21.2.0.6).",
    "workaround": "Close the dialog, or open a page.",
    "handled": "status shows an empty page."
+  },
+  {
+   "id": "title-goes-to-v1",
+   "applies_to": "Timeline.InsertFusionTitleIntoTimeline",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "A title always goes to V1 at the playhead, cuts the clip there and pushes later clips. A new track above or a switched-off V1 changes nothing. With the other tracks locked Resolve refuses.",
+   "workaround": "Insert after the last clip and move it.",
+   "handled": "place_title does this and checks every other clip.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "title-longer",
+   "applies_to": "TimelineItem.SetRightOffset",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "A title cannot be made longer than it was inserted (5 s); the call returns False.",
+   "workaround": "Set in and out marks of the wanted length before inserting.",
+   "handled": "place_title does this and puts the old marks back.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "no-edit-keyframes",
+   "applies_to": "TimelineItem",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "Resolve 21.2.0.6 has no script access to keyframes of the Edit page (not in the API file, not in dir()).",
+   "workaround": "Animate in Fusion.",
+   "handled": "The motion tools use Fusion.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "fusion-undo-group",
+   "applies_to": "Composition undo",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "StartUndo and EndUndo are not in Blackmagic's reference, but a group of them is taken back as one step by the action Comp_Undo (measured).",
+   "workaround": "-",
+   "handled": "batch atomic uses it and compares the composition afterwards.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "fusion-autoconnect",
+   "applies_to": "Composition.AddTool",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "AddTool connects to the active tool, also with the flags switched off, if a position is given.",
+   "workaround": "Call SetActiveTool with nothing first.",
+   "handled": "The graph tools do this.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

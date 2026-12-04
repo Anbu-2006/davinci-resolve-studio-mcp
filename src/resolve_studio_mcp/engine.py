@@ -25,6 +25,7 @@ from .mediatools import Jobs
 from .plans import PlanStop, Tokens
 from .safety import Safety, crash_guard
 from .selftest import Seen
+from .sessions import Session, Sessions
 from .traps import Ledger
 from .validation import check_call
 from .versions import Store, fingerprint, structure
@@ -81,6 +82,7 @@ class Runtime:
         self.stock: dict[str, dict[str, Any]] = {}  # results of stock searches
         self.selftest = Seen(config.data_dir / "selftest.json")
         self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
+        self.sessions = Sessions(config.data_dir / "sessions")
         self.asking = False  # an approval window is open: no keys and no clicks
 
     @property
@@ -102,7 +104,7 @@ class Ctx:
     """One tool call, on the worker thread. Everything a tool needs from Resolve goes through here."""
 
     def __init__(
-        self, rt: Runtime, app: Any, *, write: bool = False, confirm: bool = False, plan: bool = False, pin: str = "", acknowledge: bool = False
+        self, rt: Runtime, app: Any, *, write: bool = False, confirm: bool = False, plan: bool = False, pin: str = "", acknowledge: bool = False, session: Session | None = None
     ) -> None:
         self.rt, self.app, self.write, self.confirm, self.planning, self.acknowledge = rt, app, write, confirm, plan, acknowledge
         self.warnings: list[str] = []
@@ -111,6 +113,13 @@ class Ctx:
         self.backup: str | None = None
         self.before: dict[str, Any] | None = None  # the pinned timeline before the first change
         self.snapshot: str | None = None
+        self.session = session
+        self.comps: dict[str, Any] = {}  # fc handle -> Fusion composition that this call touched
+        self.atomic = False  # batch: open an undo group in every composition that is used
+        self.groups: dict[str, Any] = {}  # compositions with an open undo group
+        self.prints: dict[str, str] = {}  # these compositions before the first step
+        self.made: set[str] = set()  # compositions that this call itself made
+        self.undo: list[tuple[str, Callable[[], Any]]] = []  # how to take this call back, last step last
         self._members: set[str] | None = None
         self._ready = False
         rt.enter()
@@ -267,7 +276,10 @@ class Ctx:
             kinds = (self.const("EXPORT_DRT"), self.const("EXPORT_NONE"))
         except ResolveError:
             kinds = (None, None)
-        self.snapshot, warning = self.rt.versions.take(self.pinned, "before a change", *kinds)
+        if self.session is not None and self.session.ops % self.session.every:  # in a work session only now and then
+            self._ready = True
+            return
+        self.snapshot, warning = self.rt.versions.take(self.pinned, "work session" if self.session else "before a change", *kinds, force=self.session is not None)
         if warning:
             self.warnings.append(warning)
         self._ready = True

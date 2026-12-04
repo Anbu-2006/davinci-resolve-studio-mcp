@@ -223,7 +223,7 @@ def test_reframe_in_a_plan(box: Any, tmp_path: Path) -> None:
     assert r["steps_not_ok"] == []
     comp = b.app.project.current.tracks["video"][0][0].comps["Composition 1"]
     zoom = next(t for t in comp.tools if t.attrs["TOOLS_Name"] == "RSMCPZoom")
-    assert zoom.keys["Size"] == {0.0: 1.0, 40.0: 1.5}
+    assert {f: zoom.GetInput("Size", f) for f in (0, 40)} == {0: 1.0, 40: 1.5}
 
 
 def test_diff_explain_schema_and_file(box: Any, tmp_path: Path) -> None:

@@ -30,6 +30,8 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("export_execution_report", {}),
     ("export_execution_report", {"format": "json"}),
     ("activate_toolset", {"toolset": "vision"}),
+    ("activate_toolset", {"profile": "motion"}),
+    *[("place_title", {"kind": k, "name": "Text+" if k == "fusion_title" else "Solid Color", "track": "new", "start": "10", "duration_frames": 20}) for k in ("fusion_title", "title", "fusion_composition", "generator", "fusion_generator")],
     ("async_jobs", {"job": "transcribe"}),
     ("get_page", {}),
     ("open_page", {"page": "color"}),
@@ -534,6 +536,8 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "begin_work_session",
+    "end_work_session",
     "plan_parts",
     "analyze",
     "fetch_media",
@@ -588,7 +592,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
-    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py"))
+    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py", "test_sessions.py"))
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
@@ -660,7 +664,7 @@ def test_fusion_building(box: Any, index: Any) -> None:
     assert (
         b.call("edit_fusion", op="keyframes", item=h, tool_name="T", input_id="Size", keys={"0": 1, "24": 2})["keys"]["24.0"]["status"] == "verified"
     )
-    assert b.call("get_fusion", item=h, tool_name="T", inputs=["Size"])["values"]["Size"] == 0.2
+    assert b.call("get_fusion", item=h, tool_name="T", inputs=["Size"])["values"]["Size"] == 1  # the curve wins over the fixed value
     assert b.call("edit_fusion", op="rename_tool", item=h, tool_name="M", new_name="M2")["renamed"]
     assert b.code("edit_fusion", op="delete_tool", item=h, tool_name="M2") == "CONFIRMATION_REQUIRED"
     assert b.call("edit_fusion", op="delete_tool", item=h, tool_name="M2", confirm=True)["deleted"]

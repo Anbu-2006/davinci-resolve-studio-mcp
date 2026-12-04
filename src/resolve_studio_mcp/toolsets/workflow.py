@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import versions
+from .. import opsrun, versions
 from ..config import TOOLSETS
 from ..engine import Ctx
 from ..errors import ResolveError, need
@@ -84,21 +84,29 @@ def find(
     return paginate([r for r in rows if q in json.dumps(r, default=str, ensure_ascii=False).lower()], limit, cursor)
 
 
-@tool("core", destructive=True, timeout=300)
+@tool("core", destructive=True, timeout=300, session=True)
 def batch(
     c: Ctx,
     calls: Annotated[
         list[dict[str, Any]],
         Field(
-            min_length=1,
             max_length=100,
             description=("[{object_path, method, args?}] as in the tool call. Use {'$result': 0} in args for the object an earlier call returned"),
         ),
-    ],
+    ] = [],  # noqa: B006
+    ops: Annotated[
+        list[dict[str, Any]],
+        Field(max_length=100, description="[{tool, args}]: steps with tools such as place_title, set_keys, edit_fusion. {'$result': [0, 'comp']} in args = a value from the answer of step 0"),
+    ] = [],  # noqa: B006
+    atomic: Annotated[bool, Field(description="ops: all or nothing. If one step fails, everything is taken back")] = False,
     stop_on_error: bool = True,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Several documented Resolve calls in order, with one dry run, one token, one backup and one snapshot for all of them."""
+    """Many steps in one call: several tool calls (ops), also all-or-nothing with one undo step, or several documented Resolve calls (calls). One dry
+    run, one token, one backup and one snapshot for all of them; in a work session without the dry run."""
+    need(bool(calls) != bool(ops), "BAD_ARGUMENTS", "Give ops or calls.")
+    if ops:
+        return opsrun.run(c, ops, atomic)
     results: list[Any] = []
     objects: list[Any] = []
 
@@ -214,7 +222,29 @@ async def export_execution_report(
 
 
 @tool("core")
-async def activate_toolset(a: AsyncCtx, toolset: Literal[TOOLSETS[2:]]) -> dict[str, Any]:
-    """Load more tools: media (bins, clip details, tracks, settings), color, fusion, fairlight, render, vision (pictures), photo, interchange
-    (AAF, XML, OTIO), analysis (speech, silence, scenes, beats, loudness), ingest (download, stock), overlay (motion graphics), ui, advanced."""
-    return await a.activate(toolset)
+async def activate_toolset(
+    a: AsyncCtx,
+    toolset: Annotated[str, Field(description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced")] = "",
+    toolsets: Annotated[list[str], Field(description="Several names")] = [],  # noqa: B006
+    profile: Annotated[Literal["", "motion", "edit", "color", "audio", "deliver", "all"], Field(description="A ready group. motion = titles, Fusion, keyframes, easing, pictures of motion")] = "",
+) -> dict[str, Any]:
+    """Load more tools, as many groups as you need in ONE call: profile motion (titles, Fusion, animation, looking), edit, color, audio, deliver
+    or all; or the names of toolsets: media (bins, clip details, tracks, settings), color, fusion, fairlight, render, vision (pictures), photo,
+    interchange (AAF, XML, OTIO), analysis (speech, silence, scenes, beats, loudness), ingest (download, stock), overlay (graphics), ui, advanced."""
+    names = [n.strip().lower() for n in [*toolset.split(","), *toolsets, *PROFILES.get(profile, ())] if n.strip()]
+    if "all" in names:
+        names = list(TOOLSETS)
+    need(names, "BAD_ARGUMENTS", "Give toolset, toolsets or profile.")
+    wrong = [n for n in names if n not in TOOLSETS]
+    need(not wrong, "BAD_ARGUMENTS", f"There is no toolset {', '.join(wrong)}.", f"Use: {', '.join(TOOLSETS[2:])}.")
+    return await a.activate(",".join(dict.fromkeys(names)))
+
+
+PROFILES = {
+    "motion": ("fusion", "vision", "overlay", "analysis"),
+    "edit": ("media", "vision", "analysis"),
+    "color": ("color", "vision"),
+    "audio": ("fairlight", "analysis"),
+    "deliver": ("render", "vision", "interchange"),
+    "all": ("all",),
+}

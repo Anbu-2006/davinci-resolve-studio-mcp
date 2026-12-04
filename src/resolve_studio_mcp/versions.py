@@ -80,13 +80,13 @@ class Store:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def take(self, tl: Any, reason: str, export_type: Any = None, none_type: Any = None) -> tuple[str, str | None]:
-        """(snapshot id, warning). Skipped if nothing changed since the last one."""
+    def take(self, tl: Any, reason: str, export_type: Any = None, none_type: Any = None, force: bool = False) -> tuple[str, str | None]:
+        """(snapshot id, warning). Skipped if nothing changed since the last one, unless it is forced (changes inside Fusion are not in the layout)."""
         state = structure(tl)
         text = json.dumps(state, ensure_ascii=False, sort_keys=True)
         key = state["uid"] or state["name"]
         folder = self.folder(key)
-        if self.last.get(key, "|").split("|", 1)[1] == text:
+        if not force and self.last.get(key, "|").split("|", 1)[1] == text:
             return self.last[key].split("|", 1)[0], None
         stamp = time.strftime("%Y%m%d-%H%M%S")
         snap, n = stamp, 1

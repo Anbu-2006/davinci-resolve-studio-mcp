@@ -155,6 +155,7 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK` | `1` offers `ui_look`, pictures of Resolve's window, without keys and clicks | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_DIAG` | `1` offers `slow_echo`, a test of how long your app waits | off |
 | `RESOLVE_STUDIO_MCP_LOAD_ALL` | `1` loads every tool at the start | off |
+| `RESOLVE_STUDIO_MCP_SESSION_PROJECTS` | projects where work sessions are allowed, separated by commas | MCP_TEST |
 | `RESOLVE_STUDIO_MCP_YOUTUBE_CHANNELS` | ids of your own channels, separated by commas | none |
 | `RESOLVE_STUDIO_MCP_PEXELS_KEY`, `..._PIXABAY_KEY`, `..._FREESOUND_KEY` | your own free keys for `stock` | none |
 | `RESOLVE_STUDIO_MCP_TOOLS_VENV` | Python with the analysis packages | in the data folder |
@@ -190,6 +191,7 @@ Every error has a code, a message and a one-sentence fix.
 | `CONFIRMATION_REQUIRED` | Show the plan, then repeat with dry_run=false and the token |
 | `TOKEN_INVALID` | The token was used or is too old: make a new plan |
 | `PLAN_MISMATCH` | The request or the timeline changed: make a new plan |
+| `SESSION_ENDED` | Start a new work session with begin_work_session, or make the change with a dry run |
 | `TIMELINE_REQUIRED` | Name the timeline by its handle |
 | `WRONG_TIMELINE` | Use the timeline that holds these clips |
 | `TRAP` | Known problem: go on only if you accept it |
