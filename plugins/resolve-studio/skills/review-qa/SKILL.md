@@ -39,3 +39,8 @@ A second opinion helps: a fresh helper that gets only the pictures, the plan and
 - Never say "looks good" without having looked at frames.
 - Never hide a point you could not check.
 - Never start the final render before a person said yes.
+
+## Motion and cuts
+- Judge animations with [reference/motion-rubric.md](reference/motion-rubric.md): `resolve-studio:preview_animation`, `resolve-studio:audit_motion`.
+- Each cut: `resolve-studio:cut_review`. Safe areas: `resolve-studio:safe_zone`. Sound: `resolve-studio:audio_view`.
+- Cite the evidence id of the picture in each finding.

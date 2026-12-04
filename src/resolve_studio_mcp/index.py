@@ -8,7 +8,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import examples, indexer
+from . import examples, indexer, motion_intent
 from .catalog import catalog_entries
 from .search import Entry, Search, task_entries, tool_entries
 
@@ -200,7 +200,11 @@ class CapabilityIndex:
         return out
 
     def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
-        return [e.hit | {"score": round(points, 2)} for points, e in self._found(query, limit, kinds)]
+        hits = [e.hit | {"score": round(points, 2)} for points, e in self._found(query, limit, kinds)]
+        if "tool" not in kinds and "task" not in kinds:
+            return hits
+        tools = {e.hit.get("tool"): e for e in self._searcher().entries if e.kind == "tool"}
+        return motion_intent.rerank(query, hits, lambda name: (tools[name].hit | {"score": 0.0}) if name in tools else None)[:limit]
 
     def _found(self, query: str, limit: int, kinds: tuple[str, ...] = KINDS) -> list[tuple[float, Entry]]:
         """Words of the entry (BM25), and the nearest example questions: by meaning if the small model is there, otherwise by words."""
@@ -279,13 +283,26 @@ def status_of(h: dict[str, Any]) -> str:
     return live_of(h["tool"]) if h.get("tool") else str(h.get("live_result", "untested"))
 
 
+def example_call(tool: str) -> str:
+    """A real call of a tool, from its help page: tool(arg=value, ...)."""
+    from .docpages import notes
+
+    examples = (notes("tools").get(tool) or {}).get("examples") or []
+    if not examples:
+        return ""
+    args = ", ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in examples[0].items())
+    return f"{tool}({args})"
+
+
 def summary(h: dict[str, Any]) -> dict[str, Any]:
     """One hit in short: id, what it is, the best way, how to call it, and whether it was tried live."""
     call = h.get("call") or h.get("how") or (f"{h['tool']}(...)" if h.get("tool") else "")
     if h["type"] == "method":
         call = f"call(method=...) {h['signature']}" if h["tools"] == ["call"] else f"{h['tools'][0]}, or call: {h['signature']}"
     if h["type"] == "fusion_tool":
-        call = f"edit_fusion(op='add_tool', tool_id='{h['tool_id']}')"
+        call = f"fusion_build(comp='fc:...', spec={{'nodes': [{{'name': 'my_node', 'type': '{h['tool_id']}'}}]}})"
+    if h["type"] == "tool" and h.get("tool"):
+        call = example_call(str(h["tool"])) or call
     return {
         "id": h["id"],
         "kind": kind_of(h),

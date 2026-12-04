@@ -400,14 +400,14 @@ def decibel(samples: list[float]) -> float:
 @tool("vision", timeout=60)
 def cut_review(
     c: Ctx,
-    cut: Annotated[int, Field(ge=1, description="Which cut, from 1. One picture per call: go on with the next one")] = 1,
+    cut: Annotated[int, Field(ge=1, description="Which cut, from 1. One picture per call")] = 1,
     frames_each_side: Annotated[int, Field(ge=1, le=6)] = 3,
     audio: bool = True,
     max_edge: MaxEdge = 0,
     timeline: Timeline = "",
 ) -> Any:
-    """Look at a cut: the frames before and after it side by side, with the sound below. Flags black, frozen and flash frames, gaps, loudness jumps and
-    hard sound cuts. Go through all cuts with cut=1, 2, 3 (next_cut says if there are more). Changes nothing."""
+    """Look at a cut: the frames before and after it in one row, with the sound below. Flags black, frozen and flash frames, gaps, loudness jumps and
+    hard sound cuts. Go through all cuts with cut=1, 2, 3 until there are no more. Changes nothing."""
     tl = c.timeline(timeline or None)
     cuts = cuts_of(c, tl)
     need(cuts, "NOT_FOUND", "There is no cut on V1 of this timeline.")
@@ -658,7 +658,7 @@ async def watch_render(
     n: Annotated[int, Field(ge=4, le=24)] = 16,
     wait_seconds: Wait = 40,
 ) -> Any:
-    """Watch a test render: says how far it is; when it is done, gives one picture with frames of the finished file (with timecode) and measured numbers
+    """Look at a small test render from start_preview_render: how far it is; when it is ready, one picture with frames of the file (with timecode) and measured numbers
     (length, loudness, peak, silence, black parts)."""
     job = a.rt.jobs.get(f"preview {job_id}")
 

@@ -31,3 +31,7 @@ description: "Edit tutorials and screen recordings in Resolve: constant frame ra
 | Cut | on the click, keep the mouse at the same place |
 
 Reading matters most: small text must be readable on a phone.
+
+## Motion
+- Face cam as picture in picture: `resolve-studio:animate comp='ti:...' preset='pip'` (recipe M).
+- Zoom that follows the cursor: `resolve-studio:clip_zoom` with several keys, or `resolve-studio:set_keys` on a Transform for eased moves.

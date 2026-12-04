@@ -32,3 +32,8 @@ Music sits about 14 to 20 dB below speech.
 ## What scripts cannot do
 EQ, dynamics, buses, automation and the ducker. Ask the user to set it once, save it as a Fairlight preset, and apply it with
 `resolve-studio:edit_audio action=apply_preset`. That replaces the mixer settings of the timeline: ask first.
+
+## Levels while mixing (defaults to confirm)
+- Dialogue around -10 dB on the meters, music -20 to -30 dB under speech.
+- Final: -14 LUFS and -1 dBTP for the web.
+- The limiter is set by hand in Fairlight; scripts cannot. Measure afterwards with `resolve-studio:audio_view` or `review action=checks`.

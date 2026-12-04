@@ -34,3 +34,8 @@ description: "Correct and grade color in Resolve with scripts: balance, match sh
 - Copying a grade replaces the whole grade of the target. The server refuses until the user accepts it.
 - A grade file (.drx) replaces all nodes.
 - Small steps: slope 0.9 to 1.1, saturation 0.9 to 1.15. Skin first.
+
+## A fixed node tree, and what scripts cannot do
+- Build the node tree once by hand (for example: CST in, balance, look, CST out), save it as a grade file (.drx), and apply it to every clip
+  with `resolve-studio:apply_grade`. Scripts cannot add or wire color nodes, set wheels, curves or windows, or start a tracker.
+- Check exposure and color with `resolve-studio:scopes`, and before and after with `resolve-studio:compare`.

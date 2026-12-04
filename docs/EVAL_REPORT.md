@@ -8,14 +8,14 @@ Does the search find the right tool for a question?
 
 | Search | Questions | How many | Right first | In the first five | MRR | Goals met |
 |---|---|---|---|---|---|---|
-| without Resolve's files | tune | 739 | 0.758 | 0.920 | 0.826 | practice |
-| without Resolve's files | held_out | 238 | 0.706 | 0.899 | 0.787 | NO |
-| without Resolve's files | fresh | 138 | 0.833 | 0.978 | 0.894 | yes |
-| with Resolve's files | tune | 739 | 0.760 | 0.920 | 0.828 | practice |
-| with Resolve's files | held_out | 238 | 0.710 | 0.908 | 0.793 | NO |
-| with Resolve's files | fresh | 138 | 0.826 | 0.964 | 0.887 | yes |
-| with the search model | tune | 739 | 0.823 | 0.961 | 0.879 | practice |
-| with the search model | held_out | 238 | 0.761 | 0.937 | 0.832 | yes |
+| without Resolve's files | tune | 844 | 0.750 | 0.915 | 0.821 | practice |
+| without Resolve's files | held_out | 283 | 0.724 | 0.890 | 0.794 | NO |
+| without Resolve's files | fresh | 138 | 0.826 | 0.971 | 0.885 | yes |
+| with Resolve's files | tune | 844 | 0.754 | 0.919 | 0.822 | practice |
+| with Resolve's files | held_out | 283 | 0.721 | 0.894 | 0.795 | NO |
+| with Resolve's files | fresh | 138 | 0.826 | 0.964 | 0.886 | yes |
+| with the search model | tune | 844 | 0.810 | 0.957 | 0.872 | practice |
+| with the search model | held_out | 283 | 0.767 | 0.940 | 0.840 | yes |
 | with the search model | fresh | 138 | 0.906 | 0.993 | 0.944 | yes |
 
 Goals: right first 0.70, in the first five 0.90, MRR 0.80. MRR says how high the right answer is: 1 = always first.
@@ -28,6 +28,22 @@ What to know about these numbers:
 - `fresh` is the third set. It uses everyday words, so it is easier than the second one.
 - 26 search phrases that copied held-out questions were found and removed. A test keeps them out.
 - One author wrote all questions. Real users may get worse results.
+
+### Questions about motion
+
+150 questions about animation, keyframes, easing and Fusion graphs: 105 to practise, 45 held out. Goals for the held-out ones: right first
+0.80, in the first five 0.95.
+
+| Search | Right first | In the first five | Goals met |
+|---|---|---|---|
+| words only | 0.733 | 0.889 | NO |
+| with the search model | 0.778 | 0.978 | first five yes, right first NO |
+| 30 newer questions, written after the rules were done | 0.800 | 0.900 | right first yes, first five NO |
+
+- Before the motion rules the held-out set gave 0.489 and 0.844 (with the model): a fixed value of set_item often came first.
+- Six held-out questions were replaced, because they were too close to search phrases. The new ones were not used to change the rules.
+- The 30 newer questions showed one real fault (the word 'right' in 'from the right side'); it was repaired and they were scored again.
+- A fixed value never comes first for a motion question now, and the answer says which motion tools to use.
 
 ## Editing jobs
 

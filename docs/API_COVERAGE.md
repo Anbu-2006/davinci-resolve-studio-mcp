@@ -9,7 +9,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 524 |
 | Not covered | 6 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 140 |
+| Tools | 142 |
 
 ## Resolve (44 of 50)
 

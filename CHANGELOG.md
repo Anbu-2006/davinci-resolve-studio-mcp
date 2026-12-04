@@ -14,6 +14,10 @@
 - **Eyes for motion.** `preview_animation` (frames, all moments in one picture, changes, curves), `audit_motion`, `cut_review`, `scopes`,
   `safe_zone`, `compare`, `audio_view`, `start_preview_render` and `watch_render`. One picture per answer, never larger than 2576 pixels, and a
   text that is enough without it. `ui_look` only looks, at one panel, and refuses when another window lies over Resolve.
+- **A manual for motion.** `learn` reads it: the skill `motion-graphics`, easing, Fusion basics, a node cookbook and 16 recipes (A to P),
+  each with its spec, timing and checks. `run_recipe` does a recipe in one call. Also as resources (`resolve-studio://manual/...`) and three
+  prompts. The other skills got a motion part, and review-qa a rubric for motion.
+- **Search knows motion.** For a question about animation a fixed value never comes first, and the answer names the motion tools.
 - `status` starts with the five most important rules. Looking at Resolve's window has its own switch (`RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK`).
 ## 0.3.0
 - **More ways to work.** `timeline_edit`, `gather_clips`, `file_apply`, `grade_library`, `fusion_action`, `retime_media`, `render_in_place`,

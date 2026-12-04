@@ -32,3 +32,8 @@ description: "Edit interviews, podcasts and talking-head videos in Resolve: take
 | Camera change | at the start of a thought, not in the middle of a word |
 
 Listen to one second on both sides of each cut if you can. If you cannot listen, say so.
+
+## Motion and sound (defaults)
+- Pauses out first (`resolve-studio:plan_parts action=cuts`), then punch-ins on stressed sentences: `resolve-studio:animate comp='ti:...' preset='punch_in' amount=0.12`.
+- Lower third: `resolve-studio:animate preset='lower_third' text='Name' role='Role'` on a title above the person (recipe O).
+- Voice isolation 40 to 60 first, then loudness (skill audio-mix).

@@ -31,3 +31,7 @@ description: "Edit long YouTube videos (5 minutes and more) in Resolve: structur
 | Chapter | at least 3, each at least 10 seconds |
 | End card | 8 to 20 seconds, room for two videos |
 | Loudness | -14 LUFS, peak -1 dBTP (not an official rule) |
+
+## Motion
+- Chapter titles: `resolve-studio:place_title` and `resolve-studio:animate preset='mask_reveal'`; lower thirds with recipe O.
+- Look at each graphic with `resolve-studio:preview_animation`; check cuts with `resolve-studio:cut_review`.

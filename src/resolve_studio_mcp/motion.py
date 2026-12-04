@@ -426,7 +426,7 @@ def extrude_3d(s: Scene, w: Wish) -> Spec:
             {"name": txt, "type": "Text3D", "inputs": {"StyledText": words, "Size": 0.35 if w.amount is None else w.amount, "ExtrusionDepth": 0.08, "BevelDepth": 0.01, "BevelWidth": 0.01, "Red1": r, "Green1": g, "Blue1": b}},
             {"name": light, "type": "LightDirectional", "inputs": {"Transform3DOp.Rotate.X": -30, "Transform3DOp.Rotate.Y": -25}},
             {"name": scene, "type": "Merge3D"},
-            {"name": render, "type": "Renderer3D", "inputs": {"RendererType": "RendererOpenGL", "LightingEnabled": 1}},
+            {"name": render, "type": "Renderer3D", "inputs": {"RendererType": "RendererOpenGL", "RendererOpenGL.LightingEnabled": 1}},
         ],
         "connections": [{"from": txt, "to": scene, "input": "SceneInput1"}, {"from": light, "to": scene, "input": "SceneInput2"}, {"from": scene, "to": render, "input": "SceneInput"}],
         "keys": [{"node": scene, "input": "Transform3DOp.Rotate.Y", "keys": [[w.start, -35.0, w.ease or "cubic_out"], [w.start + d, 0.0]]}],
@@ -460,7 +460,7 @@ def speed_ramp(s: Scene, w: Wish) -> Spec:
     a = w.start
     # source frames: 1 per frame before a, slow during the ramp, normal after it
     b = a + d
-    keys = [[0, 0.0, "linear"], [a, float(a), [0.33, 0.33, 0.6, slow]], [b, a + d * slow, [0.4, slow / 1, 0.67, 0.67]], [b + 24, a + d * slow + 24]]
+    keys = [*([[0, 0.0, "linear"]] if a > 0 else []), [a, float(a), [0.33, 0.33, 0.6, slow]], [b, a + d * slow, [0.4, slow, 0.67, 0.67]], [b + 24, a + d * slow + 24]]
     return {"nodes": [{"name": st, "type": "TimeStretcher"}], "connections": [{"from": s.output, "to": st, "input": "Input"}], "keys": [{"node": st, "input": "SourceTime", "keys": keys}], "modifiers": [], "output": st}
 
 

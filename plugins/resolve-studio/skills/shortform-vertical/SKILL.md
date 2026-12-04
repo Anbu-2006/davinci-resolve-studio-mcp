@@ -33,3 +33,11 @@ description: "Make vertical short videos (YouTube Shorts, Reels, TikTok) in Reso
 
 ## If reframe by faces does not work
 `resolve-studio:reframe_timeline` makes a vertical copy. Smart Reframe in it needs Studio, and its choices must be looked at.
+
+## Making it move (skill motion-graphics)
+- Vertical timeline 1080x1920; rough cut on the waveform (`resolve-studio:audio_view`), then J-cuts: the sound of the next shot starts 3 to 4 frames early.
+- B-roll on V2 over the words it fits.
+- Hook text in the first 2 seconds: `resolve-studio:place_title`, then `resolve-studio:animate preset='slide_up' ease_name='cubic_out' duration=20`.
+- Captions: 10 to 16 letters per line, inside the safe area: `resolve-studio:safe_zone platform='tiktok'` (or reels, shorts).
+- A riser or whoosh before the hook, about -20 dB under the voice.
+- Look at every graphic with `resolve-studio:preview_animation overlay='safe_tiktok'`.

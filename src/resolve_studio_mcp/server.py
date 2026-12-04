@@ -609,6 +609,15 @@ class ResolveServer(FastMCP):
         ]:
             self.add_resource(HelpPage(self.rt, uri, name, title))
 
+        @self.resource("resolve-studio://manual/{path}", mime_type="text/markdown", title="Page of the training manual")
+        def manual_page(path: str) -> str:
+            """A page of the manual: a skill (motion-graphics) or one of its files (motion-graphics/reference/easing.md), or a short name (easing)."""
+            from .toolsets.manual import manual
+
+            pages = manual()
+            key = unquote(path).strip("/").lower().removesuffix(".md")
+            return pages.get(key) or pages.get(key + ".md") or f"There is no page '{key}'. Pages: {', '.join(sorted(k for k in pages if '/' not in k))}."
+
         @self.resource("resolve-studio://cap/{entry}", mime_type="text/markdown", title="Help page of any entry")
         def cap(entry: str) -> str:
             """The help page of any id that capabilities gives (effects, commands, settings, API methods, ...). The id is percent-encoded."""

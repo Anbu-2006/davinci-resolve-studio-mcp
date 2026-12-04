@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import __version__, docpages, knowledge
+from .. import __version__, docpages, knowledge, motion_intent
 from ..connection import resolve_process_running
 from ..engine import UNTITLED, Ctx
 from ..errors import ResolveError, need
@@ -24,6 +24,11 @@ RULES = (
     "3. Use handles (tl:, ti:, mpi:) from the answers. Never 'current'.",
     "4. Look before you say it is done: export_frame or contact_sheet at several moments.",
     "5. One writer: no other program or AI changes this project at the same time.",
+)
+START = (
+    "New here? learn topic='motion-graphics' (or learn without a topic for all pages): the manual of this server.",
+    "Animation in 6 calls: begin_work_session, place_title, animate, preview_animation, end_work_session.",
+    "Recipes A to P: run_recipe recipe='a' comp='fc:...'.",
 )
 Page = Literal["media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"]
 
@@ -47,7 +52,7 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
             "project_may_be_changed": bool(name) and cfg.project_allowed(name) and not cfg.readonly,
         }
 
-    out: dict[str, Any] = {"rules": list(RULES), "server": f"resolve-studio-mcp {__version__}", "python": sys.version.split()[0]}
+    out: dict[str, Any] = {"rules": list(RULES), "start_here": list(START), "server": f"resolve-studio-mcp {__version__}", "python": sys.version.split()[0]}
     out["app"] = a.client["key"]
     try:
         out["resolve"] = await a.run(look, timeout=10)
@@ -136,6 +141,8 @@ async def capabilities(
         out["next_cursor"] = cursor + shown
     if hits:
         out["more"] = "guide(topic='<id>') opens the help page."
+    if motion_intent.wants_motion(query):
+        out["for_motion"] = "For motion use animate (ready motions), set_keys (your own keys with easing) or fusion_build (a graph); look with preview_animation. A fixed value of set_item never moves."
     return out
 
 

@@ -57,3 +57,7 @@ and overwrite; `resolve-studio:retime_media` makes speed ramps. Some of the rest
 - `resolve-studio:timeline_versions` shows snapshots and brings an old state back as a new timeline
 - `resolve-studio:export_execution_report` lists everything that was done
 - `TRAP` means a known problem. Explain it. Go on only if the user accepts it
+
+## Other Resolve servers
+Several AI apps or servers may know Resolve. Only one may change a project at a time: this one. Blackmagic's own server (if installed) is good for
+making LUTs and DCTLs, installing Extras packages and the list of what is new. See docs/COEXIST.md.

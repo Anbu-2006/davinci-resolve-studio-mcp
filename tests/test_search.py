@@ -77,7 +77,8 @@ FLOOR = {"held_out": (0.70, 0.89, 0.78), "fresh": (0.80, 0.94, 0.87)}
 @pytest.mark.parametrize("part", FLOOR)
 @pytest.mark.parametrize("which", ["with Resolve's files", "without Resolve's files"])
 def test_search_score_stays_high(which: str, part: str, index: CapabilityIndex) -> None:
-    s = retrieval.score(retrieval.ranks(index if which.startswith("with ") else CapabilityIndex({}), part))
+    rows = retrieval.ranks(index if which.startswith("with ") else CapabilityIndex({}), part)
+    s = retrieval.score([r for r in rows if r[1] != "motion"])  # the motion questions have their own floor below
     assert s["top1"] >= FLOOR[part][0] and s["top5"] >= FLOOR[part][1] and s["mrr"] >= FLOOR[part][2], (which, s)
 
 
@@ -135,3 +136,37 @@ def test_word_list_is_large_and_unambiguous() -> None:
     stems = [search.stem(w) for x in lines for w in x]
     assert len(stems) == len(set(stems)), "a word stands in two lines"
     assert all(search.words(w) == [search.stem(w)] for x in lines for w in x if w.isalpha())
+
+
+# ------------------------------------------------------------------------------------ motion
+MOTION_FLOOR = (0.72, 0.88)  # words only; with the small model the held-out motion questions reach 0.78 and 0.98 (docs/EVAL_REPORT.md)
+
+
+def test_motion_questions_find_motion_tools(index: CapabilityIndex) -> None:
+    rows = [r for r in retrieval.ranks(index, "held_out") if r[1] == "motion"]
+    s = retrieval.score(rows)
+    assert len(rows) == 45 and s["top1"] >= MOTION_FLOOR[0] and s["top5"] >= MOTION_FLOOR[1], s
+
+
+def test_a_fixed_value_is_never_first_for_motion(box: Any) -> None:
+    b = box()
+    for q in ("keyframe opacity of a clip on the edit page", "make the title pop in with overshoot", "slide the text up with easing", "zoom in slowly on her face"):
+        out = b.call("capabilities", query=q)
+        assert out["results"][0].get("tool") not in ("set_item", "insert_element", "fusion_templates"), (q, out["results"][0])
+        assert "animate" in out["for_motion"], q
+    plain = b.call("capabilities", query="set the opacity to 50 percent")
+    assert "for_motion" not in plain
+
+
+def test_every_tool_hit_shows_a_real_call(box: Any) -> None:
+    hit = next(r for r in box().call("capabilities", query="pop in a title with overshoot")["results"] if r.get("tool") == "animate")
+    assert hit["call"].startswith("animate(comp=") and "preset=" in hit["call"]
+
+
+def test_motion_words_are_not_everywhere() -> None:
+    from resolve_studio_mcp import motion_intent
+
+    for q in ("fade in the music", "add a serial node", "slow motion", "stabilize shaky footage", "animated logo with alpha", "move the interview to track 3", "make the colors pop", "track a moving car"):
+        assert not motion_intent.wants_motion(q), q
+    for q in ("make the title bounce in", "keyframes with bezier handles", "letters one by one", "ease out cubic on the hook"):
+        assert motion_intent.wants_motion(q), q

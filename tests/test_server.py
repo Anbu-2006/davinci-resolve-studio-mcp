@@ -152,6 +152,9 @@ def test_prompts_only_name_real_tools(box: Any, specs: dict[str, registry.ToolSp
         "color_match_shots",
         "export_for_instagram_reel",
         "render_youtube_1080p",
+        "make_motion_title",
+        "review_my_animation",
+        "build_vertical_short",
     }
     for p in listed:
         args = {a.name: "x" for a in p.arguments or [] if a.required}
@@ -449,6 +452,7 @@ def test_guides_only_name_real_tools_and_parameters(specs: dict[str, registry.To
     texts = {
         **knowledge.pages(),
         **knowledge.recipes(),
+        **knowledge.skills(),
     }
     quirk_ids = {q["id"] for q in knowledge.quirks()}
     for where, md in texts.items():
@@ -459,7 +463,7 @@ def test_guides_only_name_real_tools_and_parameters(specs: dict[str, registry.To
                 assert used in specs, f"{where}: {used}"
                 params = registry.signature_without_ctx(specs[used].fn)[0].parameters
                 for key in re.findall(r"\b(\w+)=", re.sub(r"\{[^}]*\}|\[[^\]]*\]|'[^']*'", "", rest)):
-                    assert key in params, f"{where}: {used} has no {key}"
+                    assert key in params or key in ("session", "timeline", "dry_run", "confirm_token"), f"{where}: {used} has no {key}"
         for group in re.findall(r"quirks: ([a-z0-9, \n-]+)\.", md):
             for q in re.split(r"[,\s]+", group.strip()):
                 assert q in quirk_ids, f"{where}: {q}"

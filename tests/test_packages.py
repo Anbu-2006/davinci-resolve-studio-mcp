@@ -50,6 +50,8 @@ def test_tool_options_in_skills_exist(specs: dict[str, registry.ToolSpec]) -> No
         for tool, rest in re.findall(r"`resolve-studio:(\w+)((?: \w+=[^`]*)?)`", p.read_text(encoding="utf-8")):
             params = registry.signature_without_ctx(specs[tool].fn)[0].parameters
             for key, value in re.findall(r"(\w+)=([\w.*'-]+)", rest):
+                if key in ("session", "timeline", "dry_run", "confirm_token"):  # every changing tool takes these
+                    continue
                 assert key in params, (p.parent.name, tool, key)
                 options = re.findall(r"'([^']*)'", str(params[key].annotation)) if "Literal" in str(params[key].annotation) else []
                 assert not options or value.strip("'") in options or value == "...", (p.parent.name, tool, key, value)

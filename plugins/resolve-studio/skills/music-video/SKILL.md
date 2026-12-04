@@ -31,3 +31,9 @@ description: "Cut music videos and montages to the beat in Resolve. Use when the
 | Flash, shake | only on strong beats |
 
 Speed ramps cannot be made by scripts. Cut the clip into pieces with constant speeds, or mark the place for the user.
+
+## Beats, ramps and whips
+- Beat markers: `resolve-studio:analyze action=beats`, then `resolve-studio:plan_parts action=beat_cuts`.
+- Speed ramp inside a clip: `resolve-studio:animate comp='ti:...' preset='speed_ramp'` (recipe P), or `resolve-studio:retime_media` for a new file.
+- Whip pan over a cut: `resolve-studio:animate preset='whip' direction='out'` on the first clip and `direction='in'` on the next (recipe L).
+- Check each cut: `resolve-studio:cut_review`.

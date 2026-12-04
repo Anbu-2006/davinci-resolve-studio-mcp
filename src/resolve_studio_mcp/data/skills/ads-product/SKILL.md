@@ -29,3 +29,8 @@ description: "Edit ads and product films in Resolve in several lengths and forma
 | 30 s | hook 3 s, story 10 s, proof 10 s, action 7 s |
 
 Product in the first 3 seconds. Logo and action at least 2 seconds at the end. Works without sound. Legal text readable and long enough.
+
+## Motion (skill motion-graphics)
+- Logo reveal at the end: recipe E (`resolve-studio:animate preset='logo_reveal'`), 3D letters: recipe F (`resolve-studio:animate preset='extrude_3d'`).
+- Texture over the product: a Merge with `ApplyMode` Multiply in `resolve-studio:fusion_build`.
+- Check every graphic with `resolve-studio:preview_animation` and `resolve-studio:audit_motion`.

@@ -73,7 +73,52 @@ def render_youtube_1080p(timeline: str = "current", file_name: str = "youtube") 
     )
 
 
-PROMPTS = (rough_cut_from_folder, add_subtitles, color_match_shots, export_for_instagram_reel, render_youtube_1080p)
+def make_motion_title(text: str = "HELLO", start: str = "00:00:02:00", seconds: str = "3", motion: str = "pop") -> str:
+    """Put an animated title on the timeline, look at it, and fix it."""
+    return (
+        f"Put the title '{text}' on the timeline at {start} for {seconds} seconds and animate it ({motion}).\n{RULES}\n"
+        "1. status (read its five rules), then learn topic='motion-graphics'.\n"
+        "2. begin_work_session with the handle of the timeline: I approve once.\n"
+        f"3. place_title session=... text='{text}' track='new' start='{start}' duration_frames=<{seconds} seconds in frames>.\n"
+        f"4. animate session=... comp=<the comp handle> preset='{motion}'.\n"
+        "5. preview_animation and audit_motion. Fix what they find (animate again or fusion_update), at most three times.\n"
+        "6. end_work_session, and tell me the evidence id of the last preview."
+    )
+
+
+def review_my_animation(comp: str = "") -> str:
+    """Judge an animation by pictures and numbers, and say what to change."""
+    return (
+        f"Review the animation {comp or '(ask me which title or clip)'}. Change nothing.\n"
+        "1. learn topic='motion-rubric'.\n"
+        "2. preview_animation spacing='ease', then audit_motion.\n"
+        "3. For vertical videos: safe_zone with the platform.\n"
+        "4. Give me a verdict: each finding with severity, frame, evidence id and the fix as a tool call."
+    )
+
+
+def build_vertical_short(source: str = "", seconds: str = "30") -> str:
+    """Make a vertical short with cuts, captions and a hook title from a long clip."""
+    return (
+        f"Make a {seconds} second vertical short from {source or '(ask me which clip)'}.\n{RULES}\n"
+        "1. learn topic='shortform-vertical' and learn topic='motion-graphics'.\n"
+        "2. brief action=create (1080x1920, safe zone of the platform); I approve it in the app.\n"
+        "3. edit_job action=analyze, then action=plan with cuts, B-roll on V2, captions and a hook title; I approve the strategy.\n"
+        "4. edit_job action=apply, qa, look: use every call that the look answer lists: preview_animation, cut_review, safe_zone, audio_view.\n"
+        "5. findings with evidence ids, revise at most three times, then show me what is left before the final render."
+    )
+
+
+PROMPTS = (
+    rough_cut_from_folder,
+    add_subtitles,
+    color_match_shots,
+    export_for_instagram_reel,
+    render_youtube_1080p,
+    make_motion_title,
+    review_my_animation,
+    build_vertical_short,
+)
 
 
 def register(server: Any) -> None:
