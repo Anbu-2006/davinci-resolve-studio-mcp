@@ -242,3 +242,65 @@ def test_animations_say_what_is_missing(box: Any) -> None:
     assert one(b, "animate", s, comp=fc, preset="whip", direction="up")["error"]["code"] == "BAD_ARGUMENTS"
     assert one(b, "animate", s, comp=fc, preset="moonwalk")["error"]["code"] == "BAD_ARGUMENTS"
     assert one(b, "animate", s, comp=fc, preset="pop", tool_name="Nobody")["error"]["code"] == "NOT_FOUND"
+
+
+def clip_comp(b: Any, handle: str) -> Any:
+    clip = next(i for track in b.app.project.current.tracks["video"] for i in track if f"ti:{i.uid}" == handle)
+    return next(iter(clip.comps.values()))
+
+
+def test_planar_track_follows_a_flat_area(box: Any) -> None:
+    """Live on 21.2.0.6: a pattern written by file, then SetReferenceTimeToNow and TrackToEnd, gave one key per frame (0.4.1, Phase 2)."""
+    b = box()
+    h = b.item()
+    pattern = [[-0.15, 0.1], [0.15, 0.1], [0.15, -0.1], [-0.15, -0.1]]
+    r = b.call("planar_track", item=h, pattern=pattern, reference_frame=10)
+    comp = clip_comp(b, h)
+    assert r["verify"] == "verified" and r["keys"] == r["expected"] == comp.length - 10 and r["frames"] == [10.0, comp.length - 1.0]
+    assert r["pattern"] == pattern
+    tracker = comp.FindTool(r["tool"])
+    assert tracker.links["Background"] is not None and comp.FindTool("MediaOut1").links["Input"].ID != "Dimension.PlanarTracker"  # a branch
+    assert b.call("planar_track", item=h, pattern=pattern, tool_name=r["tool"], direction="both")["keys"] == comp.length
+
+
+def test_planar_track_never_presses_with_an_empty_curve(box: Any) -> None:
+    """A track button pressed while the Track curve has no key crashes Resolve (forum t=240533): the tool stops before the press."""
+    b = box()
+    h = b.item()
+    pattern = [[-0.1, 0.1], [0.1, 0.1], [0.1, -0.1]]
+    name = b.call("planar_track", item=h, pattern=pattern)["tool"]
+    comp = clip_comp(b, h)
+    comp.FindTool(name).links["Track"].keys = {}  # as after pasting a broken tracker
+    assert b.code("planar_track", item=h, pattern=pattern, tool_name=name) == "KNOWN_CRASH"
+    assert b.code("planar_track", item=h, pattern=pattern[:2]) == "BAD_ARGUMENTS"
+    assert b.code("planar_track", item=h, pattern=pattern, reference_frame=10_000) == "BAD_ARGUMENTS"
+
+
+def test_shape_points_go_in_by_file(box: Any) -> None:
+    """Fusion has no call that writes polyline points; the settings file does (mask, pattern, paint stroke)."""
+    b = box()
+    h = b.item()
+    b.call("edit_fusion", op="add_tool", item=h, tool_id="PolylineMask", new_name="Mask")
+    pts = [[-0.2, 0.1], [0.2, 0.1], [0.2, -0.1], [-0.2, -0.1]]
+    r = b.call("edit_fusion", op="set_polyline", item=h, tool_name="Mask", points=pts)
+    assert r["verify"] == "verified" and r["input"] == "Polyline" and r["points"] == pts
+    assert b.code("edit_fusion", op="set_polyline", item=h, tool_name="Mask", points=[[0.1, 0.1]]) == "BAD_ARGUMENTS"
+    assert b.code("edit_fusion", op="set_polyline", item=h, tool_name="Mask", points=[[9, 9], [0, 0]]) == "BAD_ARGUMENTS"
+
+
+def test_settings_text_keeps_its_braces() -> None:
+    from resolve_studio_mcp import polyline
+
+    text = '{\n\tTools = ordered() {\n\t\tP = Dimension.PlanarTracker {\n\t\t\tInputs = {\n\t\t\t\t["Pattern.Polygon"] = Input {\n\t\t\t\t\tValue = Polyline {\n\t\t\t\t\t},\n\t\t\t\t},\n\t\t\t\tTrack = Input { SourceOp = "PTrack", Source = "Value", },\n\t\t\t},\n\t\t},\n\t\tPTrack = BezierSpline { KeyFrames = { [0] = { 0 } } }\n\t}\n}'
+    new = polyline.replace_input(text, "P", "Pattern.Polygon", polyline.polyline_text([[0, 0], [0.1, 0], [0, 0.1]], True))
+    assert new.count("{") == new.count("}") and "X = 0.100000" in new and 'SourceOp = "PTrack"' in new and "PTrack = BezierSpline" in new
+    added = polyline.replace_input('{ Tools = ordered() { M = PolylineMask { CtrlWZoom = false, }, } }', "M", "Polyline", polyline.polyline_text([[0, 0], [1, 1]], False))
+    assert "Inputs = {" in added and added.count("{") == added.count("}")
+
+
+def test_points_are_read_next_to_other_keys() -> None:
+    """Live 21.2.0.6: a polyline comes back with Closed next to the numbered points; reading it failed with INTERNAL (0.4.1 Phase 3)."""
+    from resolve_studio_mcp import polyline
+
+    got = {"Closed": True, "1": {"X": -0.1, "Y": 0.1}, "2": {"X": 0.1, "Y": 0.1}, "10": {"X": 0.0, "Y": -0.1}, "__ctor": "Polyline"}
+    assert polyline.points_of(got) == [[-0.1, 0.1], [0.1, 0.1], [0.0, -0.1]]

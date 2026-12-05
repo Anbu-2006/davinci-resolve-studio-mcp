@@ -2,10 +2,10 @@
 
 <!-- made by tools/catalog/features.py; do not edit by hand -->
 
-Resolve 21.2.0.6. 173 features an editor uses, written in our own words, and the 24466 entries of
+Resolve 21.2.0.6. 173 features an editor uses, written in our own words, and the 24666 entries of
 the live catalog (every effect, template, Fusion tool and input, Fusion action, setting, preset, render format and codec, keyboard
 command, menu item and API method that the running Resolve lists, plus every heading of the Reference Manual and the New Features
-Guide) attached to them: 24466 attached, 0 not attached. The full list with every name:
+Guide) attached to them: 24666 attached, 0 not attached. The full list with every name:
 `src/resolve_studio_mcp/data/feature_catalog.json`. Manual headings are Blackmagic's text, so in git they are only counted.
 
 Sources: live = listed by the running Resolve; manual = a chapter of the Reference Manual (page given); forum and web facts are in
@@ -19,12 +19,12 @@ docs/HOW_FEATURES_WORK.md with their links.
 | color | 39 | 949 |
 | cut | 4 | 192 |
 | deliver | 5 | 641 |
-| edit | 33 | 2283 |
+| edit | 33 | 2315 |
 | fairlight | 21 | 414 |
-| fusion | 29 | 15247 |
-| media | 13 | 673 |
+| fusion | 29 | 15248 |
+| media | 13 | 681 |
 | photo | 2 | 1103 |
-| project | 24 | 2623 |
+| project | 24 | 2782 |
 | reference | 2 | 265 |
 
 ## Counts per kind of entry
@@ -35,7 +35,7 @@ docs/HOW_FEATURES_WORK.md with their links.
 | api_method | 530 |
 | effect | 1993 |
 | feature | 4370 |
-| fusion_action | 199 |
+| fusion_action | 200 |
 | fusion_input | 13347 |
 | fusion_tool | 536 |
 | generator | 187 |
@@ -45,7 +45,7 @@ docs/HOW_FEATURES_WORK.md with their links.
 | preset | 59 |
 | render_codec | 343 |
 | render_format | 30 |
-| setting_key | 1112 |
+| setting_key | 1311 |
 | title | 134 |
 | transition | 67 |
 
@@ -55,7 +55,7 @@ docs/HOW_FEATURES_WORK.md with their links.
 |---|---|---|---|---|---|---|
 | project.manager | project | Project manager and libraries | Create, open, import, export, archive projects and libraries | start of every job; hand-off; backups | 72, 4222 | api_method 27, feature 55, setting_key 12 |
 | project.settings | project | Project settings | Resolution, frame rate, color science, audio, captions, image scaling for the project | before the first edit; delivery specs | 136 | feature 46, setting_key 320 |
-| project.timeline_settings | project | Timeline settings | Per-timeline resolution, frame rate, mismatch scaling, output blanking | vertical copies, mixed formats |  | setting_key 73 |
+| project.timeline_settings | project | Timeline settings | Per-timeline resolution, frame rate, mismatch scaling, output blanking | vertical copies, mixed formats |  | setting_key 232 |
 | project.preferences | project | System and user preferences | GPU, memory, cache, autosave, UI and editing defaults | set once per machine | 94 | feature 35 |
 | project.presets | project | Project settings presets | Save and load whole project setups | repeat jobs with the same spec |  | preset 3 |
 | project.layout_presets | project | Layout presets | Save and load window layouts | per task or per screen |  |  |
@@ -79,7 +79,7 @@ docs/HOW_FEATURES_WORK.md with their links.
 | project.tcp | project | Transport control | Control playback from other devices | broadcast and machine rooms | 4333 | feature 11 |
 | media.import | media | Import media | Bring files and folders into the media pool | start of every edit | 342, 360 | api_method 11, feature 25, setting_key 3 |
 | media.pool | media | Media pool and bins | Folders, smart bins, power bins, sorting, clip colors | organizing a project | 360 | api_method 46, feature 60 |
-| media.metadata | media | Clip metadata | Names, scene, take, keywords, comments, flags | searching and organizing | 405 | api_method 49, feature 18, setting_key 255 |
+| media.metadata | media | Clip metadata | Names, scene, take, keywords, comments, flags | searching and organizing | 405 | api_method 49, feature 18, setting_key 263 |
 | media.inspector | media | Media page inspector | Clip attributes: video, audio, timecode, name | fixing clip properties before editing | 427 | feature 6 |
 | media.sync | media | Sync audio and video | Sync by timecode or waveform | dual-system sound | 441 | feature 11, setting_key 4 |
 | media.attributes | media | Clip attributes | Rotation, pixel aspect, audio channel mapping, field order | camera quirks such as phone rotation | 448 | feature 14 |
@@ -98,7 +98,7 @@ docs/HOW_FEATURES_WORK.md with their links.
 | cut.quick_export | cut | Quick export | One-click export to files and sites | social posting | 788 | feature 2 |
 | edit.page | edit | Edit page and timelines | Timelines, tracks, viewers, playback | every edit | 792, 836, 862 | feature 121 |
 | edit.basics | edit | Editing basics | Insert, overwrite, replace, fit to fill, place on top, append | building the cut | 887, 966 | api_method 69, feature 64, setting_key 8 |
-| edit.inspector | edit | Edit page inspector | Transform, crop, composite, speed, stabilization, lens correction, audio of a clip | most clip changes | 918 | api_method 110, feature 9, setting_key 51 |
+| edit.inspector | edit | Edit page inspector | Transform, crop, composite, speed, stabilization, lens correction, audio of a clip | most clip changes | 918 | api_method 110, feature 9, setting_key 83 |
 | edit.modify | edit | Modify clips in the timeline | Move, link, disable, color, swap, replace clips | shaping the cut | 941 | feature 25, setting_key 3 |
 | edit.blade | edit | Blade (split) | Cut a clip in two at the playhead | removing parts, cutting on the beat |  |  |
 | edit.ripple | edit | Ripple delete and ripple trim | Remove or trim and close the gap | tightening speech | 1060 |  |
@@ -129,7 +129,7 @@ docs/HOW_FEATURES_WORK.md with their links.
 | edit.smart_reframe | edit | Smart reframe | AI reframing for other aspect ratios | 16:9 to 9:16 |  | setting_key 5 |
 | edit.normalize | edit | Normalize audio | Set clips to a loudness target | even dialogue level |  | setting_key 6 |
 | edit.timeline_export | edit | Timeline export | AAF, XML, EDL, OTIO, DRT, thumbnails of a timeline | hand-offs, reviews | 4159 | feature 13, setting_key 34 |
-| fusion.page | fusion | Fusion page and node editor | Node graph compositing on a clip | motion graphics, VFX | 1278, 1284, 1331, 1379 | feature 159, fusion_action 199, fusion_tool 536 |
+| fusion.page | fusion | Fusion page and node editor | Node graph compositing on a clip | motion graphics, VFX | 1278, 1284, 1331, 1379 | feature 159, fusion_action 200, fusion_tool 536 |
 | fusion.saver | fusion | Saver nodes | Render a composition to files from Fusion | plates, intermediates | 1357 | feature 41 |
 | fusion.macros | fusion | Groups, macros and templates | Package node trees as reusable tools and Edit page templates | house graphics | 1426 | feature 26 |
 | fusion.viewers | fusion | Fusion viewers | 2D and 3D viewers, overlays, guides | judging a composition | 1450 | feature 66 |

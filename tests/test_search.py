@@ -84,8 +84,11 @@ def test_search_score_stays_high(which: str, part: str, index: CapabilityIndex) 
 
 def test_the_answer_says_what_is_not_possible(box: Any) -> None:
     b = box()
-    answer = b.call("capabilities", query="pin a label to the moving car")
+    answer = b.call("capabilities", query="add a serial node to the grade")
     assert "not possible" in answer["note"] and answer["results"][0]["possible"] == "no", answer
+    # tracking was 'not possible' until 0.4.1: a script can run the PlanarTracker (live, 21.2.0.6), not the point Tracker
+    track = b.call("capabilities", query="pin a label to the moving car")
+    assert track["results"][0]["possible"] == "partly" and "planar_track" in json.dumps(track["results"][0]), track
     plain = b.call("capabilities", query="make it vertical")
     assert "note" not in plain and plain["results"][0]["tool"] == "reframe_timeline"
 
@@ -170,3 +173,18 @@ def test_motion_words_are_not_everywhere() -> None:
         assert not motion_intent.wants_motion(q), q
     for q in ("make the title bounce in", "keyframes with bezier handles", "letters one by one", "ease out cubic on the hook"):
         assert motion_intent.wants_motion(q), q
+
+
+def test_capabilities_agree_with_the_coverage_matrix(box: Any) -> None:
+    """0.4.1: the search and docs/COVERAGE_MATRIX.md say the same. A task that says it can be done must not lead to a tool whose features
+    are only reachable by hand, and every answer carries the live status of its tool."""
+    from resolve_studio_mcp import live_reach
+
+    wrong = []
+    for t in search.tasks():
+        seen = live_reach.live(t.get("tool"))
+        if seen and t["can"] in ("yes", "partly") and seen["status"] in ("ui_only", "person_only"):
+            wrong.append((t["id"], t["tool"], seen))
+    assert not wrong
+    hit = box().call("capabilities", query="track the drawer so the label follows")["results"]
+    assert any("planar_track" in (r.get("tool"), r.get("id")[5:]) and r.get("coverage", {}).get("status") for r in hit), hit

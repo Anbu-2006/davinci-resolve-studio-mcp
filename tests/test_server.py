@@ -691,3 +691,22 @@ def test_a_dry_run_that_only_moves_the_view_gives_a_plan_not_a_result(box: Any) 
     assert b.tl() == original  # nothing moved yet
     done = b.envelope("manage_timeline", action="switch", timeline=copy, dry_run=False, confirm_token=dry["confirm_token"])
     assert done["ok"] and done["result"]["current"]["handle"] == copy
+
+
+def test_auto_color_works_from_the_edit_page_and_puts_the_page_back(box: Any) -> None:
+    """Live 21.2.0.6: ApplyAutoColor returns False on the Edit page and True on the Color page (quirk auto-color-color-page)."""
+    b = box()
+    b.app.page = "edit"
+    r = b.call("apply_grade", action="auto_color", item=b.item())
+    assert r["auto_color"] is True and b.app.page == "edit"
+
+
+def test_a_loudness_target_uses_a_loudness_mode(box: Any) -> None:
+    """Live 21.2.0.6: without a mode Resolve normalizes peaks ('Sample Peak Program') and ignores targetLoudness: asked -14 LUFS, the
+    clip came out at -21.4. A loudness target now chooses a loudness mode."""
+    b = box()
+    r = b.call("edit_audio", action="normalize", items=[b.item()], target_loudness=-14)
+    sent = [args for name, args in b.app.log if name == "Timeline.NormalizeAudioLevel"][-1][1]
+    assert sent["normalizationMode"] == "ITU-R BS.1770-4" and sent["targetLoudness"] == -14 and r["mode"] == "ITU-R BS.1770-4"
+    b.call("edit_audio", action="normalize", items=[b.item()], target_level=-9)
+    assert "normalizationMode" not in [args for name, args in b.app.log if name == "Timeline.NormalizeAudioLevel"][-1][1]  # a peak target

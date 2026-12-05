@@ -22,6 +22,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "StyledTextFollower": {"Order": 7.0, "Delay": 0.0, "DelayType": 1.0, "Text": "", "Opacity1": 1.0, "CharacterOffset": {1: 0.0, 2: 0.0, 3: 0.0}},
 }
 POINTS = ("Center", "Pivot", "CharacterOffset", "Translate")
+PLANAR_BUTTONS = ("SetReferenceTimeToNow", "TrackToEnd", "TrackToStart", "TrackBidirectional")
 MISSPELLED = ("Misspelled", "Siez", "Nope")
 
 
@@ -74,7 +75,8 @@ class FTool:
         self.expressions: dict[str, str | None] = {}
         self.keys: dict[float, dict[Any, Any]] = {}  # of a spline
         n = sum(t.attrs["TOOLS_RegID"] == reg for t in comp.tools) + 1
-        self.attrs: dict[str, Any] = {"TOOLS_Name": f"{reg}{n}", "TOOLS_RegID": reg, "TOOLB_PassThrough": False}
+        base = reg.split(".")[-1]  # Dimension.PlanarTracker is named PlanarTracker1, as in Resolve
+        self.attrs: dict[str, Any] = {"TOOLS_Name": f"{base}{n}", "TOOLS_RegID": reg, "TOOLB_PassThrough": False}
         self.pos: tuple[float, float] = (0, 0)
 
     @property
@@ -102,6 +104,9 @@ class FTool:
 
     def SetInput(self, i: str, v: Any, t: float | None = None) -> None:
         if i in MISSPELLED:  # Fusion ignores unknown ids without an error
+            return
+        if self.ID == "Dimension.PlanarTracker" and i in PLANAR_BUTTONS:
+            self.press(i)
             return
         link = self.links.get(i)
         if link is not None and link.ID in SPLINES:
@@ -192,8 +197,54 @@ class FTool:
         if len(self.keys) > 1:
             self.keys.pop(float(t), None)
 
-    def SaveSettings(self) -> dict[str, Any]:
-        """Only what is different from the defaults, as Fusion saves it."""
+    # --- settings files (Tool.SaveSettings(path) / LoadSettings(path)), only numbers and polylines, as measured on 21.2.0.6
+    def save_text(self) -> str:
+        rows = []
+        for i, v in self.vals.items():
+            key = i if i.isidentifier() else f'["{i}"]'
+            if isinstance(v, (int, float)):
+                rows.append(f"\t\t\t\t{key} = Input {{ Value = {v}, }},")
+            elif isinstance(v, dict) and v and all(isinstance(p, dict) and "X" in p for p in v.values()):
+                pts = ", ".join(f"{{ X = {p['X']}, Y = {p['Y']} }}" for p in v.values())
+                rows.append(f"\t\t\t\t{key} = Input {{ Value = Polyline {{ Points = {{ {pts} }} }}, }},")
+        for i, s in self.links.items():
+            key = i if i.isidentifier() else f'["{i}"]'
+            rows.append(f'\t\t\t\t{key} = Input {{\n\t\t\t\t\tSourceOp = "{s.Name}",\n\t\t\t\t\tSource = "Value",\n\t\t\t\t}},')
+        inputs = "\n".join(rows)
+        return f"{{\n\tTools = ordered() {{\n\t\t{self.Name} = {self.ID} {{\n\t\t\tInputs = {{\n{inputs}\n\t\t\t}},\n\t\t}},\n\t}}\n}}\n"
+
+    def LoadSettings(self, path: str) -> bool:
+        import re
+        from pathlib import Path
+
+        text = Path(path).read_text(encoding="utf-8")
+        for m in re.finditer(r'(\["[^"]+"\]|\w+)\s*=\s*Input\s*\{\s*Value\s*=\s*Polyline\s*\{', text):
+            key = m.group(1).strip('[]"')
+            end = text.index("}, },", m.end()) if "}, }," in text[m.end():] else len(text)
+            pts = re.findall(r"X = (-?[\d.]+), Y = (-?[\d.]+)", text[m.end():end])
+            self.links.pop(key, None)
+            self.vals[key] = {n: {"X": float(x), "Y": float(y)} for n, (x, y) in enumerate(pts, 1)}
+        return True
+
+    def press(self, button: str) -> None:
+        track = self.links.get("Track")
+        if track is None or not track.keys:
+            raise RuntimeError("Resolve crashed: a track button was pressed while the Track spline had no key (forum t=240533)")
+        last = self.comp.length - 1
+        if button == "SetReferenceTimeToNow":
+            self.vals["ReferenceTime"] = float(self.comp.CurrentTime)
+            return
+        ref = int(self.vals.get("ReferenceTime", self.comp.CurrentTime))
+        frames = {"TrackToEnd": range(ref, last + 1), "TrackToStart": range(0, ref + 1), "TrackBidirectional": range(0, last + 1)}.get(button, range(0))
+        if self.vals.get("Pattern.Polygon"):
+            track.keys = {float(f): {1: float(f)} for f in frames}
+
+    def SaveSettings(self, path: str | None = None) -> Any:
+        """Only what is different from the defaults, as Fusion saves it. With a path: the text of a .setting file."""
+        if path is not None:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(self.save_text())
+            return True
         start = DEFAULTS.get(self.ID, {})
         rows: dict[str, Any] = {i: {"__ctor": "Input", "Value": v} for i, v in self.vals.items() if v != start.get(i)}
         rows |= {i: {"__ctor": "Input", "SourceOp": src.Name, "Source": "Value"} for i, src in self.links.items()}
@@ -233,6 +284,10 @@ class Comp:
     def GetAttrs(self) -> dict[str, Any]:
         return {"COMPN_GlobalStart": 0.0, "COMPN_GlobalEnd": float(self.length - 1), "COMPN_RenderStart": 0.0, "COMPN_RenderEnd": float(self.length - 1), "COMPN_CurrentTime": self.CurrentTime}
 
+    def SetAttrs(self, a: dict[str, Any]) -> None:
+        if "COMPN_CurrentTime" in a:
+            self.CurrentTime = float(a["COMPN_CurrentTime"])
+
     def Lock(self) -> None:
         self.locked = True
 
@@ -252,6 +307,12 @@ class Comp:
         t = FTool(self, reg)
         if len(a) >= 3:
             t.pos = (a[1], a[2])
+        if reg == "Dimension.PlanarTracker":  # a new one comes with its Track spline holding one key, as measured
+            spline = FTool(self, "BezierSpline")
+            spline.attrs["TOOLS_Name"] = f"{t.Name}Track"
+            spline.keys = {0.0: {1: 0.0}}
+            self.tools.append(spline)
+            t.links["Track"] = spline
         if self.active is not None and len(a) < 3:
             t.ConnectInput("Input", self.active)
         self.tools.append(t)

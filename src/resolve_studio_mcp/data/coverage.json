@@ -1,0 +1,2153 @@
+{
+ "build": "21.2.0.6",
+ "rows": {
+  "project.menus": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "menus without a key need the window in front",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "project.live": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "needs a live camera feed",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "project.control_panels": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "hardware",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "project.collab": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "needs a project server",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "project.tcp": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "hardware control",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "media.tape": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "hardware",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "edit.text_based": {
+   "route": "outside",
+   "status": "reached_outside",
+   "proof": "0.4.0: analyze (word times) + plan_parts cuts built a cut without the pauses (test_planparts, LIVE_TEST_REPORT)",
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "edit.media_management": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "the media management dialog has no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "edit.vfx_connect": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "hands clips to another VFX program: needs that program and a person in it",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fusion.viewers": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "viewers are a screen; frames come from export_frame",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fusion.paint": {
+   "route": "file",
+   "status": "reached_file",
+   "proof": "0.4.1 Phase 2: a Paint node with a PolylineStroke loaded from a .setting file rendered a red line (frame difference 0.297, .inventory/v41/paint4_side.png)",
+   "note": "no MCP tool writes strokes yet (v0.5.0)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fusion.tracker": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "the point Tracker's TrackForward button does nothing from a script (Phase 2)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fusion.3d": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "LIVE_TEST_REPORT 2026-12-04: recipe F (3D logo) built, frames looked at",
+   "note": "16 of 16 recipes live",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fusion.particles": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "LIVE_TEST_REPORT 2026-12-04: recipe of particles (pEmitter, pRender), frames looked at",
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.hdr_palette": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.rgb_mixer": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.curves": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.slice": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.warper": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.qualifiers": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API; a DRX from a grade made by hand can carry it (grade library)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.windows": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API; a DRX from a grade made by hand can carry it",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.tracker": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "window tracking has no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "color.motion_blur": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "noise reduction and motion blur palettes have no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.record": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "recording needs a person at a microphone",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.mixer": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "faders, track EQ and dynamics have no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.automation": {
+   "route": "outside",
+   "status": "reached_outside",
+   "proof": "0.4.0: audio_premix made a ducked music file, measured (LIVE_TEST_REPORT)",
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.groups": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.ai_assistant": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.ducking": {
+   "route": "outside",
+   "status": "reached_outside",
+   "proof": "0.4.0: audio_premix sidechain ducking, measured (LIVE_TEST_REPORT)",
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fairlight.immersive": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "deliver.tape": {
+   "route": "person",
+   "status": "person_only",
+   "proof": "",
+   "note": "hardware",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "reference.new21": {
+   "route": "info",
+   "status": "not_tested",
+   "proof": "",
+   "note": "the chapter only explains: nothing to drive",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "reference.manual_other": {
+   "route": "info",
+   "status": "not_tested",
+   "proof": "",
+   "note": "the chapter only explains: nothing to drive",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "project.manager": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.manager@20261205-192600",
+   "evidence": {
+    "readback": "MCP_TEST listed",
+    "file": "~\\AppData\\Local\\resolve-studio-mcp\\backups\\MCP_TEST_20261205-192600.drp"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 0.8
+  },
+  "edit.inspector": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.inspector@20261205-192440",
+   "evidence": {
+    "readback": "ZoomX/ZoomY 1.6",
+    "frame_difference": 46.57
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.5
+  },
+  "edit.blade": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.blade@20261205-194543",
+   "evidence": {
+    "readback": "1 clip became 2 at frame 50"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 1.6
+  },
+  "fusion.page": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.page@20261205-192444",
+   "evidence": {
+    "readback": "Blur1: {'XBlurSize': 20.0} read back",
+    "frame_difference": {
+     "node": 0.119,
+     "input": 2.518
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 2.7
+  },
+  "fusion.masks": {
+   "route": "file",
+   "status": "reached_file",
+   "proof": "fusion.masks@20261205-195017",
+   "evidence": {
+    "readback": [
+     [
+      -0.1,
+      0.1
+     ],
+     [
+      0.1,
+      0.1
+     ],
+     [
+      0.1,
+      -0.1
+     ],
+     [
+      -0.1,
+      -0.1
+     ]
+    ],
+    "frame_difference": 15.945
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 22,
+   "seconds": 1.9
+  },
+  "fusion.planar_tracker": {
+   "route": "file",
+   "status": "reached_file",
+   "proof": "fusion.planar_tracker@20261205-195020",
+   "evidence": {
+    "readback": "95 keys of 95 frames"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 3.6
+  },
+  "color.fx_light": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_light@20261205-192449",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Glow as a Fusion node, 102 inputs",
+    "frame_difference": 10.817
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 1.7
+  },
+  "project.settings": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.settings@20261205-194537",
+   "evidence": {
+    "readback": "timelineSaveThumbsInProject: 0 -> 1 -> put back"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 0.5
+  },
+  "project.timeline_settings": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.timeline_settings@20261205-192602",
+   "evidence": {
+    "readback": {
+     "Bottom": 0.25002479553222656,
+     "Left": 0.0,
+     "Right": 0.0,
+     "Top": 0.25
+    },
+    "frame_difference": 74.758,
+    "frames": [
+     "~\\Downloads\\resolve-studio-mcp\\.inventory\\v41\\reach\\blank_a.jpg",
+     "~\\Downloads\\resolve-studio-mcp\\.inventory\\v41\\reach\\blank_b.jpg"
+    ]
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.4
+  },
+  "project.presets": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.presets@20261205-192602",
+   "evidence": {
+    "readback": "{'presets': [{'Name': 'Current Project', 'Width': 1920, 'Height': 1080}, {'Name': 'System Config', 'Width': 1920, 'Height': 1080}, {'Name': 'guest default config', 'Width': 1920, 'Height': 1080}]}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.keyboard": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.keyboard@20261205-194538",
+   "evidence": {
+    "readback": "export written; active preset still 'DaVinci Resolve'"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 4,
+   "seconds": 0.1
+  },
+  "project.color_management": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "read only ({'colorScienceMode': 'davinciYRGB', 'colorSpaceTimeline': 'Rec.709 (Scene)', 'colorSpaceOutput': 'Rec.709 (Scene)'}); a switch of the color science froze Resolve for minutes in this test, so it is not repeated",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.sizing": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.sizing@20261205-194538",
+   "evidence": {
+    "readback": "timelineInputResMismatchBehavior scaleToFit -> scaleToCrop -> back"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 0.2
+  },
+  "project.burn_in": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.burn_in@20261205-194155",
+   "evidence": {
+    "readback": "{'presets': []}"
+   },
+   "note": "presets listed; a new burn-in preset cannot be made by script",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.workflow_integration": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.workflow_integration@20261205-194155",
+   "evidence": {
+    "readback": "Timeline methods with their .pyi types"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.extras": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.extras@20261205-194155",
+   "evidence": {
+    "readback": "{'packages': [{'name': 'AI Slate ID', 'description': 'AI Slate ID', 'status': 'notInstalled', 'progress': 0.0, 'downloadSize': 1348844673, 'installedSize': 1348716052}, {'name': 'AI IntelliSearch - Better', 'description': 'AI IntelliSearch "
+   },
+   "note": "listed; installing is a download that asks the user",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.dctl": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "project.dctl@20261205-194155",
+   "evidence": {
+    "readback": "{'valid': True, 'error': None, 'note': 'One-line functions can be reported as having no return value although they are fine.'}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "media.import": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.import@20261205-194156",
+   "evidence": {
+    "readback": {
+     "handle": "mpi:00b92dd3-98cf-4924-a6ae-148bfb585457",
+     "name": "RSMCP_reach_still.png"
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 2,
+   "seconds": 0.4
+  },
+  "media.pool": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.pool@20261205-194156",
+   "evidence": {
+    "readback": "bin RSMCP_reach_bin_194156 listed"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 0.1
+  },
+  "media.metadata": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.metadata@20261205-194156",
+   "evidence": {
+    "readback": "Comments = RSMCP reach"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 0.1
+  },
+  "media.inspector": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.inspector@20261205-194156",
+   "evidence": {
+    "readback": "Clip Color = Teal"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 0.0
+  },
+  "media.attributes": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.attributes@20261205-194156",
+   "evidence": {
+    "readback": {
+     "Audio Ch": "2",
+     "Audio FPS": "",
+     "Camera FPS": "",
+     "Camera Format": "",
+     "FPS": 24.0,
+     "Format": "QuickTime",
+     "Resolution": "1280x720"
+    }
+   },
+   "note": "attributes read; the phone rotation is checked on rich42 in Phase 4",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "media.conform": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.conform@20261205-194158",
+   "evidence": {
+    "readback": "{'timeline': {'handle': 'tl:e7f61978-35c8-4fed-974c-a0a231f92d31', 'name': 'RSMCP reach otio back 194156'}, 'tracks': {'video': [{'index': 1, 'name': 'Video 1', 'enabled': True, 'locked': False, 'clip",
+    "file": "~\\Documents\\resolve-studio-mcp\\reach\\reach_194156.otio"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 1.7
+  },
+  "media.transcribe": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.transcribe@20261205-194202",
+   "evidence": {
+    "readback": "{\"handle\": \"mpi:09144383-db39-449c-a5d9-6f97b3f655c3\", \"name\": \"talk_long.mp4\", \"bin\": {\"handle\": \"fld:ae0ce61f-0360-4904-a9af-ed4d66b68409\", \"name\": \"own\"}, \"media_id\": \"dec24688-64c4-45f5-9f19-17330d5304cc\", \"unique_id\": \"09144383-db39-449c-a5d9-6f97b3f655c3\", \"transcription\": null}"
+   },
+   "note": "the text of a Tamil talk is judged by the user in Phase 4",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 4.5
+  },
+  "media.multicam_clip": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.multicam_clip@20261205-194538",
+   "evidence": {
+    "readback": "{'clips': [{'handle': 'mpi:67e98994-b5c5-44dd-8a93-befe3427a36c', 'name': 'RSMCP reach multicam 194538'}]}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 4,
+   "seconds": 0.4
+  },
+  "edit.page": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.page@20261205-194538",
+   "evidence": {
+    "readback": "1 clips on V1"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.1
+  },
+  "edit.basics": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.basics@20261205-194540",
+   "evidence": {
+    "readback": "append, then insert: 3 clips on V1"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 1.5
+  },
+  "edit.modify": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.modify@20261205-194542",
+   "evidence": {
+    "readback": "{'handle': 'ti:ce4e0cd9-5d18-4f15-a62c-6b96fbcb48dd', 'name': 'talk_long.mp4', 'unique_id': 'ce4e0cd9-5d18-4f15-a62c-6b9",
+    "frame_difference": 74.759
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.9
+  },
+  "edit.ripple": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.ripple@20261205-194558",
+   "evidence": {
+    "readback": "timeline 95 -> 45 frames, no gap"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 2.2
+  },
+  "edit.gaps": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.gaps@20261205-225534",
+   "evidence": {
+    "readback": "gap 86430..86460 closed: second clip now starts at 86430"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 14,
+   "seconds": 4.7
+  },
+  "edit.silence": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.silence@20261205-194602",
+   "evidence": {
+    "readback": "479 -> 196 frames"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 1.6
+  },
+  "edit.markers": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.markers@20261205-194603",
+   "evidence": {
+    "readback": "marker at frame 12"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 0.4
+  },
+  "edit.compound": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.compound@20261205-194605",
+   "evidence": {
+    "readback": "{'clip': {'handle': 'ti:79838f56-7c1a-474b-837f-892510432e37', 'name': 'RSMCP reach compound 194604'}}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 2.1
+  },
+  "edit.audio": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.audio@20261205-194606",
+   "evidence": {
+    "readback": "{\"handle\": \"ti:f3c1935c-865e-473a-896d-f3d98b24936e\", \"name\": \"talk_long.mp4\", \"unique_id\": \"f3c1935c-865e-473a-896d-f3d98b24936e\", \"track\": [\"audio\", 1], \"enab"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 1.3
+  },
+  "edit.effects": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.effects@20261205-194608",
+   "evidence": {
+    "readback": "Mirrors listed on the clip",
+    "frame_difference": 18.905
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.8
+  },
+  "edit.copy_attributes": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.copy_attributes@20261205-194610",
+   "evidence": {
+    "readback": "Mirrors copied to the second clip"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 11,
+   "seconds": 2.0
+  },
+  "edit.transitions": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.transitions@20261205-194612",
+   "evidence": {
+    "readback": "{'transition': {'handle': 'ti:fc28e047-10ff-44dd-8713-b8b9fe8517a7', 'name': 'Cross Dissolve'}, 'properties': {'TransitionType': 'Cross Dissolve', 'TransitionCategory': 'simple', 'TransitionDuration':"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.9
+  },
+  "edit.titles": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.titles@20261205-194630",
+   "evidence": {
+    "readback": "Text+ on a new track",
+    "frame_difference": 1.57
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 2.7
+  },
+  "edit.generators": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.generators@20261205-194632",
+   "evidence": {
+    "readback": "Solid Color on a new track",
+    "frame_difference": 74.41
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 2.1
+  },
+  "edit.adjustment_clip": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.adjustment_clip@20261205-194635",
+   "evidence": {
+    "readback": "{'item': {'handle': 'ti:ee7674fa-cb00-4769-98ed-9023d9f94f42', 'name': 'Adjustment Clip', 'start': 86400, 'end': 86490}, 'track': 'V2', 'new_track': 2, 'start_frame': 0, 'frames': 90, 'position': {'st"
+   },
+   "note": "placed; what it changes is the grade or effect on it",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 5,
+   "seconds": 3.2
+  },
+  "edit.compositing": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.compositing@20261205-194637",
+   "evidence": {
+    "readback": "Opacity 40",
+    "frame_difference": 45.15
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.8
+  },
+  "edit.speed": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.speed@20261205-194638",
+   "evidence": {
+    "readback": "{\"handle\": \"ti:1e7a6533-69cc-4f8f-ba73-71e059df2e6e\", \"name\": \"talk_long.mp4\", \"unique_id\": \"1e7a6533-69cc-4f8f-ba73-71e059df2e6e\", \"track\": [\"video\", 1], \"enabled\": true, \"media\": {\"handle\": \"mpi:bef"
+   },
+   "note": "constant speed; ramps go through retime_media",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 1.6
+  },
+  "edit.keyframes": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "edit.keyframes@20261205-194640",
+   "evidence": {
+    "readback": "zoom keys 0 -> 60",
+    "frame_difference": 31.964,
+    "unchanged_at_start": 16.082
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 2.4
+  },
+  "edit.lens_correction": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.lens_correction@20261205-194642",
+   "evidence": {
+    "readback": "{'handle': 'ti:4592886d-cd0d-4135-a67e-36c838ff405c', 'name': 'talk_long.mp4', 'unique_id': '4592886d-cd0d-4135-a67e-36c838ff405c', 'track': ['video', 1], 'enab",
+    "frame_difference": 22.755
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.6
+  },
+  "edit.normalize": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.normalize@20261205-230035",
+   "evidence": {
+    "readback": {
+     "mode": "ITU-R BS.1770-4"
+    },
+    "loudness": {
+     "before": -13.0,
+     "after": -14.5
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.7
+  },
+  "edit.timeline_export": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.timeline_export@20261205-194644",
+   "evidence": {
+    "readback": "29304 bytes",
+    "file": "~\\Documents\\resolve-studio-mcp\\reach\\reach_194644.drt"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 2,
+   "seconds": 0.3
+  },
+  "fusion.inspector": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.inspector@20261205-194659",
+   "evidence": {
+    "readback": "BrightnessContrast1: {'Gain': 1.8} read back",
+    "frame_difference": {
+     "node": 0.0,
+     "input": 54.745
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 2.5
+  },
+  "fusion.processing": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.processing@20261205-194701",
+   "evidence": {
+    "readback": "ColorCorrector1: {'MasterRGBGain': 1.6} read back",
+    "frame_difference": {
+     "node": 0.0,
+     "input": 42.031
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 2.3
+  },
+  "fusion.plugins": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.plugins@20261205-194703",
+   "evidence": {
+    "readback": "Glow1: {'brightness': 2.0} read back",
+    "frame_difference": {
+     "node": 4.609,
+     "input": 8.564
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 19,
+   "seconds": 2.4
+  },
+  "fusion.nodes_2d": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.nodes_2d@20261205-194706",
+   "evidence": {
+    "readback": "Transform1: {'Size': 1.6} read back",
+    "frame_difference": {
+     "node": 0.0,
+     "input": 36.551
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 2.2
+  },
+  "color.fx_blur": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_blur@20261205-194708",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.BoxBlur as a Fusion node, 75 inputs",
+    "frame_difference": 7.695
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.1
+  },
+  "color.fx_sharpen": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_sharpen@20261205-194710",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Sharpen as a Fusion node, 64 inputs",
+    "frame_difference": 1.41
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.2
+  },
+  "color.fx_stylize": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_stylize@20261205-194829",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Mirror as a Fusion node, 114 inputs",
+    "frame_difference": 18.881
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.8
+  },
+  "color.fx_texture": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_texture@20261205-194833",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.AnalogDamage as a Fusion node, 109 inputs",
+    "frame_difference": 39.504
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.0
+  },
+  "color.fx_warp": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_warp@20261205-194715",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Ripple as a Fusion node, 111 inputs",
+    "frame_difference": 8.112
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 1.9
+  },
+  "color.fx_color": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_color@20261205-194916",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.ContrastPop as a Fusion node, 61 inputs, {'MidtoneDetail': 0.9} read back",
+    "frame_difference": 32.741
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 2.0
+  },
+  "color.fx_film": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_film@20261205-194815",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.FilmGrain as a Fusion node, 81 inputs",
+    "frame_difference": 0.654
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 1.9
+  },
+  "color.fx_generate": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_generate@20261205-194817",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Grid as a Fusion node, 77 inputs",
+    "frame_difference": 16.187
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.1
+  },
+  "color.fx_key": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "ofx.com.blackmagicdesign.resolvefx.OFXLumaKeyer added, its inputs set and read back; a key changes only the alpha channel, which this frame test cannot see",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 1.9
+  },
+  "color.fx_ocio": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "OCIO CDL Transform added and listed, but its default changes nothing visible (0.0) and its settings have no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 2.6
+  },
+  "color.fx_refine": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_refine@20261205-194824",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Beauty as a Fusion node, 105 inputs",
+    "frame_difference": 0.897
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.3
+  },
+  "color.fx_revival": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_revival@20261205-194826",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Deband as a Fusion node, 61 inputs",
+    "frame_difference": 2.517
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 1.9
+  },
+  "color.fx_temporal": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_temporal@20261205-194831",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Smear as a Fusion node, 59 inputs",
+    "frame_difference": 2.075
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 2.2
+  },
+  "color.fx_transform": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.fx_transform@20261205-194921",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Transform as a Fusion node, 92 inputs, {'zoom': 1.6} read back",
+    "frame_difference": 36.546
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 3.3
+  },
+  "color.face_refinement": {
+   "route": "ui",
+   "status": "ui_only",
+   "proof": "",
+   "note": "not in Resolve's effect list for clips nor a Fusion node in 21.2.0.6: a Color page node only",
+   "build": "21.2.0.6",
+   "date": "2026-12-05"
+  },
+  "fusion.macros": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.macros@20261205-195009",
+   "evidence": {
+    "readback": "RSMCP RSMCP_reach_195009.setting, 396 bytes",
+    "file": "~\\Documents\\resolve-studio-mcp\\macros\\RSMCP RSMCP_reach_195009.setting"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 1.5
+  },
+  "fusion.keyframes": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.keyframes@20261205-195012",
+   "evidence": {
+    "readback": "{'keys': 2, 'values': 'verified', 'handles': 'verified', 'curve_error': 0.0, 'spline': 'Transform1Size', 'status': 'verified', 'pieces': {'': [{'from': 0.0, 'to': 60.0, 'frames': 60.0, 'value_from': 1",
+    "frame_difference": 38.802
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 16,
+   "seconds": 2.3
+  },
+  "fusion.motion_paths": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.motion_paths@20261205-195013",
+   "evidence": {
+    "readback": "{'added': 'XYPath1', 'verify': 'verified', 'next': 'Write the keys with set_keys.'}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 1.5
+  },
+  "fusion.modifiers": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.modifiers@20261205-195015",
+   "evidence": {
+    "readback": "{'added': ['Transform1_Angle_mod'], 'tools': {'MediaIn1': 'MediaIn', 'MediaOut1': 'MediaOut', 'Transform1': 'Transform', 'Transform1_Angle_mod': 'PerturbNumber'}, 'results': {'inputs': {}, 'keys': {},"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 1.5
+  },
+  "color.relight": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.relight@20261205-195025",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.Relight as a Fusion node, 94 inputs",
+    "frame_difference": 67.175
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 5.2
+  },
+  "color.depth_map": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "color.depth_map@20261205-195029",
+   "evidence": {
+    "readback": "ofx.com.blackmagicdesign.resolvefx.DepthMap as a Fusion node, 85 inputs",
+    "frame_difference": 35.447
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 15,
+   "seconds": 3.9
+  },
+  "fusion.saver": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.saver@20261205-195041",
+   "evidence": {
+    "readback": "Saver added: ['Saver1']"
+   },
+   "note": "added and read back; a Saver writes files only when the composition is rendered",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 1.5
+  },
+  "fusion.text": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.text@20261205-195043",
+   "evidence": {
+    "readback": "{'handle': 'ti:59e0db7c-dd27-4b78-b1b9-df6949499c78', 'name': 'Text+', 'start': 86400, 'end': 86490}",
+    "frame_difference": 3.802
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 2.0
+  },
+  "fusion.mattes": {
+   "route": "fusion",
+   "status": "reached_fusion",
+   "proof": "fusion.mattes@20261205-195045",
+   "evidence": {
+    "readback": "LumaKeyer1: {'High': 0.5} read back",
+    "frame_difference": {
+     "node": 45.391,
+     "input": 23.913
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 17,
+   "seconds": 1.9
+  },
+  "color.page": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.page@20261205-195047",
+   "evidence": {
+    "readback": "slope 1.4 1.0 0.8, saturation 1.3",
+    "frame_difference": 20.871
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.7
+  },
+  "color.primaries": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.primaries@20261205-195048",
+   "evidence": {
+    "readback": "slope 1.4 1.0 0.8, saturation 1.3",
+    "frame_difference": 20.871
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.5
+  },
+  "color.gallery": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.gallery@20261205-230111",
+   "evidence": {
+    "readback": "stills in the album 13 -> 14"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 2.7
+  },
+  "color.grade_management": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.grade_management@20261205-195050",
+   "evidence": {
+    "readback": "local version RSMCP_reach"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 1.3
+  },
+  "color.nodes": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.nodes@20261205-195051",
+   "evidence": {
+    "readback": "node label RSMCP_reach"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 1.4
+  },
+  "color.luts": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.luts@20261205-230131",
+   "evidence": {
+    "readback": "node LUT AllTEF/01_Pure_Looks/80s_Hongkong.cube",
+    "frame_difference": 18.433
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 1.8
+  },
+  "color.auto": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.auto@20261205-195522",
+   "evidence": {
+    "readback": "{'handle': 'ti:59944378-56d1-4896-ae58-a5dfa6de367c', 'name': 'talk_long.mp4', 'scope': 'clip', 'nodes': [{'node': 1, 'label': '', 'lut': '', 'tools': ['Auto Co",
+    "frame_difference": 10.175
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 2.5
+  },
+  "color.keyframes": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.keyframes@20261205-195103",
+   "evidence": {
+    "readback": "{'mode': 'all'}"
+   },
+   "note": "the mode is read and set; grade keyframes themselves have no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "color.resolvefx": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.resolvefx@20261205-195105",
+   "evidence": {
+    "readback": "Mirrors listed on the clip",
+    "frame_difference": 18.905
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.8
+  },
+  "color.sizing": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.sizing@20261205-195107",
+   "evidence": {
+    "readback": "Pan 200",
+    "frame_difference": 44.19
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 1.7
+  },
+  "fairlight.page": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.page@20261205-195107",
+   "evidence": {
+    "readback": "{'timeline': {'handle': 'tl:1d6260bc-1452-4beb-a9fb-8a83ab2169a4', 'name': 'RSMCP reach main 195101'}, 'tracks': [{'index': 1, 'name': 'Audio 1', 'enabled': None, 'locked': False, 'clips': 1, 'format'"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "fairlight.fx": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.fx@20261205-195108",
+   "evidence": {
+    "readback": "{'added': {'id': 'Audio FX/Fairlight FX/De-Esser', 'name': 'De-Esser', 'category': 'audio'}, 'verify': 'verified'}"
+   },
+   "note": "added and listed; its settings have no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 1.4
+  },
+  "fairlight.meters": {
+   "route": "outside",
+   "status": "reached_outside",
+   "proof": "fairlight.meters@20261205-195108",
+   "evidence": {
+    "readback": {
+     "levels": {
+      "TruePeak": -100.0,
+      "Integrated": -100.0
+     },
+     "standard": "EBU R128"
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 2,
+   "seconds": 0.0
+  },
+  "fairlight.normalize": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.normalize@20261205-230040",
+   "evidence": {
+    "readback": {
+     "mode": "ITU-R BS.1770-4"
+    },
+    "loudness": {
+     "before": -13.0,
+     "after": -14.5
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.5
+  },
+  "deliver.page": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "deliver.page@20261205-195110",
+   "evidence": {
+    "readback": "{'results': {'format': {'format': 'mp4', 'codec': 'H264'}, 'settings': {'TargetDir': '~\\\\Documents\\\\resolve-studio-mcp\\\\reach', 'CustomName': 'RSMCP_reach'}}}"
+   },
+   "note": "settings set and read back; a final render needs the user's approval (Phase 5)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 3,
+   "seconds": 0.7
+  },
+  "photo.page": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "photo.page@20261205-195117",
+   "evidence": {
+    "readback": "{'current': None, 'albums': []}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "ai.features": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "ai.features@20261205-195529",
+   "evidence": {
+    "readback": {
+     "media.transcribe": "media.transcribe@20261205-194202",
+     "media.ai_analysis": "media.ai_analysis@20261205-195404",
+     "edit.subtitles": "edit.subtitles@20261205-195356",
+     "edit.smart_reframe": "edit.smart_reframe@20261205-195249",
+     "edit.stabilize": "edit.stabilize@20261205-195232",
+     "color.magic_mask": "color.magic_mask@20261205-195301",
+     "fairlight.voice_isolation": "fairlight.voice_isolation@20261205-195220"
+    }
+   },
+   "note": "7 of 7 AI features reached in their own rows",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fairlight.voice_isolation": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.voice_isolation@20261205-195220",
+   "evidence": {
+    "readback": "{'track': 1, 'verify': {'status': 'verified'}}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 3.1
+  },
+  "edit.stabilize": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.stabilize@20261205-195232",
+   "evidence": {
+    "readback": "{'op': 'stabilize', 'items': [{'handle': 'ti:fcd55672-98bb-47bf-b1a8-129f85676f6b', 'name': 'talk_long.mp4', 'done': True}]}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 5,
+   "seconds": 2.6
+  },
+  "edit.smart_reframe": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.smart_reframe@20261205-195249",
+   "evidence": {
+    "readback": "copy at 1080x1920",
+    "reframed": [
+     "ti:1024de79-dc48-4092-a95e-358da937773e"
+    ]
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 7.4
+  },
+  "color.magic_mask": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "color.magic_mask@20261205-195301",
+   "evidence": {
+    "readback": "{'op': 'magic_mask', 'items': [{'handle': 'ti:24987da1-470b-49b5-8f06-79f4c07c9fe1', 'name': 'talk_long.mp4', 'done': False}], 'hint': 'Resolve needs a stroke on the subject first: draw it by hand on "
+   },
+   "note": "Resolve finds the person by itself; strokes to choose what to mask are UI",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 5,
+   "seconds": 1.5
+  },
+  "edit.subtitles": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "edit.subtitles@20261205-195356",
+   "evidence": {
+    "readback": "3 subtitles made from the sound"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 5.9
+  },
+  "media.ai_analysis": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.ai_analysis@20261205-195404",
+   "evidence": {
+    "readback": "{'op': 'classify_audio', 'result': True}"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 2,
+   "seconds": 1.5
+  },
+  "fairlight.limiter": {
+   "route": "outside",
+   "status": "reached_outside",
+   "proof": "fairlight.limiter@20261205-225739",
+   "evidence": {
+    "readback": {
+     "before": {
+      "lufs": -24.94,
+      "true_peak": -2.87
+     },
+     "lufs": -14.3,
+     "true_peak": -1.5
+    },
+    "file": "~\\Documents\\resolve-studio-mcp\\masters\\IMG_2178_-14LUFS_719c15.MOV"
+   },
+   "note": "the source file is only read",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 38.7
+  },
+  "project.preferences": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "listed ({'presets': []}); loading one is not tried: rule R3 keeps your preferences",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.layout_presets": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "listed ({'presets': []}); loading one is not tried: rule R3 keeps your layouts",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "project.camera_raw": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no camera raw clip in MCP_TEST",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "project.performance": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "cache and proxy keys are project settings (see project.settings); making optimized media has no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "project.hdr": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "needs an HDR timeline and monitor; the setting keys are written like other project settings",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "project.stereo": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no left and right eye clips",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "project.variables": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "a %variable in a title is not rendered in this test",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "project.cloud": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "needs a Blackmagic Cloud account",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "media.sync": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no separate sound recording to sync",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "media.scene_detect": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "media.scene_detect@20261205-225909",
+   "evidence": {
+    "readback": "2 clips after scene detection on one take"
+   },
+   "note": "one continuous take: few or no cuts are right",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 6,
+   "seconds": 4.4
+  },
+  "media.clone": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "copies a camera card: needs the user's agreement and a card",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "photo.effects": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "needs a photo on the Photo page (the sweep skipped photo effects for the same reason)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "cut.page": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "cut.page@20261205-225911",
+   "evidence": {
+    "readback": "append, then insert: 3 clips on V1",
+    "page": "cut"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 2.6
+  },
+  "cut.trim": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "cut.trim@20261205-225914",
+   "evidence": {
+    "readback": "timeline 95 -> 45 frames, no gap",
+    "page": "cut"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 11,
+   "seconds": 2.5
+  },
+  "cut.inspector": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "cut.inspector@20261205-225916",
+   "evidence": {
+    "readback": "ZoomX/ZoomY 1.6",
+    "frame_difference": 36.586,
+    "page": "cut"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 10,
+   "seconds": 2.4
+  },
+  "cut.quick_export": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "a render: needs the user's approval (Phase 5)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "edit.roll": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no single call: built from trims of two clips (edit.ripple, edit.blade are reached)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "edit.slip": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no single call: Get/SetLeftOffset and RightOffset exist (21.1.2) but slip is not tested",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "edit.slide": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no single call: built from the clip's position and its neighbours' trims",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "edit.multicam": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "a multicam clip is made (media.multicam_clip); switching angles on a timeline is not tested",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.preferences": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "Fusion preferences are not project settings this server writes",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.layers": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "Merge is used in the masks and title tests; no separate picture test",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.camera_tracker": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "its 40 buttons are listed (Phase 2); a camera solve takes minutes and was not pressed",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.optical_flow": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "an optical flow analysis takes long; every node was added and read back in the sweep",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.deep": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "deep nodes need deep images; every node was added and read back in the sweep (536 of 536)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.io_meta": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "loaders, savers and metadata nodes need files; every node was added and read back in the sweep",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.krokodove": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "every node was added and read back in the sweep; no picture test per node",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.vr": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "needs 360 footage; every node was added and read back in the sweep",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.tracking_nodes": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "see fusion.planar_tracker (reached) and fusion.tracker (ui only)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fusion.layer_nodes": {
+   "route": "fusion",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "every node was added and read back in the sweep; no picture test per node",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "color.raw": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no camera raw clip (BRAW, R3D, ARRI) in MCP_TEST",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "fairlight.tracks": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.tracks@20261205-225918",
+   "evidence": {
+    "readback": "1 -> 2 audio tracks, named RSMCP music"
+   },
+   "note": "buses and patching have no API",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 7,
+   "seconds": 2.0
+  },
+  "fairlight.edit": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.edit@20261205-225921",
+   "evidence": {
+    "readback": "{\"handle\": \"ti:5dbf256c-7e26-4d7f-b9b9-6a6c328c9a57\", \"name\": \"talk_long.mp4\", \"unique_id\": \"5dbf256c-7e26-4d7f-b9b9-6a6c328c9a57\", \"track\": [\"audio\", 1], \"enab",
+    "page": "fairlight"
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 9,
+   "seconds": 3.1
+  },
+  "fairlight.inspector": {
+   "route": "api",
+   "status": "reached_api",
+   "proof": "fairlight.inspector@20261205-230036",
+   "evidence": {
+    "readback": "AudioVolume -12",
+    "loudness": {
+     "before": -13.14266300201416,
+     "after": -25.142663955688477
+    }
+   },
+   "note": "",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.7
+  },
+  "fairlight.eq": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "Fairlight EQ added to the clip and listed; its settings have no API and its default changes nothing to measure",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.5
+  },
+  "fairlight.dynamics": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "Multiband Compressor added to the clip and listed; its settings have no API and its default changes nothing to measure",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.7
+  },
+  "fairlight.dialogue_leveler": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "Dialogue Processor added to the clip and listed; its settings have no API and its default changes nothing to measure",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 8,
+   "seconds": 1.6
+  },
+  "fairlight.presets": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "no Fairlight preset in MCP_TEST to apply ({})",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.1
+  },
+  "fairlight.speech": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "Resolve answered: Required Package, 'AI Speech Generator' is not Installed.",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 2,
+   "seconds": 0.4
+  },
+  "deliver.dcp": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "DCP and IMF are listed as render formats; a package render needs the user's approval and a full render",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 1,
+   "seconds": 0.0
+  },
+  "deliver.photo": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "needs a photo album",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  },
+  "deliver.quick_export": {
+   "route": "api",
+   "status": "not_tested",
+   "proof": "",
+   "evidence": {},
+   "note": "a render: needs the user's approval (Phase 5)",
+   "build": "21.2.0.6",
+   "date": "2026-12-05",
+   "calls": 0,
+   "seconds": 0.0
+  }
+ }
+}

@@ -83,13 +83,17 @@ def edit_audio(
             ]
         }
     if action == "normalize":
+        if target_loudness is not None and not mode:
+            # Resolve's default mode is 'Sample Peak Program': it sets peaks and ignores targetLoudness (live 21.2.0.6: asked -14 LUFS,
+            # the clip came out at -21.4). A loudness target means a loudness mode.
+            mode = "ITU-R BS.1770-4"
         opts = pick(
             normalizationMode=mode or None,
             targetLevel=target_level,
             targetLoudness=target_loudness,
             setLevelMode=c.enum(set_level, "NORMALIZE_AUDIO_SET_LEVEL_"),
         )
-        return {"normalized": c.api(tl, "Timeline.NormalizeAudioLevel", its, opts), "clips": len(its)}
+        return {"normalized": c.api(tl, "Timeline.NormalizeAudioLevel", its, opts), "clips": len(its), "mode": mode or "Sample Peak Program", "next": "Measure with measure_audio."}
     if action == "channel_mapping":
         missing(mapping=mapping)
         return {"items": [{"set": c.api(i, "TimelineItem.SetSourceAudioChannelMapping", mapping)} for i in its]}

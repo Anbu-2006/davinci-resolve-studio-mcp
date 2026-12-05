@@ -579,6 +579,76 @@ async def retime_media(
     return await follow(a, a.rt.media.start("retime", cmd, done), wait_seconds, "retime_media")
 
 
+# ------------------------------------------------------------------------------------ loudness of a finished file
+def loudness_of(path: Path, target_lufs: float, true_peak: float) -> dict[str, float]:
+    """First pass of ffmpeg's loudnorm: what the file measures now."""
+    res = mediacheck.run(
+        [mediacheck.program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0", "-af",
+         f"loudnorm=I={target_lufs}:TP={true_peak}:LRA=11:print_format=json", "-f", "null", "-"]
+    )  # fmt: skip
+    found = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", res.stderr or "")
+    need(found, "CALL_FAILED", "ffmpeg did not measure the sound of this file.", "Check that the file has sound.")
+    assert found is not None
+    data = json.loads(found.group(0))
+    return {k: float(data[k]) for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")}
+
+
+@tool("analysis", write=True, tokenless=True)
+async def master_audio(
+    a: AsyncCtx,
+    source: Annotated[str, Field(description="A rendered video or sound file (path or mpi:)")] = "",
+    target_lufs: Annotated[float, Field(ge=-40, le=-5, description="Loudness of the result; -14 for social video")] = -14.0,
+    true_peak: Annotated[float, Field(ge=-9, le=0, description="Highest true peak of the result in dBTP")] = -1.0,
+    job_id: JobId = "",
+    wait_seconds: Wait = 45,
+) -> dict[str, Any]:
+    """Bring a finished file to a loudness target with a true-peak ceiling (ffmpeg loudnorm, two passes), as a new file; the picture is
+    copied, not encoded again. For delivery after the render: Resolve's render settings and presets have no loudness target."""
+    if job_id:
+        return await follow(a, a.rt.media.get(job_id), wait_seconds, "master_audio")
+    src = await local_file(a, source)
+    m = await asyncio.to_thread(loudness_of, src, target_lufs, true_peak)
+    video = src.suffix.lower() in (".mp4", ".mov", ".m4v", ".mkv", ".mxf")
+    out = a.config.subdir("masters") / f"{src.stem[:60]}_{target_lufs:g}LUFS_{uuid.uuid4().hex[:6]}{src.suffix if video else '.wav'}"
+    # linear (one gain for the whole file) only when that gain keeps the peaks under the ceiling; otherwise loudnorm's own limiter works
+    # (a phone clip at -24.9 LUFS with peaks at -2.9 dBTP came out at -15.3 in linear mode, 0.4.1 Phase 3)
+    linear = m["input_tp"] + (target_lufs - m["input_i"]) <= true_peak
+    graph = (
+        f"loudnorm=I={target_lufs}:TP={true_peak}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+        f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear={'true' if linear else 'false'},aresample=48000"
+    )
+    codec = ["-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-map", "0:v:0?", "-map", "0:a:0"] if video else ["-c:a", "pcm_s24le", "-map", "0:a:0"]
+    cmd = [mediacheck.program("ffmpeg"), "-y", "-v", "error", "-i", str(src), "-af", graph, *codec, str(out)]
+
+    def done(_: str) -> dict[str, Any]:
+        need(out.is_file() and out.stat().st_size > 100, "CALL_FAILED", "ffmpeg made no file.")
+        facts, rounds = mediacheck.measure(out), 0
+        # speech with peaks far above its loudness (a phone clip: 22 dB) stays short of the target after loudnorm (-15.6 for -14,
+        # measured 0.4.1 Phase 3): the missing gain goes through a fast limiter under the ceiling, measured again, at most twice
+        while rounds < 2 and facts["lufs"] is not None and facts["lufs"] < target_lufs - 0.5:
+            rounds += 1
+            gap, tmp = target_lufs - facts["lufs"], out.with_name(f"{out.stem}_r{rounds}{out.suffix}")
+            limit = 10 ** ((true_peak - 0.6) / 20)
+            chain = f"volume={gap + 0.2:.2f}dB,alimiter=limit={limit:.4f}:attack=1:release=60:level=false,aresample=48000"
+            mediacheck.run([mediacheck.program("ffmpeg"), "-y", "-v", "error", "-i", str(out), "-af", chain, *codec, str(tmp)])
+            need(tmp.is_file() and tmp.stat().st_size > 100, "CALL_FAILED", "ffmpeg made no file in the limiter round.")
+            tmp.replace(out)
+            facts = mediacheck.measure(out)
+        ok = facts["lufs"] is not None and abs(facts["lufs"] - target_lufs) <= 1.0 and facts["true_peak"] is not None and facts["true_peak"] <= true_peak + 0.1
+        return {
+            "file": str(out),
+            "before": {"lufs": m["input_i"], "true_peak": m["input_tp"]},
+            "mode": ("linear" if linear else "limited (dynamic)") + (f", then {rounds} limiter round(s)" if rounds else ""),
+            "lufs": facts["lufs"],
+            "true_peak": facts["true_peak"],
+            "seconds": facts["seconds"],
+            "verify": "verified" if ok else "mismatch",
+            "note": "" if ok else "Too far from the target: a file with very loud parts needs a limiter first (clip_effects category=audio).",
+        }
+
+    return await follow(a, a.rt.media.start("master", cmd, done), wait_seconds, "master_audio")
+
+
 # ------------------------------------------------------------------------------------ ducking outside Resolve
 @tool("analysis", write=True, tokenless=True)
 async def audio_premix(

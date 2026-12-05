@@ -174,7 +174,15 @@ def apply_grade(
         c.ask("overwrite the grades of other clips", source=label, targets=[c.api(o, "TimelineItem|PhotoAlbumItem.GetName", kind=kind) for o in objs])
         return {"copied": c.api(it, "TimelineItem|PhotoAlbumItem.CopyGrades", objs, kind=kind), "from": label}
     if action == "auto_color":
-        c.api(it, "TimelineItem|PhotoAlbumItem.ApplyAutoColor", kind=kind)
+        # ApplyAutoColor answers False on any page but Color (measured on 21.2.0.6, quirk auto-color-color-page)
+        page = c.api(c.app, "Resolve.GetCurrentPage") if kind == "TimelineItem" else "color"
+        if page != "color":
+            c.api(c.app, "Resolve.OpenPage", "color")
+        try:
+            need(c.api(it, "TimelineItem|PhotoAlbumItem.ApplyAutoColor", kind=kind, allow_false=True), "CALL_FAILED", "Resolve refused auto color.")
+        finally:
+            if page and page != "color":
+                c.api(c.app, "Resolve.OpenPage", page)
     elif action in ("auto_color_on", "auto_color_off"):
         return {"verify": c.put(it, "TimelineItem|PhotoAlbumItem.SetAutoColorEnabled", action == "auto_color_on", kind=kind)}
     elif action == "clear_auto_color":

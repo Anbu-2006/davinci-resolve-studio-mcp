@@ -22,6 +22,22 @@
   SetReferenceTimeToNow and TrackToEnd: 298 keys); the point Tracker's button does nothing; mask points and paint strokes written in
   .setting files load and render; a ResolveFX as a Fusion node takes its settings (frame proof); OFX effects added on the edit page
   only switch, order and copy. Three new quirks: ofx-effect-fusioncomp-windows, render-preset-export-folder, tracker-button-no-track.
+- **Phase 3 (reach test).** Every one of the 173 features has a live status with proof (`docs/COVERAGE_MATRIX.md`, data
+  `coverage.json`, made by `tools/catalog/reach.py`, an MCP client that uses this server's own tools): reached 107 (api 69,
+  fusion 30, outside 5, file 3), ui_only 18, person_only 8, not_tested 40 (each with its reason), broken 0. A reached row has a
+  read-back and, when it can be seen or heard, a frame difference or a loudness measurement. The sweep tried the 866 new video
+  effects and 14 new Fusion tools: all verified.
+- **New tools.** `planar_track` (Fusion's PlanarTracker from a script: the pattern by file, then Set and Track; refuses an empty
+  Track curve, which crashes Resolve). `edit_fusion op=set_polyline` (points of a mask, a tracker pattern or a paint stroke, by
+  the tool's settings file). `master_audio` (a finished file to -14 LUFS and -1 dBTP: loudnorm in two passes, a limiter round when
+  the peaks are far above the loudness; the picture is copied).
+- **Fixed from the live tests.** A loudness target in `edit_audio normalize` now chooses a loudness mode (Resolve's default
+  normalizes peaks: asked -14 LUFS, a clip came out at -21.4). `apply_grade auto_color` opens the Color page for the call (Resolve
+  refuses it elsewhere). Shape points are read even when Resolve sends 'Closed' beside them.
+- **capabilities() agrees with the matrix**: tracking is 'partly' (planar_track), effect settings name the Fusion-node route,
+  a new task for delivery loudness; every answer carries the live status of its tool (`coverage`), and a test keeps them in step.
+- Quirks: color-science-switch-freeze (Resolve froze for over 10 minutes and was restarted; nothing was saved),
+  auto-color-color-page. Evidence paths in the repo start with ~ (no user name).
 ## 0.4.0 (2026-12-04)
 - **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.

@@ -450,7 +450,7 @@
 },
 {
 "id": "edit.media_management",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "-",
 "unknown": "the media management dialog has no API"
@@ -530,7 +530,7 @@
 "route": "person",
 "call": "-",
 "fallback": "-",
-"unknown": "-"
+"unknown": "hands clips to another VFX program: needs that program and a person in it"
 },
 {
 "id": "edit.stabilize",
@@ -647,9 +647,9 @@
 {
 "id": "fusion.masks",
 "route": "file",
-"call": "file_apply / fusion_comps load: a .setting with Polyline points (LoadSettings)",
+"call": "edit_fusion op=set_polyline (the points by .setting and LoadSettings)",
 "fallback": "fusion: shapes (Rectangle, Ellipse) with set_inputs",
-"unknown": "render proof in Phase 3"
+"unknown": "-"
 },
 {
 "id": "fusion.paint",
@@ -662,15 +662,15 @@
 "id": "fusion.tracker",
 "route": "ui",
 "call": "-",
-"fallback": "fusion.planar_tracker",
+"fallback": "planar_track for flat surfaces",
 "unknown": "the point Tracker's TrackForward button does nothing from a script (Phase 2)"
 },
 {
 "id": "fusion.planar_tracker",
 "route": "file",
-"call": "pattern polygon by .setting (LoadSettings), then SetInput SetReferenceTimeToNow and TrackToEnd",
+"call": "planar_track (pattern by .setting, then SetReferenceTimeToNow and TrackToEnd; refuses an empty Track curve)",
 "fallback": "person",
-"unknown": "the press crashes Resolve when the Track spline is empty (forum t=240533): check first"
+"unknown": "-"
 },
 {
 "id": "fusion.plugins",
@@ -800,49 +800,49 @@
 },
 {
 "id": "color.hdr_palette",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "no API"
 },
 {
 "id": "color.rgb_mixer",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "no API"
 },
 {
 "id": "color.curves",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui; file: a LUT made outside (look_library)",
 "unknown": "no API"
 },
 {
 "id": "color.slice",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "no API"
 },
 {
 "id": "color.warper",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "no API"
 },
 {
 "id": "color.qualifiers",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "no API; a DRX from a grade made by hand can carry it (grade library)"
 },
 {
 "id": "color.windows",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "no API; a DRX from a grade made by hand can carry it"
@@ -856,7 +856,7 @@
 },
 {
 "id": "color.tracker",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "window tracking has no API"
@@ -912,7 +912,7 @@
 },
 {
 "id": "color.motion_blur",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "noise reduction and motion blur palettes have no API"
@@ -933,10 +933,10 @@
 },
 {
 "id": "color.face_refinement",
-"route": "fusion",
-"call": "edit_fusion op=add_tool (ofx ...resolvefx.FaceRefinement)",
-"fallback": "api: clip_effects",
-"unknown": "needs face tracking inside the effect"
+"route": "ui",
+"call": "-",
+"fallback": "-",
+"unknown": "not in Resolve's effect list for clips nor a Fusion node in 21.2.0.6: a Color page node only"
 },
 {
 "id": "color.fx_blur",
@@ -982,10 +982,10 @@
 },
 {
 "id": "color.fx_ocio",
-"route": "fusion",
-"call": "edit_fusion op=add_tool",
-"fallback": "api: clip_effects",
-"unknown": "-"
+"route": "api",
+"call": "clip_effects (OFX on the clip: on, off, order)",
+"fallback": "-",
+"unknown": "not a Fusion node in 21.2.0.6, so its settings have no route"
 },
 {
 "id": "color.fx_refine",
@@ -1080,7 +1080,7 @@
 },
 {
 "id": "fairlight.mixer",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "ui",
 "unknown": "faders, track EQ and dynamics have no API"
@@ -1102,8 +1102,8 @@
 {
 "id": "fairlight.limiter",
 "route": "outside",
-"call": "ffmpeg loudnorm and true-peak limit on the rendered file",
-"fallback": "api: edit_audio normalize; clip_effects (Fairlight FX Limiter)",
+"call": "master_audio (ffmpeg loudnorm, two passes, true-peak ceiling, picture copied)",
+"fallback": "edit_audio action=normalize; clip_effects (Fairlight FX Limiter)",
 "unknown": "render presets do not store a normalize setting (Phase 2)"
 },
 {
@@ -1115,7 +1115,7 @@
 },
 {
 "id": "fairlight.groups",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "-",
 "unknown": "no API"
@@ -1143,7 +1143,7 @@
 },
 {
 "id": "fairlight.ai_assistant",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "-",
 "unknown": "no API"
@@ -1164,7 +1164,7 @@
 },
 {
 "id": "fairlight.immersive",
-"route": "person",
+"route": "ui",
 "call": "-",
 "fallback": "-",
 "unknown": "no API"

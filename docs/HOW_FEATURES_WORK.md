@@ -8,14 +8,14 @@ Phase 3 tests every row live and writes the status with proof (docs/COVERAGE_MAT
 
 | Route | Features |
 |---|---|
-| api | 96 |
+| api | 97 |
 | file | 3 |
-| fusion | 42 |
+| fusion | 40 |
 | inside | 0 |
 | outside | 5 |
 | keys | 0 |
-| ui | 3 |
-| person | 22 |
+| ui | 18 |
+| person | 8 |
 | info | 2 |
 
 ## What the Phase 2 experiments found (live, 21.2.0.6)
@@ -90,7 +90,7 @@ Research with sources: [RESEARCH_21x_SCRIPTING](RESEARCH_21x_SCRIPTING.md).
 | Multicam editing (`edit.multicam`) | edit | api | sync_clips, arrange_items (switch, flatten) | person | live angle cutting is UI |
 | Compound clips, nested timelines, take selectors (`edit.compound`) | edit | api | arrange_items (compound), timeline_edit | - | take selectors have no API |
 | Audio in the edit page (`edit.audio`) | edit | api | edit_audio, set_item (volume, fades) | - | - |
-| Media management (`edit.media_management`) | edit | person | - | - | the media management dialog has no API |
+| Media management (`edit.media_management`) | edit | ui | - | - | the media management dialog has no API |
 | Effects on clips (`edit.effects`) | edit | api | clip_effects (add, on, off, order, copy) | fusion: the same ResolveFX as a node in the clip's Fusion composition (settings) | OFX effect settings have no API route: Effect.GetFusionComp gives nothing for OFX and opens windows that block the page API (Phase 2) |
 | Paste attributes (`edit.copy_attributes`) | edit | api | arrange_items / timeline_edit (CopyAttributes) | - | fusionEffects does not copy a clip's own Fusion composition (Phase 2) |
 | Transitions (`edit.transitions`) | edit | api | clip_effects action=add_transition (AddTransition, Get/SetProperty) | fusion: whip and zoom moves built in Fusion | - |
@@ -101,7 +101,7 @@ Research with sources: [RESEARCH_21x_SCRIPTING](RESEARCH_21x_SCRIPTING.md).
 | Speed and retime (`edit.speed`) | edit | api | set_item (SetSpeed: constant speed) | outside: retime_media (ramps, freeze, reverse) | speed ramps (retime curve) have no API |
 | Subtitles and captions (`edit.subtitles`) | edit | api | analyze_timeline (CreateSubtitlesFromAudio), import_media (.srt) | fusion: captions as titles (plan_parts captions) | putting an SRT on a subtitle track by script crashes Resolve (quirk srt-append-crash) |
 | Keyframes on the edit page (`edit.keyframes`) | edit | fusion | set_keys, animate, clip_zoom (Fusion keys) | - | edit-page keyframes: not in the .pyi or dir() of 21.2 (Phase 2) |
-| VFX Connect (`edit.vfx_connect`) | edit | person | - | - | - |
+| VFX Connect (`edit.vfx_connect`) | edit | person | - | - | hands clips to another VFX program: needs that program and a person in it |
 | Stabilization (`edit.stabilize`) | edit | api | enhance_clips action=stabilize | person | - |
 | Lens correction and dynamic zoom (`edit.lens_correction`) | edit | api | set_item (lens correction, dynamic zoom properties) | - | which properties answer |
 | Smart reframe (`edit.smart_reframe`) | edit | api | reframe_timeline, enhance_clips | - | - |
@@ -118,10 +118,10 @@ Research with sources: [RESEARCH_21x_SCRIPTING](RESEARCH_21x_SCRIPTING.md).
 | Fusion preferences (`fusion.preferences`) | fusion | api | set_project_settings | person | - |
 | Image processing and color in Fusion (`fusion.processing`) | fusion | fusion | edit_fusion (inputs of each tool) | - | - |
 | Compositing layers (`fusion.layers`) | fusion | fusion | edit_fusion, fusion_build | - | - |
-| Rotoscoping with masks (`fusion.masks`) | fusion | file | file_apply / fusion_comps load: a .setting with Polyline points (LoadSettings) | fusion: shapes (Rectangle, Ellipse) with set_inputs | render proof in Phase 3 |
+| Rotoscoping with masks (`fusion.masks`) | fusion | file | edit_fusion op=set_polyline (the points by .setting and LoadSettings) | fusion: shapes (Rectangle, Ellipse) with set_inputs | - |
 | Paint (`fusion.paint`) | fusion | file | a .setting with a Paint node and a PolylineStroke (LoadSettings) | person | color inputs are Red/Green/Blue of the stroke; one stroke rendered (Phase 2) |
-| Tracker (`fusion.tracker`) | fusion | ui | - | fusion.planar_tracker | the point Tracker's TrackForward button does nothing from a script (Phase 2) |
-| Planar tracker (`fusion.planar_tracker`) | fusion | file | pattern polygon by .setting (LoadSettings), then SetInput SetReferenceTimeToNow and TrackToEnd | person | the press crashes Resolve when the Track spline is empty (forum t=240533): check first |
+| Tracker (`fusion.tracker`) | fusion | ui | - | planar_track for flat surfaces | the point Tracker's TrackForward button does nothing from a script (Phase 2) |
+| Planar tracker (`fusion.planar_tracker`) | fusion | file | planar_track (pattern by .setting, then SetReferenceTimeToNow and TrackToEnd; refuses an empty Track curve) | person | - |
 | OpenFX, ResolveFX and Fuse plug-ins in Fusion (`fusion.plugins`) | fusion | fusion | edit_fusion op=add_tool (ofx.com.blackmagicdesign.resolvefx.*) | - | - |
 | 3D compositing (`fusion.3d`) | fusion | fusion | edit_fusion, fusion_build, run_recipe | - | - |
 | 3D camera tracking (`fusion.camera_tracker`) | fusion | fusion | SetInput AutoTrack, DoSolve buttons (listed, not pressed yet) | person | - |
@@ -140,15 +140,15 @@ Research with sources: [RESEARCH_21x_SCRIPTING](RESEARCH_21x_SCRIPTING.md).
 | Automatic grading and imported grades (`color.auto`) | color | api | apply_grade (auto color, copy, DRX), set_grade (CDL) | - | - |
 | Camera raw palette (`color.raw`) | color | api | set_clip (raw properties) | person | - |
 | Primaries wheels and bars (`color.primaries`) | color | api | set_grade (CDL: slope, offset, power, saturation) | file: grade_library (DRX made from CDL) | wheels beyond CDL (contrast, pivot, temperature) have no API |
-| HDR palette (`color.hdr_palette`) | color | person | - | ui | no API |
-| RGB mixer (`color.rgb_mixer`) | color | person | - | ui | no API |
-| Curves (`color.curves`) | color | person | - | ui; file: a LUT made outside (look_library) | no API |
-| ColorSlice (`color.slice`) | color | person | - | ui | no API |
-| Color warper (`color.warper`) | color | person | - | ui | no API |
-| Qualifiers (`color.qualifiers`) | color | person | - | ui | no API; a DRX from a grade made by hand can carry it (grade library) |
-| Power windows (`color.windows`) | color | person | - | ui | no API; a DRX from a grade made by hand can carry it |
+| HDR palette (`color.hdr_palette`) | color | ui | - | ui | no API |
+| RGB mixer (`color.rgb_mixer`) | color | ui | - | ui | no API |
+| Curves (`color.curves`) | color | ui | - | ui; file: a LUT made outside (look_library) | no API |
+| ColorSlice (`color.slice`) | color | ui | - | ui | no API |
+| Color warper (`color.warper`) | color | ui | - | ui | no API |
+| Qualifiers (`color.qualifiers`) | color | ui | - | ui | no API; a DRX from a grade made by hand can carry it (grade library) |
+| Power windows (`color.windows`) | color | ui | - | ui | no API; a DRX from a grade made by hand can carry it |
 | Magic mask (`color.magic_mask`) | color | api | enhance_clips action=magic_mask | ui_screen (strokes) | the strokes that say what to mask are UI |
-| Window tracking (`color.tracker`) | color | person | - | ui | window tracking has no API |
+| Window tracking (`color.tracker`) | color | ui | - | ui | window tracking has no API |
 | Gallery and stills (`color.gallery`) | color | api | gallery, grab_still | - | - |
 | Grade management (`color.grade_management`) | color | api | apply_grade, grade_versions, color_groups | - | - |
 | Node editing (`color.nodes`) | color | api | set_grade (node on/off, label, color, LUT), get_grade | - | adding nodes has no API |
@@ -156,17 +156,17 @@ Research with sources: [RESEARCH_21x_SCRIPTING](RESEARCH_21x_SCRIPTING.md).
 | LUTs (`color.luts`) | color | api | luts, set_grade (LUT), look_library | - | - |
 | ResolveFX and OpenFX on the color page (`color.resolvefx`) | color | api | clip_effects (OFX on the clip) | fusion (settings) | color-page node effects have no API |
 | Sizing and stabilization (`color.sizing`) | color | api | set_item (zoom, pan, rotate) | - | - |
-| Motion effects and blur palettes (`color.motion_blur`) | color | person | - | ui | noise reduction and motion blur palettes have no API |
+| Motion effects and blur palettes (`color.motion_blur`) | color | ui | - | ui | noise reduction and motion blur palettes have no API |
 | Relight (`color.relight`) | color | fusion | edit_fusion op=add_tool (ofx ...resolvefx.Relight) | api: clip_effects (on, off) | settings in Fusion; render proof in Phase 3 |
 | Depth map (`color.depth_map`) | color | fusion | edit_fusion op=add_tool (ofx ...resolvefx.DepthMap) | api: clip_effects | - |
-| Face refinement (`color.face_refinement`) | color | fusion | edit_fusion op=add_tool (ofx ...resolvefx.FaceRefinement) | api: clip_effects | needs face tracking inside the effect |
+| Face refinement (`color.face_refinement`) | color | ui | - | - | not in Resolve's effect list for clips nor a Fusion node in 21.2.0.6: a Color page node only |
 | ResolveFX blur family (`color.fx_blur`) | color | fusion | edit_fusion op=add_tool (ofx ...resolvefx.*) | api: clip_effects | - |
 | ResolveFX color family (`color.fx_color`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
 | ResolveFX film emulation (`color.fx_film`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
 | ResolveFX generate (`color.fx_generate`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
 | ResolveFX key (`color.fx_key`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
 | ResolveFX light (`color.fx_light`) | color | fusion | edit_fusion op=add_tool (Glow: frame proof in Phase 2) | api: clip_effects | - |
-| ResolveFX OpenColorIO (`color.fx_ocio`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
+| ResolveFX OpenColorIO (`color.fx_ocio`) | color | api | clip_effects (OFX on the clip: on, off, order) | - | not a Fusion node in 21.2.0.6, so its settings have no route |
 | ResolveFX refine (`color.fx_refine`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
 | ResolveFX revival (`color.fx_revival`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
 | ResolveFX sharpen (`color.fx_sharpen`) | color | fusion | edit_fusion op=add_tool | api: clip_effects | - |
@@ -180,19 +180,19 @@ Research with sources: [RESEARCH_21x_SCRIPTING](RESEARCH_21x_SCRIPTING.md).
 | Recording and ADR (`fairlight.record`) | fairlight | person | - | - | recording needs a person at a microphone |
 | Fairlight editing (`fairlight.edit`) | fairlight | api | timeline_edit, set_item (audio clips) | - | - |
 | Fairlight inspector (`fairlight.inspector`) | fairlight | api | set_item (volume, pan), edit_audio | - | - |
-| Mixer (`fairlight.mixer`) | fairlight | person | - | ui | faders, track EQ and dynamics have no API |
+| Mixer (`fairlight.mixer`) | fairlight | ui | - | ui | faders, track EQ and dynamics have no API |
 | EQ (`fairlight.eq`) | fairlight | api | clip_effects category=audio (Fairlight FX EQ on a clip) | person | track EQ has no API; clip FX settings: unknown (Phase 3) |
 | Dynamics (`fairlight.dynamics`) | fairlight | api | clip_effects category=audio (Fairlight FX dynamics on a clip) | person | settings: unknown (Phase 3) |
-| Limiter and loudness target (`fairlight.limiter`) | fairlight | outside | ffmpeg loudnorm and true-peak limit on the rendered file | api: edit_audio normalize; clip_effects (Fairlight FX Limiter) | render presets do not store a normalize setting (Phase 2) |
+| Limiter and loudness target (`fairlight.limiter`) | fairlight | outside | master_audio (ffmpeg loudnorm, two passes, true-peak ceiling, picture copied) | edit_audio action=normalize; clip_effects (Fairlight FX Limiter) | render presets do not store a normalize setting (Phase 2) |
 | Mix automation (`fairlight.automation`) | fairlight | outside | audio_premix (a ducked music file) | person | automation has no API |
-| Track groups (`fairlight.groups`) | fairlight | person | - | - | no API |
+| Track groups (`fairlight.groups`) | fairlight | ui | - | - | no API |
 | Fairlight FX and audio plug-ins (`fairlight.fx`) | fairlight | api | clip_effects category=audio | - | settings of Fairlight FX: unknown (Phase 3) |
 | Voice isolation (`fairlight.voice_isolation`) | fairlight | api | edit_audio action=voice_isolation | - | - |
 | Dialogue leveler (`fairlight.dialogue_leveler`) | fairlight | api | clip_effects category=audio (Dialogue Leveler) | person | settings: unknown |
-| AI audio assistant (`fairlight.ai_assistant`) | fairlight | person | - | - | no API |
+| AI audio assistant (`fairlight.ai_assistant`) | fairlight | ui | - | - | no API |
 | Ducking (`fairlight.ducking`) | fairlight | outside | audio_premix | person | Resolve's ducker has no API |
 | Meters and loudness (`fairlight.meters`) | fairlight | outside | measure_audio, audio_view | - | - |
-| Immersive audio (`fairlight.immersive`) | fairlight | person | - | - | no API |
+| Immersive audio (`fairlight.immersive`) | fairlight | ui | - | - | no API |
 | Fairlight presets (`fairlight.presets`) | fairlight | api | get_audio, ApplyFairlightPresetToCurrentTimeline (call) | - | this project has no Fairlight presets (Phase 2); what they store is unknown |
 | Clip normalize and audio analysis (`fairlight.normalize`) | fairlight | api | edit_audio action=normalize, measure_audio | - | - |
 | AI speech generator (`fairlight.speech`) | fairlight | api | generate_speech | - | needs the AI Extras package |

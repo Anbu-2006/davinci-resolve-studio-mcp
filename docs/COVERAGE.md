@@ -8,11 +8,11 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 |---|---|---|---|---|---|---|---|---|
 | ai_feature | 76 | 6 | 70 | 0 | 0 | 0 | 0 | 76 |
 | api_method | 530 | 528 | 2 | 0 | 100 | 0 | 0 | 430 |
-| effect | 1993 | 1993 | 0 | 159 | 0 | 1 | 101 | 1732 |
+| effect | 1993 | 1993 | 0 | 1025 | 0 | 1 | 967 | 0 |
 | feature | 4370 | 370 | 4000 | 0 | 0 | 0 | 0 | 4370 |
-| fusion_action | 199 | 62 | 137 | 0 | 0 | 0 | 0 | 199 |
+| fusion_action | 200 | 62 | 138 | 0 | 0 | 0 | 0 | 200 |
 | fusion_input | 13347 | 13347 | 0 | 0 | 0 | 0 | 0 | 13347 |
-| fusion_tool | 536 | 536 | 0 | 522 | 0 | 0 | 0 | 14 |
+| fusion_tool | 536 | 536 | 0 | 536 | 0 | 0 | 0 | 0 |
 | generator | 187 | 187 | 0 | 44 | 0 | 0 | 143 | 0 |
 | keyboard_command | 506 | 500 | 6 | 504 | 0 | 2 | 0 | 0 |
 | menu_item | 959 | 957 | 2 | 0 | 0 | 0 | 0 | 959 |
@@ -20,10 +20,10 @@ All numbers are counted by the script. The catalog itself stays on the user's co
 | preset | 59 | 59 | 0 | 0 | 0 | 0 | 0 | 59 |
 | render_codec | 343 | 343 | 0 | 301 | 0 | 32 | 10 | 0 |
 | render_format | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 30 |
-| setting_key | 1112 | 1112 | 0 | 0 | 0 | 0 | 0 | 1112 |
+| setting_key | 1311 | 1311 | 0 | 0 | 0 | 0 | 0 | 1311 |
 | title | 134 | 134 | 0 | 134 | 0 | 0 | 0 | 0 |
 | transition | 67 | 67 | 0 | 67 | 0 | 0 | 0 | 0 |
-| **All** | **24466** | **20248** | **4218** | 1731 | 100 | 35 | 254 | 22346 |
+| **All** | **24666** | **20447** | **4219** | 2611 | 100 | 35 | 1120 | 20800 |
 
 A route means: there is a way to ask for it. It does not mean that it was tried.
 Verified: tried and read back. Called: Resolve took the call, its effect was not looked at. A keyboard command counts if a key can be given to it; keys were not pressed.
@@ -33,8 +33,8 @@ Verified: tried and read back. Called: Resolve took the call, its effect was not
 | Route | Entries |
 |---|---|
 | fusion | 14226 |
-| api | 4405 |
-| none | 4218 |
+| api | 4604 |
+| none | 4219 |
 | uia | 921 |
 | keyboard | 536 |
 | file | 143 |
@@ -162,6 +162,7 @@ none
 | fusion_action:Fusion_View_Show | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
 | fusion_action:Fusion_Zone_Expand | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
 | fusion_action:GraphView_SortMenu | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
+| fusion_action:GraphView_ZoomToRect | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
 | fusion_action:Inspector_Combining | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
 | fusion_action:KeyframeView_ZoomY | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |
 | fusion_action:Layout_Load | Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window. | Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page. |

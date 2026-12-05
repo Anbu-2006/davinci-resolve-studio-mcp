@@ -530,3 +530,26 @@ def test_freeze_and_reverse_show_the_right_frames(box: Any, tmp_path: Path) -> N
     assert abs(light(frozen, 0) - light(frozen, 9)) < 2 and abs(light(frozen, 0) - light(str(src), 10)) < 12
     back = b.call("retime_media", source=str(src), parts=[{"start": 0, "end": 2, "reverse": True}], wait_seconds=60)["file"]
     assert light(back, 1) > light(back, 10) > light(back, 18)
+
+
+@NEEDS_FFMPEG
+def test_master_audio_brings_a_file_to_its_target(box: Any, tmp_path: Path) -> None:
+    """Loudness and true peak of a finished file, outside Resolve (its render settings have no loudness target, 0.4.1 Phase 2)."""
+    quiet, film = tmp_path / "quiet.wav", tmp_path / "film.mp4"
+    tone = "sine=frequency=440:duration=4,volume=0.05"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", tone, str(quiet)], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=gray:s=320x240:d=4", "-f", "lavfi", "-i", tone, "-shortest", "-c:v", "libx264", "-c:a", "aac", str(film)], check=True)
+    b = box()
+    r = b.call("master_audio", source=str(quiet), target_lufs=-14, true_peak=-1, wait_seconds=60)
+    assert r["finished"] and r["verify"] == "verified" and abs(r["lufs"] + 14) <= 1 and r["true_peak"] <= -0.9 and r["before"]["lufs"] < -30
+    v = b.call("master_audio", source=str(film), wait_seconds=60)
+    assert v["verify"] == "verified" and v["file"].endswith(".mp4")
+    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width", "-of", "csv=p=0", v["file"]], capture_output=True, text=True, check=True)
+    assert probe.stdout.strip() == "h264,320"  # the picture is copied, not encoded again
+    assert b.code("master_audio", source=str(tmp_path / "none.wav")) == "NOT_FOUND"
+    # quiet speech with loud peaks (a phone clip: -24.9 LUFS, -2.9 dBTP): one gain cannot reach -14 under -1 dBTP, the limiter must work
+    peaky = tmp_path / "peaky.wav"
+    expr = r"0.03*sin(2*PI*440*t)+if(lt(mod(t\,1)\,0.002)\,0.7\,0)"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"aevalsrc={expr}:d=6:s=48000", str(peaky)], check=True)
+    p = b.call("master_audio", source=str(peaky), wait_seconds=60)
+    assert p["mode"].startswith("limited (dynamic)") and p["verify"] == "verified" and abs(p["lufs"] + 14) <= 1 and p["true_peak"] <= -0.9, p

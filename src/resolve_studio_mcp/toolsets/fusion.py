@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import polyline
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import uid
@@ -216,7 +217,7 @@ def registered(c: Ctx, tool_id: str) -> bool:
 @tool("fusion", destructive=True, session=True)
 def edit_fusion(
     c: Ctx,
-    op: Literal["add_tool", "delete_tool", "rename_tool", "set_inputs", "connect", "disconnect", "keyframes"],
+    op: Literal["add_tool", "delete_tool", "rename_tool", "set_inputs", "connect", "disconnect", "keyframes", "set_polyline"],
     item: Where = "",
     comp: str = "",
     effect: int = 0,
@@ -236,10 +237,16 @@ def edit_fusion(
     ] = "",
     source_tool: Annotated[str, Field(description="connect: the tool whose output goes in")] = "",
     keys: Annotated[dict[str, Any] | None, Field(description="keyframes: {frame: value}")] = None,
+    points: Annotated[
+        list[list[float]],
+        Field(description="set_polyline: [[x, y], ...] in Fusion's shape units: 0,0 = the middle, x from -0.5 (left) to 0.5 (right), y up"),
+    ] = [],  # noqa: B006
+    closed: Annotated[bool, Field(description="set_polyline: a closed shape (mask, pattern) or an open line (paint stroke)")] = True,
     time: float | None = None,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Build and change a Fusion composition: add, rename or delete tools, set inputs (each is read back), connect tools, add keyframes.
+    """Build and change a Fusion composition: add, rename or delete tools, set inputs (each is read back), connect tools, add keyframes,
+    or set the points of a shape (set_polyline: a mask's Polyline, a PlanarTracker's Pattern.Polygon, a paint stroke's Polyline).
     Keep MediaIn connected through to MediaOut, and check the picture with export_frame. Deleting a tool needs the user's agreement."""
     cp = comp_of(c, item, comp, effect)
     if op != "delete_tool":
@@ -278,6 +285,10 @@ def edit_fusion(
         missing(inputs=inputs)
         res = set_inputs(c, t, inputs or {}, time)
         return {"results": res, "all_verified": all(r["status"] == "verified" for r in res.values())}
+    if op == "set_polyline":
+        missing(points=points)
+        shape = input_id or (PATTERN_INPUT if reg_id(t) == PLANAR else "Polyline")
+        return polyline.write_polyline(t, shape, points, closed, c.rt.config.subdir("fusion_shapes"))
     missing(input_id=input_id)
     if op in ("connect", "disconnect"):
         if op == "connect":
@@ -303,6 +314,87 @@ def edit_fusion(
     return {
         "keys": {str(f): {"status": "verified" if same(v, read_input(t, input_id, f)) else "mismatch"} for f, v in frames.items()},
         "note": "Fusion also keeps a key at the current frame.",
+    }
+
+
+# A Fusion input of the PlanarTracker, not a Resolve method (the registry reads "Class.Method" strings inside tools)
+PATTERN_INPUT = "Pattern" + ".Polygon"
+PLANAR = "Dimension" + ".PlanarTracker"  # the Fusion tool id, also not a Resolve method
+PRESS = {"to_end": "TrackToEnd", "to_start": "TrackToStart", "both": "TrackBidirectional"}
+
+
+def track_keys(tracker: Any) -> list[float]:
+    """Frames that hold a key on the PlanarTracker's Track spline."""
+    inp = next((i for i in (tracker.GetInputList() or {}).values() if (i.GetAttrs() or {}).get("INPS_ID") == "Track"), None)
+    out = inp.GetConnectedOutput() if inp is not None else None
+    spline = out.GetTool() if out is not None else None
+    keys = (spline.GetKeyFrames() or {}) if spline is not None else {}
+    return sorted(float(k) for k in keys if isinstance(k, (int, float)))
+
+
+@tool("fusion", write=True, timeout=240, session=True)
+def planar_track(
+    c: Ctx,
+    item: Where = "",
+    comp: str = "",
+    pattern: Annotated[
+        list[list[float]],
+        Field(description="Corners of a flat area to follow (a drawer front, a screen, a sign), at least 3: [x, y] in Fusion's shape units, 0,0 = the middle, x from -0.5 to 0.5, y up"),
+    ] = [],  # noqa: B006
+    reference_frame: Annotated[int, Field(ge=0, description="Frame of the composition where the pattern fits the picture")] = 0,
+    direction: Literal["to_end", "to_start", "both"] = "to_end",
+    tool_name: Annotated[str, Field(description="An existing PlanarTracker; empty = add a new one beside the picture that goes into MediaOut")] = "",
+    wait_seconds: Annotated[int, Field(ge=5, le=200, description="How long to wait for the track")] = 120,
+) -> dict[str, Any]:
+    """Track a flat area with Fusion's PlanarTracker and keep the motion, so a label or arrow can follow it. The pattern is written by file
+    (scripts cannot write shape points directly), then Set and Track are pressed like the buttons. A track button pressed while the Track
+    curve is empty crashes Resolve (forum t=240533): this tool refuses that."""
+    cp = comp_of(c, item, comp)
+    need(len(pattern) >= 3, "BAD_ARGUMENTS", "pattern needs at least 3 corners.")
+    c.changing("Fusion planar_track", pattern=pattern, reference_frame=reference_frame, direction=direction)
+    if tool_name:
+        t = tool_named(cp, tool_name)
+        need(reg_id(t) == PLANAR, "BAD_ARGUMENTS", f"'{tool_name}' is not a PlanarTracker.")
+    else:
+        media_out = next((x for x in tools_of(cp).values() if reg_id(x) == "MediaOut"), None)
+        out = media_out.Input.GetConnectedOutput() if media_out is not None else None
+        need(out is not None, "NOT_FOUND", "Nothing goes into MediaOut, so there is no picture to track.")
+        cp.Lock()
+        try:
+            t = cp.AddTool(PLANAR, -32768, -32768)
+        finally:
+            cp.Unlock()
+        need(t, "CALL_FAILED", "Fusion did not add a PlanarTracker.")
+        t.ConnectInput("Background", out.GetTool())  # a branch on its own: MediaOut keeps its picture
+    shape = polyline.write_polyline(t, PATTERN_INPUT, pattern, True, c.rt.config.subdir("fusion_shapes"))
+    need(shape["verify"] == "verified", "CALL_FAILED", f"The pattern did not arrive in the PlanarTracker (it reads {shape['points']}).")
+    attrs = cp.GetAttrs() or {}
+    first, last = int(attrs.get("COMPN_RenderStart", 0)), int(attrs.get("COMPN_RenderEnd", 0))
+    need(first <= reference_frame <= last, "BAD_ARGUMENTS", f"reference_frame must be from {first} to {last}.")
+    need(track_keys(t), "KNOWN_CRASH", "The PlanarTracker's Track curve is empty: pressing a track button now crashes Resolve.", "Delete this PlanarTracker and call planar_track without tool_name.")
+    cp.SetAttrs({"COMPN_CurrentTime": float(reference_frame)})
+    t.SetInput("SetReferenceTimeToNow", 1)
+    t.SetInput(PRESS[direction], 1)
+    want = {"to_end": last - reference_frame + 1, "to_start": reference_frame - first + 1, "both": last - first + 1}[direction]
+    end, seen, still = time.monotonic() + wait_seconds, -1, 0
+    while time.monotonic() < end:
+        n = len(track_keys(t))
+        still = still + 1 if n == seen and n > 1 else 0
+        if n >= want or still >= 3:
+            break
+        seen = n
+        time.sleep(1)
+    keys = track_keys(t)
+    done = len(keys) >= max(2, int(want * 0.95))
+    return {
+        "tool": (t.GetAttrs() or {}).get("TOOLS_Name"),
+        "pattern": shape["points"],
+        "keys": len(keys),
+        "frames": [keys[0], keys[-1]] if keys else [],
+        "expected": want,
+        "verify": "verified" if done else "mismatch",
+        "note": "" if done else "Fewer keys than frames: the pattern may have left the picture, or tracking still runs (ask again with get_fusion).",
+        "next": "Make the motion usable: press its CreatePlanarTransform button (edit_fusion set_inputs CreatePlanarTransform=1) or read the track, then look with preview_animation.",
     }
 
 

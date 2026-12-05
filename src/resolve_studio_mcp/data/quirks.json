@@ -909,6 +909,30 @@
    "handled": "Routes in docs/HOW_FEATURES_WORK.md.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "color-science-switch-freeze",
+   "applies_to": "Project.SetSetting colorScienceMode",
+   "severity": "hang",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "Switching colorScienceMode from davinciYRGB to davinciYRGBColorManagedv2 by script on MCP_TEST (about 10 timelines) froze Resolve: 'not responding' for more than 10 minutes with an idle processor, until it was closed. Seen once, on 2026-12-05 (0.4.1 Phase 3); the setting was not saved.",
+   "workaround": "Change the color science in Project Settings by hand, or on a project without timelines, and save the project first.",
+   "handled": "The reach test only reads it. Before changing it, save a backup (project_backup).",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "auto-color-color-page",
+   "applies_to": "TimelineItem.ApplyAutoColor",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "ApplyAutoColor returns False and changes nothing while the Edit page is open; on the Color page the same call works (measured 2026-12-05).",
+   "workaround": "Open the Color page first (OpenPage('color')).",
+   "handled": "apply_grade action=auto_color opens the Color page for the call and goes back to the page that was open.",
+   "methods": [
+    "TimelineItem.ApplyAutoColor"
+   ],
+   "level": "note"
   }
  ]
 }

@@ -134,6 +134,14 @@ async def capabilities(
         out["results"] = [{**summary(r), **(docpages.page(index, r["id"]) or {})} for r in hits[:5]]
     else:
         out["results"] = [summary(r) for r in hits]
+    if detail != "name":
+        from .. import live_reach
+
+        for row in out["results"]:
+            name = (row.get("tool") or (row.get("id", "")[5:] if str(row.get("id", "")).startswith("tool:") else None)) if isinstance(row, dict) else None
+            seen = live_reach.live(name)
+            if seen:
+                row["coverage"] = seen  # the coverage matrix of 0.4.1: reached with proof, ui_only, person_only, broken or not_tested
     if best is not None and best["possible"] != "yes":
         out["note"] = f"'{best['task']}' is {'only partly' if best['possible'] == 'partly' else 'not'} possible by script: {best['how']}"
     shown = min(limit, 5) if detail == "full" else limit

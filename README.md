@@ -107,20 +107,20 @@ Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-04.
 |---|---|---|---|---|
 | This server's tools | 113 | 111 tried | | 2 |
 | Checks of these tools | 217 | 215 | 2 | 0 |
-| Effects | 261 | 159 | 1 | 101 |
+| Effects | 1993 | 1025 | 1 | 967 |
 | Transitions | 67 | 67 | 0 | 0 |
 | Titles | 134 | 134 | 0 | 0 |
 | Generators | 187 | 44 | 0 | 143 |
-| Fusion tools | 522 | 522 | 0 | 0 |
+| Fusion tools | 536 | 536 | 0 | 0 |
 | Render codecs | 343 | 301 | 32 | 10 |
 | Keyboard commands (can be given a key) | 506 | 504 | 2 | 0 |
-| API methods (only calls that change something are logged; Resolve took them) | 530 | 93 | 0 | 437 |
+| API methods (only calls that change something are logged; Resolve took them) | 530 | 100 | 0 | 430 |
 
 | Way to do it | Best way for | Live checks passed | Failed |
 |---|---|---|---|
-| Scripts of Resolve | 2840 | 1 | 0 |
+| Scripts of Resolve | 4604 | 1 | 0 |
 | Built from several scripts |  | 1 | 0 |
-| Fusion | 14212 | 3 | 0 |
+| Fusion | 14226 | 3 | 0 |
 | Files (grades, LUTs, macros) | 143 | 4 | 0 |
 | Keys | 536 | 3 | 0 |
 | Menus | 921 | 2 | 0 |

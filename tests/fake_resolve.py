@@ -358,6 +358,8 @@ class Graded(Flagged):
         return True
 
     def ApplyAutoColor(self) -> bool:
+        if isinstance(self, Item) and self.app_.page != "color":  # measured on 21.2.0.6: False on the Edit page, True on the Color page
+            return False
         self.auto = True
         return True
 

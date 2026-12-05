@@ -205,7 +205,7 @@ reference.manual_other | reference | Manual parts that explain, not do | Interfa
 TABLES = """
 ProjectSettings Project: ResolutionInfo > project.settings
 TimelineSettings Timeline: OutputBlanking > project.timeline_settings
-TimelineItemProperties > edit.inspector
+TimelineItemProperties TimelineItem: > edit.inspector
 TimelineItemPosition > edit.modify
 RenderJobInfo RenderSettings RenderJobStatus Render: > deliver.page
 QuickExportRenderSettings QuickExportRenderStatus > deliver.quick_export

@@ -529,6 +529,7 @@ ELSEWHERE = {
     ("edit_fusion", "connect"),
     ("edit_fusion", "disconnect"),
     ("edit_fusion", "keyframes"),
+    ("edit_fusion", "set_polyline"),
     ("keyboard_command", "press"),
     ("presets", "quick_export_off"),
 }
@@ -584,6 +585,8 @@ IN_OTHER_FILES = {
     "fusion_templates",
     "clip_zoom",
     "look_library",
+    "planar_track",
+    "master_audio",
 }
 
 

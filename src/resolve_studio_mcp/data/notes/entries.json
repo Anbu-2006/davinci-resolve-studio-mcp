@@ -147,7 +147,7 @@
 "fusion_tool:Letterbox": {"what": "Fits a picture into a size, with bars.", "when": "Mixed formats.", "when_not": "If it should fill the frame."},
 "fusion_tool:ChannelBoolean": {"what": "Moves channels around.", "when": "Making or repairing an alpha channel.", "when_not": "For color looks."},
 "fusion_tool:MatteControl": {"what": "Cleans and combines masks.", "when": "After a key.", "when_not": "Instead of a good key."},
-"fusion_tool:Tracker": {"what": "Follows points in a picture.", "when": "Screens, labels. Needs a click on track by hand.", "when_not": "By script alone: scripts cannot start tracking."},
+"fusion_tool:Tracker": {"what": "Follows points in a picture.", "when": "Small points; needs a click on track by hand.", "when_not": "From a script: its track button does nothing (21.2.0.6). For a flat surface use planar_track (PlanarTracker), which a script can run."},
 "fusion_tool:Dimension.PlanarTracker": {"what": "Follows a flat area.", "when": "Screens and signs. Needs hand work.", "when_not": "By script alone."},
 "fusion_tool:CornerPositioner": {"what": "Pins a picture to four corners.", "when": "Screen replacement.", "when_not": "Round objects."},
 "fusion_tool:Displace": {"what": "Bends a picture with another one.", "when": "Water, heat, glass.", "when_not": "For fixed shapes; use a warp."},
