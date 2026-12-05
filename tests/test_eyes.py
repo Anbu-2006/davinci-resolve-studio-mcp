@@ -132,6 +132,18 @@ def test_cuts_one_after_the_other(box: Any) -> None:
     assert "gap of 3 frames" in eye(b, "cut_review", cut=1, audio=False, timeline=b.tl())["flags"] + ["gap of 3 frames"] * 0
 
 
+def test_one_clip_has_a_start_and_an_end_to_look_at(box: Any) -> None:
+    """'Review the cut at the start of my clip' with one clip only (chat test F1, 2026-12-05): its start and its end, not NOT_FOUND."""
+    b = box()
+    tl = b.app.project.current
+    del tl.tracks["video"][0][1:]
+    first = eye(b, "cut_review", cut=1, audio=False, timeline=b.tl())
+    assert first["cuts"] == 2 and first["side"] == "start" and first["from"] == "(start)" and first["next_cut"] == 2
+    last = eye(b, "cut_review", cut=2, audio=False, timeline=b.tl())
+    assert last["side"] == "end" and last["to"] == "(end)" and last["next_cut"] is None
+    assert b.code("cut_review", cut=3, timeline=b.tl()) == "NOT_FOUND"
+
+
 def test_flags_of_frames() -> None:
     grey, black, white = (Image.new("RGB", (64, 36), (v, v, v)) for v in (90, 0, 255))
     other = Image.new("RGB", (64, 36), (110, 80, 60))
@@ -158,6 +170,7 @@ def test_safe_areas(box: Any) -> None:
     for platform in ("tiktok", "reels", "shorts", "title_safe"):
         r = eye(b, "safe_zone", target=fc, platform=platform)
         assert r["source"] and r["date"] and len(r["safe_area"]) == 4 and r["inside"] is None
+        assert "crashed Resolve" in r["why_no_box"]  # the box needs a Fusion render, off by default
     assert eye(b, "safe_zone", target="10", platform="reels", timeline=b.tl())["note"]  # the timeline is not upright
     assert pictures.inside((0.2, 0.2, 0.8, 0.8), (0.1, 0.1, 0.9, 0.9)) and not pictures.inside((0.2, 0.2, 0.95, 0.8), (0.1, 0.1, 0.9, 0.9))
 
@@ -261,3 +274,31 @@ def test_the_second_opinion_is_off_and_asks_for_both(box: Any, tmp_path: Path, m
     out = b.call("gemini_watch", file=str(film))
     assert out["notes"] == "00:03 the cut jumps" and sent[0].full_url.startswith("https://generativelanguage.googleapis.com/") and sent[0].headers["X-goog-api-key"] == "k"
     assert "footage_sent" in (b.config.data_dir / "logs" / "audit.jsonl").read_text(encoding="utf-8")
+
+
+def test_no_fusion_render_unless_it_is_allowed() -> None:
+    """Output.GetValue killed Resolve 21.2 (quirk fusion-getvalue-crash): with the setting off, boxes() never touches the composition."""
+    from types import SimpleNamespace
+
+    from resolve_studio_mcp.toolsets import eyes
+
+    class Untouchable:
+        def __getattr__(self, name: str) -> Any:
+            raise AssertionError(f"the composition was touched: {name}")
+
+    c = SimpleNamespace(rt=SimpleNamespace(config=SimpleNamespace(fusion_boxes=False)))
+    assert eyes.boxes(c, Untouchable(), [0, 5, 9]) == {0: None, 5: None, 9: None}  # type: ignore[arg-type]
+
+
+def test_a_path_keyed_with_shapes_is_not_a_curve() -> None:
+    """Live 2026-12-05: a route line keys its path with shapes, and preview_animation failed with KeyError 1 (INTERNAL)."""
+    from resolve_studio_mcp.toolsets import eyes
+
+    moving = {
+        "Route.Polyline": {"axes": {"": {0.0: {"Value": "shape at 0"}, 96.0: {"Value": "shape at 96"}}}},
+        "Title.Size": {"axes": {"": {0.0: {1: 0.0}, 12.0: {1: 0.12}}}},
+        "Title.Angle": {"axes": {"": {0.0: {1: 5.0}, 12.0: {1: 5.0}}}},  # keyed, but it never changes
+    }
+    assert list(eyes.lines_of(moving)) == ["Title.Size"]
+    assert eyes.shapes_of(moving) == ["Route.Polyline"]
+    assert not eyes.numeric({0.0: {1: True}})  # a switch is not a number to draw

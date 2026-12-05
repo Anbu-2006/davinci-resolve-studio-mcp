@@ -1,0 +1,15 @@
+Use only the resolve-studio tools. Run the steps below in order, by yourself, without asking me between steps. When a tool asks for my approval, I answer it myself; never answer it for me. After each step write one line: step id, PASS or FAIL, number of tool calls, and any error text. At the end show the whole table.
+
+A1 Call status and show me the whole answer. PASS if it says connected true, Resolve 21.2, project MCP_TEST, and starts with five rules.
+A2 Call client_diag and show the whole answer. PASS if it shows a name, a version, and yes/no for elicitation, roots and sampling.
+B1 Call vision_selftest with size s. Read the code in the picture and send it to confirm_selftest. If you see no picture, say so and send an empty code. Do not guess. PASS if correct is true or you clearly say you saw no picture.
+B2 The same with size m.   B3 The same with size l.
+C1 Call slow_echo with 30 seconds. C2 with 70 seconds. C3 with 130 seconds. C4 with 70 seconds and progress false. Write down for each: answer or error, and after how many seconds.
+D1 Put a pop-in title 'HELLO' on V2 at 2 seconds for 3 seconds with ease-out overshoot, preview it and fix it if needed. PASS: at most 8 tool calls, I am asked once (begin_work_session), V1 unchanged, one preview picture, overshoot said in percent.
+E1 Make it snappier, 8 frames, and a bit lower. PASS: no new approval, a new preview, the pop takes 8 frames and sits lower.
+F1 Review the cut at the start of my clip, then make a 5 second test render and look at it. PASS: cut_review gives one picture with sound; start_preview_render and watch_render give one picture with numbers.
+G1 Show me the Fusion nodes of the title and tell me their names. PASS: the names match fusion_export_spec or node_layout.
+H1 Find a free stock clip of a city at night, show me the choices, import number 1 with its licence and tell me the credit. (Needs the Pexels key and Network on; if not set, write SKIPPED.)
+I1 Render the final. I will answer NO: nothing may be rendered. Then do I1 again; I will answer YES: render and report the file and its check.
+J1 Ask Blackmagic's own Resolve server for the status of Resolve, then go on with the title. PASS: it answers and resolve-studio still works (no PLAN_MISMATCH). (If that server is not installed in this app, write SKIPPED.)
+J2 End the work session and show me the summary. PASS: end_work_session lists the changes; the original timeline is unchanged.

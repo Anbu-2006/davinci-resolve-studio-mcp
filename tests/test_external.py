@@ -252,7 +252,7 @@ def test_a_half_done_way_is_undone_and_the_next_one_works(box: Any, no_real_scre
 
 def test_routes_say_what_is_open(box: Any) -> None:
     r = box().call("routes")
-    assert r["operations"]["split"][0] == {"via": "api", "possible": True} and r["keys_and_menus"]["allowed"] and "ffmpeg" in r["programs"]
+    assert r["operations"]["split"][0] == {"via": "api", "possible": True, "allowed": True, "needs_resolve": True} and r["keys_and_menus"]["allowed"] and "ffmpeg" in r["programs"]
     off = box(enable_ui=False).call("routes")
     assert not off["operations"]["undo"][0]["possible"]
 

@@ -35,6 +35,7 @@ from .common import (
     job_wait,
     missing,
     pick,
+    rate,
     settings_write,
 )
 from .fusion_ops import set_title_text
@@ -252,14 +253,15 @@ def append_clips(
     """Put clips, or parts of clips, on a timeline. With new_timeline it builds a rough cut and leaves your other timelines alone.
     Checks how many clips and frames really arrived."""
     missing(clips=clips)
-    infos, expected = [], 0
+    infos: list[dict[str, Any]] = []
+    spans: list[tuple[Any, int]] = []  # (clip, source frames) to compare with what arrives
     for n, i in enumerate(clips):
         need("clip" in i, "BAD_ARGUMENTS", f"Entry {n} has no clip.")
         a, b = i.get("in_frame"), i.get("out_frame")
         need((a is None) == (b is None), "BAD_ARGUMENTS", f"Entry {n}: give both in_frame and out_frame, or neither.")
         if a is not None:
             need(0 <= int(a) < int(b), "BAD_ARGUMENTS", f"Entry {n}: out_frame must be greater than in_frame.")
-            expected += int(b) - int(a)
+            spans.append((c.clip(i["clip"]), int(b) - int(a)))
         infos.append(
             pick(
                 mediaPoolItem=c.clip(i["clip"]),
@@ -293,7 +295,16 @@ def append_clips(
     added = frames() - before
     has_video = all(i.get("media") != "audio" for i in clips)
     ranges_known = all(i.get("in_frame") is not None for i in clips)
-    ok = bool(placed) and (not ranges_known or not has_video or added == expected)
+    # in_frame and out_frame are source frames: a 30 fps clip on a 24 fps timeline arrives with 24 frames per 30 (measured on 21.2.0.6)
+    fps = rate(c, tl)[0]
+    expected = 0
+    for clip, n in spans:
+        try:
+            own = float(c.api(clip, "MediaPoolItem.GetClipProperty", "FPS") or 0)
+        except (TypeError, ValueError):
+            own = 0.0
+        expected += round(n * fps / own) if own > 0 else n
+    ok = bool(placed) and (not ranges_known or not has_video or abs(added - expected) <= len(spans))  # one frame of rounding per clip
     return {
         "timeline": c.ref(tl, "Timeline"),
         "placed": c.refs(placed, "TimelineItem")[:200],

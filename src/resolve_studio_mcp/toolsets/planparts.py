@@ -113,7 +113,7 @@ def smooth_faces(samples: list[dict[str, Any]], fps: float, width: int, height: 
     return keys or [{"frame": 0, "zoom": 1.0, "x": 0.5, "y": 0.5}]
 
 
-@tool("analysis")
+@tool("analysis", offline=True)
 def plan_parts(
     c: Ctx,
     action: Literal["cuts", "captions", "beat_cuts", "reframe"],

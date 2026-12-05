@@ -950,6 +950,9 @@ class Pool(Fake):
         tl, out = self.app_.project.current, []
         for i in infos:
             frames = i["endFrame"] - i["startFrame"] if "startFrame" in i else 240  # endFrame is not used, as measured on 21.2.0.6
+            own = float(i["mediaPoolItem"].props.get("FPS") or 0) if hasattr(i["mediaPoolItem"], "props") else 0.0
+            if own:  # source frames become timeline frames: 450 at 30 fps arrive as 360 on a 24 fps timeline (measured on 21.2.0.6)
+                frames = round(frames * float(tl.settings.get("timelineFrameRate") or 24) / own)
             lane = "audio" if i.get("mediaType") == 2 else "video"
             it = Item(
                 self.app_, i["mediaPoolItem"].name, i.get("recordFrame", tl.GetEndFrame()), frames, i["mediaPoolItem"], (lane, i.get("trackIndex", 1))

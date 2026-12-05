@@ -92,12 +92,12 @@ Live means: tried on DaVinci Resolve Studio 21.2.0.6 on Windows, in the project 
 | A pop-in title with overshoot | live in 6 calls (0.3.0: 14), V1 unchanged, overshoot measured | from Claude chat (part D of the chat test) |
 | `animate` (28 motions), `set_keys`, `fusion_build` and the other graph tools | live 22 of 22 and 16 of 16, curves read back | |
 | 16 recipes A to P (`run_recipe`) | live 16 of 16 | trackers H and I: the nodes are made; tracking needs a person |
-| Eyes: `preview_animation`, `audit_motion`, `cut_review`, `scopes`, `safe_zone`, `compare`, `audio_view`, test renders | live 13 of 13 | |
+| Eyes: `preview_animation`, `audit_motion`, `cut_review`, `scopes`, `safe_zone`, `compare`, `audio_view`, test renders | live 13 of 13 | a title's box is not measured by default: that Fusion render crashed Resolve 21.2 |
 | Search for motion questions (45 held out) | right first 0.80, first five 0.98 (with the search model) | goals met, right first only just; words only 0.78 and 0.91 |
 | Stock with licences, the ledger, fonts, LUTs, templates, credits, the licence check of the final render | live 12 of 12 | an import from Pexels (no key on the test PC); the AI generators (none installed) |
 | Next to Blackmagic's server | live 6 of 6 | |
-| The test in Claude chat (docs/CHAT_ACCEPTANCE_TEST.md) | part A by a script, 11 of 11 | parts A to J by a person |
-| 12 editing jobs by a real AI (`tests/evals/real_ai.py`) | the harness works | not run: needs your footage |
+| The test in Claude chat (docs/CHAT_ACCEPTANCE_TEST.md) | in Claude Code: A to F and I pass, G read back (status table in that file) | the Claude desktop app and cloud: parts A to J by a person; G's screen look; J |
+| 12 editing jobs by a real AI (`tests/evals/real_ai.py`) | 10 jobs, 1 run each: 0 of 10 pass; in 6 every animation check passes but more calls than the limit ([EVAL_REPORT](docs/EVAL_REPORT.md)) | 3 runs each; jobs 10 and 12 (no footage); captions (Tamil, no good offline model) |
 
 ## What works
 <!-- made by tools/catalog/readme.py -->
@@ -180,6 +180,7 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK` | `1` offers `ui_look`, pictures of Resolve's window, without keys and clicks | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_DIAG` | `1` offers `slow_echo`, a test of how long your app waits | off |
 | `RESOLVE_STUDIO_MCP_CLIENT_GATE` | `1`: Claude Code asks you before every final render, work session, install, script, UI action and deletion (`anthropic/requiresUserInteraction`) | off |
+| `RESOLVE_STUDIO_MCP_FUSION_BOXES` | `1`: safe_zone, audit_motion and preview_animation measure a title's box with a Fusion render. That render crashed Resolve 21.2 once a title was a lower third on a 9:16 timeline; save first | off |
 | `RESOLVE_STUDIO_MCP_LOAD_ALL` | `1` loads every tool at the start | off |
 | `RESOLVE_STUDIO_MCP_GEMINI_KEY`, `..._GEMINI_OK` | only both together send a small preview to Google Gemini for `gemini_watch` | none |
 | `RESOLVE_STUDIO_MCP_SESSION_PROJECTS` | projects where work sessions are allowed, separated by commas | MCP_TEST |

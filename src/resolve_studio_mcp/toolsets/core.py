@@ -167,7 +167,7 @@ def open_page(c: Ctx, page: Page) -> dict[str, Any]:
     return {"page": now, "opened": now == page}
 
 
-@tool("core")
+@tool("core", offline=True)
 def list_projects(c: Ctx, what: Literal["projects", "databases", "backups"] = "projects", details: bool = False) -> dict[str, Any]:
     """Projects and folders in the current project folder, the project databases, or the .drp backups this server made.
     details=true adds dates and notes."""

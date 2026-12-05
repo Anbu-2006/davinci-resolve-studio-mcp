@@ -49,6 +49,20 @@
   as the licence asks, and Coverr clips are never used to train or test AI (the real-AI eval refuses them).
 - **Claude Code can ask you first** (`RESOLVE_STUDIO_MCP_CLIENT_GATE`, off): final renders, work sessions, installs, scripts, UI control
   and deletions are marked `anthropic/requiresUserInteraction`.
+- **Found by the live chat steps in Claude Code (2026-12-05) and fixed:** a final render without a range now covers the whole timeline (a
+  test render had left its marks, and the final file was 5 s of 15 s), and its check compares the file's length with the job's range;
+  `append_clips` compares a clip of another frame rate in timeline frames (no false mismatch); `animate pop` with `ease_name="out_back"`
+  keeps the asked overshoot; `cut_review` on a timeline with one clip looks at its start and its end.
+- **A crash of Resolve, found by the real-AI eval:** measuring a title's box rendered a frame in Fusion (`Output.GetValue`), and on a
+  lower third of a 9:16 timeline that killed Resolve 21.2 (reproduced three times). `safe_zone`, `audit_motion` and `preview_animation`
+  no longer do it unless `RESOLVE_STUDIO_MCP_FUSION_BOXES=1`; they say the box is not measured. Quirk `fusion-getvalue-crash`.
+- `preview_animation` failed with INTERNAL (KeyError) on a route line: a path keyed with shapes is not a number curve. It is now left out
+  of the curves and `audit_motion` lists it as `shapes_animated` (found by the real-AI eval, checked live on the same clip).
+- The real-AI eval saves after every run, goes on when one run fails, checks only V1 and the audio for 'original untouched', and audits
+  animation on V1 clips too (a punch-in or a route line is on the clip itself).
+- **Resolve closed:** `routes` lists every route with `needs_resolve`; `list_projects(what="backups")` and `plan_parts` answer too.
+- The chat test has a status table (docs/CHAT_ACCEPTANCE_TEST.md) and one message to paste (docs/CHAT_TEST_PROMPT.txt). The real-AI eval
+  counts only calls of this server (not the app's own ToolSearch).
 - StartUndo/EndUndo, GetToolList, Image.DataWindow and FontManager are documented in Blackmagic's Fusion 8 Scripting Guide; the notes now
   say so. A batch closes Fusion's undo groups even when Fusion itself fails in the middle.
 ## 0.3.0

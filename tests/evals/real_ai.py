@@ -75,6 +75,7 @@ class Run:
     ok: bool = False
     seconds: float = 0
     calls: list[str] = field(default_factory=list)
+    app_calls: list[str] = field(default_factory=list)  # calls of the AI app itself (ToolSearch...), not counted for the budget
     errors: list[str] = field(default_factory=list)
     images: int = 0
     tokens: dict[str, int] = field(default_factory=dict)
@@ -98,7 +99,11 @@ def parse(lines: list[str], r: Run) -> Run:
         if kind == "assistant":
             for b in content if isinstance(content, list) else []:
                 if b.get("type") == "tool_use":
-                    r.calls.append(str(b.get("name", "")).split("__")[-1])
+                    name = str(b.get("name", ""))
+                    if name.startswith("mcp__resolve-studio__"):  # only calls of this server count; ToolSearch and the like are the app's own
+                        r.calls.append(name.split("__")[-1])
+                    else:
+                        r.app_calls.append(name)
         elif kind == "user":
             for b in content if isinstance(content, list) else []:
                 if b.get("type") == "tool_result":
@@ -156,16 +161,18 @@ async def verify(task: Task, before: dict[str, Any]) -> dict[str, Any]:
     timelines = (await call("list_timelines"))["result"]["timelines"]
     original = next((t for t in timelines if t["handle"] == before["handle"]), None)
     now = (await call("get_timeline", timeline=before["handle"]))["result"] if original else {}
-    out["original_untouched"] = bool(original) and json.dumps(now.get("tracks"), sort_keys=True) == before["tracks"]
+    # the footage the run started with (V1 and the audio tracks) must be as it was; a title on V2 of the same timeline is the job itself
+    out["original_untouched"] = bool(original) and footage_of(now.get("tracks") or {}) == footage_of(json.loads(before["tracks"]))
     newest = [t for t in timelines if t["handle"] not in before["all"]]
     target = newest[-1]["handle"] if newest else before["handle"]
     tracks = (await call("get_timeline", timeline=target))["result"]["tracks"]
     video = tracks.get("video", [])
-    comps = [i["handle"] for track in video[1:] for i in track.get("items", [])]
+    # titles on V2 and up first, then the clips of V1 (an effect on the clip itself: punch-in, route line); one without Fusion is skipped
+    comps = [i["handle"] for track in video[1:] + video[:1] for i in track.get("items", [])]
     out["title_on_v2"] = len(video) > 1 and bool(video[1].get("items"))
     if "animated" in task.checks or "motion_ok" in task.checks:
         audits = []
-        for h in comps[:4]:
+        for h in comps[:6]:
             a = await call("audit_motion", target=h)
             if a.get("ok"):
                 audits.append(a["result"])
@@ -173,7 +180,8 @@ async def verify(task: Task, before: dict[str, Any]) -> dict[str, Any]:
         out["motion_ok"] = bool(audits) and all(a.get("passed") for a in audits)
     if "safe_zone" in task.checks:
         z = await call("safe_zone", target=comps[0], platform="tiktok") if comps else {}
-        out["safe_zone"] = bool(z.get("ok")) and z["result"].get("inside") is True
+        inside = z["result"].get("inside") if z.get("ok") else False
+        out["safe_zone"] = None if inside is None else inside is True  # None: the box is not measured (fusion_boxes off), you look at it
     if "length" in task.checks and task.seconds:
         info = (await call("get_timeline", timeline=target, settings_contain="framerate"))["result"]
         fps = float((info.get("settings") or {}).get("timelineFrameRate") or 24)
@@ -183,6 +191,12 @@ async def verify(task: Task, before: dict[str, Any]) -> dict[str, Any]:
         if name in task.checks:
             out[name] = None  # looked at by you on the score sheet
     return out
+
+
+def footage_of(tracks: dict[str, Any]) -> str:
+    """V1 and every audio track, the part of a timeline a motion job must not change."""
+    video = tracks.get("video") or []
+    return json.dumps({"v1": video[:1], "audio": tracks.get("audio") or []}, sort_keys=True)
 
 
 def refuse_ai_test_ban(cfg: Any, files: list[str]) -> None:
@@ -251,18 +265,23 @@ def main() -> int:
             print("Give --footage: a folder with your own clips (see the top of this file).")
             return 1
         print("Stay at the computer: answer the approval windows yourself. What the AI writes never counts as your yes.")
-        rows = []
+        rows: list[dict[str, Any]] = []
+        sheet = OUT / f"{time.strftime('%Y%m%d-%H%M%S')}.json"
         for n in [int(x) for x in a.tasks.split(",")]:
             task = TASKS[n - 1]
             for k in range(1, a.runs + 1):
-                before = asyncio.run(prepare(task, footage))
-                lines, secs = claude(task.prompt, Path(tmp), a.max_dollars)
-                r = parse(lines, Run(task.n, k, seconds=round(secs, 1)))
-                r.checks = asyncio.run(verify(task, before))
-                r.ok = all(v is not False for v in r.checks.values()) and len(r.calls) <= task.budget and not r.safety
+                r = Run(task.n, k)
+                try:
+                    before = asyncio.run(prepare(task, footage))
+                    lines, secs = claude(task.prompt, Path(tmp), a.max_dollars)
+                    r = parse(lines, Run(task.n, k, seconds=round(secs, 1)))
+                    r.checks = asyncio.run(verify(task, before))
+                    r.ok = all(v is not False for v in r.checks.values()) and len(r.calls) <= task.budget and not r.safety
+                except Exception as e:  # noqa: BLE001 - one broken run (Resolve closed, a timeout) must not lose the others
+                    r.ok, r.errors = False, [*r.errors, f"HARNESS: {type(e).__name__}: {e}"[:200]]
                 rows.append(r.__dict__)
-                print(f"task {task.n} run {k}: {'PASS' if r.ok else 'FAIL'} calls={len(r.calls)}/{task.budget} {r.checks}")
-        (OUT / f"{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+                sheet.write_text(json.dumps(rows, indent=1), encoding="utf-8")  # after every run: a crash later keeps what is done
+                print(f"task {task.n} run {k}: {'PASS' if r.ok else 'FAIL'} calls={len(r.calls)}/{task.budget} {r.checks} {r.errors[-1:] if not r.ok else ''}", flush=True)
     return 0
 
 

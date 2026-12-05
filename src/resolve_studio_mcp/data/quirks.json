@@ -848,6 +848,17 @@
    "handled": "generate_asset engine='lottie' renders it.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "fusion-getvalue-crash",
+   "applies_to": "Fusion Output.GetValue",
+   "severity": "crash",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "Asking Fusion for the picture of one frame through the scripting bridge (tool.Output.GetValue(frame), Fusion 8 Scripting Guide) killed Resolve about 8 seconds later: frame 0 of a lower-third composition (Background, RectangleMask, Merge, Text+, XYPath) on a 1080x1920 timeline. Frame 72 of the same composition worked; frame 143 returned nothing. Reproduced three times on 2026-12-05.",
+   "workaround": "Look at frames with Timeline.ExportFrame (export_frame, preview_animation, safe_zone), which never crashed. Save the project before any Fusion render from a script.",
+   "handled": "Off by default: safe_zone, audit_motion and preview_animation do not measure a title's box and say so (why_no_box). RESOLVE_STUDIO_MCP_FUSION_BOXES=1 turns it on at your own risk.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

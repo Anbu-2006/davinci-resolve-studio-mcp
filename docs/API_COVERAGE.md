@@ -242,7 +242,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | UnlinkProxyMedia | covered | manage_media | write | <=20.x |
 | ReplaceClip | covered | manage_media | destructive | <=20.x |
 | ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
-| GetClipProperty | covered | analyze, asset_credits, asset_import and 12 more | safe | <=20.x |
+| GetClipProperty | covered | analyze, append_clips, asset_credits and 13 more | safe | <=20.x |
 | SetClipProperty | covered | set_clip | write | <=20.x |
 | GetUniqueId | covered | asset_credits, asset_import, get_clip | safe | <=20.x |
 | TranscribeAudio | covered | analyze_media | write | 21.0 |
@@ -310,9 +310,9 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateCompoundClip | covered | arrange_items | write | <=20.x |
 | CreateFusionClip | covered | arrange_items | write | <=20.x |
 | Export | covered | interchange | export | 21.1 |
-| GetSettings | covered | compare, cut_review, export_current_frame and 13 more | safe | <=20.x |
+| GetSettings | covered | append_clips, compare, cut_review and 14 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
-| GetStartTimecode | covered | compare, cut_review, export_current_frame and 9 more | safe | <=20.x |
+| GetStartTimecode | covered | append_clips, compare, cut_review and 10 more | safe | <=20.x |
 | SetStartTimecode | covered | manage_timeline | write | <=20.x |
 | ImportIntoTimeline | covered | interchange | write | <=20.x |
 | InsertGeneratorIntoTimeline | covered | insert_element, place_title | write | <=20.x |

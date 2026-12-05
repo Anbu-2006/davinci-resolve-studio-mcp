@@ -89,6 +89,19 @@ def default_app_factory() -> AppFactory:
     return factory
 
 
+class Absent:
+    """Stands for Resolve while it is closed. Using it raises the reason, as the normal connection would have."""
+
+    def __init__(self, error: ResolveError) -> None:
+        self.error = error
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __getattr__(self, name: str) -> Any:
+        raise self.error
+
+
 class Connection:
     def __init__(self, config: Config, app_factory: AppFactory | None = None) -> None:
         self.config = config
@@ -131,11 +144,18 @@ class Connection:
         return app
 
     # ------------------------------------------------------------ caller side
-    def _submit(self, fn: Callable[[Any], Any]) -> cf.Future:
+    def _maybe_app(self) -> Any:
+        """The app, or an Absent that keeps the reason (for tools that also work while Resolve is closed)."""
+        try:
+            return self._ensure_app()
+        except ResolveError as exc:
+            return Absent(exc)
+
+    def _submit(self, fn: Callable[[Any], Any], offline: bool = False) -> cf.Future:
         with self._lock:
             if self._busy is not None:
                 raise ResolveError("RESOLVE_BUSY", f"'{self._busy['call']}' is still running ({time.monotonic() - self._busy['t0']:.0f} s).")
-            return self._executor.submit(lambda: fn(self._ensure_app()))
+            return self._executor.submit(lambda: fn(self._maybe_app() if offline else self._ensure_app()))
 
     def _mark_busy(self, fut: cf.Future, label: str) -> None:
         with self._lock:
@@ -161,10 +181,10 @@ class Connection:
                 self._mark_busy(fut, label)
             raise self._timeout(label, limit) from exc
 
-    async def acall(self, fn: Callable[[Any], Any], label: str = "call", timeout: float | None = None) -> Any:
+    async def acall(self, fn: Callable[[Any], Any], label: str = "call", timeout: float | None = None, offline: bool = False) -> Any:
         """Same, without blocking the MCP event loop. A cancelled request leaves the connection usable."""
         limit = timeout or self.config.call_timeout
-        fut = self._submit(fn)
+        fut = self._submit(fn, offline)
         try:
             return await asyncio.wait_for(asyncio.wrap_future(fut), timeout=limit)
         except asyncio.TimeoutError as exc:

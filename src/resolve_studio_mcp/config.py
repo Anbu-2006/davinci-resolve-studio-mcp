@@ -89,6 +89,7 @@ class Config:
     enable_network: bool = False  # fetch_media, stock, model downloads
     enable_diag: bool = False  # slow_echo
     client_gate: bool = False  # Claude Code asks the person before each call of the tools in server.CLIENT_GATED
+    fusion_boxes: bool = False  # measure a title's box by rendering it in Fusion: crashed Resolve 21.2 (quirk fusion-getvalue-crash)
     session_projects: list[str] = field(default_factory=lambda: ["MCP_TEST"])  # where work sessions are allowed
     youtube_channels: list[str] = field(default_factory=list)  # the user's own channels
     call_timeout: float = 30.0
@@ -111,6 +112,7 @@ class Config:
             enable_network=_flag("ENABLE_NETWORK"),
             enable_diag=_flag("ENABLE_DIAG"),
             client_gate=_flag("CLIENT_GATE"),
+            fusion_boxes=_flag("FUSION_BOXES"),
             session_projects=_list(_env("SESSION_PROJECTS")) or ["MCP_TEST"],
             youtube_channels=_list(_env("YOUTUBE_CHANNELS")),
             call_timeout=_float("CALL_TIMEOUT", 30.0),

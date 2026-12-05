@@ -111,26 +111,47 @@ def animated(comp: Any) -> dict[str, dict[str, Any]]:
     return out
 
 
+def numeric(keys: dict[float, Any]) -> bool:
+    """Keys with a number as value ({1: value, LH, RH}). A path or a polyline is keyed with shapes, not numbers (a route line, live 2026-12-05)."""
+    return all(isinstance(k, dict) and isinstance(k.get(1), (int, float)) and not isinstance(k.get(1), bool) for k in keys.values())
+
+
+def shapes_of(moving: dict[str, dict[str, Any]]) -> list[str]:
+    """Animated inputs whose keys are shapes, not numbers: they move, but have no curve to draw."""
+    return [f"{name}{'.' + axis if axis else ''}" for name, row in moving.items() for axis, keys in row["axes"].items() if not numeric(keys)]
+
+
 def lines_of(moving: dict[str, dict[str, Any]]) -> dict[str, dict[float, dict[Any, Any]]]:
-    """One line per curve; an axis that never changes is left out."""
+    """One line per curve; an axis that never changes is left out, and so is one keyed with shapes (see shapes_of)."""
     out = {}
     for name, row in moving.items():
         for axis, keys in row["axes"].items():
+            if not numeric(keys):
+                continue
             if len({round(float(k[1]), 6) for k in keys.values()}) > 1 or any(abs(float(k.get(h, {2: 0})[2])) > 1e-6 for k in keys.values() for h in ("LH", "RH") if h in k):
                 out[f"{name}{'.' + axis if axis else ''}"] = keys
     return out
 
 
-def boxes(comp: Any, at: list[int]) -> dict[int, tuple[float, float, float, float] | None]:
-    """Where the picture of a composition has content, per frame: (left, bottom, right, top) from 0 to 1.
+NO_BOX = (
+    "The title's box was not measured: that needs a render inside Fusion, which crashed Resolve 21.2 (quirk fusion-getvalue-crash). "
+    "Look at the picture; or set RESOLVE_STUDIO_MCP_FUSION_BOXES=1 at your own risk (save the project first)."
+)
+
+
+def boxes(c: Ctx, comp: Any, at: list[int]) -> dict[int, tuple[float, float, float, float] | None]:
+    """Where the picture of a composition has content, per frame: (left, bottom, right, top) from 0 to 1. None for every frame unless the
+    setting fusion_boxes is on: Output.GetValue renders the frame in Fusion, and on 2026-12-05 that killed Resolve 21.2.0.6 (frame 0 of a
+    lower third on a 1080x1920 timeline; reproduced three times). A tool that only looks must never crash the app.
 
     GetValue is in Blackmagic's reference. Image.DataWindow is not in the Resolve .pyi but in Blackmagic's Fusion 8 Scripting Guide (p. 144,
     read-only, pixels left, bottom, right, top): it is read here, never written, and if it is missing the answer is None."""
+    out: dict[int, tuple[float, float, float, float] | None] = dict.fromkeys(at)
+    if not c.rt.config.fusion_boxes:
+        return out
     media = next((t for t in tools_of(comp).values() if reg_id(t) == "MediaOut"), None)
     src = fusiongraph.driver(media, "Input") if media is not None else None
-    out: dict[int, tuple[float, float, float, float] | None] = {}
     for f in at:
-        out[f] = None
         try:
             img = src.Output.GetValue(f) if src is not None else None
             win = img.DataWindow if img is not None else None
@@ -214,7 +235,7 @@ def preview_animation(
     size = max(320, min(960, edge // columns + 80))
     shots = [shot(c, place.tl, place.first + f, size) for f in at]
     per_frame = round((time.perf_counter() - t0) * 1000 / max(1, len(at)))
-    where = boxes(place.comp, at) if place.comp is not None else dict.fromkeys(at)
+    where = boxes(c, place.comp, at) if place.comp is not None else dict.fromkeys(at)
     zone = ZONES.get(OVERLAY[overlay])
     cut: tuple[float, float, float, float] | None = None
     if crop:
@@ -345,8 +366,13 @@ def audit_motion(c: Ctx, target: Annotated[str, Field(description="Composition (
     words = " ".join(str(read_input(t, "StyledText") or "") for t in tools.values() if reg_id(t) == "TextPlus").strip()
     blur = {n: float(read_input(t, "MotionBlur") or 0) for n, t in tools.items() if reg_id(t) in ("Transform", "Merge", "TextPlus")}
     spots = sorted({0, place.length // 2, place.length - 1})
-    facts, found = audit(place, boxes(place.comp, spots), words, blur)
-    if not lines_of(animated(place.comp)):
+    facts, found = audit(place, boxes(c, place.comp, spots), words, blur)
+    if not c.rt.config.fusion_boxes:
+        facts["box"] = NO_BOX
+    moving = animated(place.comp)
+    if shapes_of(moving):
+        facts["shapes_animated"] = shapes_of(moving)  # keyed shapes (paths, polylines): they move; judge them in preview_animation
+    if not lines_of(moving) and not shapes_of(moving):
         found.append({"severity": "high", "problem": "Nothing is animated in this composition", "fix": "Use animate or set_keys."})
     return {"target": target, "frames": place.length, "frames_per_second": place.fps, "measured": facts, "findings": found, "passed": not [f for f in found if f["severity"] != "low"]}
 
@@ -360,6 +386,19 @@ def cuts_of(c: Ctx, tl: Any) -> list[dict[str, Any]]:
     for a, b in zip(items, items[1:], strict=False):
         out.append({"frame": int(b.GetStart()) - start, "from": a.GetName(), "to": b.GetName(), "gap": int(b.GetStart() - a.GetEnd())})
     return out
+
+
+def edges_of(c: Ctx, tl: Any) -> list[dict[str, Any]]:
+    """Without a cut between two clips: the start of the first clip and the end of the last one (sound that starts hard, no fade)."""
+    start = int(c.api(tl, "Timeline.GetStartFrame"))
+    items = sorted(c.api(tl, "Timeline.GetItemListInTrack", "video", 1) or [], key=lambda i: i.GetStart())
+    if not items:
+        return []
+    a, b = items[0], items[-1]
+    return [
+        {"frame": int(a.GetStart()) - start, "from": "(start)", "to": a.GetName(), "gap": int(a.GetStart()) - start, "side": "start"},
+        {"frame": int(b.GetEnd()) - start, "from": b.GetName(), "to": "(end)", "gap": 0, "side": "end"},
+    ]
 
 
 def source_sound(c: Ctx, tl: Any, first: int, count: int, fps: float, hz: int = 8000) -> tuple[list[float] | None, list[str]]:
@@ -407,10 +446,11 @@ def cut_review(
     timeline: Timeline = "",
 ) -> Any:
     """Look at a cut: the frames before and after it in one row, with the sound below. Flags black, frozen and flash frames, gaps, loudness jumps and
-    hard sound cuts. Go through all cuts with cut=1, 2, 3 until there are no more. Changes nothing."""
+    hard sound cuts. Go through all cuts with cut=1, 2, 3 until there are no more. With one clip only, cut 1 is its start and cut 2 its end.
+    Changes nothing."""
     tl = c.timeline(timeline or None)
-    cuts = cuts_of(c, tl)
-    need(cuts, "NOT_FOUND", "There is no cut on V1 of this timeline.")
+    cuts = cuts_of(c, tl) or edges_of(c, tl)  # one clip only: look at where it starts and ends
+    need(cuts, "NOT_FOUND", "There is no clip on V1 of this timeline.", "Put a clip on V1 first, or name another timeline.")
     need(cut <= len(cuts), "NOT_FOUND", f"There are {len(cuts)} cuts.")
     k = cuts[cut - 1]
     fps, drop = rate(c, tl)
@@ -546,7 +586,7 @@ def safe_zone(
         place = Place(c, target)
         f = frame if frame >= 0 else place.length // 2
         tl, at, code = place.tl, place.first + f, place.code(f)
-        box = clipped(boxes(place.comp, [f])[f]) if place.comp is not None else None
+        box = clipped(boxes(c, place.comp, [f])[f]) if place.comp is not None else None
     else:
         tl = c.timeline(timeline or None)
         at = moment(c, tl, target)
@@ -558,6 +598,8 @@ def safe_zone(
     img = pictures.zone(pic, tuple(zone["safe"]), {"title": box} if box else {}, f"{platform}: {zone['pixels']}", zone["covered"])
     ok = zone_check(box, zone)
     facts: dict[str, Any] = {"platform": platform, "timecode": code, "safe_area": zone["safe"], "covered": zone["covered"], "source": zone["source"], "date": zone["date"], "box": box, "inside": ok, "status": "unverifiable" if ok is None else "verified" if ok else "mismatch"}
+    if title and not c.rt.config.fusion_boxes:
+        facts["why_no_box"] = NO_BOX
     if not shape_ok:
         facts["note"] = f"The timeline is {pic.width}:{pic.height}, this area is for {zone['size'][0]}x{zone['size'][1]}."
     if ok is False and box:

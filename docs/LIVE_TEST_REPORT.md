@@ -270,3 +270,43 @@ none
 |---|---|
 | cloud_projects | would change projects in the Blackmagic Cloud |
 | generate_speech | needs a voice package that is downloaded first |
+
+## Live checks of 2026-12-05 (Claude Code, Resolve Studio 21.2.0.6, project MCP_TEST, the user's own clip)
+
+Chat-test steps run through Claude Code (`claude -p` with only this server, and this session). Details per step: docs/CHAT_ACCEPTANCE_TEST.md, "Status".
+
+- A, B, C: status, client_diag, the eye test at s, m and l (codes read back correctly, 2576 px reached the model), slow_echo 30, 70, 130 and 70 s
+  without progress: all answered. Claude Code has no 60 s limit.
+- D: work session approved by the user in the app (audit log: where=app, accept, ticked), title on V2 at 2 s for 3 s, pop with 8.0 %
+  overshoot read back from the spline AND seen in frames 0, 6 and 12; V1 unchanged; 7 calls.
+- E: 8 frames and lower in one call (`fusion_update`), no new approval, new preview: "0 to 8: overshoot 8.0 %", title box 0.45 to 0.35.
+- F: `cut_review` of the clip's start (one picture with the sound), a 5 s test render: 5.01 s, -21.4 LUFS, no black or frozen parts.
+- G: node names from `fusion_export_spec` and `node_layout` agree (Template, MediaOut1). `ui_look` refused twice: another window was in front
+  (Windows does not let a program bring Resolve forward). PENDING: the user clicks on Resolve with the Fusion page open.
+- I: approval window: the user clicked Deny -> NOT_APPROVED and no file; Approve -> rendered. That file was only 5.01 s of a 15 s timeline
+  (see the bug below); after the fix a second approved render was 15.02 s for 15.0 s expected, `check` verified.
+
+Bugs found by these live checks and fixed (each with a test that fails without the fix):
+- A final render without a range used the marks a test render had left: now the whole timeline (SelectAllFrames, .pyi RenderSettings),
+  and the file check compares the file's length with the job's range (MarkIn, MarkOut, FrameRate of RenderJobInfo in the .pyi).
+- `append_clips` called a 30 fps clip on a 24 fps timeline a mismatch (450 source frames arrive as 360): now compared in timeline frames.
+- `animate pop` with `ease_name="out_back"` dropped the asked overshoot (10 % instead of 8 %): a bare out_back/in_back now takes `amount`.
+- `cut_review` on a timeline with one clip said NOT_FOUND: now cut 1 is the clip's start and cut 2 its end.
+- `routes`, `list_projects(what="backups")` and `plan_parts` failed while Resolve was closed: they now answer; `routes` lists every route with
+  `needs_resolve`.
+
+Measured: in `claude -p`, Claude Code says it can ask (elicitation) but nobody can answer, so an approval there is "no", never a yes; the
+server does not fall back to its window then. Approvals in an unattended run are therefore always refused (as they should be).
+
+Crash found by the real-AI eval and fixed (2026-12-05):
+- Resolve 21.2.0.6 closed twice during the check of task 2 (a lower third on a 9:16 timeline). The AI's own calls were replayed from Claude
+  Code's transcript on a new RSMCP timeline: `audit_motion` then killed Resolve again. Step by step: Fusion's `Output.GetValue(frame)` (a render
+  through the scripting bridge, used to measure a title's box) of frame 0 of that composition killed Resolve about 8 s later; frame 72 was
+  fine, frame 143 returned nothing. Reproduced three times. A tool that only looks must never crash the app: `safe_zone`, `audit_motion` and
+  `preview_animation` no longer render in Fusion; they say the box is not measured (`why_no_box`) and the AI looks at the exported frame
+  (`Timeline.ExportFrame`, which never crashed). `RESOLVE_STUDIO_MCP_FUSION_BOXES=1` turns the measurement on at your own risk. Quirk
+  `fusion-getvalue-crash`; test `test_no_fusion_render_unless_it_is_allowed`.
+
+Also found by the real-AI eval: `preview_animation` on the route line of task 8 failed with INTERNAL (KeyError 1): the path is keyed with
+shapes, not numbers. Fixed; on the same clip `preview_animation` now answers and `audit_motion` measures `route_MSK.WriteLength`
+(96 frames, ease in-out). Test `test_a_path_keyed_with_shapes_is_not_a_curve`.

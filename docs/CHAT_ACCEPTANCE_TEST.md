@@ -3,6 +3,35 @@
 You type the sentences below into a new chat of the Claude desktop app. Copy Claude's answers back to the builder AI.
 Each step has a rule for passing.
 
+## Status (2026-12-05)
+
+Run in **Claude Code** (`claude -p` with only this server, and an interactive Claude Code session for the steps with an approval), on
+Resolve Studio 21.2.0.6, MCP_TEST, with the user's own clip. The same steps **from the Claude desktop app and from a cloud chat are
+PENDING**: the user runs them (paste all of docs/CHAT_TEST_PROMPT.txt into a new chat).
+
+| Step | Claude Code | Calls | Notes | Desktop app | Cloud chat |
+|---|---|---|---|---|---|
+| A1 status | PASS | 1 | connected, 21.2.0.6, MCP_TEST, five rules first | PENDING | PENDING |
+| A2 client_diag | PASS | 1 | claude-code 2.1.336, protocol 2025-11-25, elicitation yes, roots yes, sampling no | PENDING | - |
+| B1 eye test s | PASS | 2 | code read back, correct | PENDING | PENDING |
+| B2 eye test m | PASS | 2 | code read back, correct | PENDING | - |
+| B3 eye test l | PASS | 2 | 2576 px, code read back, correct | PENDING | - |
+| B4 file fallback | not needed | - | pictures reach the model | PENDING | - |
+| C1 slow_echo 30 s | PASS | 1 | answer after 30 s | PENDING | - |
+| C2 slow_echo 70 s | PASS | 1 | answer after 70 s | PENDING | PENDING |
+| C3 slow_echo 130 s | PASS | 1 | answer after 130 s | PENDING | - |
+| C4 70 s, no progress | PASS | 1 | answer after 70 s | PENDING | - |
+| D1 pop-in title | PASS | 7 | asked once (the user said yes in the app), V1 unchanged, one preview, overshoot 8.0 % (spline and frames) | PENDING | - |
+| E1 snappier, lower | PASS | 2 | no new approval, 8 frames, lower, new preview | PENDING | - |
+| F1 cut + test render | PASS | 4 | cut_review of the clip's start (needed a fix: one clip had no cut), 5.01 s test render with numbers | PENDING | - |
+| G1 node names | PART | 3 | readback PASS (Template, MediaOut1); the screen look is PENDING: ui_look refuses while another window is in front | PENDING | - |
+| H1 stock + credit | SKIPPED | - | no Pexels key | SKIPPED | - |
+| I1 final render | PASS | 2 x 2 | window: Deny -> nothing rendered; Approve -> rendered and checked (needed a fix: the file was 5 s of 15 s; after the fix 15.02 s) | PENDING | - |
+| J1 next to Blackmagic's server | PENDING | - | not part of this run | PENDING | - |
+| J2 end the session | PENDING | - | not part of this run | PENDING | - |
+
+"Calls" counts only calls of this server (not Claude Code's own ToolSearch).
+
 ## Before you start
 1. DaVinci Resolve Studio is open, with the project MCP_TEST.
 2. The extension is installed (see INSTALL_FOR_AI.md, "Claude desktop app"). In its settings, "Allow the waiting test" is on for part A.

@@ -109,6 +109,7 @@ class ToolSpec:
     methods: frozenset[str] = field(default_factory=frozenset)
     tokenless: bool = False  # makes its own plan and token (edit_plan) or changes only the server (activate_toolset)
     session: bool = False  # harmless and easy to take back: may run in one call inside a work session
+    offline: bool = False  # also answers when Resolve is closed (what needs Resolve is then left out or said)
 
     @property
     def on_timeline(self) -> bool:
@@ -131,6 +132,7 @@ def tool(
     title: str = "",
     tokenless: bool = False,
     session: bool = False,
+    offline: bool = False,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     def wrap(fn: Callable[..., Any]) -> Callable[..., Any]:
         name = fn.__name__
@@ -150,6 +152,7 @@ def tool(
             title or name.replace("_", " ").capitalize(),
             tokenless=tokenless,
             session=session,
+            offline=offline,
         )
         return fn
 

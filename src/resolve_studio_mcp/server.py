@@ -443,7 +443,7 @@ class ResolveServer(FastMCP):
                         seen.setdefault("before", c.before)
                         seen["after"] = c.after()
 
-            result = await rt.conn.acall(step, spec.name, timeout or spec.timeout)
+            result = await rt.conn.acall(step, spec.name, timeout or spec.timeout, offline=spec.offline)
             await anyio.lowlevel.checkpoint_if_cancelled()
             return result
 

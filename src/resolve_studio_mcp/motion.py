@@ -113,6 +113,8 @@ def pop(s: Scene, w: Wish) -> Spec:
     """From nothing to a bit too big, and back to its size."""
     d, over = w.duration or 12, 0.08 if w.amount is None else w.amount
     e = w.ease or f"out_back({over})"
+    if e in ("out_back", "in_back") and w.amount is not None:  # 'pop, 8 %, out_back' means out_back with that overshoot (seen live, 2026-12-05)
+        e = f"{e}({over})"
     if s.text:
         return {"nodes": [], "connections": [], "modifiers": [], "output": "", "keys": [{"node": s.text, "input": "Size", "keys": [[w.start, 0.0, e], [w.start + d, s.size]]}]}
     return transform(s, "pop_XF", [{"input": "Size", "keys": [[w.start, 0.0, e], [w.start + d, 1.0]]}])

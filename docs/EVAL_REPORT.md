@@ -70,16 +70,47 @@ The key's spending limit of 1 dollar stopped it after 77 of 200 questions, so th
   only looking around: now every tool marked read-only counts as looking, so the next run is fairer. (2) Real: the model nearly never
   searched first, because rule 1 of the server said 'status, then state_snapshot' and the search came only in rule 6. Rule 1 now says:
   status, then capabilities with the user's words, then state_snapshot. This change is NOT measured yet.
-- The next run caches the tool list (cheaper) and keeps the results when a money limit stops it. About 1 to 3 dollars for 200 questions.
+- The other 123 of the 200 questions are PENDING: on purpose, no more money was spent. The next run caches the tool list (cheaper) and
+  keeps the results when a money limit stops it: about 1 to 3 dollars for 200 questions.
 - How to run it: `tests/evals/tool_selection.py` (records the wrong tool, wrong arguments, no search first, and calls per question).
 
 ## Real AI
 
-Claude Code without a window (`claude -p`) with only this server does 12 editing jobs on MCP_TEST, 3 runs each: `tests/evals/real_ai.py`.
+Claude Code without a window (`claude -p`) with only this server does 12 editing jobs on MCP_TEST (planned: 3 runs each): `tests/evals/real_ai.py`.
 Machine checks after each run (original untouched, title on V2, animated, motion audit, safe zone, length) and your score sheet
 ([TASTE_SCORES](TASTE_SCORES.md)).
 
-NOT RUN YET: it needs your own footage, and you at the computer to answer the approval windows (the AI never approves for you).
+Run on 2026-12-05 with Claude Code 2.1.337 (its default model), Resolve Studio 21.2.0.6 and the user's own clip (a 50 s vertical talk
+in Tamil), a logo and a song. **1 run per task** (not 3: no time for more), so these numbers are a first look, not a measurement.
+Tasks 10 and 12 are SKIPPED: there is no screen recording and no product clip.
+In `claude -p` nobody can answer an approval, so work sessions are refused there; the AI must use the dry-run route for every change.
+
+| # | Job | Result | Calls / limit | Machine checks | Seconds | Dollars |
+|---|---|---|---|---|---|---|
+| 1 | pop-in title | FAIL | 17 / 8 | original_untouched yes, title_on_v2 yes, animated yes, motion_ok yes | 65 | 0.67 |
+| 2 | lower third with stagger | FAIL | 17 / 14 | original_untouched no, animated yes, motion_ok yes, safe_zone you look | 118 | 0.83 |
+| 3 | cascade hook text | FAIL | 11 / 10 | original_untouched yes, animated yes, motion_ok yes | 54 | 0.38 |
+| 4 | logo reveal | FAIL | 24 / 12 | original_untouched yes, animated yes, motion_ok yes | 158 | 0.69 |
+| 5 | eased punch-in | FAIL | 20 / 8 | original_untouched yes, animated yes, motion_ok yes | 84 | 0.47 |
+| 6 | whip transition | FAIL | 14 / 10 | original_untouched yes, animated no | 64 | 0.42 |
+| 7 | animated captions 9:16 | FAIL | 16 / 20 | original_untouched no, safe_zone no, captions you look | 108 | 0.44 |
+| 8 | route map | FAIL | 8 / 10 | original_untouched yes, animated no | 58 | 0.31 |
+| 9 | particle logo | FAIL | 37 / 12 | original_untouched yes, animated yes | 267 | 1.01 |
+| 11 | 30 s vertical short | FAIL | 12 / 40 | original_untouched yes, safe_zone no, length no, captions you look, ducked you look | 62 | 0.41 |
+
+PASS needs every machine check AND at most the call limit. **0 of 10 passed.** What it means:
+- The work itself was mostly right. In 6 jobs (1, 2, 3, 4, 5, 9) every animation check passed: the AI made it, checked it in frames
+  and fixed what it saw. They fail on the call limit: 11 to 37 calls where 8 to 14 were planned. The limits come from the 0.4.0 plan
+  (6 calls for a pop-in) and assume a work session; without one every change takes a dry run and a second call.
+- 7 and 11 (captions) stopped on purpose and asked the user: the talk is in Tamil and only the smallest offline speech model is on
+  this PC, so captions would have been wrong. That is the right behaviour, but no captions.
+- 6 (whip): Resolve refused the transition because both shots use the whole clip (no handles); the AI explained it and changed nothing.
+- 8 (route line): the line was made, but `preview_animation` failed with INTERNAL on it. Bug fixed (a path keyed with shapes); a
+  rerun is PENDING (Resolve was closed).
+- 'original untouched: no' in 2 and 7: both made a 9:16 copy, and the AI says the original is unchanged. Not yet clear if the check
+  or the timeline is wrong; PENDING.
+- The eval found a crash of Resolve (a Fusion render to measure a title's box, task 2): fixed, see LIVE_TEST_REPORT.
+- Cost: 5.62 dollars for the 10 runs (Claude Code's own estimate).
 
 The harness itself was tried once (2026-12-04, `--smoke`): Claude called status and learn, answered that a pop-in title takes 6 calls,
 and found a mistake in the status text (it said 6 calls and named 5), which was then repaired. 9 seconds, 0.13 dollars.

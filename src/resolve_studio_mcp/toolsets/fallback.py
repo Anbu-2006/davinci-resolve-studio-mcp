@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from .. import dispatch, external, indexer, versions
+from ..connection import Absent
 from ..engine import Ctx
 from ..errors import NeedsConfirmation, ResolveError, need
 from ..handles import track_items, uid
@@ -151,31 +152,42 @@ def possible(c: Ctx, way: Way) -> bool:
     return way.needs != "ui" or c.rt.config.enable_ui
 
 
-@tool("edit")
+@tool("edit", offline=True)
 def routes(c: Ctx) -> dict[str, Any]:
-    """Which ways to work are open right now: scripts, keys and menus, jobs inside Resolve, and outside programs; and the operations of the
-    tool perform with their ways in order. Changes nothing."""
+    """Which ways to work are open: scripts, keys and menus, jobs inside Resolve, and outside programs; and the operations of the tool
+    perform with their ways in order. Also answers while Resolve is closed: every route is listed, with needs_resolve. Changes nothing."""
     cfg = c.rt.config
-    presets = list(c.api(c.app, "Resolve.GetKeyboardPresetList") or [])
+    running = bool(c.app)
+    presets = list(c.api(c.app, "Resolve.GetKeyboardPresetList") or []) if running else []
     folder = fusion.template_folder()
-    return {
-        "api": True,
-        "resolve": c.api(c.app, "Resolve.GetVersionString"),
+    window = ui.window_found() if cfg.enable_ui and running else None
+    out: dict[str, Any] = {
+        "resolve_running": running,
+        "resolve": c.api(c.app, "Resolve.GetVersionString") if running else None,
+        "page": c.api(c.app, "Resolve.GetCurrentPage") if running else None,
+        "api": {"allowed": True, "needs_resolve": True, "open_now": running},
         "api_file": indexer.stub_sha()[:12] or None,
         "temporary_keyboard_preset_left_over": ui.TEMPORARY in presets or ui.note_file(c).is_file(),
         "own_templates": len(list(folder.rglob("*.setting"))) if folder.is_dir() else 0,
-        "page": c.api(c.app, "Resolve.GetCurrentPage"),
-        "keys_and_menus": {"allowed": cfg.enable_ui, "window_found": ui.window_found() if cfg.enable_ui else None},
-        "screen_tools": {"allowed": cfg.enable_ui, "look_only": cfg.enable_ui_look},
-        "jobs_inside_resolve": {"allowed": cfg.enable_script, "installed": dispatch.installed(cfg)},
+        "keys_and_menus": {"allowed": cfg.enable_ui, "needs_resolve": True, "window_found": window},
+        "screen_tools": {"allowed": cfg.enable_ui, "look_only": cfg.enable_ui_look, "needs_resolve": True},
+        "jobs_inside_resolve": {"allowed": cfg.enable_script, "needs_resolve": True, "installed": dispatch.installed(cfg)},
         "programs": {
+            "needs_resolve": False,
             "ffmpeg": bool(shutil.which("ffmpeg")),
             "hyperframes": bool(shutil.which("hyperframes")),
             "blender": bool(external.blender()),
             "manim": bool(external.manim()),
         },
-        "operations": {n: [{"via": w.via, "possible": possible(c, w)} for w in ways] for n, (ways, _, _) in OPERATIONS.items()},
+        "operations": {
+            n: [{"via": w.via, "possible": possible(c, w) and running, "allowed": possible(c, w), "needs_resolve": True} for w in ways]
+            for n, (ways, _, _) in OPERATIONS.items()
+        },
     }
+    if not running:
+        out["note"] = "Resolve is closed: every route above that needs Resolve opens when DaVinci Resolve Studio runs with a project."
+        out["why"] = c.app.error.to_dict() if isinstance(c.app, Absent) else None
+    return out
 
 
 @tool("edit", destructive=True, timeout=180)

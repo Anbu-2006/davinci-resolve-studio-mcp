@@ -597,3 +597,62 @@ def test_claude_code_must_ask_the_person_only_when_switched_on(box: Any) -> None
     marked = {n for n, t in gated.items() if (t.meta or {}).get(key) is True}
     assert {"render_timeline", "begin_work_session", "install_font"} <= marked and marked <= server.CLIENT_GATED
     assert "status" not in marked and "capabilities" not in marked
+
+
+def test_tools_that_need_no_resolve_answer_while_it_is_closed(box: Any) -> None:
+    """routes lists every route with needs_resolve; reading backups or an analysis file needs no Resolve; the rest says why it cannot."""
+    b = box()
+    b.app = None  # Resolve is closed
+    r = b.call("routes")
+    assert r["resolve_running"] is False and r["api"] == {"allowed": True, "needs_resolve": True, "open_now": False}
+    assert r["programs"]["needs_resolve"] is False and "ffmpeg" in r["programs"] and r["why"]["code"] in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
+    assert all(w["needs_resolve"] and not w["possible"] for ways in r["operations"].values() for w in ways)
+    assert b.call("list_projects", what="backups")["folder"]
+    assert b.code("list_projects") in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")  # the projects themselves need Resolve
+    assert b.code("plan_parts", action="cuts", analysis_file=str(b.tmp / "none.json"), fps=25) == "NOT_FOUND"  # not a connection error
+    from .fake_resolve import App
+
+    b.app = App()  # Resolve runs again
+    r = b.call("routes")
+    assert r["resolve_running"] is True and r["resolve"] and "why" not in r
+
+
+def test_a_clip_with_another_frame_rate_is_counted_in_timeline_frames(box: Any) -> None:
+    """450 source frames of a 30 fps clip are 360 frames on a 24 fps timeline: that is right, not a mismatch (seen live on 2026-12-05)."""
+    b = box()
+    clip = b.app.project.pool.root.clips[0]
+    clip.props["FPS"] = 30.0
+    out = b.call("append_clips", clips=[{"clip": clip.name, "in_frame": 0, "out_frame": 450}], new_timeline="RSMCP mixed")
+    assert out["frames_added"] == 360 and out["frames_expected"] == 360 and out["verify"] == "verified"
+
+
+def test_pop_with_a_named_out_back_keeps_the_asked_overshoot() -> None:
+    from resolve_studio_mcp import motion
+
+    scene = motion.Scene(tools={"Template": "TextPlus", "MediaOut1": "MediaOut"}, output="Template", text="Template", size=0.12)
+    spec = motion.pop(scene, motion.Wish(amount=0.08, ease="out_back"))
+    assert spec["keys"][0]["keys"][0][2] == "out_back(0.08)"
+    assert motion.pop(scene, motion.Wish(ease="out_back"))["keys"][0]["keys"][0][2] == "out_back"  # no amount: the ease as named
+
+
+def test_a_final_render_is_the_whole_timeline_and_its_length_is_checked(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test render leaves marks in the render settings; a final render without a range must still cover the whole timeline, and a file
+    of the wrong length is a mismatch (live chat test I1, 2026-12-05: the final render was 5 s of a 15 s timeline)."""
+    from resolve_studio_mcp.toolsets import render
+
+    b = box().yes()
+    b.app.project.render.update({"SelectAllFrames": False, "MarkIn": 0, "MarkOut": 119})  # left over from a test render
+    b.call("render_timeline", format="mp4", codec="H264", file_name="whole", wait_seconds=8)
+    assert b.app.project.render["SelectAllFrames"] is True
+    b.call("render_timeline", format="mp4", codec="H264", file_name="part", mark_in=10, mark_out=20, wait_seconds=8)
+    assert b.app.project.render["SelectAllFrames"] is False and b.app.project.render["MarkIn"] == 10
+
+    f = tmp_path / "x.mp4"
+    f.write_bytes(b"1")
+    job = {"TargetDir": str(tmp_path), "OutputFilename": "x.mp4", "MarkIn": 0, "MarkOut": 359, "FrameRate": "24"}
+    monkeypatch.setattr(render, "ffprobe", lambda p: {"seconds": 5.01})
+    bad = render.file_check(job)
+    assert bad["status"] == "mismatch" and bad["expected_seconds"] == 15.0 and "5.01" in bad["problem"]
+    monkeypatch.setattr(render, "ffprobe", lambda p: {"seconds": 15.0})
+    assert render.file_check(job)["status"] == "verified"
+    assert render.expected_seconds({"OutputFilename": "y"}) is None  # Resolve did not say: no length check

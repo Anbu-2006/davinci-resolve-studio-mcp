@@ -55,12 +55,23 @@ def file_check(job: dict[str, Any] | None) -> dict[str, Any]:
         return {"status": "missing", "file": str(path)}
     info = ffprobe(path)
     ok = path.stat().st_size > 0 and (info is None or info["seconds"] > 0)
-    return {
-        "status": "verified" if ok else "suspicious",
-        "file": str(path),
-        "bytes": path.stat().st_size,
-        "media": info or "ffprobe is not installed",
-    }
+    out = {"status": "verified" if ok else "suspicious", "file": str(path), "bytes": path.stat().st_size, "media": info or "ffprobe is not installed"}
+    want = expected_seconds(job)
+    if ok and info is not None and want is not None:
+        out["expected_seconds"] = round(want, 3)
+        if abs(float(info["seconds"]) - want) > max(0.15, 2 / float(job.get("FrameRate") or 24)):
+            out["status"] = "mismatch"
+            out["problem"] = f"The file is {info['seconds']:.2f} s long, but the job's range is {want:.2f} s."
+    return out
+
+
+def expected_seconds(job: dict[str, Any]) -> float | None:
+    """Length of the job's range (RenderJobInfo MarkIn, MarkOut and FrameRate in the .pyi), or None if Resolve does not say."""
+    try:
+        a, b, fps = int(job["MarkIn"]), int(job["MarkOut"]), float(job["FrameRate"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (b - a + 1) / fps if fps > 0 and b >= a else None
 
 
 STUCK_AFTER = 60.0  # seconds without any movement
@@ -315,7 +326,10 @@ async def render_steps(
             c.rt.safety.check_write_path(target)
             res = c.api(p, "Project.RenderWithQuickExport", quick_export, opts)
             return {"quick_export": quick_export, "folder": target, "first_status": c.json(res)}
-        set_up = apply_render_settings(c, preset, format, codec, target, file_name, mark_in, mark_out, "single_clip", settings)
+        whole = mark_in is None and mark_out is None and not {"MarkIn", "MarkOut", "SelectAllFrames"} & set(settings or {})
+        # without a range: the whole timeline, also after a test render set marks (seen live on 2026-12-05: a final render was only 5 s)
+        extra = {"SelectAllFrames": True, **(settings or {})} if whole else settings
+        set_up = apply_render_settings(c, preset, format, codec, target, file_name, mark_in, mark_out, "single_clip", extra)
         new_id = need(
             c.api(p, "Project.AddRenderJob"),
             "CALL_FAILED",
