@@ -10,7 +10,7 @@ from pydantic import Field
 
 from ..engine import Ctx
 from ..errors import ResolveError, need
-from ..handles import timelines
+from ..handles import timelines, uid
 from ..registry import tool
 from ..serialize import page as paginate
 from .common import (
@@ -80,8 +80,20 @@ def list_timelines(c: Ctx) -> dict[str, Any]:
     return {"current": c.ref(current, "Timeline"), "timelines": [r for r in rows if r]}
 
 
+NOT_OPEN = (
+    "enabled is null: Resolve 21.2 reads every track of a timeline that is not open as off (quirk track-enabled-not-open). "
+    "Open it (manage_timeline action=switch) to read it."
+)
+
+
+def is_open(c: Ctx, tl: Any) -> bool:
+    current = c.api(c.project, "Project.GetCurrentTimeline")
+    return current is not None and uid(current) == uid(tl)
+
+
 def track_summary(c: Ctx, tl: Any, kinds: list[str], items: bool) -> dict[str, Any]:
     out: dict[str, Any] = {}
+    readable = is_open(c, tl)  # GetIsTrackEnabled answers False for every track of a timeline that is not open (measured on 21.2.0.6)
     for tt in kinds:
         tracks = []
         for i in range(1, int(c.api(tl, "Timeline.GetTrackCount", tt) or 0) + 1):
@@ -89,7 +101,7 @@ def track_summary(c: Ctx, tl: Any, kinds: list[str], items: bool) -> dict[str, A
             row = {
                 "index": i,
                 "name": c.api(tl, "Timeline.GetTrackName", tt, i),
-                "enabled": c.api(tl, "Timeline.GetIsTrackEnabled", tt, i),
+                "enabled": c.api(tl, "Timeline.GetIsTrackEnabled", tt, i) if readable else None,
                 "locked": c.api(tl, "Timeline.GetIsTrackLocked", tt, i),
                 "clips": len(clips),
             }
@@ -126,6 +138,8 @@ def get_timeline(
         "media_pool_item": c.ref(c.api(tl, "Timeline.GetMediaPoolItem"), "MediaPoolItem"),
         "tracks": track_summary(c, tl, [track_type] if track_type else ["video", "audio", "subtitle"], include_items),
     }
+    if not is_open(c, tl):
+        out["tracks_note"] = NOT_OPEN
     if c.supported(tl, "Timeline", "GetIsEnabled"):
         out["enabled"] = c.api(tl, "Timeline.GetIsEnabled")
     if settings_contain:

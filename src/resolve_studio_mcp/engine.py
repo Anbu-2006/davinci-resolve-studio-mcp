@@ -111,6 +111,7 @@ class Ctx:
         self.warnings: list[str] = []
         self.limitations: dict[str, str] = {}
         self.calls: list[str] = []  # changing calls, for the execution report
+        self.nav_planned: list[str] = []  # view moves a dry run skipped (open a timeline or page)
         self.backup: str | None = None
         self.before: dict[str, Any] | None = None  # the pinned timeline before the first change
         self.snapshot: str | None = None
@@ -150,7 +151,8 @@ class Ctx:
         self.warnings += [w for w in crash_guard(cls, method, args_list) if w not in self.warnings]
         self.limitations.update(self.rt.traps.check(cls, method, self.acknowledge))
         if self.planning and risk != "safe" and not (temporary and risk == "export"):
-            if risk == "nav":  # a dry run does not even move the view
+            if risk == "nav":  # a dry run does not even move the view; the server turns a run of only these into a plan
+                self.nav_planned.append(f"{cls}.{method}")
                 return True
             raise PlanStop(f"{cls}.{method}", arguments=serialize.to_json(args_list, None, self.rt.handles), destructive=risk == "destructive")
         if risk in ("write", "destructive"):

@@ -859,6 +859,19 @@
    "handled": "Off by default: safe_zone, audit_motion and preview_animation do not measure a title's box and say so (why_no_box). RESOLVE_STUDIO_MCP_FUSION_BOXES=1 turns it on at your own risk.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "track-enabled-not-open",
+   "applies_to": "Timeline.GetIsTrackEnabled",
+   "severity": "misleading",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "GetIsTrackEnabled answers False for every track of a timeline that is not the open one; the same tracks read True once it is opened. Measured 2026-12-05: after DuplicateTimeline (which opens the copy) the original seemed to have V1 and A1 switched off.",
+   "workaround": "Open the timeline (SetCurrentTimeline) before reading which tracks are on.",
+   "handled": "get_timeline and the other track lists give enabled=null for a timeline that is not open, with tracks_note.",
+   "methods": [
+    "Timeline.GetIsTrackEnabled"
+   ],
+   "level": "note"
   }
  ]
 }

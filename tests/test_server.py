@@ -656,3 +656,38 @@ def test_a_final_render_is_the_whole_timeline_and_its_length_is_checked(box: Any
     monkeypatch.setattr(render, "ffprobe", lambda p: {"seconds": 15.0})
     assert render.file_check(job)["status"] == "verified"
     assert render.expected_seconds({"OutputFilename": "y"}) is None  # Resolve did not say: no length check
+
+
+def test_tracks_of_a_timeline_that_is_not_open_are_not_called_off(box: Any) -> None:
+    """Resolve 21.2 reads every track of a timeline that is not open as off (quirk track-enabled-not-open). After a 9:16 copy (which
+    opens the copy) the original seemed to have V1 and A1 switched off (real-AI eval jobs 2 and 7, settled live on 2026-12-05)."""
+    b = box()
+    original = b.tl()
+    copy = b.call("manage_timeline", action="duplicate", name="RSMCP copy", timeline=original)["timeline"]["handle"]
+    assert b.tl() == original  # duplicate opens the original again, so the copy is the one that is not open
+    other = b.call("get_timeline", timeline=copy)
+    assert {t["enabled"] for t in other["tracks"]["video"] + other["tracks"]["audio"]} == {None}
+    assert "track-enabled-not-open" in other["tracks_note"]
+    here = b.call("get_timeline", timeline=original)
+    assert here["tracks"]["video"][0]["enabled"] is True and "tracks_note" not in here
+
+
+def test_the_eval_compares_footage_without_the_enabled_flag() -> None:
+    from tests.evals.real_ai import footage_of
+
+    open_now = {"video": [{"index": 1, "enabled": True, "clips": 1}], "audio": [{"index": 1, "enabled": True, "clips": 1}]}
+    not_open = {"video": [{"index": 1, "enabled": None, "clips": 1}, {"index": 2, "clips": 1}], "audio": [{"index": 1, "enabled": None, "clips": 1}]}
+    assert footage_of(open_now) == footage_of(not_open)  # V2 (the title) and the flag do not count
+    assert footage_of(open_now) != footage_of({**open_now, "audio": []})
+
+
+def test_a_dry_run_that_only_moves_the_view_gives_a_plan_not_a_result(box: Any) -> None:
+    """Live 2026-12-05: manage_timeline action=switch with dry_run=true answered 'current: <target>' without a token, and nothing moved."""
+    b = box()
+    original = b.tl()
+    copy = b.call("manage_timeline", action="duplicate", name="RSMCP other", timeline=original)["timeline"]["handle"]
+    dry = b.envelope("manage_timeline", action="switch", timeline=copy)
+    assert dry["dry_run"] is True and dry["confirm_token"] and dry["result"]["plan"]["moves"] == ["Project.SetCurrentTimeline"]
+    assert b.tl() == original  # nothing moved yet
+    done = b.envelope("manage_timeline", action="switch", timeline=copy, dry_run=False, confirm_token=dry["confirm_token"])
+    assert done["ok"] and done["result"]["current"]["handle"] == copy

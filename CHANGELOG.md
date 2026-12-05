@@ -1,4 +1,15 @@
 # Changelog
+## 0.4.1 (in progress)
+- **Phase 0 (clean start, 2026-12-05).** MCP_TEST backed up and cleaned: 78 RSMCP timelines, 36 RSMCP folders and 3 copies of test
+  footage deleted (list in RSMCP_out/cleanup_20261205.json); the user's own clips were kept. The old work session had already ended
+  with its server process (sessions live in the server's memory).
+- **'Original untouched: no' (real-AI eval jobs 2 and 7) settled live:** a Resolve read quirk, not a change. `GetIsTrackEnabled`
+  answers False for every track of a timeline that is not open (quirk `track-enabled-not-open`). `get_timeline` now gives
+  `enabled: null` with `tracks_note` for such a timeline, and the eval compares footage without that flag.
+- **A dry run that only moves the view** (`manage_timeline action=switch`) answered as if it had switched, without a token, and
+  nothing moved. It now returns a plan and a token like every other change (found while settling the point above).
+- `docs/API_CHANGES_21x.md` (made by `tools/catalog/api_changes.py`): the 121 methods the local CHANGELOG names for 21.1 to 21.2,
+  with their .pyi line; every one is already called by a tool.
 ## 0.4.0 (2026-12-04)
 - **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.

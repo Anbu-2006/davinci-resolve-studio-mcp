@@ -426,6 +426,9 @@ class ResolveServer(FastMCP):
                 ctxs.append(c)
                 try:
                     out = fn(c)
+                    if c.planning and c.nav_planned:
+                        # it only moves the view (switch to a timeline): a dry run that did nothing must not answer as if it had
+                        raise PlanStop(c.nav_planned[0], moves=list(dict.fromkeys(c.nav_planned)), destructive=False)
                     if c.session is not None:
                         c.session.after(c, spec.name, args, out, c.snapshot)
                     return out

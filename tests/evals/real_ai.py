@@ -194,9 +194,11 @@ async def verify(task: Task, before: dict[str, Any]) -> dict[str, Any]:
 
 
 def footage_of(tracks: dict[str, Any]) -> str:
-    """V1 and every audio track, the part of a timeline a motion job must not change."""
+    """V1 and every audio track, the part of a timeline a motion job must not change. Without 'enabled': Resolve reads every track of a
+    timeline that is not open as off (quirk track-enabled-not-open), and a 9:16 copy is opened instead of the original."""
     video = tracks.get("video") or []
-    return json.dumps({"v1": video[:1], "audio": tracks.get("audio") or []}, sort_keys=True)
+    keep = {"v1": video[:1], "audio": tracks.get("audio") or []}
+    return json.dumps({k: [{f: v for f, v in t.items() if f != "enabled"} for t in rows] for k, rows in keep.items()}, sort_keys=True)
 
 
 def refuse_ai_test_ban(cfg: Any, files: list[str]) -> None:
