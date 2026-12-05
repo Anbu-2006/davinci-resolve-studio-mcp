@@ -10,6 +10,12 @@
   nothing moved. It now returns a plan and a token like every other change (found while settling the point above).
 - `docs/API_CHANGES_21x.md` (made by `tools/catalog/api_changes.py`): the 121 methods the local CHANGELOG names for 21.1 to 21.2,
   with their .pyi line; every one is already called by a tool.
+- **Phase 1 (feature catalog).** `docs/FEATURE_CATALOG.md` and `data/feature_catalog.json` (made by `tools/catalog/features.py`):
+  173 features an editor uses, in our own words (what it does, when a pro uses it, manual chapter), and all 24466 entries of the live
+  catalog attached to them (effects 1993, Fusion tools 536 and inputs 13347, Fusion actions 199, settings 1112, keyboard 506, menus 959,
+  codecs 343, presets 59, manual headings 4370 counted only). Research with sources: `docs/RESEARCH_21x_SCRIPTING.md` (thin: the
+  forum blocks automated reads). The catalog build stops when pypdf is missing instead of dropping 4446 manual entries, and a renamed
+  search field no longer breaks it.
 ## 0.4.0 (2026-12-04)
 - **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.

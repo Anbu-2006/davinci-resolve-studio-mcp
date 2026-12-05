@@ -61,6 +61,11 @@ def main() -> int:
         return 2
     data, reg, keys, acts = None, {}, "", []
     if args.live:
+        try:
+            import pypdf  # noqa: F401 - the manual and the New Features Guide are read with it
+        except ImportError:
+            # without it the headings came back empty and 4446 manual entries were dropped (2026-12-05)
+            raise SystemExit("pypdf is missing, so the manual cannot be read: pip install -e .[catalog]. Nothing was changed.") from None
         conn = Connection(Config.from_env())
         try:
             data = conn.call(lambda app: live.collect(app, PROJECT, lambda c, m: index.method(c, m) is not None), "catalog", 180)

@@ -100,12 +100,14 @@ def close_task(title: str, index: Any) -> str:
 
     said = set(search.query_words(title))
     hit = next(iter(index.search(title, 1, ("task",))), None)
-    if hit is None or len(said) < 2 or hit["possible"] == "no":
+    if hit is None or len(said) < 2 or hit.get("possible") == "no":
         return ""
-    task = next(x for x in search.tasks() if f"task:{x['id']}" == hit["id"])
+    task = next((x for x in search.tasks() if hit["id"] in (f"task:{x['id']}", x["id"])), None)
+    if task is None:  # the search may also answer with another kind of entry
+        return ""
     phrases = [set(search.query_words(x)) for x in (task["what"], *task["say"])]
     best = max(len(said & ph) / len(said | ph) for ph in phrases if ph)
-    return hit["call"] if best >= 0.6 else ""
+    return str(hit.get("call") or "") if best >= 0.6 else ""
 
 
 def chapter_numbers(rows: list[dict[str, Any]]) -> dict[int, tuple[str, str]]:
