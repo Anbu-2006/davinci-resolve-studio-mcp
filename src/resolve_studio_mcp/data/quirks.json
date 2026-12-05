@@ -872,6 +872,43 @@
     "Timeline.GetIsTrackEnabled"
    ],
    "level": "note"
+  },
+  {
+   "id": "ofx-effect-fusioncomp-windows",
+   "applies_to": "Effect.GetFusionComp",
+   "severity": "wedge",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "On an OFX (ResolveFX) effect added with TimelineItem.AddEffect, Effect.GetFusionComp returns nothing, and Resolve opened floating 'Composition' windows: from then on GetCurrentPage and OpenPage answered None and Timeline.ExportFrame wrote no file, until those windows were closed.",
+   "workaround": "Only ask Fusion-category effects for their composition. To set an OFX effect's values, add the same ResolveFX as a node in the clip's Fusion composition.",
+   "handled": "The server only calls Effect.GetFusionComp on effects of category 'fusion'.",
+   "methods": [
+    "Effect.GetFusionComp"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "render-preset-export-folder",
+   "applies_to": "Resolve.ExportRenderPreset",
+   "severity": "usage",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "The path is used as a folder: the preset is written to <path>/<preset name>.xml. Built-in presets are not exported (False).",
+   "workaround": "Give a folder; save a built-in preset under a new name first (SaveAsNewRenderPreset).",
+   "handled": "Noted for presets.",
+   "methods": [
+    "Resolve.ExportRenderPreset"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "tracker-button-no-track",
+   "applies_to": "Fusion Tracker TrackForward",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.0.6",
+   "what": "SetInput('TrackForward', 1) on the point Tracker returns without tracking: the time stays and the tracked path gets no keys. The PlanarTracker's SetReferenceTimeToNow and TrackToEnd work (pattern polygon set first).",
+   "workaround": "Use the PlanarTracker; never press its buttons while the Track spline has no key (crash, forum t=240533).",
+   "handled": "Routes in docs/HOW_FEATURES_WORK.md.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

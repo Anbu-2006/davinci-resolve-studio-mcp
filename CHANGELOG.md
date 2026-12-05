@@ -16,6 +16,12 @@
   codecs 343, presets 59, manual headings 4370 counted only). Research with sources: `docs/RESEARCH_21x_SCRIPTING.md` (thin: the
   forum blocks automated reads). The catalog build stops when pypdf is missing instead of dropping 4446 manual entries, and a renamed
   search field no longer breaks it.
+- **Phase 2 (how features can be driven).** `docs/HOW_FEATURES_WORK.md` and `data/feature_routes.json` (made by
+  `tools/catalog/routes.py`, which checks that every feature has a route and every named tool exists): api 96, fusion 42, person 22,
+  outside 5, file 3, ui 3, info 2. Live experiments: the PlanarTracker tracks from a script (pattern by .setting, then
+  SetReferenceTimeToNow and TrackToEnd: 298 keys); the point Tracker's button does nothing; mask points and paint strokes written in
+  .setting files load and render; a ResolveFX as a Fusion node takes its settings (frame proof); OFX effects added on the edit page
+  only switch, order and copy. Three new quirks: ofx-effect-fusioncomp-windows, render-preset-export-folder, tracker-button-no-track.
 ## 0.4.0 (2026-12-04)
 - **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.
