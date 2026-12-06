@@ -22,6 +22,7 @@ from . import recipes
 SETS: dict[str, list[str]] = {
     "bars": ["bars"],
     "walkthrough": ["walkthrough", "vertical_hlg", "speech", "music_bed", "song", "captions", "bad_timeline"],
+    "long": ["walkthrough", "long_set", "speech", "music_bed"],
     "all": ["bars", "walkthrough", "vertical_hlg", "speech", "music_bed", "song", "captions", "bad_timeline"],
 }
 

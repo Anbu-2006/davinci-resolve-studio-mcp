@@ -22,7 +22,15 @@
   KITCHEN/BEDROOM/... signs, pans, known cuts and a spoken line per room; a sideways 29.97 fps HEVC 10-bit HLG clip with a rotation
   tag (like a phone); English speech with its transcript (Windows voices, local only); a click bed with a known BPM; a generated
   "song" marked unlicensed_private; a looping and a clean Tamil caption file; the recipe of the known-bad timeline (four faults).
-  Tests check the manifest against ffprobe/ffmpeg measurements. The builder tests only with this (R33).
+  Tests check the manifest against ffprobe/ffmpeg measurements. The builder tests only with this (R33). A "long" set (13
+  walkthroughs) feeds the long-form brief.
+- **Evals (1.1-1.4):** 14 briefs on generated media (4 held out), a schema, and `evals/run.py`: a brief runs through the chat
+  simulator (or Claude Code headless) and the harness checks its gates itself (check_guards on the new timeline, loudness of the
+  renders, unchanged sources; later-phase gates are `not_checked`, never passed). `--server-src` runs another version's server
+  (the 0.4.1 baseline). The same briefs as `claude plugin eval` cases (always `--no-publish`).
+- **Chat simulator (1.6):** `evals/chatsim/` - a proxy that shows Claude Code only what a chat sees (no instructions, resources,
+  prompts or alwaysLoad; the chat's client; a cut at 55 s; one picture), a headless runner with only this server and tool search,
+  and the smoke set.
 
 ## 0.4.1 (2026-12-06)
 - **Closed early, on purpose.** 0.4.1 ends after Phase 4. The builder no longer edits videos. Moved to chat Claude (the Claude

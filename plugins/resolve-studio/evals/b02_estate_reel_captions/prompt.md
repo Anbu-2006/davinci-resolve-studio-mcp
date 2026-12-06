@@ -1,0 +1,1 @@
+Turn the house tour clip into a 30 second vertical Reel for a property listing: start with the best room, English captions, soft music underneath, and the price as a title at the end: 'Ask for the price'.

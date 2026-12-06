@@ -1,0 +1,1 @@
+Make an Instagram Reel of 30 to 45 seconds from the walkthrough clips in ~/Documents/resolve-studio-mcp/evals/testmedia/walkthrough. Keep what is said about each room, add captions, put the song under it, and give it a warm, clean look.

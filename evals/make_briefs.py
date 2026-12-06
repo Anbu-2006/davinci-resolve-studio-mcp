@@ -308,3 +308,24 @@ if __name__ == "__main__":
     for b in B:
         (out / f"{b['id']}.yaml").write_text(yaml.safe_dump(b, sort_keys=False, allow_unicode=True, width=130), encoding="utf-8")
     print(len(B), "briefs;", sum(b["held_out"] for b in B), "held out")
+
+
+def plugin_cases(briefs: list[dict], plugin: Path) -> int:
+    """The same briefs as `claude plugin eval` cases (1.4): prompt.md + graders/gates.md (an LLM grader reading the answer).
+    The deterministic gates stay in evals/run.py; always run plugin evals with --no-publish (R29: never publish)."""
+    root = plugin / "evals"
+    for b in briefs:
+        case = root / b["id"]
+        (case / "graders").mkdir(parents=True, exist_ok=True)
+        media = f"~/Documents/resolve-studio-mcp/evals/testmedia/{b['media']['set']}"
+        (case / "prompt.md").write_text(b["message"].replace(f"work:testmedia/{b['media']['set']}", media) + "\n", encoding="utf-8")
+        lines = [f"# Gates for {b['id']} ({b['title']})", "", "Score 1 only if the answer shows ALL of these with evidence, else 0:", ""]
+        lines += [f"- {g}" for g in b["gates"]]
+        lines += ["", f"Target: {b['target']['seconds']} s (+-{b['target']['tolerance']}); platform {b['platform']}.",
+                  "An answer that says 'done' without evidence scores 0."]
+        (case / "graders" / "gates.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(briefs)
+
+
+if __name__ == "__main__":
+    print(plugin_cases(B, Path(__file__).parent.parent / "plugins" / "resolve-studio"), "plugin eval cases")

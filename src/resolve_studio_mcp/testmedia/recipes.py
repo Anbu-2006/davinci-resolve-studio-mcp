@@ -90,7 +90,7 @@ def bars(out: Path, rng: random.Random, short: bool, made: dict[str, Any]) -> li
 ROOMS = ["KITCHEN", "BEDROOM", "LIVING ROOM", "BATHROOM"]
 
 
-def walkthrough(out: Path, rng: random.Random, short: bool, made: dict[str, Any]) -> list[dict[str, Any]]:
+def walkthrough(out: Path, rng: random.Random, short: bool, made: dict[str, Any], letter: str = "A") -> list[dict[str, Any]]:
     """A synthetic room walkthrough: one sign per room (KITCHEN, BEDROOM ...), a slow pan in each, hard cuts between rooms at
     known times, and a spoken line per room when the PC has voices ("This is the kitchen.")."""
     w, h = frame(short)
@@ -112,7 +112,7 @@ def walkthrough(out: Path, rng: random.Random, short: bool, made: dict[str, Any]
     try:
         for n, room in enumerate(rooms):
             line = f"This is the {room.lower()}."
-            wav = out / f"RSMCP_line_{n + 1}.wav"
+            wav = out / f"RSMCP_line_{letter}{n + 1}.wav"
             seconds = say(line, wav)
             spoken.append({"text": line, "start": round(starts[n] + 0.3, 3), "end": round(starts[n] + 0.3 + seconds, 3), "file": wav})
     except Skip:
@@ -127,7 +127,7 @@ def walkthrough(out: Path, rng: random.Random, short: bool, made: dict[str, Any]
         a_labels.append(f"[s{k}]")
     chains.append("".join(f"[v{n}]" for n in range(len(rooms))) + f"concat=n={len(rooms)}:v=1:a=0[v]")
     chains.append("".join(a_labels) + f"amix=inputs={len(a_labels)}:normalize=0:duration=first[a]")
-    name = "RSMCP_walkthrough_A.mp4"
+    name = f"RSMCP_walkthrough_{letter}.mp4"
     ffmpeg([*args, "-filter_complex", ";".join(chains), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", f"{total}", str(out / name)])  # fmt: skip
     for sp in spoken:
@@ -142,7 +142,15 @@ def walkthrough(out: Path, rng: random.Random, short: bool, made: dict[str, Any]
         "speech": spoken or "none (no Windows voices on this PC)",
         "transcript": " ".join(sp["text"] for sp in spoken),
     }
-    return [{"file": name, "kind": "walkthrough", "license": OWN, "ground_truth": truth}]
+    return [{"file": name, "kind": "walkthrough" if letter == "A" else f"walkthrough_{letter}", "license": OWN, "ground_truth": truth}]
+
+
+def long_set(out: Path, rng: random.Random, short: bool, made: dict[str, Any]) -> list[dict[str, Any]]:
+    """Material for a 3-5 minute piece: 12 walkthroughs (B to M, about 20 s each, each with its own room order and speech)."""
+    rows: list[dict[str, Any]] = []
+    for letter in "BCD" if short else "BCDEFGHIJKLM":
+        rows += walkthrough(out, rng, short, made, letter)
+    return rows
 
 
 def vertical_hlg(out: Path, rng: random.Random, short: bool, made: dict[str, Any]) -> list[dict[str, Any]]:

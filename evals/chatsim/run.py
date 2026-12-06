@@ -110,14 +110,20 @@ def summarize(events: list[dict[str, Any]], proxy_log: Path, seconds: float) -> 
 
 
 def run(
-    message: str, out_dir: Path, max_turns: int = 40, timeout: float = 1800, extra_env: dict[str, str] | None = None, model: str = ""
+    message: str,
+    out_dir: Path,
+    max_turns: int = 40,
+    timeout: float = 1800,
+    extra_env: dict[str, str] | None = None,
+    model: str = "",
+    proxy: bool = True,
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     proxy_log = out_dir / f"{stamp}_proxy.jsonl"
     with tempfile.TemporaryDirectory(prefix="rsmcp_chatsim_") as empty:  # no CLAUDE.md, no .claude, no repo skills here
         config = Path(empty) / "mcp.json"
-        config.write_text(json.dumps(mcp_config(proxy_log, extra_env or {})), encoding="utf-8")
+        config.write_text(json.dumps(mcp_config(proxy_log, extra_env or {}, proxy)), encoding="utf-8")
         t0 = time.monotonic()
         res = subprocess.run(
             command(message, config, max_turns, model), cwd=empty, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout

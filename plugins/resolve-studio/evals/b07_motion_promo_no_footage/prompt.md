@@ -1,0 +1,1 @@
+Make a 15 second motion-graphics promo with no video footage at all: animated text 'Summer sale', '30% off', 'This weekend only', shapes that move on the beat of the music bed, and a clean end card with 'shop.example'.

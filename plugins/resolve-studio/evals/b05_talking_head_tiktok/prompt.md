@@ -1,0 +1,1 @@
+Make a TikTok from the speech clip: word-by-word captions, the walkthrough shots as B-roll over the sentences about rooms, a quick hook in the first two seconds, and a subtle whoosh on each cut to B-roll.

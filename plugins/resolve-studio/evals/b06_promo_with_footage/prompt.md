@@ -1,0 +1,1 @@
+Make a 15 second promo for a home-styling service from the walkthrough: three short room shots on the beat of the music bed, a bold title 'Love your home again', and a call to action at the end: 'Book a visit'.
