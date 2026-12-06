@@ -164,6 +164,7 @@ def load_all() -> dict[str, ToolSpec]:
     from .toolsets import (  # noqa: F401
         advanced,
         assets,
+        checks,
         client,
         color,
         core,

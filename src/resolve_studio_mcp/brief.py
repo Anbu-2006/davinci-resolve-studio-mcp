@@ -11,7 +11,7 @@ from typing import Any
 
 import jsonschema
 
-from . import editplan
+from . import editplan, guards
 from .editplan import Problem
 
 # The part of the picture where nothing of the app covers the text: left, top, right, bottom (0 to 1 from the top left).
@@ -227,6 +227,16 @@ def fits(plan: dict[str, Any], brief: dict[str, Any], transcripts: dict[str, dic
             Problem(
                 "target",
                 f"{t['width']}x{t['height']} at {t['fps']} fps is none of the deliverables ({first['width']}x{first['height']} at {first['fps']}).",
+            )
+        )
+    rate = guards.main_fps([{"fps": s.get("fps"), "seconds": 1} for s in plan.get("sources", [])])
+    chosen = next((d for d in brief["deliverables"] if (d["width"], d["height"]) == (t["width"], t["height"])), first)
+    if rate and abs(float(t["fps"]) - rate) > 0.01 and not chosen.get("fps_reason"):
+        out.append(
+            Problem(
+                "target",
+                f"The plan runs at {t['fps']} fps; the footage is {rate:g} fps.",
+                fix="Use the footage's frame rate, or write fps_reason in the brief's deliverable.",
             )
         )
     if plan["meta"]["video_type"] != brief["video_type"]:

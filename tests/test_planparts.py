@@ -93,3 +93,19 @@ def test_subtitle_files_are_never_placed(box: Any) -> None:
     b = box()
     srt = next(c for c in b.app.project.pool.root.clips if c.name == "words.srt")
     assert b.code("append_clips", clips=[{"clip": f"mpi:{srt.uid}"}]) == "KNOWN_CRASH"
+
+
+def test_captions_from_a_looping_transcript_are_refused(box: Any, tmp_path: Path) -> None:
+    """0.2 b: garbage captions (loops, a word again and again) never reach a plan; the error lists the bad lines."""
+    from .test_guards import CLEAN_TAMIL, LOOPING_TAMIL
+
+    b = box()
+    bad, good = tmp_path / "RSMCP_loops_ta.srt", tmp_path / "RSMCP_clean_ta.srt"
+    bad.write_text(LOOPING_TAMIL, encoding="utf-8")
+    good.write_text(CLEAN_TAMIL, encoding="utf-8")
+    err = b.envelope("plan_parts", action="captions", analysis_file=str(bad), fps=29.97, language="ta")
+    assert err["error"]["code"] == "GATE_FAILED"
+    assert err["error"]["caption_gate"]["bad"] >= 2 and err["error"]["caption_gate"]["bad_lines"][0]["why"]
+    assert len(json.dumps(err["error"], ensure_ascii=False)) < 2000
+    d = b.call("plan_parts", action="captions", analysis_file=str(good), fps=29.97, language="ta")
+    assert d["caption_gate"]["passed"] and d["count"] == 3

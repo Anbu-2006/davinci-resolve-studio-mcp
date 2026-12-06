@@ -232,6 +232,7 @@ Every error has a code, a message and a one-sentence fix.
 | `BAD_ARGUMENTS` | Correct the arguments |
 | `UNKNOWN_TOOL` | Load the toolset with `activate_toolset` |
 | `NOT_APPROVED` | The user said no. Change it as they want, and ask again |
+| `GATE_FAILED` | A guard stopped it: fix what its report lists (bad caption lines, size, frame rate, an uncut timeline) |
 | `CONFIRMATION_REQUIRED` | Show the plan, then repeat with dry_run=false and the token |
 | `TOKEN_INVALID` | The token was used or is too old: make a new plan |
 | `PLAN_MISMATCH` | The request or the timeline changed: make a new plan |

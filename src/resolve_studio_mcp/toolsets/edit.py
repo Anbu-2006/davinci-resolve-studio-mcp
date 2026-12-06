@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import guards
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import timelines, uid
@@ -844,7 +845,28 @@ async def analyze_timeline(
         out["tracks"] = await a.run(
             lambda c: {k: sum(t["clips"] for t in v) for k, v in track_summary(c, c.timeline(), ["video", "audio", "subtitle"], False).items()}
         )
+        if op == "subtitles":  # 0.2 b: Resolve writes them straight onto the timeline, so they are graded right after
+            gate = guards.caption_gate(await a.run(lambda c: subtitle_lines(c, c.timeline())), language)
+            out["caption_gate"] = {k: gate[k] for k in ("passed", "lines", "bad", "not_checked", "note")} | {"bad_lines": gate["bad_lines"][:8]}
+            if not gate["passed"]:
+                out["captions_usable"] = False
+                out["next"] = (
+                    "Do not deliver these subtitles: they failed the caption gate. Remove the subtitle track (manage_tracks) and make "
+                    "captions from a checked transcript (plan_parts action=captions), or have the user correct the bad lines."
+                )
     return out
+
+
+def subtitle_lines(c: Ctx, tl: Any) -> list[dict[str, Any]]:
+    """The subtitle clips of a timeline as caption lines (seconds from the timeline start); the text is GetName (live 21.2.0.6)."""
+    fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
+    zero = float(c.api(tl, "Timeline.GetStartFrame") or 0)
+    out = []
+    for n in range(1, int(c.api(tl, "Timeline.GetTrackCount", "subtitle") or 0) + 1):
+        for it in c.api(tl, "Timeline.GetItemListInTrack", "subtitle", n) or []:
+            start, end = float(c.api(it, "TimelineItem.GetStart")), float(c.api(it, "TimelineItem.GetEnd"))
+            out.append({"start": (start - zero) / fps, "end": (end - zero) / fps, "text": str(c.api(it, "TimelineItem.GetName") or "")})
+    return sorted(out, key=lambda x: x["start"])
 
 
 @tool("edit", write=True)

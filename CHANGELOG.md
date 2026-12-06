@@ -1,4 +1,18 @@
 # Changelog
+## 0.5.0 (in progress)
+- **Three guards (build step 0.2)**, from what the user saw in 0.4.1: a 16:9 timeline for a Reel, uncut clips, looping subtitles.
+  - *Format:* a Reels/Shorts/TikTok timeline must be 1080x1920 (or the asked size); the frame rate must be the footage's unless the
+    brief's deliverable gives `fps_reason`; a clip with a rotation tag must not lie on its side; no black bars unless zoomed enough.
+  - *Captions:* a line fails when over 30% of its words repeat the line before, one word comes 3+ times in a row, it is read faster
+    than 20 characters per second, it needs more than 2 rows (or sits outside the safe zone), or its script is not the language's.
+    `plan_parts action=captions` refuses failing captions (new `language`); `analyze_timeline op=subtitles` grades Resolve's
+    subtitles right after the job (`caption_gate`, `captions_usable: false` and the way out when they fail).
+  - *Uncut:* a timeline more than 20% over the longest allowed length is not "done".
+  - `edit_job action=approve_final` runs the format and uncut guards on the live timeline; the plan check refuses a frame rate
+    that differs from the footage without `fps_reason`. New read-only tool `check_guards` (analysis toolset) runs all of them on
+    any timeline. New error code `GATE_FAILED` with the report (at most 8 problems or bad lines).
+- One-time `ruff format` of the code (101 files); CI checks the format from now on.
+
 ## 0.4.1 (2026-12-06)
 - **Closed early, on purpose.** 0.4.1 ends after Phase 4. The builder no longer edits videos. Moved to chat Claude (the Claude
   desktop app and cloud chats linked to the PC, which edit the user's videos through this server): the rich42 Reel, its transcript

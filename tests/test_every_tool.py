@@ -590,6 +590,7 @@ IN_OTHER_FILES = {
     "look_library",
     "planar_track",
     "master_audio",
+    "check_guards",
 }
 
 
@@ -643,6 +644,7 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
             "test_eyes.py",
             "test_manual.py",
             "test_assets.py",
+            "test_guards.py",
         )
     )
     tried: dict[str, set[str]] = {}

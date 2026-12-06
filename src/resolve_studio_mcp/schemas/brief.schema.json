@@ -31,6 +31,7 @@
           "name": {"type": "string", "pattern": "^[A-Za-z0-9 _-]{1,60}$"},
           "width": {"type": "integer", "minimum": 16, "maximum": 8192}, "height": {"type": "integer", "minimum": 16, "maximum": 8192},
           "fps": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
+          "fps_reason": {"type": "string", "maxLength": 300, "description": "Why the frame rate differs from the footage's (else it must match)"},
           "format": {"type": "string"}, "codec": {"type": "string"}, "pix_fmt": {"type": "string"}, "video_codec": {"type": "string"},
           "audio_rate": {"type": "integer"}, "audio_channels": {"type": "integer"},
           "broadcast": {"type": "boolean"}, "silent": {"type": "boolean"}

@@ -732,3 +732,21 @@ def test_tamil_subtitles_ask_for_the_extended_language_models(box: Any) -> None:
         )
     )
     assert hint["error"]["code"] == "CALL_FAILED" and "extended_languages=true" in hint["error"]["fix"]
+
+
+def test_resolve_subtitles_that_loop_fail_the_caption_gate(box: Any) -> None:
+    """0.2 b: Resolve writes auto-subtitles straight onto the timeline; right after the job they are read back and graded."""
+    from resolve_studio_mcp import guards
+
+    from .fake_resolve import Item
+    from .test_guards import LOOPING_TAMIL
+
+    b = box()
+    tl = b.app.project.current
+    fps = float(tl.GetSettings().get("timelineFrameRate") or 24)
+    rows = [Item(b.app, r["text"], tl.GetStartFrame() + round(r["start"] * fps), max(1, round((r["end"] - r["start"]) * fps)), None, ("subtitle", 1))
+            for r in guards.parse_srt(LOOPING_TAMIL)]  # fmt: skip
+    tl.tracks["subtitle"] = [rows]
+    out = b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=1)
+    assert out["finished"] and out["caption_gate"]["passed"] is False and out["captions_usable"] is False
+    assert out["caption_gate"]["bad"] >= 2 and "manage_tracks" in out["next"]

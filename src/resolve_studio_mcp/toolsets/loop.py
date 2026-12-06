@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from .. import brief as briefs
-from .. import editplan, jobstore, mediacheck, mediatools, qa
+from .. import editplan, guards, jobstore, mediacheck, mediatools, qa
 from ..approval import IN_WINDOW
 from ..engine import Ctx
 from ..errors import ResolveError, need
@@ -554,6 +554,19 @@ async def measure(
     return None if out is None else list(out["checks"])
 
 
+def final_guards(c: Ctx, j: Job, handle: str) -> list[dict[str, Any]]:
+    """The live timeline of the job against its brief: size, frame rate (the footage's unless fps_reason), black bars, uncut length."""
+    from .checks import source_facts, timeline_facts
+
+    facts = timeline_facts(c, c.timeline(handle))
+    sources, _ = source_facts(facts["clips"])
+    b = briefs.full(j.brief)
+    d = next((x for x in b["deliverables"] if (x["width"], x["height"]) == (facts["width"], facts["height"])), b["deliverables"][0])
+    asked = float(d["fps"]) if d.get("fps_reason") else 0.0
+    problems = guards.format_problems(facts, sources, width=d["width"], height=d["height"], fps=asked)
+    return problems + guards.uncut_problems(facts["seconds"], b["target_seconds"], b["tolerance_seconds"])
+
+
 def verdict(j: Job) -> dict[str, Any]:
     history = j.history()
     out = qa.decide(history, j.brief["limits"], j.minutes(), int(j.state.get("renders", 0)))
@@ -970,6 +983,11 @@ async def edit_job(
         need(
             v["verdict"] in ("PASS", "STOP"), "BAD_ARGUMENTS", f"Not ready for the final render: {v['verdict']}. {v['why']}", f"Next: {next_step(j)}."
         )
+        row = j.state.get("timelines", {}).get(str(j.version))
+        if row:  # 0.2: never "done" with the wrong size or frame rate, black bars, or a timeline that is not cut yet
+            blocked = await a.run(lambda c: final_guards(c, j, row["handle"]))
+            if blocked:
+                guards.refuse("The edit cannot be called done yet", problems=blocked)
         unseen = [x["check"] for x in (j.qa(j.version) or {}).get("checklist", []) if x.get("ok") is None]
         words, how = await decision(
             a,
