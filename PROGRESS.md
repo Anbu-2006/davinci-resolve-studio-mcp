@@ -2,7 +2,23 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: 0 — Set up the build, close 0.4.1, and probe   Step: plan review   Status: STOP-waiting
+Phase: 0 — Set up the build, close 0.4.1, and probe   Step: 0.0 i / 0.2   Status: working
+
+How the user wants the build run (2026-12-07, plan approved with changes):
+- Work on alone. Everything that needs the user goes into docs/USER_TODO.md (exact steps); keep building what does not depend on it.
+- Hard STOP only for: an install that is not pre-approved, any driver or admin install, a scope or legal decision, a blocking user
+  action with nothing else left to build, or the usage limit (5-hour > 85% or week > 80%: finish the task, commit, update this file, stop).
+- At the start of each phase write "Please type: /usage". On "continue": read CLAUDE.md, PROGRESS.md and docs/USER_TODO.md.
+- Right after Phase H: docs/HANDOVER_PREVIEW.md, rebuild the dev .mcpb, add "install preview + test in chat" to USER_TODO, go on
+  with Phases 8-13; chat Claude's findings come back as GAP_LOG items.
+- Phase reports short: done, proof, USER_TODO items added, usage advice.
+- Pre-approved (R30): PyYAML, pytest-timeout, pip-audit, nvidia-ml-py, the Windows Hello bindings, a pinned Python; mcp 2.x only if
+  the Phase 0 probe passes (else 1.x with the reason recorded); MCP Inspector via npx; the conformance suite only if MIT/Apache/BSD;
+  Windows voices for local test clips only (never shipped or committed); NVIDIA cuBLAS/cuDNN pip wheels on this PC only, never in
+  the repo or .mcpb, AFTER showing a one-line summary of NVIDIA's licence terms; faster-whisper + large-v3 by reusing the existing
+  model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
+  name (never file names, paths or footage). Anything else needs its own card.
+- Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
 Last green commit: fb77bd1 0.4.1: close the release (main, tag v0.4.1; full suite 1,636 passed on 3.10, 3.12, 3.13)
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
 Next 3 actions (after the user's OK):
@@ -11,7 +27,7 @@ Next 3 actions (after the user's OK):
 2. 0.0 h: register the dev server (`claude mcp add -s local resolve-studio -- <repo venv python> -m resolve_studio_mcp`), then
    ask the user to type /mcp.
 3. 0.2 a/b/c guards on generated media, then the 0.3 probes and docs/PROBE_0.5.0.md.
-STOP waiting for me: OK on docs/plans/PLAN_0.5.0.md and on the dependency cards in docs/plans/DEPENDENCY_CARDS_1_2_W.md.
+STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
 Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
 Crashes this phase: none.
 Usage at phase start (/usage): 2026-12-07: 5-hour 70%, weekly 60% (reported by the user).
