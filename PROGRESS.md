@@ -2,7 +2,8 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: 0 — Set up the build, close 0.4.1, and probe   Step: 0.3 (Resolve probes wait for the user)   Status: working
+Phase: 1 — Evals first, test media, chat simulator   Step: 1.1 next (1.0 done)   Status: paused near the 5-hour limit
+(Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
 - Work on alone. Everything that needs the user goes into docs/USER_TODO.md (exact steps); keep building what does not depend on it.
@@ -19,18 +20,18 @@ How the user wants the build run (2026-12-07, plan approved with changes):
   model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
   name (never file names, paths or footage). Anything else needs its own card.
 - Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
-Last green commit: fb77bd1 0.4.1: close the release (main, tag v0.4.1; full suite 1,636 passed on 3.10, 3.12, 3.13)
+Last green commit: 754e6d2 v0.5.0 1.0: test media factory with ground truth
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
-Next 3 actions (after the user's OK):
-1. One-time `ruff format` of the 101 files that fail it, as its own commit (scripts\ci.ps1 checks format; until then CI is red
-   only on "ruff format").
-2. 0.0 h: register the dev server (`claude mcp add -s local resolve-studio -- <repo venv python> -m resolve_studio_mcp`), then
-   ask the user to type /mcp.
-3. 0.2 a/b/c guards on generated media, then the 0.3 probes and docs/PROBE_0.5.0.md.
+Next 3 actions:
+1. 1.1 briefs: evals/briefs/*.yaml, 14 briefs on generated/free media (4 held out), each with depth, platform, target length,
+   call budget, spoken lines, gates, feature budget, pacing band, rubric, proof (plan: docs/plans/phase-01.md tasks 10-13).
+2. 1.6 chat simulator (evals/chatsim/): the stdio proxy first (strip instructions/resources/prompts, client local-agent-mode,
+   cut at 55 s, first image only, log), with unit tests; check the claude -p flags on the headless docs page for 2.1.337.
+3. 1.2 harness evals/run.py, then 1.5 baselines on 0.4.1 (ask /usage first: baselines spend usage).
 STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
 Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
 Crashes this phase: none.
-Usage at phase start (/usage): 2026-12-07: 5-hour 70%, weekly 60% (reported by the user).
+Usage at phase start (/usage): Phase 0 2026-12-07: 5-hour 70%, week 60%. Phase 1 2026-12-07: 5-hour above 80% (user).
 Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push proof"`, PowerShell `Write-Output "git -C . push proof"`:
   "Blocked by project rule R29"); field names checked on code.claude.com/docs/en/hooks for Claude Code 2.1.337 (args, onFailure).
 
@@ -52,7 +53,7 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 - [x] 0.2 a format + frame-rate + rotation + fill guard  b caption gate  c uncut guard (48b4a35; check_guards, GATE_FAILED)
 - [~] 0.3 probes: offline ones done (docs/PROBE_0.5.0.md); enable_diag_tools + diag_payload built; Resolve probes wait for
       the user to open Resolve; chat probes a-g, paint stroke, Fairlight preset queued in docs/USER_TODO.md
-- [ ] Phase 1: 1.0 test media factory, 1.1 briefs (generated media), 1.2-1.4 harness + judging, 1.6 chat simulator, 1.5 baselines; STOP
+- [~] Phase 1: [x] 1.0 test media factory (754e6d2), [ ] 1.1 briefs (generated media), 1.2-1.4 harness + judging, 1.6 chat simulator, 1.5 baselines; STOP
 - [ ] Phase 2: SDK, tool surface (chat profile), reliability + journal, OWASP, tests, chat smoke; STOP
 - [ ] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
       staged helpers, terminal-only features as tools; STOP (phone test)
