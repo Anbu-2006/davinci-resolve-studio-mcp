@@ -71,3 +71,14 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
   the tool surface anyway (<= 40 default tools, short names).
 - Windows 11 Home: no child session, no Windows Sandbox (those probes are "skipped: Home edition").
 - GitHub main = 6484005 (pushed from this PC, not by the builder); GitHub has no tags. docs/PUBLISH.md has the commands.
+
+## STOPPED HERE (usage limit, 2026-12-07) - uncommitted work in the tree, NOT yet green
+- Done and tested, not committed: idempotency_key on every changing tool + SQLite journal (journal.py; test in test_safety.py
+  passes); wait_seconds max 45 / default 20 (tests and live scripts adjusted); 7 tools out of the default toolset (39 now);
+  catch-alls destructive + open-world; toolcheck.py (lint + tools.lock.json, wired into scripts/ci.ps1; lock --write --why writes
+  the CHANGELOG line); docs/adr/0001-mcp-sdk.md is committed (aa2979a).
+- In progress: untrusted.py (R25 cleaning + content_note) wired into server.py answer path; its test in test_safety_evals.py
+  FAILS (KeyError 'result' from `find kind=media` in the fake - check the find arguments first).
+- A full-suite run was started on the state BEFORE untrusted.py (log: .inventory/pytest_p2.log).
+- Next: fix that test, run the full suite, commit Phase 2.2/2.3 work; then docs/SECURITY_OWASP.md (2.4), the rest of 2.3
+  (watchdog, single-writer lock, logs/metrics), 2.5 tests, the chat smoke; then Phase W.
