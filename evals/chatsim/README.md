@@ -13,8 +13,9 @@ server the way chat Claude will use it. Two parts:
 
     claude -p "<message>" --output-format stream-json --verbose
            --strict-mcp-config --mcp-config <file with only the proxy>
-           --tools ""                       # no built-in tools at all
-           --allowedTools mcp__resolve-studio
+           --tools ToolSearch               # the only built-in tool: tool search (as in a chat)
+           --allowedTools mcp__resolve-studio ToolSearch
+    environment: ENABLE_TOOL_SEARCH=true      # tools arrive deferred (names only)
            --no-session-persistence --max-turns 40 [--model haiku]
 
 Tool search (deferred tools) stays on, as in a chat. `--bare` is never used. Known difference from a real chat: Claude Code still
@@ -36,6 +37,6 @@ shipped .mcpb. Anything real still needs the user's own click.
 
 - First real run (Haiku, "Is the DaVinci Resolve tool connected?"): server connected through the proxy, 1 call (status, 0.8 s),
   only resolve-studio tools used, correct answer (Resolve was closed), about $0.01.
-- OPEN: tool search did not engage (0 ToolSearch calls): with only one server Claude Code loaded the tools directly, while a chat
-  loads them by tool search. Next: make the simulator force deferred tools (check the documented setting for Claude Code 2.1.337),
-  then re-run.
+- Tool search: the first run had 0 ToolSearch calls because `--tools ""` also removed ToolSearch (a built-in tool), so Claude
+  Code loaded every schema up front. Fixed: `--tools ToolSearch` + ENABLE_TOOL_SEARCH=true. Re-run: 1 ToolSearch call, then
+  status; about $0.002.

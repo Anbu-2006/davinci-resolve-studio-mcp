@@ -65,8 +65,8 @@ def command(message: str, config: Path, max_turns: int, model: str = "") -> list
         claude_exe(), "-p", message,
         "--output-format", "stream-json", "--verbose",
         "--strict-mcp-config", "--mcp-config", str(config),
-        "--tools", "",                            # no built-in tools at all (Bash, PowerShell, Read, Write, Edit, Glob, Grep, Web*, Agent ...)
-        "--allowedTools", f"mcp__{SERVER}",       # every tool of this server, without prompts
+        "--tools", "ToolSearch",                  # the ONLY built-in tool: tool search, as in a chat (no Bash, PowerShell, Read, Write, Web*, Agent ...)
+        "--allowedTools", f"mcp__{SERVER}", "ToolSearch",  # every tool of this server, without prompts
         "--no-session-persistence",
         "--max-turns", str(max_turns),
         *(["--model", model] if model else []),

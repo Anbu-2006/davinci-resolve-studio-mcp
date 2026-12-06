@@ -9,7 +9,7 @@ How the user wants the build run (2026-12-07, plan approved with changes):
 - Work on alone. Everything that needs the user goes into docs/USER_TODO.md (exact steps); keep building what does not depend on it.
 - Hard STOP only for: an install that is not pre-approved, any driver or admin install, a scope or legal decision, a blocking user
   action with nothing else left to build, or the usage limit (5-hour > 85% or week > 80%: finish the task, commit, update this file, stop).
-- At the start of each phase write "Please type: /usage". On "continue": read CLAUDE.md, PROGRESS.md and docs/USER_TODO.md.
+- Do NOT ask for /usage (user, 2026-12-07: "just continue and complete everything"). On "continue": read CLAUDE.md, PROGRESS.md and docs/USER_TODO.md.
 - Right after Phase H: docs/HANDOVER_PREVIEW.md, rebuild the dev .mcpb, add "install preview + test in chat" to USER_TODO, go on
   with Phases 8-13; chat Claude's findings come back as GAP_LOG items.
 - Phase reports short: done, proof, USER_TODO items added, usage advice.

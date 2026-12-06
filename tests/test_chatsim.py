@@ -85,7 +85,7 @@ def test_the_runner_fails_a_run_that_used_other_tools(tmp_path: Path) -> None:
     run = importlib.util.module_from_spec(rspec)
     rspec.loader.exec_module(run)  # type: ignore[union-attr]
     cmd = run.command("hi", tmp_path / "m.json", 5, "haiku")
-    assert cmd[cmd.index("--tools") + 1] == "" and "--strict-mcp-config" in cmd and "--bare" not in cmd and cmd[-1] == "haiku"
+    assert cmd[cmd.index("--tools") + 1] == "ToolSearch" and "--strict-mcp-config" in cmd and "--bare" not in cmd and cmd[-1] == "haiku"
     log = tmp_path / "p.jsonl"
     log.write_text(
         json.dumps({"dir": "call", "method": "tools/call", "seconds": 3.5, "images_in": 2}) + "\n" + json.dumps({"dir": "cut"}) + "\n",
