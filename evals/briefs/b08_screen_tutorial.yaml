@@ -1,0 +1,57 @@
+id: b08_screen_tutorial
+title: 'Tutorial: explain a colour-bars test clip'
+kind: tutorial
+held_out: false
+depth: standard
+platform: youtube
+message: 'Make a 40 second tutorial-style video from the colour bars clip and the speech: zoom in on parts of the bars while the voice
+  talks, add numbered step titles, and keep every sentence of the speech.'
+media:
+  set: all
+  files:
+  - RSMCP_bars_A.mp4
+  - RSMCP_speech_en.wav
+needs:
+- resolve
+- voices
+target:
+  seconds: 40
+  tolerance: 10
+  width: 1920
+  height: 1080
+  fps: 29.97
+call_budget: 50
+required_lines:
+- Welcome to this test recording.
+gates:
+- format
+- uncut
+- loudness
+- required_lines
+- no_source_change
+- evidence_pack
+feature_budget:
+  titles: 3
+  motion: 3
+  captions: false
+pacing:
+  cuts_per_10s:
+  - 1
+  - 4
+  max_static_hold_s: 6
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length

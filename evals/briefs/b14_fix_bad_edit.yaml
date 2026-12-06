@@ -1,0 +1,63 @@
+id: b14_fix_bad_edit
+title: Fix the generated bad edit
+kind: fix_bad_edit
+held_out: false
+depth: pro
+platform: reels
+message: 'This Reel edit is bad: fix it. It is in the timeline ''RSMCP bad timeline''. Make it a proper 30 to 45 second vertical Reel
+  with readable captions, some motion and a decent look and sound.'
+media:
+  set: walkthrough
+  files:
+  - RSMCP_bad_timeline.json
+  - RSMCP_walkthrough_A.mp4
+  - RSMCP_vertical_hlg_A.mov
+  - RSMCP_captions_ta_loops.srt
+needs:
+- resolve
+target:
+  seconds: 37.5
+  tolerance: 7.5
+  width: 1080
+  height: 1920
+  fps: 29.97
+call_budget: 70
+gates:
+- format
+- uncut
+- length
+- captions
+- loudness
+- faults_fixed
+- no_source_change
+- evidence_pack
+feature_budget:
+  titles: 1
+  captions: true
+  motion: 2
+  grade: true
+  music: false
+  sfx: 1
+pacing:
+  cuts_per_10s:
+  - 2
+  - 6
+  max_static_hold_s: 3
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length
+notes: 'The bad timeline is built from RSMCP_bad_timeline.json before the run (its four faults: pillarbox, uncut, looping subtitles,
+  nothing added).'

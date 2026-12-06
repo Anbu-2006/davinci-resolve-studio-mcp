@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eval brief (v0.5.0, Phase 1.1)",
+  "description": "One editing task for the eval harness and the chat simulator. Media is generated (testmedia) or free-licensed from the catalog: never the user's footage (R33).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "kind", "held_out", "depth", "platform", "message", "media", "target", "call_budget", "gates", "feature_budget", "pacing", "rubric", "proof"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^b[0-9]{2}_[a-z0-9_]+$"},
+    "title": {"type": "string", "maxLength": 80},
+    "kind": {"enum": ["walkthrough", "talking_head", "ad", "motion_promo", "tutorial", "music_video", "long_form", "learn_technique", "install_asset", "fix_bad_edit"]},
+    "held_out": {"type": "boolean", "description": "Never used while tuning skills or prompts; only for the final comparison."},
+    "depth": {"enum": ["quick", "standard", "pro", "agency"]},
+    "platform": {"enum": ["reels", "shorts", "tiktok", "youtube", "none"]},
+    "message": {"type": "string", "minLength": 20, "maxLength": 800, "description": "What the user types, in plain words. The AI works out the rest."},
+    "media": {
+      "type": "object", "additionalProperties": false, "required": ["set"],
+      "properties": {
+        "set": {"enum": ["walkthrough", "bars", "all", "long", "none"]},
+        "seed": {"type": "integer"},
+        "files": {"type": "array", "items": {"type": "string", "pattern": "^RSMCP_"}},
+        "catalog": {"type": "array", "items": {"type": "string"}, "description": "Free-licensed catalog items (Phase 9) the task may use."}
+      }
+    },
+    "needs": {"type": "array", "items": {"enum": ["resolve", "network", "catalog", "voices", "gpu"]}},
+    "target": {
+      "type": "object", "additionalProperties": false, "required": ["seconds", "tolerance"],
+      "properties": {
+        "seconds": {"type": "number", "exclusiveMinimum": 0}, "tolerance": {"type": "number", "minimum": 0},
+        "width": {"type": "integer"}, "height": {"type": "integer"}, "fps": {"type": "number"}
+      }
+    },
+    "call_budget": {"type": "integer", "minimum": 3, "maximum": 400},
+    "required_lines": {"type": "array", "items": {"type": "string"}, "description": "Spoken lines that must stay in the cut."},
+    "gates": {
+      "type": "array", "minItems": 1,
+      "items": {"enum": ["format", "uncut", "length", "captions", "loudness", "song_rule", "no_source_change", "safe_zone", "required_lines", "evidence_pack", "licence", "asset_installed_and_used", "technique_used", "faults_fixed"]}
+    },
+    "feature_budget": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "titles": {"type": "integer", "minimum": 0}, "captions": {"type": "boolean"}, "motion": {"type": "integer", "minimum": 0},
+        "broll": {"type": "integer", "minimum": 0}, "grade": {"type": "boolean"}, "music": {"type": "boolean"},
+        "sfx": {"type": "integer", "minimum": 0}, "transitions": {"type": "integer", "minimum": 0}
+      }
+    },
+    "pacing": {
+      "type": "object", "additionalProperties": false, "required": ["cuts_per_10s", "max_static_hold_s"],
+      "properties": {
+        "cuts_per_10s": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2},
+        "max_static_hold_s": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "rubric": {
+      "type": "object", "additionalProperties": false,
+      "required": ["overall", "story", "pacing", "picture", "sound", "graphics", "hook", "platform_fit"],
+      "properties": {
+        "overall": {"type": "string"}, "story": {"type": "string"}, "pacing": {"type": "string"}, "picture": {"type": "string"},
+        "sound": {"type": "string"}, "graphics": {"type": "string"}, "hook": {"type": "string"}, "platform_fit": {"type": "string"}
+      }
+    },
+    "proof": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "What the AI must show before it may say done."},
+    "deliverables": {"type": "array", "items": {"type": "string"}},
+    "notes": {"type": "string"}
+  }
+}
