@@ -38,6 +38,14 @@
   a new task for delivery loudness; every answer carries the live status of its tool (`coverage`), and a test keeps them in step.
 - Quirks: color-science-switch-freeze (Resolve froze for over 10 minutes and was restarted; nothing was saved),
   auto-color-color-page. Evidence paths in the repo start with ~ (no user name).
+- **Phase 4 (rich42).** MCP_TEST was set to the clips' 30 fps (only possible with no timelines: the RSMCP test timelines were
+  deleted after a backup) and to Resolve color management for the iPhone HDR clips (Rec.2100 HLG found per clip, SDR 100 working
+  luminance, DaVinci tone mapping: the white wardrobes keep their detail). Found and fixed on the way: Tamil subtitles need
+  `extended_languages=true` (new option of analyze_timeline; Resolve refused them without it); a job that says 'Initializing'
+  without a percentage is running, not finished (it was taken as finished with 0 subtitles); `asset_credits action=record` writes a
+  file the user already has into the licence ledger, with a new licence kind `unlicensed` (a song without rights: blocked for
+  commercial use, a review for a private test). Resolve's own Tamil subtitles repeated words in loops, so the transcript is made with
+  faster-whisper large-v3 (`ta`) as the prompt allows. docs/GAP_LOG.md lists every gap of the edit.
 ## 0.4.0 (2026-12-04)
 - **Claude chat.** The extension for the Claude desktop app starts with the same Python as the live tests, loads all tools if you want, and
   writes to a folder you choose. `client_diag` shows what the app can do, `vision_selftest` and `confirm_selftest` find out if its AI sees pictures.

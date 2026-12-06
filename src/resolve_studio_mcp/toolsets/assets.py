@@ -456,9 +456,14 @@ async def asset_login(
 @tool("ingest", write=True, tokenless=True)
 def asset_credits(
     c: Ctx,
-    action: Literal["list", "check", "deliver"],
+    action: Literal["list", "check", "deliver", "record"],
     timeline: Annotated[str, Field(description="check, deliver: timeline handle (tl:...)")] = "",
     project_use: Annotated[Literal["", "commercial", "personal"], Field(description="Say how this project is used (kept for the project)")] = "",
+    file: Annotated[str, Field(description="record: a file you already have (own footage, a client's logo, a song without rights)")] = "",
+    license: Annotated[str, Field(description="record: own, client, licensed, permission, unlicensed (rights not held: private test only), cc-by ...")] = "own",
+    title: str = "",
+    author: str = "",
+    note: Annotated[str, Field(description="record: where it comes from, what was agreed")] = "",
 ) -> dict[str, Any]:
     """Licences at delivery. list: everything in the ledger. check: the files on a timeline and what their licences allow; a commercial
     final render is refused while a file that forbids it is on the timeline. deliver: writes CREDITS.txt, a licence report and Resolve's
@@ -467,6 +472,13 @@ def asset_credits(
     if project_use:
         ledger.set_project_use(c.project_name(), project_use)
     use = ledger.project_use(c.project_name())
+    if action == "record":
+        missing(file=file)
+        path = Path(file)
+        need(path.is_file(), "NOT_FOUND", f"There is no file {file}.")
+        need(license in assets.LICENSES, "BAD_ARGUMENTS", f"Unknown licence '{license}'.", f"Use one of: {', '.join(assets.LICENSES)}.")
+        rec = ledger.add(Ledger.record(file=str(path), kind=assets.kind_of(path), provider="user", license=license, title=title or path.stem[:80], author=author or None, note=note or None))
+        return {"recorded": {k: rec.get(k) for k in ("asset_id", "file", "license", "commercial_use", "credit_needed", "restrictions")}, "verdict_commercial": judge(rec, "commercial").as_dict(), "verdict_personal": judge(rec, "personal").as_dict()}
     if action == "list":
         rows = [{k: r.get(k) for k in ("asset_id", "kind", "file", "provider", "license", "author", "commercial_use", "credit_needed", "used_in")} for r in ledger.assets()]
         return {"ledger": str(ledger.path), "project_use": use, "assets": rows[-200:], "total": len(rows)}

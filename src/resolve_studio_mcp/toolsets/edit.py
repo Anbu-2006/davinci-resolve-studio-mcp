@@ -795,6 +795,9 @@ async def analyze_timeline(
     chars_per_line: int = 0,
     line_break: Literal["", "single", "double"] = "",
     gap_frames: int = -1,
+    extended_languages: Annotated[
+        bool, Field(description="subtitles: Resolve's extended language models (Tamil, Arabic, Czech ...); needs the Extras package 'Extended AI Transcription Language Support 2'")
+    ] = False,
     wait_seconds: Wait = 45,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.
@@ -814,8 +817,18 @@ async def analyze_timeline(
                 charsPerLine=chars_per_line or None,
                 gap=gap_frames if gap_frames >= 0 else None,
                 lineBreak=c.enum(line_break, "AUTO_CAPTION_LINE_") if line_break else None,
+                extendedLanguageSupport=True if extended_languages else None,
             )
-            res = c.api(tl, "Timeline.CreateSubtitlesFromAudio", settings)
+            res = c.api(tl, "Timeline.CreateSubtitlesFromAudio", settings, allow_false=True)
+            # live 21.2.0.6: Tamil was refused (False) without extendedLanguageSupport, even with the Extras package installed
+            need(
+                res is not False,
+                "CALL_FAILED",
+                "Resolve refused to make subtitles.",
+                "For Tamil and other extended languages pass extended_languages=true (Extras package 'Extended AI Transcription Language Support 2', see extras_packages)."
+                if not extended_languages and language not in ("auto", "english")
+                else "Check that the timeline has sound and the track is not locked.",
+            )
         job_started(c, op, res)
         return None
 

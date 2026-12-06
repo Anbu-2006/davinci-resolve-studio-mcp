@@ -119,10 +119,12 @@ def job_status(c: Ctx, kind: str) -> tuple[bool, float | None, Any]:
     percent, error = status.get("CompletionPercentage"), status.get("Error")
     job = c.rt.jobs.setdefault(kind, {})
     idle = str(status.get("JobStatus", "")).lower() in ("", "inactive", "complete", "cancelled", "failed")
-    active = not idle and percent is not None and float(percent) < 100
+    age = time.monotonic() - job["t0"] if "t0" in job else None
+    # live 21.2.0.6: Tamil subtitles stayed 'Initializing' without a percentage for a minute, and were taken as finished with 0
+    # subtitles. A status that is not idle is running, with or without a percentage (30 minutes at most, for translated words).
+    active = not idle and (percent is None or float(percent) < 100) and (age is None or age < 1800)
     if active:
         job["seen"] = True
-    age = time.monotonic() - job["t0"] if "t0" in job else None
     finished = bool(error) or (percent is not None and float(percent) >= 100)
     if not finished and not active:  # idle: finished earlier, or finished between two looks
         finished = bool(job.get("seen")) or age is None or age > 4

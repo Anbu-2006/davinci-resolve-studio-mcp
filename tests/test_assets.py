@@ -489,3 +489,15 @@ def test_coverr_import_counts_the_download(box: Any, web: FakeWeb, tmp_path: Pat
     pings = [s for s in web.seen if s[0] == "PATCH"]
     assert [u for _, u, _ in pings] == ["https://api.coverr.co/videos/S1Yb/stats/downloads"] and pings[0][2]["x-api-key"] == "key-coverr"
     assert d["download_counted"] is True and d["verdict"] == "credit"
+
+
+def test_a_song_without_rights_is_recorded_for_a_private_test_only(box: Any, tmp_path: Path) -> None:
+    """0.4.1 Phase 4: a commercial film song the user has but holds no rights to: blocked for commercial use, a review for a private test."""
+    song = tmp_path / "film_song.mp3"
+    song.write_bytes(b"ID3" + b"0" * 64)
+    b = box()
+    r = b.call("asset_credits", action="record", file=str(song), license="unlicensed", title="A film song", note="personal test only")
+    assert r["recorded"]["commercial_use"] is False and "rights_not_held" in r["recorded"]["restrictions"]
+    assert r["verdict_commercial"]["verdict"] == "blocked" and r["verdict_personal"]["verdict"] == "review"
+    assert b.code("asset_credits", action="record", file=str(song), license="whatever") == "BAD_ARGUMENTS"
+    assert b.code("asset_credits", action="record", file=str(tmp_path / "none.mp3")) == "NOT_FOUND"

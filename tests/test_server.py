@@ -710,3 +710,17 @@ def test_a_loudness_target_uses_a_loudness_mode(box: Any) -> None:
     assert sent["normalizationMode"] == "ITU-R BS.1770-4" and sent["targetLoudness"] == -14 and r["mode"] == "ITU-R BS.1770-4"
     b.call("edit_audio", action="normalize", items=[b.item()], target_level=-9)
     assert "normalizationMode" not in [args for name, args in b.app.log if name == "Timeline.NormalizeAudioLevel"][-1][1]  # a peak target
+
+
+def test_tamil_subtitles_ask_for_the_extended_language_models(box: Any) -> None:
+    """Live 21.2.0.6: Tamil subtitles were refused until extendedLanguageSupport was sent (the Extras package was installed)."""
+    b = box()
+    b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=1)
+    sent = [args for name, args in b.app.log if name == "Timeline.CreateSubtitlesFromAudio"][-1][0]
+    assert sent["extendedLanguageSupport"] is True
+    b.call("analyze_timeline", op="subtitles", language="english", wait_seconds=1)
+    assert "extendedLanguageSupport" not in [args for name, args in b.app.log if name == "Timeline.CreateSubtitlesFromAudio"][-1][0]
+    b.app.broken["Timeline.CreateSubtitlesFromAudio"] = "refuse"
+    hint = b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl())
+    hint = hint if hint.get("error") else b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"])
+    assert hint["error"]["code"] == "CALL_FAILED" and "extended_languages=true" in hint["error"]["fix"]

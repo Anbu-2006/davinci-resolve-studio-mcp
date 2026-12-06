@@ -22,13 +22,16 @@ from .config import PREFIX, Config
 from .errors import ResolveError, need
 
 APP = "resolve_studio_mcp"  # utm_source for Unsplash, and the name of the secrets
-RESTRICTIONS = ("no_standalone_resale", "no_ai_training", "no_trademark", "content_id_registered", "platform_youtube_only")
+RESTRICTIONS = ("no_standalone_resale", "no_ai_training", "no_trademark", "content_id_registered", "platform_youtube_only", "rights_not_held")
 
 # ------------------------------------------------------------------------------------ licence rules
 # commercial: True | False | "check" (the terms are unclear: a person must look). Checked on 2026-12-04 against the pages in "url".
 LICENSES: dict[str, dict[str, Any]] = {
     "own": {"commercial": True, "credit": False},
     "client": {"commercial": True, "credit": False},
+    # a file the user has but holds no rights to (a commercial film song for a private test): never for publishing
+    "unlicensed": {"commercial": False, "credit": True, "restrictions": ["rights_not_held"],
+                   "warning": "Rights are not held: a private test only. Do not post it; platforms mute or block such music."},
     "licensed": {"commercial": True, "credit": False, "proof": True, "warning": "Keep the invoice or licence text: it may limit platforms, time or countries."},
     "permission": {"commercial": True, "credit": True, "proof": True, "warning": "Keep the written permission."},
     "cc0": {"commercial": True, "credit": False, "url": "https://creativecommons.org/publicdomain/zero/1.0/"},
@@ -139,6 +142,8 @@ def judge(record: dict[str, Any], project_use: str = "commercial", region: str =
         level, reasons = "review", [*reasons, r.get("warning", "The terms are unclear for commercial use.")]
     if r.get("proof") and not (record.get("proof_file") and Path(record["proof_file"]).is_file()):
         level, reasons = "review", [*reasons, "There is no proof file (licence, invoice or written permission)."]
+    if "rights_not_held" in (record.get("restrictions") or []):
+        level, reasons = "review", [*reasons, r.get("warning") or "Rights are not held: a private test only."]
     if "content_id_registered" in (record.get("restrictions") or []):
         level, reasons = "review", [*reasons, "Registered with Content ID: platforms may claim the video."]
     if level == "ok" and (record.get("credit_needed") or r["credit"]):

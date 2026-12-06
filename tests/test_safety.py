@@ -361,3 +361,17 @@ def test_every_exporting_method_has_its_path_checked(index: Any) -> None:
                 if info:
                     assert "ath" in info["params"][OUTPUT_ARG[m]]["name"] or "ile" in info["params"][OUTPUT_ARG[m]]["name"], f"{cls}.{m}"
     assert "OutputFolder" in PATH_KEYS
+
+
+def test_a_job_that_initializes_is_not_finished(box: Any) -> None:
+    """Live 21.2.0.6: Tamil subtitles said 'Initializing' with no percentage for a minute; the job was taken as finished with 0 subtitles."""
+    import time as clock
+
+    b = box()
+    b.app.broken["Project.GetCreateSubtitlesFromAudioStatus"] = lambda: {"JobStatus": "Initializing", "Error": ""}
+    first = b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=0)
+    assert first["finished"] is False
+    b.rt.jobs["subtitles"]["t0"] = clock.monotonic() - 10  # older than the old 4 s rule
+    assert b.call("async_jobs", job="subtitles")["finished"] is False
+    b.app.broken["Project.GetCreateSubtitlesFromAudioStatus"] = lambda: {"JobStatus": "Complete", "CompletionPercentage": 100, "Error": ""}
+    assert b.call("async_jobs", job="subtitles")["finished"] is True

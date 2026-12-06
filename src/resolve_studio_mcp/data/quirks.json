@@ -915,8 +915,8 @@
    "applies_to": "Project.SetSetting colorScienceMode",
    "severity": "hang",
    "seen_on": "Studio 21.2.0.6",
-   "what": "Switching colorScienceMode from davinciYRGB to davinciYRGBColorManagedv2 by script on MCP_TEST (about 10 timelines) froze Resolve: 'not responding' for more than 10 minutes with an idle processor, until it was closed. Seen once, on 2026-12-05 (0.4.1 Phase 3); the setting was not saved.",
-   "workaround": "Change the color science in Project Settings by hand, or on a project without timelines, and save the project first.",
+   "what": "Switching colorScienceMode from davinciYRGB to davinciYRGBColorManagedv2 by script on MCP_TEST (about 10 timelines) froze Resolve: 'not responding' for more than 10 minutes with an idle processor, until it was closed. Seen once, on 2026-12-05 (0.4.1 Phase 3); the setting was not saved. On the same project with no timelines the switch took 0 s (2026-12-06).",
+   "workaround": "Switch the color science before there are timelines (or with few), save the project first, and watch that Resolve still answers.",
    "handled": "The reach test only reads it. Before changing it, save a backup (project_backup).",
    "methods": [],
    "level": "note"
