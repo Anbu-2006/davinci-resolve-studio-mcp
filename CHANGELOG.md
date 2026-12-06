@@ -17,6 +17,12 @@
   to 300 s) and the new `diag_payload` (a long text past the server's own size cap, 1-4 pictures in one answer, a resource link, an
   embedded resource). A turned-off test tool names that setting, not an environment variable (chat Claude cannot set one).
   docs/PROBE_0.5.0.md holds the probe results.
+- **Test media factory (1.0):** `resolve_studio_mcp.testmedia` (also `python -m resolve_studio_mcp.testmedia <set> <folder>`) makes
+  seeded RSMCP_* media with ffmpeg and a manifest of the ground truth: colour bars with id and timecode; a room walkthrough with
+  KITCHEN/BEDROOM/... signs, pans, known cuts and a spoken line per room; a sideways 29.97 fps HEVC 10-bit HLG clip with a rotation
+  tag (like a phone); English speech with its transcript (Windows voices, local only); a click bed with a known BPM; a generated
+  "song" marked unlicensed_private; a looping and a clean Tamil caption file; the recipe of the known-bad timeline (four faults).
+  Tests check the manifest against ffprobe/ffmpeg measurements. The builder tests only with this (R33).
 
 ## 0.4.1 (2026-12-06)
 - **Closed early, on purpose.** 0.4.1 ends after Phase 4. The builder no longer edits videos. Moved to chat Claude (the Claude

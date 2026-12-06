@@ -401,7 +401,7 @@ def test_toolsets_load_on_demand_and_the_app_is_told(box: Any) -> None:
 
 
 def test_upfront_tools_are_small(box: Any) -> None:
-    tools = asyncio.run(box(toolsets=("core", "edit")).server.list_tools())
+    tools = asyncio.run(box(toolsets=("core", "edit"), enable_diag=False).server.list_tools())  # as users get it: test tools off
     size = sum(len(json.dumps(t.model_dump(exclude_none=True, exclude={"outputSchema"}))) for t in tools) // 4
     assert size < 18_000, f"about {size} tokens"  # well under 10% of a 200,000 token context
     assert len(server.INSTRUCTIONS) < 4096
