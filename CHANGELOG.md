@@ -11,7 +11,12 @@
   - `edit_job action=approve_final` runs the format and uncut guards on the live timeline; the plan check refuses a frame rate
     that differs from the footage without `fps_reason`. New read-only tool `check_guards` (analysis toolset) runs all of them on
     any timeline. New error code `GATE_FAILED` with the report (at most 8 problems or bad lines).
-- One-time `ruff format` of the code (101 files); CI checks the format from now on.
+- One-time `ruff format` of the code (100 files); CI checks the format from now on (the dispatch template is excluded: the
+  formatter's quotes broke its placeholders).
+- **Chat limit probes (0.3):** the extension setting `enable_diag_tools` ("Allow the test tools", off) turns on `slow_echo` (now up
+  to 300 s) and the new `diag_payload` (a long text past the server's own size cap, 1-4 pictures in one answer, a resource link, an
+  embedded resource). A turned-off test tool names that setting, not an environment variable (chat Claude cannot set one).
+  docs/PROBE_0.5.0.md holds the probe results.
 
 ## 0.4.1 (2026-12-06)
 - **Closed early, on purpose.** 0.4.1 ends after Phase 4. The builder no longer edits videos. Moved to chat Claude (the Claude

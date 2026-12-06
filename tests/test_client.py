@@ -116,7 +116,7 @@ def test_the_extension_starts_with_the_launcher(tmp_path: Path, monkeypatch: pyt
     names = {"allowed_projects", "output_folder", "load_all_toolsets", "enable_ui_look", "enable_ui_actions", "own_youtube_channel_ids"}
     cfg = m["user_config"]
     assert names <= set(cfg) and cfg["allowed_projects"]["default"] == "MCP_TEST" and cfg["load_all_toolsets"]["default"] is True
-    assert not any(cfg[k]["default"] for k in ("enable_ui_look", "enable_ui_actions", "enable_network", "enable_script", "enable_diag"))
+    assert not any(cfg[k]["default"] for k in ("enable_ui_look", "enable_ui_actions", "enable_network", "enable_script", "enable_diag_tools"))
     assert all(cfg[k].get("sensitive") for k in cfg if k.endswith("_key"))
     # a new build of the same version is installed again
     for name in ("src/a.py", "launch.py"):
@@ -195,3 +195,17 @@ def test_the_setup_passes_the_folder_and_the_waiting_test(
         and env["RESOLVE_STUDIO_MCP_TOOLSETS"] == "all"
     )
     assert out.is_dir() and data["other"] == {"command": "x"} and list(tmp_path.glob("*.backup-*"))
+
+
+def test_payload_probe_answers_in_every_shape(box: Any) -> None:
+    """0.3 chat probes: long text, several pictures in one answer, a resource link, an embedded resource. Off without the setting."""
+    b = box()
+    text = b.envelope("diag_payload", kind="text", size=80_000)
+    assert len(text["result"]["text"]) + 40 == 80_000 and text["result"]["end_marker"].startswith("END-")
+    raw = b.raw("diag_payload", kind="images", size=4)
+    assert [c.type for c in raw.content].count("image") == 4
+    assert any(c.type == "resource_link" for c in b.raw("diag_payload", kind="resource_link").content)
+    embedded = [c for c in b.raw("diag_payload", kind="embedded_resource").content if c.type == "resource"]
+    assert len(embedded) == 1 and "Embedded test resource" in embedded[0].resource.text
+    off = box(enable_diag=False)
+    assert "diag_payload" not in off.server.specs or off.code("diag_payload", kind="text") in ("FEATURE_DISABLED", "UNKNOWN_TOOL")

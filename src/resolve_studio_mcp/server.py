@@ -26,7 +26,17 @@ from mcp.server.fastmcp.utilities.func_metadata import ArgModelBase
 from mcp.server.lowlevel import NotificationOptions
 from mcp.server.stdio import stdio_server
 from mcp.shared.session import RequestResponder
-from mcp.types import CallToolResult, ClientCapabilities, ElicitationCapability, ImageContent, ResourceLink, TextContent, ToolAnnotations
+from mcp.types import (
+    CallToolResult,
+    ClientCapabilities,
+    ElicitationCapability,
+    EmbeddedResource,
+    ImageContent,
+    ResourceLink,
+    TextContent,
+    TextResourceContents,
+    ToolAnnotations,
+)
 from pydantic import AnyUrl, ValidationError
 
 from . import __version__, approval, bootstrap, docpages, knowledge, prompts, registry, search, versions
@@ -175,9 +185,9 @@ def concise(x: Any, limit: int = 20) -> Any:
     return x
 
 
-def answer(data: dict[str, Any], error: bool = False, structured: bool = False) -> CallToolResult:
+def answer(data: dict[str, Any], error: bool = False, structured: bool = False, uncapped: bool = False) -> CallToolResult:
     text = dump(data)
-    if len(text) > MAX_TEXT:
+    if len(text) > MAX_TEXT and not uncapped:  # only diag_payload (off by default) may go past: it measures the client's own limit
         keep = {k: v for k, v in data.items() if k != "result"}
         text = dump(
             {
@@ -582,6 +592,7 @@ class ResolveServer(FastMCP):
         out = answer(
             {"ok": True, "status": status, "execution_id": execution_id, "verification": verification, **extra, "result": data},
             structured=spec.name in OUTPUTS,
+            uncapped=spec.name == "diag_payload",
         )
         images = result.pictures if isinstance(result, Picture) else []
         for data_bytes, mime in reversed(images):
@@ -595,6 +606,10 @@ class ResolveServer(FastMCP):
                     mimeType="image/png" if path.endswith("png") else "image/jpeg",
                 )
             )  # type: ignore[arg-type]
+        for uri, text in result.embedded if isinstance(result, Picture) else []:
+            out.content.append(
+                EmbeddedResource(type="resource", resource=TextResourceContents(uri=uri, mimeType="text/plain", text=text))  # type: ignore[arg-type]
+            )
         return out
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
@@ -624,6 +639,8 @@ class ResolveServer(FastMCP):
                 "enable_diag": "ENABLE_DIAG",
             }[spec.gate]
             more = " In Claude chat you can use computer_screenshot or computer_zoom on Resolve's window instead." if name == "ui_look" else ""
+            if spec.gate == "enable_diag":  # chat Claude cannot set an environment variable: name the extension setting first (R34)
+                more = " In the Claude desktop app: Settings > Extensions > resolve-studio > 'Allow the test tools' (enable_diag_tools)."
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.{more}")
         if not set(spec.toolsets) & self.toolsets:
             return ResolveError(

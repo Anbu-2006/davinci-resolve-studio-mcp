@@ -26,6 +26,7 @@ class Picture(dict):
         super().__init__(facts)
         self.pictures: list[tuple[bytes, str]] = [(data, mime)] if data else []
         self.links: list[str] = []
+        self.embedded: list[tuple[str, str]] = []  # (uri, text): EmbeddedResource items (only the payload test uses them)
 
     @property
     def data(self) -> bytes:

@@ -2,7 +2,7 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: 0 — Set up the build, close 0.4.1, and probe   Step: 0.0 i / 0.2   Status: working
+Phase: 0 — Set up the build, close 0.4.1, and probe   Step: 0.3 (Resolve probes wait for the user)   Status: working
 
 How the user wants the build run (2026-12-07, plan approved with changes):
 - Work on alone. Everything that needs the user goes into docs/USER_TODO.md (exact steps); keep building what does not depend on it.
@@ -47,10 +47,11 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 ## Task list (new order: 0 -> 1 -> 2 -> W -> 3 -> 4 -> 5 -> 6 -> 7 -> H -> 8 -> 9 -> 10 -> 11 -> 12 -> 13)
 - [x] 0.0 a prompt saved (on this PC only), CLAUDE.md with compact instructions + change order line, PROGRESS.md
 - [x] 0.0 c skills present  [x] 0.0 d no-push guard proven  [x] 0.0 e verify skill + scripts\ci.ps1  [x] 0.0 f log-reader agent
-- [x] 0.0 b /doctor run 2026-12-07 (setup healthy; 23 unused skills and 3 unused plugins off, auto mode default, ~/.claude/CLAUDE.md imports ~/AGENTS.md)  [ ] 0.0 h dev server registered  [ ] 0.0 i optional /fewer-permission-prompts
+- [x] 0.0 b /doctor run 2026-12-07 (setup healthy; 23 unused skills and 3 unused plugins off, auto mode default, ~/.claude/CLAUDE.md imports ~/AGENTS.md)  [x] 0.0 h dev server registered (already, local scope)  [ ] 0.0 i optional /fewer-permission-prompts
 - [x] 0.1 0.4.1 closed: tag v0.4.1, docs/PUBLISH.md; rich42 items marked "moved to chat Claude"
-- [ ] 0.2 a format + frame-rate + rotation guard (generated 29.97 vertical HLG clips)  b caption gate (generated Tamil SRT)  c uncut guard
-- [ ] 0.3 probes incl. enable_diag_tools and the chat probes a-g (the user runs those) -> docs/PROBE_0.5.0.md; STOP
+- [x] 0.2 a format + frame-rate + rotation + fill guard  b caption gate  c uncut guard (48b4a35; check_guards, GATE_FAILED)
+- [~] 0.3 probes: offline ones done (docs/PROBE_0.5.0.md); enable_diag_tools + diag_payload built; Resolve probes wait for
+      the user to open Resolve; chat probes a-g, paint stroke, Fairlight preset queued in docs/USER_TODO.md
 - [ ] Phase 1: 1.0 test media factory, 1.1 briefs (generated media), 1.2-1.4 harness + judging, 1.6 chat simulator, 1.5 baselines; STOP
 - [ ] Phase 2: SDK, tool surface (chat profile), reliability + journal, OWASP, tests, chat smoke; STOP
 - [ ] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
