@@ -31,7 +31,7 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 ## Task list (new order: 0 -> 1 -> 2 -> W -> 3 -> 4 -> 5 -> 6 -> 7 -> H -> 8 -> 9 -> 10 -> 11 -> 12 -> 13)
 - [x] 0.0 a prompt saved (on this PC only), CLAUDE.md with compact instructions + change order line, PROGRESS.md
 - [x] 0.0 c skills present  [x] 0.0 d no-push guard proven  [x] 0.0 e verify skill + scripts\ci.ps1  [x] 0.0 f log-reader agent
-- [ ] 0.0 b /doctor (the user types it)  [ ] 0.0 h dev server registered  [ ] 0.0 i optional /fewer-permission-prompts
+- [x] 0.0 b /doctor run 2026-12-07 (setup healthy; 23 unused skills and 3 unused plugins off, auto mode default, ~/.claude/CLAUDE.md imports ~/AGENTS.md)  [ ] 0.0 h dev server registered  [ ] 0.0 i optional /fewer-permission-prompts
 - [x] 0.1 0.4.1 closed: tag v0.4.1, docs/PUBLISH.md; rich42 items marked "moved to chat Claude"
 - [ ] 0.2 a format + frame-rate + rotation guard (generated 29.97 vertical HLG clips)  b caption gate (generated Tamil SRT)  c uncut guard
 - [ ] 0.3 probes incl. enable_diag_tools and the chat probes a-g (the user runs those) -> docs/PROBE_0.5.0.md; STOP
