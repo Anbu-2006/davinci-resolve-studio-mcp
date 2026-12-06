@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "resolve-studio-mcp",
   "display_name": "DaVinci Resolve Studio",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio from Claude, with plans and backups.",
   "long_description": "Needs DaVinci Resolve **Studio** 21 on this computer, with Preferences > System > General > External scripting using = **Local**. The first start downloads Python packages and needs internet once. Independent project, not made by Blackmagic Design.",
   "author": {

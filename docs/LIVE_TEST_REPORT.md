@@ -310,3 +310,30 @@ Crash found by the real-AI eval and fixed (2026-12-05):
 Also found by the real-AI eval: `preview_animation` on the route line of task 8 failed with INTERNAL (KeyError 1): the path is keyed with
 shapes, not numbers. Fixed; on the same clip `preview_animation` now answers and `audit_motion` measures `route_MSK.WriteLength`
 (96 frames, ease in-out). Test `test_a_path_keyed_with_shapes_is_not_a_curve`.
+
+## Live checks of 0.4.1 (2026-12-05 and 06, Resolve Studio 21.2.0.6, MCP_TEST)
+
+The reach test (`tools/catalog/reach.py`, an MCP client that uses only this server's tools) gave each of 173 editor features a live
+status: reached 107 (api 69, fusion 30, outside 5, file 3), ui_only 18, person_only 8, not_tested 40 with reasons, broken 0
+(docs/COVERAGE_MATRIX.md). What went wrong on the way, and what was done:
+
+- **Resolve froze** for over 10 minutes when the color science was switched by script on a project with timelines; nothing was saved,
+  Resolve was restarted. On an empty project the same switch took 0 s. The reach test now only reads that setting (quirk
+  `color-science-switch-freeze`).
+- **Resolve grew to 4-5 GB** during long runs and the PC ran low on memory: the run was stopped. Since then Resolve is saved and
+  restarted before heavy steps, and long runs go in parts under 10 minutes.
+- **Floating Fusion windows**: `GetFusionComp` on an OFX effect opened Composition windows that blocked the page calls and
+  `ExportFrame` until they were closed. The server now asks only Fusion effects for their composition (quirk
+  `ofx-effect-fusioncomp-windows`).
+- **Tracking**: the point Tracker's track button does nothing from a script (quirk `tracker-button-no-track`); the PlanarTracker
+  tracks (95 keys for 95 frames, read back): new tool `planar_track`.
+- **Loudness**: asked for -14 LUFS, Resolve normalized peaks (-21.4 LUFS). A loudness target now picks the loudness mode; the new
+  `master_audio` brought the user's clip from -24.9 to -14.3 LUFS, true peak -1.5 dBTP.
+- **Auto color** answers False outside the Color page; the tool opens the Color page for the call (quirk `auto-color-color-page`).
+- **rich42 (Phase 4)**: Tamil subtitles from Resolve needed the extended language package and `extendedLanguageSupport` (new option
+  `extended_languages`); a subtitle job that said 'Initializing' was taken as finished with 0 subtitles (fixed: 24 arrived). Their
+  Tamil text repeats words in loops. Resolve closed once without a crash file and was found closed again later; MCP_TEST had kept
+  its settings, the timeline and the 24 subtitles.
+- **Tamil transcript outside Resolve**: faster-whisper large-v3 on the processor heard only 9 words (confidence 0.35 to 0.82) in the
+  23.7 s of IMG_2178, nothing between 8.6 s and 17.4 s. NOT usable yet. A second try with other speech settings was stopped by
+  Claude Code because the PC ran low on memory (2026-12-06). The rich42 work stopped there: moved to chat Claude.

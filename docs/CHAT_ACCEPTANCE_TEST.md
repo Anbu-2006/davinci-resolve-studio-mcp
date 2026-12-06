@@ -3,7 +3,10 @@
 You type the sentences below into a new chat of the Claude desktop app. Copy Claude's answers back to the builder AI.
 Each step has a rule for passing.
 
-## Status (2026-12-05)
+## Status (2026-12-05; 0.4.1 on 2026-12-06)
+
+0.4.1 did not run this test again: its changes (planar_track, set_polyline, master_audio, Tamil subtitles, the coverage field of
+capabilities) are not steps of it, and the steps below did not change. The desktop app and cloud chat columns are still PENDING.
 
 Run in **Claude Code** (`claude -p` with only this server, and an interactive Claude Code session for the steps with an approval), on
 Resolve Studio 21.2.0.6, MCP_TEST, with the user's own clip. The same steps **from the Claude desktop app and from a cloud chat are

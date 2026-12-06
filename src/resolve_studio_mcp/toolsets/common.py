@@ -50,7 +50,7 @@ Wait = Annotated[
     Field(
         ge=0,
         le=3600,
-        description="Seconds to wait for it to finish. Many AI apps stop a tool after 60 s, so keep 45 or less and ask for the status again.",
+        description="Seconds to wait. Many AI apps stop a call at 60 s: keep 45 or less, then ask for the status.",
     ),
 ]
 

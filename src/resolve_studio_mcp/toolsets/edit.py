@@ -795,9 +795,7 @@ async def analyze_timeline(
     chars_per_line: int = 0,
     line_break: Literal["", "single", "double"] = "",
     gap_frames: int = -1,
-    extended_languages: Annotated[
-        bool, Field(description="subtitles: Resolve's extended language models (Tamil, Arabic, Czech ...); needs the Extras package 'Extended AI Transcription Language Support 2'")
-    ] = False,
+    extended_languages: Annotated[bool, Field(description="subtitles in Tamil, Arabic, Czech ... (an Extras package: extras_packages)")] = False,
     wait_seconds: Wait = 45,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.

@@ -1,5 +1,11 @@
 # Changelog
-## 0.4.1 (in progress)
+## 0.4.1 (2026-12-06)
+- **Closed early, on purpose.** 0.4.1 ends after Phase 4. The builder no longer edits videos. Moved to chat Claude (the Claude
+  desktop app and cloud chats linked to the PC, which edit the user's videos through this server): the rich42 Reel, its transcript
+  and its plan. What Phase 4 left in RSMCP_out/rich42 stays there, unchanged. Also not done in 0.4.1: the eval re-runs (moved to
+  v0.5.0) and the chat test in the desktop app and a cloud chat.
+- The tools an AI sees at the start (core and edit) are back under their size limit: the Phase 4 option `extended_languages` had
+  made them 18,025 tokens (limit 18,000); shorter wording for it and for `wait_seconds`, nothing else changed.
 - **Phase 0 (clean start, 2026-12-05).** MCP_TEST backed up and cleaned: 78 RSMCP timelines, 36 RSMCP folders and 3 copies of test
   footage deleted (list in RSMCP_out/cleanup_20261205.json); the user's own clips were kept. The old work session had already ended
   with its server process (sessions live in the server's memory).
