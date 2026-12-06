@@ -299,3 +299,10 @@ def bad_timeline(out: Path, rng: random.Random, short: bool, made: dict[str, Any
     return [
         {"file": name, "kind": "bad_timeline", "license": OWN, "ground_truth": {"faults": faults, "frame_rate_fault": "30 fps for 29.97 footage"}}
     ]
+
+
+def names() -> set[str]:
+    """Every file name the recipes make (the briefs may only name these: generated media only, R33)."""
+    fixed = {"RSMCP_bars_A.mp4", "RSMCP_vertical_hlg_A.mov", "RSMCP_speech_en.wav", "RSMCP_music_bed.wav", "RSMCP_song_unlicensed.wav",
+             "RSMCP_captions_ta_loops.srt", "RSMCP_captions_ta_clean.srt", "RSMCP_bad_timeline.json"}  # fmt: skip
+    return fixed | {f"RSMCP_walkthrough_{c}.mp4" for c in "ABCDEFGHIJKLM"}

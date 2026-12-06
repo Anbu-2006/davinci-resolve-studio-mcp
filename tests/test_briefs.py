@@ -29,9 +29,8 @@ def test_a_brief_is_valid(path: Path) -> None:
     b = yaml.safe_load(path.read_text(encoding="utf-8"))
     jsonschema.validate(b, schema)
     assert path.stem == b["id"]
-    source = Path(recipes.__file__).read_text(encoding="utf-8")
     for f in b["media"].get("files", []):
-        assert f in source, f"{f} is not made by the test media factory"  # R33: generated media only
+        assert f in recipes.names(), f"{f} is not made by the test media factory"  # R33: generated media only
     if "song_rule" in b["gates"]:
         assert len(b.get("deliverables", [])) >= 2  # with and without the song
     lo, hi = b["pacing"]["cuts_per_10s"]

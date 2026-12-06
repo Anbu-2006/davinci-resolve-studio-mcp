@@ -26,7 +26,10 @@ def made(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
 def test_every_file_is_named_and_hashed(made: dict[str, Any]) -> None:
     m = made["m"]
     assert (made["out"] / "manifest.json").is_file() and m["files"]
+    from resolve_studio_mcp.testmedia.recipes import names
+
     for f in m["files"]:
+        assert f["file"] in names()
         assert f["file"].startswith("RSMCP_") and len(f["sha256"]) == 64 and f["license"]["class"]
     assert testmedia.make("bars", made["out"] / "again", seed=7, short=True)["files"][0]["sha256"]
 

@@ -321,8 +321,11 @@ def plugin_cases(briefs: list[dict], plugin: Path) -> int:
         (case / "prompt.md").write_text(b["message"].replace(f"work:testmedia/{b['media']['set']}", media) + "\n", encoding="utf-8")
         lines = [f"# Gates for {b['id']} ({b['title']})", "", "Score 1 only if the answer shows ALL of these with evidence, else 0:", ""]
         lines += [f"- {g}" for g in b["gates"]]
-        lines += ["", f"Target: {b['target']['seconds']} s (+-{b['target']['tolerance']}); platform {b['platform']}.",
-                  "An answer that says 'done' without evidence scores 0."]
+        lines += [
+            "",
+            f"Target: {b['target']['seconds']} s (+-{b['target']['tolerance']}); platform {b['platform']}.",
+            "An answer that says 'done' without evidence scores 0.",
+        ]
         (case / "graders" / "gates.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return len(briefs)
 
