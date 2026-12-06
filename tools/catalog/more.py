@@ -88,7 +88,13 @@ def keyboard(text: str, version: str) -> list[dict[str, Any]]:
                 no_route_reason=reason,
                 workaround="Search for the same task with capabilities." if off else "",
                 pitfalls=[] if k["keys"] else ["It has no key in the factory preset."],
-                status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version, "label": "made from the id"},
+                status={
+                    "documented": False,
+                    "discovered_live": True,
+                    "live_result": "untested",
+                    "tested_build": version,
+                    "label": "made from the id",
+                },
                 provenance={"source": "ExportKeyboardPreset of the factory preset"},
             )
         )
@@ -115,7 +121,14 @@ def templates(names: list[str], version: str) -> list[dict[str, Any]]:
         else:
             kind, page, via = "generator", ["fusion"], "file"
             call, executor = f"fusion_comps action=import path=<{name}.setting>", "fusion_comps"
-        route = {"tier": 1 if via == "api" else 5, "via": via, "executor": executor, "call_template": call, "risk": "additive", "verifier": "look at a frame"}
+        route = {
+            "tier": 1 if via == "api" else 5,
+            "via": via,
+            "executor": executor,
+            "call_template": call,
+            "risk": "additive",
+            "verifier": "look at a frame",
+        }
         out.append(entry(kind, f"template/{'/'.join(parts[:-1])}/{name}", label=name, page=page, routes=[route], status=status, provenance=where))
     return out
 

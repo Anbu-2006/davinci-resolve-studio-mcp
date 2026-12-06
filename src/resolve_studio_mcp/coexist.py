@@ -30,11 +30,26 @@ class Entry:
     active: bool = True  # for this folder (Claude Code local scopes of other folders are not active here)
 
     def short(self) -> dict[str, Any]:
-        return {"client": self.client, "scope": self.scope, "key": self.key, "kind": self.kind, "command": self.command[:160], "active_here": self.active}
+        return {
+            "client": self.client,
+            "scope": self.scope,
+            "key": self.key,
+            "kind": self.kind,
+            "command": self.command[:160],
+            "active_here": self.active,
+        }
 
 
 def kind_of(key: str, spec: Any) -> str | None:
-    text = key + " " + (" ".join([str(spec.get("command", "")), *[str(a) for a in spec.get("args", []) or []], str(spec.get("url", ""))]) if isinstance(spec, dict) else str(spec))
+    text = (
+        key
+        + " "
+        + (
+            " ".join([str(spec.get("command", "")), *[str(a) for a in spec.get("args", []) or []], str(spec.get("url", ""))])
+            if isinstance(spec, dict)
+            else str(spec)
+        )
+    )
     return next((name for name, words in KINDS if words.search(text)), None)
 
 
@@ -77,7 +92,9 @@ def entries(home: Path, appdata: Path | None, folder: Path) -> tuple[list[Entry]
         for m in sorted(ext.glob("*/manifest.json")) if ext.is_dir() else []:
             man = _read(m) or {}
             server = ((man.get("server") or {}).get("mcp_config")) or {}
-            found += _servers("Claude Desktop", "extension", {str(man.get("name") or m.parent.name): {**server, "args": [*server.get("args", []), m.parent.name]}})
+            found += _servers(
+                "Claude Desktop", "extension", {str(man.get("name") or m.parent.name): {**server, "args": [*server.get("args", []), m.parent.name]}}
+            )
     code = _read(home / ".claude.json") or {}
     found += _servers("Claude Code", "user", code.get("mcpServers"))
     for proj, data in (code.get("projects") or {}).items():

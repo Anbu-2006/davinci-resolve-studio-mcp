@@ -38,7 +38,15 @@ def comp_print(comp: Any) -> Any:
     return sorted(out, key=str)
 
 
-INPUTS = {"Merge": ("Background", "Foreground", "EffectMask"), "TextPlus": ("EffectMask",), "Background": ("EffectMask",), "MediaIn": (), "BezierSpline": (), "XYPath": (), "PolyPath": ()}
+INPUTS = {
+    "Merge": ("Background", "Foreground", "EffectMask"),
+    "TextPlus": ("EffectMask",),
+    "Background": ("EffectMask",),
+    "MediaIn": (),
+    "BezierSpline": (),
+    "XYPath": (),
+    "PolyPath": (),
+}
 
 
 @dataclass
@@ -87,7 +95,11 @@ class Session:
             self.broken("another project is open")
         key = uid(c.pinned) or ""
         if key not in self.timelines:
-            raise ResolveError("WRONG_TIMELINE", f"The work session does not cover the timeline '{c.pinned.GetName()}'.", "Use one of its timelines, or make this change with a dry run.")
+            raise ResolveError(
+                "WRONG_TIMELINE",
+                f"The work session does not cover the timeline '{c.pinned.GetName()}'.",
+                "Use one of its timelines, or make this change with a dry run.",
+            )
         now = json.dumps(fingerprint(c.pinned), default=str)
         if key in self.prints and self.prints[key] != now:
             self.broken(f"the timeline '{self.timelines[key]}' was changed from outside")
@@ -110,7 +122,15 @@ class Session:
             except Exception:  # noqa: BLE001 - its clip was taken back
                 self.comps.pop(handle, None)
         undo = result.get("undo") if isinstance(result, dict) else None
-        self.write(event="op", n=self.ops, tool=tool, args={k: str(v)[:400] for k, v in args.items()}, timeline=self.timelines[key], undo=undo, snapshot=snapshot)
+        self.write(
+            event="op",
+            n=self.ops,
+            tool=tool,
+            args={k: str(v)[:400] for k, v in args.items()},
+            timeline=self.timelines[key],
+            undo=undo,
+            snapshot=snapshot,
+        )
 
     def report(self, c: Any) -> dict[str, Any]:
         from .handles import timelines

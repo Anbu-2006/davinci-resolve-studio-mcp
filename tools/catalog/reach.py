@@ -87,7 +87,11 @@ class H:
 
     async def fresh(self, tag: str, seconds: int = 4) -> tuple[str, list[str]]:
         """A new RSMCP timeline with the source clip: its handle and the video item handles."""
-        r = await self.ok("append_clips", new_timeline=f"RSMCP reach {tag} {time.strftime('%H%M%S')}", clips=[{"clip": self.clip, "in_frame": 0, "out_frame": 24 * seconds - 1}])
+        r = await self.ok(
+            "append_clips",
+            new_timeline=f"RSMCP reach {tag} {time.strftime('%H%M%S')}",
+            clips=[{"clip": self.clip, "in_frame": 0, "out_frame": 24 * seconds - 1}],
+        )
         tl = r["timeline"]["handle"]
         self.cur = tl
         tracks = (await self.ok("get_timeline", timeline=tl))["tracks"]
@@ -137,7 +141,11 @@ async def _pm(h: H) -> dict[str, Any]:
 @test("project.settings")
 async def _ps(h: H) -> dict[str, Any]:
     """A light key that only changes a default, set and put back."""
-    for key, a, b in (("timelineSaveThumbsInProject", "0", "1"), ("colorUseLocalVersionsAsDefault", "0", "1"), ("perfAutoRenderCacheAfterTime", "5", "10")):
+    for key, a, b in (
+        ("timelineSaveThumbsInProject", "0", "1"),
+        ("colorUseLocalVersionsAsDefault", "0", "1"),
+        ("perfAutoRenderCacheAfterTime", "5", "10"),
+    ):
         before = (await h.ok("get_project_settings", contains=key)).get("settings", {}).get(key)
         if before is None:
             continue
@@ -325,7 +333,9 @@ async def _ai(h: H) -> dict[str, Any]:
 async def _mc(h: H) -> dict[str, Any]:
     two = await h.ok("import_media", paths=[str(SOURCE.with_name("v1.mp4"))])
     other = (two.get("imported") or two.get("already_there"))[0]
-    r = await h.ok("sync_clips", action="create_multicam", clips=[h.clip, other["handle"]], sync_by="in", name=f"RSMCP reach multicam {time.strftime('%H%M%S')}")
+    r = await h.ok(
+        "sync_clips", action="create_multicam", clips=[h.clip, other["handle"]], sync_by="in", name=f"RSMCP reach multicam {time.strftime('%H%M%S')}"
+    )
     return {"readback": str(r)[:240]}
 
 
@@ -351,9 +361,9 @@ async def _insp(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("zoom")
     a = await h.frame("zoom_a", target=tl)
     await h.ok("set_item", items=items, properties={"ZoomX": 1.6, "ZoomY": 1.6})
-    got = (await h.ok("get_item", item=items[0], include=["properties"]))
+    got = await h.ok("get_item", item=items[0], include=["properties"])
     b = await h.frame("zoom_b", target=tl)
-    if '1.6' not in json.dumps(got):
+    if "1.6" not in json.dumps(got):
         raise Fail("zoom not read back")
     return {"readback": "ZoomX/ZoomY 1.6", "frame_difference": seen(a, b)}
 
@@ -755,8 +765,24 @@ async def _fk(h: H) -> dict[str, Any]:
     add = await h.ok("edit_fusion", op="add_tool", item=it, tool_id="Transform", timeline=tl)
     name = add["added"][0]
     tools = [x["name"] for x in (await h.ok("get_fusion", item=it))["tools"]]
-    await h.ok("edit_fusion", op="connect", item=it, tool_name=name, input_id="Input", source_tool=next(n for n in tools if n.startswith("MediaIn")), timeline=tl)
-    await h.ok("edit_fusion", op="connect", item=it, tool_name=next(n for n in tools if n.startswith("MediaOut")), input_id="Input", source_tool=name, timeline=tl)
+    await h.ok(
+        "edit_fusion",
+        op="connect",
+        item=it,
+        tool_name=name,
+        input_id="Input",
+        source_tool=next(n for n in tools if n.startswith("MediaIn")),
+        timeline=tl,
+    )
+    await h.ok(
+        "edit_fusion",
+        op="connect",
+        item=it,
+        tool_name=next(n for n in tools if n.startswith("MediaOut")),
+        input_id="Input",
+        source_tool=name,
+        timeline=tl,
+    )
     r = await h.ok("set_keys", comp=f"fc:{it[3:]}:Composition 1", tool_name=name, input_id="Size", keys=[[0, 1.0, "linear"], [60, 1.8, "out_back"]])
     a, b = await h.frame("fk_a", target=tl, frame=0), await h.frame("fk_b", target=tl, frame=60)
     return {"readback": str(r)[:200], "frame_difference": seen(a, b)}
@@ -773,7 +799,9 @@ async def _fm(h: H) -> dict[str, Any]:
     await h.ok("edit_fusion", op="set_inputs", item=it, tool_name=blur, inputs={"XBlurSize": 40.0}, timeline=tl)
     full = await h.frame("mask_full", target=tl)
     mask = (await h.ok("edit_fusion", op="add_tool", item=it, tool_id="PolylineMask", timeline=tl))["added"][0]
-    pts = await h.ok("edit_fusion", op="set_polyline", item=it, tool_name=mask, points=[[-0.1, 0.1], [0.1, 0.1], [0.1, -0.1], [-0.1, -0.1]], timeline=tl)
+    pts = await h.ok(
+        "edit_fusion", op="set_polyline", item=it, tool_name=mask, points=[[-0.1, 0.1], [0.1, 0.1], [0.1, -0.1], [-0.1, -0.1]], timeline=tl
+    )
     await h.ok("edit_fusion", op="connect", item=it, tool_name=blur, input_id="EffectMask", source_tool=mask, timeline=tl)
     masked = await h.frame("mask_masked", target=tl)
     if pts.get("verify") != "verified":
@@ -821,7 +849,9 @@ async def _mp(h: H) -> dict[str, Any]:
 async def _ft(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("textplus")
     a = await h.frame("tp_a", target=tl, frame=30)
-    r = await h.ok("place_title", kind="fusion_title", name="Text+", track="free", start="0", duration_frames=90, text="REACH", style={"Size": 0.2}, timeline=tl)
+    r = await h.ok(
+        "place_title", kind="fusion_title", name="Text+", track="free", start="0", duration_frames=90, text="REACH", style={"Size": 0.2}, timeline=tl
+    )
     b = await h.frame("tp_b", target=tl, frame=30)
     return {"readback": str(r.get("item") or r)[:160], "frame_difference": seen(a, b)}
 
@@ -860,7 +890,10 @@ async def _prim(h: H) -> dict[str, Any]:
 async def _lut(h: H) -> dict[str, Any]:
     listed = await h.ok("luts", action="list")
     names = [str(x.get("name") or x.get("path") or x) if isinstance(x, dict) else str(x) for x in (listed.get("files") or listed.get("items") or [])]
-    pick = next((n for n in names if n.lower().endswith(".cube") and ("2383" in n or "rec709" in n.lower() or "look" in n.lower())), next((n for n in names if n.lower().endswith(".cube")), ""))
+    pick = next(
+        (n for n in names if n.lower().endswith(".cube") and ("2383" in n or "rec709" in n.lower() or "look" in n.lower())),
+        next((n for n in names if n.lower().endswith(".cube")), ""),
+    )
     if not pick:
         raise Skip(f"no .cube LUT listed ({str(listed)[:120]})")
     tl, items = await h.fresh("lut")
@@ -988,7 +1021,11 @@ async def _flim(h: H) -> dict[str, Any]:
     r = await h.ok("master_audio", source=str(src), target_lufs=-14, true_peak=-1, wait_seconds=180)
     if r.get("verify") != "verified":
         raise Fail(str(r)[:200])
-    return {"readback": {"before": r["before"], "lufs": r["lufs"], "true_peak": r["true_peak"]}, "file": r["file"], "note": "the source file is only read"}
+    return {
+        "readback": {"before": r["before"], "lufs": r["lufs"], "true_peak": r["true_peak"]},
+        "file": r["file"],
+        "note": "the source file is only read",
+    }
 
 
 @test("deliver.page")
@@ -1005,7 +1042,15 @@ async def _ph(h: H) -> dict[str, Any]:
     return {"readback": str(await h.ok("get_photos"))[:200]}
 
 
-AI_PARTS = ("media.transcribe", "media.ai_analysis", "edit.subtitles", "edit.smart_reframe", "edit.stabilize", "color.magic_mask", "fairlight.voice_isolation")
+AI_PARTS = (
+    "media.transcribe",
+    "media.ai_analysis",
+    "edit.subtitles",
+    "edit.smart_reframe",
+    "edit.stabilize",
+    "color.magic_mask",
+    "fairlight.voice_isolation",
+)
 
 
 @test("ai.features")
@@ -1082,7 +1127,11 @@ def audio_fx_test(fid: str, words: str) -> None:
     async def run(h: H) -> dict[str, Any]:
         tl, items = await h.fresh(fid.split(".")[-1])
         a = (await h.ok("get_timeline", timeline=tl))["tracks"]["audio"][0]["items"][0]["handle"]
-        rows = [r for r in (await h.ok("clip_effects", action="available", item=a, media="audio", query=words, limit=10)).get("items") or [] if r.get("category") == "audio"]
+        rows = [
+            r
+            for r in (await h.ok("clip_effects", action="available", item=a, media="audio", query=words, limit=10)).get("items") or []
+            if r.get("category") == "audio"
+        ]
         if not rows:
             raise Fail(f"no Fairlight FX named like {words!r}")
         await h.ok("clip_effects", action="add", item=a, category="audio", effect=rows[0]["id"])
@@ -1184,7 +1233,11 @@ for _fid, _why in SKIPS.items():
 # Earlier live proof on the same build (docs/LIVE_TEST_REPORT.md, 0.4.0, Resolve Studio 21.2.0.6)
 cite("fusion.3d", "LIVE_TEST_REPORT 2026-12-04: recipe F (3D logo) built, frames looked at", "16 of 16 recipes live")
 cite("fusion.particles", "LIVE_TEST_REPORT 2026-12-04: recipe of particles (pEmitter, pRender), frames looked at")
-cite("fusion.paint", "0.4.1 Phase 2: a Paint node with a PolylineStroke loaded from a .setting file rendered a red line (frame difference 0.297, .inventory/v41/paint4_side.png)", "no MCP tool writes strokes yet (v0.5.0)")
+cite(
+    "fusion.paint",
+    "0.4.1 Phase 2: a Paint node with a PolylineStroke loaded from a .setting file rendered a red line (frame difference 0.297, .inventory/v41/paint4_side.png)",
+    "no MCP tool writes strokes yet (v0.5.0)",
+)
 cite("edit.text_based", "0.4.0: analyze (word times) + plan_parts cuts built a cut without the pauses (test_planparts, LIVE_TEST_REPORT)")
 cite("fairlight.automation", "0.4.0: audio_premix made a ducked music file, measured (LIVE_TEST_REPORT)")
 cite("fairlight.ducking", "0.4.0: audio_premix sidechain ducking, measured (LIVE_TEST_REPORT)")
@@ -1227,13 +1280,23 @@ async def run(only: list[str], redo: bool) -> None:
         if fixed and (redo or fid not in rows):
             rows[fid] = {"route": r["route"], "status": fixed[0], "proof": "", "note": fixed[1], "build": BUILD, "date": time.strftime("%Y-%m-%d")}
         elif fid in CITED and (redo or fid not in rows):
-            rows[fid] = {"route": r["route"], "status": REACHED.get(r["route"], "reached_api"), "proof": CITED[fid]["proof"], "note": CITED[fid]["note"], "build": BUILD, "date": time.strftime("%Y-%m-%d")}
+            rows[fid] = {
+                "route": r["route"],
+                "status": REACHED.get(r["route"], "reached_api"),
+                "proof": CITED[fid]["proof"],
+                "note": CITED[fid]["note"],
+                "build": BUILD,
+                "date": time.strftime("%Y-%m-%d"),
+            }
     save(data)
     todo = [f for f in routes if f in TESTS and (f in only or (not only and (redo or f not in rows)))]
     if not todo:
         return
     env = {**os.environ, "RESOLVE_STUDIO_MCP_PROJECTS": "MCP_TEST", "RESOLVE_STUDIO_MCP_LOAD_ALL": "1"}
-    async with stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w), ClientSession(r, w) as s:
+    async with (
+        stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w),
+        ClientSession(r, w) as s,
+    ):
         await s.initialize()
         h = H(s)
         h.accepts = {t.name: set((t.inputSchema or {}).get("properties", {})) for t in (await s.list_tools()).tools}
@@ -1254,8 +1317,20 @@ async def run(only: list[str], redo: bool) -> None:
             except Exception as e:  # noqa: BLE001 - one feature must not end the run
                 status, proof, note = "broken", {}, f"{type(e).__name__}: {e}"[:240]
             pid = f"{fid}@{time.strftime('%Y%m%d-%H%M%S')}"
-            (OUT / f"{fid}.json").write_text(json.dumps({"id": pid, "status": status, "proof": proof, "note": note}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-            rows[fid] = {"route": route, "status": status, "proof": pid if status.startswith("reached") else "", "evidence": proof, "note": note, "build": BUILD, "date": time.strftime("%Y-%m-%d"), "calls": h.n - calls0, "seconds": round(time.time() - t0, 1)}
+            (OUT / f"{fid}.json").write_text(
+                json.dumps({"id": pid, "status": status, "proof": proof, "note": note}, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
+            )
+            rows[fid] = {
+                "route": route,
+                "status": status,
+                "proof": pid if status.startswith("reached") else "",
+                "evidence": proof,
+                "note": note,
+                "build": BUILD,
+                "date": time.strftime("%Y-%m-%d"),
+                "calls": h.n - calls0,
+                "seconds": round(time.time() - t0, 1),
+            }
             save(data)
             print(f"{fid}: {status} {note[:100]}", flush=True)
 
@@ -1291,7 +1366,9 @@ def report() -> None:
     for fid in routes:
         r = rows.get(fid, {"status": "not_tested", "route": routes[fid]["route"], "note": "no status yet"})
         f = feats.get(fid, {"name": fid, "page": ""})
-        md.append(f"| {f['name']} (`{fid}`) | {f['page']} | {r['route']} | {r['status']} | {r.get('proof', '')} | {r.get('build', '')} | {r.get('date', '')} | {str(r.get('note', '')).replace('|', '/')[:160]} |")
+        md.append(
+            f"| {f['name']} (`{fid}`) | {f['page']} | {r['route']} | {r['status']} | {r.get('proof', '')} | {r.get('build', '')} | {r.get('date', '')} | {str(r.get('note', '')).replace('|', '/')[:160]} |"
+        )
     (ROOT / "docs" / "COVERAGE_MATRIX.md").write_text(private_free("\n".join(md) + "\n"), encoding="utf-8", newline="\n")
     print(dict(total))
 

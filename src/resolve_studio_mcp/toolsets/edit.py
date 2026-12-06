@@ -46,7 +46,11 @@ EXPORTS = {  # format -> (constant, file ending, what is lost; see guide topic '
     "fcpxml": ("EXPORT_FCPXML_1_10", ".fcpxml", "Clip colors, markers, fades. Resolve writes a folder that holds Info.fcpxml."),
     "fcpxml_1_8": ("EXPORT_FCPXML_1_8", ".fcpxml", "Clip colors, markers, fades."),
     "fcpxml_1_9": ("EXPORT_FCPXML_1_9", ".fcpxml", "Clip colors, markers, fades."),
-    "xml": ("EXPORT_FCP_7_XML", ".xml", "Markers, clip colors, some transforms. A steady speed stays (measured); a speed ramp does not arrive as one."),
+    "xml": (
+        "EXPORT_FCP_7_XML",
+        ".xml",
+        "Markers, clip colors, some transforms. A steady speed stays (measured); a speed ramp does not arrive as one.",
+    ),
     "aaf": ("EXPORT_AAF", ".aaf", "The clip speed (measured: 50 % arrived as 100 %), clip colors, transforms."),
     "edl": ("EXPORT_EDL", ".edl", "Markers, and everything except one video track, dissolves and a steady speed."),
     "ale": ("EXPORT_ALE", ".ale", "A list of clips, not an edit."),
@@ -615,7 +619,9 @@ def arrange_items(
         need(not wrong, "BAD_ARGUMENTS", f"Unknown options: {wrong}.", f"Use some of: {', '.join(sorted(known))}.")
         nested = [k for k, v in opts.items() if k != "keyframeTiming" and not isinstance(v, bool)]
         need(not nested, "BAD_ARGUMENTS", f"These options must be true or false: {nested}.", "Example: {opacity: true, colorCorrection: true}.")
-        need(any(v is True for v in opts.values()), "BAD_ARGUMENTS", "No option is on, so nothing would be copied.", "Set at least one option to true.")
+        need(
+            any(v is True for v in opts.values()), "BAD_ARGUMENTS", "No option is on, so nothing would be copied.", "Set at least one option to true."
+        )
         goal, page = c.items(targets), c.api(c.app, "Resolve.GetCurrentPage")
         if page != "edit":  # on the Color page Resolve refuses (measured on 21.2.0.6)
             c.api(c.app, "Resolve.OpenPage", "edit")

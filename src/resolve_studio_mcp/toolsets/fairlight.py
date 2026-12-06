@@ -93,7 +93,12 @@ def edit_audio(
             targetLoudness=target_loudness,
             setLevelMode=c.enum(set_level, "NORMALIZE_AUDIO_SET_LEVEL_"),
         )
-        return {"normalized": c.api(tl, "Timeline.NormalizeAudioLevel", its, opts), "clips": len(its), "mode": mode or "Sample Peak Program", "next": "Measure with measure_audio."}
+        return {
+            "normalized": c.api(tl, "Timeline.NormalizeAudioLevel", its, opts),
+            "clips": len(its),
+            "mode": mode or "Sample Peak Program",
+            "next": "Measure with measure_audio.",
+        }
     if action == "channel_mapping":
         missing(mapping=mapping)
         return {"items": [{"set": c.api(i, "TimelineItem.SetSourceAudioChannelMapping", mapping)} for i in its]}
@@ -152,6 +157,10 @@ def generate_speech(
         if path:
             ai = {"model": "Resolve AI Speech Generator", "model_id": "resolve-speech", "model_license": "DaVinci Resolve Studio licence", "version": None, "seed": None,
                   "prompt": part, "tool": "generate_speech", "voice": voice or "default", "custom_voice": bool(custom)}  # fmt: skip
-            ledger.add(assets.Ledger.record(file=path, kind="audio", provider="ai", license="ai-generated", title=part[:60], ai=ai, consent_file=consent_file or None))
+            ledger.add(
+                assets.Ledger.record(
+                    file=path, kind="audio", provider="ai", license="ai-generated", title=part[:60], ai=ai, consent_file=consent_file or None
+                )
+            )
         clips.append(c.ref(m, "MediaPoolItem"))
     return {"clip": clips[0], "clips": clips, "parts": len(parts)}

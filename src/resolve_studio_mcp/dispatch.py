@@ -84,7 +84,12 @@ def answer(config: Any, job_id: str, seconds: float) -> dict[str, Any]:
     end = time.monotonic() + seconds
     while not path.is_file() and not other.is_file() and time.monotonic() < end:
         time.sleep(0.1)
-    found = need(next((p for p in (path, other) if p.is_file()), None), "TIMEOUT", "The script inside Resolve did not answer.", "Restart Resolve once, so that it finds the script.")
+    found = need(
+        next((p for p in (path, other) if p.is_file()), None),
+        "TIMEOUT",
+        "The script inside Resolve did not answer.",
+        "Restart Resolve once, so that it finds the script.",
+    )
     data = json.loads(found.read_text(encoding="utf-8"))
     found.unlink(missing_ok=True)
     need(hmac.compare_digest(signature(key(config), data["body"]), str(data["sig"])), "CALL_FAILED", "The answer has a wrong signature.")

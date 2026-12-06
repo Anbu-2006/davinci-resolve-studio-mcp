@@ -47,7 +47,12 @@ def test_blender_never_runs_scripts_of_the_file(tmp_path: Path, monkeypatch: pyt
     monkeypatch.setattr(external, "blender", lambda: "blender")
     (tmp_path / "s.blend").write_bytes(b"x")
     cmd = external.command("blender", external.clean({"blend": str(tmp_path / "s.blend"), **SMALL}), tmp_path, tmp_path / "x.mov")
-    assert "--disable-autoexec" in cmd and "-P" not in cmd and "resolution_x = 160" in cmd[cmd.index("--python-expr") + 1] and cmd[cmd.index("-e") + 1] == "12"
+    assert (
+        "--disable-autoexec" in cmd
+        and "-P" not in cmd
+        and "resolution_x = 160" in cmd[cmd.index("--python-expr") + 1]
+        and cmd[cmd.index("-e") + 1] == "12"
+    )
     with pytest.raises(ResolveError):
         external.command("blender", external.clean({"blend": str(tmp_path / "none.blend")}), tmp_path, tmp_path / "x.mov")
 
@@ -60,6 +65,7 @@ def test_outside_programs_do_not_get_the_python_settings_for_resolve(tmp_path: P
     seen: list[dict[str, str]] = []
     monkeypatch.setenv("PYTHONHOME", "x")
     monkeypatch.setenv("PYTHONPATH", "y")
+
     class Proc:
         def __init__(self, cmd: list[str], **kw: Any) -> None:
             seen.append(kw["env"])
@@ -110,7 +116,21 @@ def test_an_empty_picture_is_noticed(tmp_path: Path) -> None:
     from resolve_studio_mcp.mediacheck import program, run
 
     out = tmp_path / "e.mov"
-    run([program("ffmpeg"), "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black@0:size=160x90:rate=12:duration=1,format=rgba", *external.PRORES, str(out)], 60)
+    run(
+        [
+            program("ffmpeg"),
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black@0:size=160x90:rate=12:duration=1,format=rgba",
+            *external.PRORES,
+            str(out),
+        ],
+        60,
+    )
     facts = external.check(out, external.clean(SMALL))
     assert facts["empty_pictures"] == ["first", "last"] and facts["frames_made"] == 12
     assert external.check(out, external.clean({**SMALL, "duration": 2}))["verify"] == "mismatch"
@@ -252,7 +272,11 @@ def test_a_half_done_way_is_undone_and_the_next_one_works(box: Any, no_real_scre
 
 def test_routes_say_what_is_open(box: Any) -> None:
     r = box().call("routes")
-    assert r["operations"]["split"][0] == {"via": "api", "possible": True, "allowed": True, "needs_resolve": True} and r["keys_and_menus"]["allowed"] and "ffmpeg" in r["programs"]
+    assert (
+        r["operations"]["split"][0] == {"via": "api", "possible": True, "allowed": True, "needs_resolve": True}
+        and r["keys_and_menus"]["allowed"]
+        and "ffmpeg" in r["programs"]
+    )
     off = box(enable_ui=False).call("routes")
     assert not off["operations"]["undo"][0]["possible"]
 

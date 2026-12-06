@@ -116,7 +116,13 @@ def pop(s: Scene, w: Wish) -> Spec:
     if e in ("out_back", "in_back") and w.amount is not None:  # 'pop, 8 %, out_back' means out_back with that overshoot (seen live, 2026-12-05)
         e = f"{e}({over})"
     if s.text:
-        return {"nodes": [], "connections": [], "modifiers": [], "output": "", "keys": [{"node": s.text, "input": "Size", "keys": [[w.start, 0.0, e], [w.start + d, s.size]]}]}
+        return {
+            "nodes": [],
+            "connections": [],
+            "modifiers": [],
+            "output": "",
+            "keys": [{"node": s.text, "input": "Size", "keys": [[w.start, 0.0, e], [w.start + d, s.size]]}],
+        }
     return transform(s, "pop_XF", [{"input": "Size", "keys": [[w.start, 0.0, e], [w.start + d, 1.0]]}])
 
 
@@ -127,7 +133,9 @@ def slide(s: Scene, w: Wish, direction: str) -> Spec:
     """Moves in that direction to its place; it starts outside the picture."""
     d, far = w.duration or 12, 1.0 if w.amount is None else w.amount
     sx, sy = SIDES[direction]
-    return transform(s, "slide_XF", [{"input": "Center", "keys": [[w.start, [0.5 + sx * far, 0.5 + sy * far], w.ease or "cubic_out"], [w.start + d, [0.5, 0.5]]]}])
+    return transform(
+        s, "slide_XF", [{"input": "Center", "keys": [[w.start, [0.5 + sx * far, 0.5 + sy * far], w.ease or "cubic_out"], [w.start + d, [0.5, 0.5]]]}]
+    )
 
 
 def fly_in(s: Scene, w: Wish) -> Spec:
@@ -166,7 +174,11 @@ def mask_reveal(s: Scene, w: Wish) -> Spec:
             {"name": mask, "type": "RectangleMask", "inputs": {"Center": [0.5, y], "Width": 1.0, "Height": height}},
             {"name": mrg, "type": "Merge"},
         ],
-        "connections": [{"from": bg, "to": mrg, "input": "Background"}, {"from": s.output, "to": mrg, "input": "Foreground"}, {"from": mask, "to": mrg, "input": "EffectMask"}],
+        "connections": [
+            {"from": bg, "to": mrg, "input": "Background"},
+            {"from": s.output, "to": mrg, "input": "Foreground"},
+            {"from": mask, "to": mrg, "input": "EffectMask"},
+        ],
         "keys": [{"node": s.text, "input": "Center", "keys": [[w.start, hidden, w.ease or "cubic_out"], [w.start + d, [x, y]]]}],
         "modifiers": [],
         "output": mrg,
@@ -182,7 +194,15 @@ def letters(s: Scene, w: Wish, keys: list[dict[str, Any]], delay: float) -> Spec
     return {
         "nodes": [],
         "connections": [],
-        "modifiers": [{"node": s.text, "input": "StyledText", "type": "StyledTextFollower", "name": n, "settings": {"Text": words, "Order": 0, "DelayType": 1, "Delay": delay}}],
+        "modifiers": [
+            {
+                "node": s.text,
+                "input": "StyledText",
+                "type": "StyledTextFollower",
+                "name": n,
+                "settings": {"Text": words, "Order": 0, "DelayType": 1, "Delay": delay},
+            }
+        ],
         "keys": [{"node": n, **k} for k in keys],
         "output": "",
     }
@@ -214,7 +234,15 @@ def count_up(s: Scene, w: Wish) -> Spec:
     return {
         "nodes": [],
         "connections": [],
-        "modifiers": [{"node": s.text, "input": "StyledText", "type": "KD_TextFormula", "name": n, "settings": {"Text": words, "NumbersPrecision": 0, "NumbersAddSpace": 0}}],
+        "modifiers": [
+            {
+                "node": s.text,
+                "input": "StyledText",
+                "type": "KD_TextFormula",
+                "name": n,
+                "settings": {"Text": words, "NumbersPrecision": 0, "NumbersAddSpace": 0},
+            }
+        ],
         "keys": [{"node": n, "input": "n1", "keys": [[w.start, 0.0, w.ease or "expo_out"], [w.start + d, goal]]}],
         "output": "",
     }
@@ -226,7 +254,15 @@ def wiggle(s: Scene, w: Wish) -> Spec:
     return {
         "nodes": [{"name": n, "type": "Transform"}],
         "connections": [{"from": s.output, "to": n, "input": "Input"}],
-        "modifiers": [{"node": n, "input": "Center", "type": "PerturbPoint", "name": s.name("wiggle_PRT"), "settings": {"Strength": 0.1 if w.amount is None else w.amount, "Speed": 1.0, "Wobble": 1.0}}],
+        "modifiers": [
+            {
+                "node": n,
+                "input": "Center",
+                "type": "PerturbPoint",
+                "name": s.name("wiggle_PRT"),
+                "settings": {"Strength": 0.1 if w.amount is None else w.amount, "Speed": 1.0, "Wobble": 1.0},
+            }
+        ],
         "keys": [],
         "output": n,
     }
@@ -264,7 +300,11 @@ def whip(s: Scene, w: Wish) -> Spec:
     side = w.direction or "out"
     need(side in ("out", "in"), "BAD_ARGUMENTS", "whip: direction is 'out' (end of the clip) or 'in' (start of the next clip).")
     a = (w.end if w.end is not None else s.length - 1) - d if side == "out" else w.start
-    path = [[a, [0.5, 0.5], w.ease or "cubic_in"], [a + d, [0.5 - far, 0.5]]] if side == "out" else [[a, [0.5 + far, 0.5], w.ease or "cubic_out"], [a + d, [0.5, 0.5]]]
+    path = (
+        [[a, [0.5, 0.5], w.ease or "cubic_in"], [a + d, [0.5 - far, 0.5]]]
+        if side == "out"
+        else [[a, [0.5 + far, 0.5], w.ease or "cubic_out"], [a + d, [0.5, 0.5]]]
+    )
     blur = [[a, 0.0, "ease_in"], [a + d, 0.1]] if side == "out" else [[a, 0.1, "ease_out"], [a + d, 0.0]]
     xf, db = s.name("whip_XF"), s.name("whip_BLR")
     return {
@@ -286,9 +326,25 @@ def lower_third(s: Scene, w: Wish) -> Spec:
     m1, m2, m3, base = s.name("bar_MRG"), s.name("name_MRG"), s.name("role_MRG"), s.name("lower_BG")
     under = s.output if s.output and s.tools.get(s.output) != "TextPlus" else base
     nodes: list[dict[str, Any]] = [
-        {"name": bar, "type": "Background", "inputs": {"UseFrameFormatSettings": 1, "TopLeftRed": r, "TopLeftGreen": g, "TopLeftBlue": b, "TopLeftAlpha": 0.92}},
+        {
+            "name": bar,
+            "type": "Background",
+            "inputs": {"UseFrameFormatSettings": 1, "TopLeftRed": r, "TopLeftGreen": g, "TopLeftBlue": b, "TopLeftAlpha": 0.92},
+        },
         {"name": box, "type": "RectangleMask", "inputs": {"Center": [0.24, 0.16], "Width": 0.36, "Height": 0.13}},
-        {"name": name, "type": "TextPlus", "inputs": {"UseFrameFormatSettings": 1, "StyledText": w.text, "Font": "Open Sans", "Style": "Bold", "Size": 0.042, "Center": [0.08, 0.18], "HorizontalLeftCenterRight": -1}},
+        {
+            "name": name,
+            "type": "TextPlus",
+            "inputs": {
+                "UseFrameFormatSettings": 1,
+                "StyledText": w.text,
+                "Font": "Open Sans",
+                "Style": "Bold",
+                "Size": 0.042,
+                "Center": [0.08, 0.18],
+                "HorizontalLeftCenterRight": -1,
+            },
+        },
         {"name": m1, "type": "Merge"},
         {"name": m2, "type": "Merge"},
     ]
@@ -309,7 +365,19 @@ def lower_third(s: Scene, w: Wish) -> Spec:
         nodes.insert(0, {"name": base, "type": "Background", "inputs": dict(CLEAR)})
     if w.role:
         nodes += [
-            {"name": role, "type": "TextPlus", "inputs": {"UseFrameFormatSettings": 1, "StyledText": w.role, "Font": "Open Sans", "Style": "Regular", "Size": 0.026, "Center": [0.08, 0.13], "HorizontalLeftCenterRight": -1}},
+            {
+                "name": role,
+                "type": "TextPlus",
+                "inputs": {
+                    "UseFrameFormatSettings": 1,
+                    "StyledText": w.role,
+                    "Font": "Open Sans",
+                    "Style": "Regular",
+                    "Size": 0.026,
+                    "Center": [0.08, 0.13],
+                    "HorizontalLeftCenterRight": -1,
+                },
+            },
             {"name": m3, "type": "Merge"},
         ]
         links += [{"from": m2, "to": m3, "input": "Background"}, {"from": role, "to": m3, "input": "Foreground"}]
@@ -372,12 +440,21 @@ def route_draw(s: Scene, w: Wish) -> Spec:
     base = s.name("route_CLR")
     under = s.output or base
     nodes: list[dict[str, Any]] = [
-        {"name": line, "type": "Background", "inputs": {"UseFrameFormatSettings": 1, "TopLeftRed": r, "TopLeftGreen": g, "TopLeftBlue": b, "TopLeftAlpha": 1}},
+        {
+            "name": line,
+            "type": "Background",
+            "inputs": {"UseFrameFormatSettings": 1, "TopLeftRed": r, "TopLeftGreen": g, "TopLeftBlue": b, "TopLeftAlpha": 1},
+        },
         {
             "name": mask,
             "type": "PolylineMask",
             # points of a polyline are offsets from the middle; y counts in widths of the picture
-            "inputs": {"Solid": 0, "BorderWidth": 0.008 if w.amount is None else w.amount, "CapStyle": 1, "Polyline": {"polyline": [[p[0] - 0.5, p[1] - 0.5] for p in pts]}},
+            "inputs": {
+                "Solid": 0,
+                "BorderWidth": 0.008 if w.amount is None else w.amount,
+                "CapStyle": 1,
+                "Polyline": {"polyline": [[p[0] - 0.5, p[1] - 0.5] for p in pts]},
+            },
         },
         {"name": mrg, "type": "Merge"},
     ]
@@ -385,7 +462,11 @@ def route_draw(s: Scene, w: Wish) -> Spec:
         nodes.append({"name": base, "type": "Background", "inputs": dict(CLEAR)})
     return {
         "nodes": nodes,
-        "connections": [{"from": mask, "to": line, "input": "EffectMask"}, {"from": under, "to": mrg, "input": "Background"}, {"from": line, "to": mrg, "input": "Foreground"}],
+        "connections": [
+            {"from": mask, "to": line, "input": "EffectMask"},
+            {"from": under, "to": mrg, "input": "Background"},
+            {"from": line, "to": mrg, "input": "Foreground"},
+        ],
         "keys": [{"node": mask, "input": "WriteLength", "keys": [[w.start, 0.0, w.ease or "in_out"], [w.start + d, 1.0]]}],
         "modifiers": [],
         "output": mrg,
@@ -403,8 +484,14 @@ def particles_logo(s: Scene, w: Wish) -> Spec:
             {"name": tu, "type": "pTurbulence", "inputs": {}},
             {"name": re_, "type": "pRender", "inputs": {"OutputMode": "TwoD"}},
         ],
-        "connections": [{"from": s.output, "to": em, "input": "Input"}, {"from": em, "to": tu, "input": "Input"}, {"from": tu, "to": re_, "input": "Input"}],
-        "keys": [{"node": tu, "input": axis, "keys": [[w.start, 0.0, w.ease or "ease_in"], [w.start + d, strength]]} for axis in ("XStrength", "YStrength")],
+        "connections": [
+            {"from": s.output, "to": em, "input": "Input"},
+            {"from": em, "to": tu, "input": "Input"},
+            {"from": tu, "to": re_, "input": "Input"},
+        ],
+        "keys": [
+            {"node": tu, "input": axis, "keys": [[w.start, 0.0, w.ease or "ease_in"], [w.start + d, strength]]} for axis in ("XStrength", "YStrength")
+        ],
         "modifiers": [],
         "output": re_,
     }
@@ -414,7 +501,13 @@ def write_on(s: Scene, w: Wish) -> Spec:
     """The words write themselves on, letter by letter from the left (Text+ End). Real hand painting needs the Paint tool by hand."""
     need(s.text, "NOT_FOUND", "write_on needs a Text+.", "Use it on a title.")
     d = w.duration or 24
-    return {"nodes": [], "connections": [], "modifiers": [], "output": "", "keys": [{"node": s.text, "input": "End", "keys": [[w.start, 0.0, w.ease or "linear"], [w.start + d, 1.0]]}]}
+    return {
+        "nodes": [],
+        "connections": [],
+        "modifiers": [],
+        "output": "",
+        "keys": [{"node": s.text, "input": "End", "keys": [[w.start, 0.0, w.ease or "linear"], [w.start + d, 1.0]]}],
+    }
 
 
 def extrude_3d(s: Scene, w: Wish) -> Spec:
@@ -425,12 +518,29 @@ def extrude_3d(s: Scene, w: Wish) -> Spec:
     r, g, b = (w.color or [0.9, 0.75, 0.3])[:3]
     return {
         "nodes": [
-            {"name": txt, "type": "Text3D", "inputs": {"StyledText": words, "Size": 0.35 if w.amount is None else w.amount, "ExtrusionDepth": 0.08, "BevelDepth": 0.01, "BevelWidth": 0.01, "Red1": r, "Green1": g, "Blue1": b}},
+            {
+                "name": txt,
+                "type": "Text3D",
+                "inputs": {
+                    "StyledText": words,
+                    "Size": 0.35 if w.amount is None else w.amount,
+                    "ExtrusionDepth": 0.08,
+                    "BevelDepth": 0.01,
+                    "BevelWidth": 0.01,
+                    "Red1": r,
+                    "Green1": g,
+                    "Blue1": b,
+                },
+            },
             {"name": light, "type": "LightDirectional", "inputs": {"Transform3DOp.Rotate.X": -30, "Transform3DOp.Rotate.Y": -25}},
             {"name": scene, "type": "Merge3D"},
             {"name": render, "type": "Renderer3D", "inputs": {"RendererType": "RendererOpenGL", "RendererOpenGL.LightingEnabled": 1}},
         ],
-        "connections": [{"from": txt, "to": scene, "input": "SceneInput1"}, {"from": light, "to": scene, "input": "SceneInput2"}, {"from": scene, "to": render, "input": "SceneInput"}],
+        "connections": [
+            {"from": txt, "to": scene, "input": "SceneInput1"},
+            {"from": light, "to": scene, "input": "SceneInput2"},
+            {"from": scene, "to": render, "input": "SceneInput"},
+        ],
         "keys": [{"node": scene, "input": "Transform3DOp.Rotate.Y", "keys": [[w.start, -35.0, w.ease or "cubic_out"], [w.start + d, 0.0]]}],
         "modifiers": [],
         "output": render,
@@ -448,7 +558,13 @@ def pip(s: Scene, w: Wish) -> Spec:
             {"name": xf, "type": "Transform", "inputs": {"Size": size}},
         ],
         "connections": [{"from": s.output, "to": xf, "input": "Input"}, {"from": mask, "to": xf, "input": "EffectMask"}],
-        "keys": [{"node": xf, "input": "Center", "keys": [[w.start, [corner[0] + (0.5 if corner[0] > 0.5 else -0.5), corner[1]], w.ease or "cubic_out"], [w.start + d, list(corner)]]}],
+        "keys": [
+            {
+                "node": xf,
+                "input": "Center",
+                "keys": [[w.start, [corner[0] + (0.5 if corner[0] > 0.5 else -0.5), corner[1]], w.ease or "cubic_out"], [w.start + d, list(corner)]],
+            }
+        ],
         "modifiers": [],
         "output": xf,
     }
@@ -462,21 +578,44 @@ def speed_ramp(s: Scene, w: Wish) -> Spec:
     a = w.start
     # source frames: 1 per frame before a, slow during the ramp, normal after it
     b = a + d
-    keys = [*([[0, 0.0, "linear"]] if a > 0 else []), [a, float(a), [0.33, 0.33, 0.6, slow]], [b, a + d * slow, [0.4, slow, 0.67, 0.67]], [b + 24, a + d * slow + 24]]
-    return {"nodes": [{"name": st, "type": "TimeStretcher"}], "connections": [{"from": s.output, "to": st, "input": "Input"}], "keys": [{"node": st, "input": "SourceTime", "keys": keys}], "modifiers": [], "output": st}
+    keys = [
+        *([[0, 0.0, "linear"]] if a > 0 else []),
+        [a, float(a), [0.33, 0.33, 0.6, slow]],
+        [b, a + d * slow, [0.4, slow, 0.67, 0.67]],
+        [b + 24, a + d * slow + 24],
+    ]
+    return {
+        "nodes": [{"name": st, "type": "TimeStretcher"}],
+        "connections": [{"from": s.output, "to": st, "input": "Input"}],
+        "keys": [{"node": st, "input": "SourceTime", "keys": keys}],
+        "modifiers": [],
+        "output": st,
+    }
 
 
 def tracker_setup(s: Scene, w: Wish) -> Spec:
     """A Tracker on the clip with its pattern where you say (points: [[x, y]]). The tracking itself is started by hand in Fusion (Track Forward)."""
     at = (w.points or [[0.5, 0.5]])[0]
     t = s.name("track_TRK")
-    return {"nodes": [{"name": t, "type": "Tracker", "inputs": {"PatternCenter1": at, "TrackedCenter1": at}}], "connections": [{"from": s.output, "to": t, "input": "Input"}], "keys": [], "modifiers": [], "output": t}
+    return {
+        "nodes": [{"name": t, "type": "Tracker", "inputs": {"PatternCenter1": at, "TrackedCenter1": at}}],
+        "connections": [{"from": s.output, "to": t, "input": "Input"}],
+        "keys": [],
+        "modifiers": [],
+        "output": t,
+    }
 
 
 def planar_setup(s: Scene, w: Wish) -> Spec:
     """A Planar Tracker for a flat surface (a screen, a sign). Draw the shape and track by hand in Fusion."""
     t = s.name("plane_TRK")
-    return {"nodes": [{"name": t, "type": "Dimension.PlanarTracker", "inputs": {"Operation": "Track"}}], "connections": [{"from": s.output, "to": t, "input": "Background"}], "keys": [], "modifiers": [], "output": t}
+    return {
+        "nodes": [{"name": t, "type": "Dimension.PlanarTracker", "inputs": {"Operation": "Track"}}],
+        "connections": [{"from": s.output, "to": t, "input": "Background"}],
+        "keys": [],
+        "modifiers": [],
+        "output": t,
+    }
 
 
 PRESETS: dict[str, tuple[Callable[[Scene, Wish], Spec], str]] = {
@@ -513,5 +652,9 @@ PRESETS: dict[str, tuple[Callable[[Scene, Wish], Spec], str]] = {
 
 def spec_for(name: str, s: Scene, w: Wish) -> Spec:
     need(name in PRESETS, "BAD_ARGUMENTS", f"There is no animation '{name}'.", f"Use: {', '.join(PRESETS)}.")
-    need(s.output or s.text or name in ("route_draw", "lower_third", "extrude_3d"), "NOT_FOUND", "Nothing goes into MediaOut yet, so there is nothing to animate.")
+    need(
+        s.output or s.text or name in ("route_draw", "lower_third", "extrude_3d"),
+        "NOT_FOUND",
+        "Nothing goes into MediaOut yet, so there is nothing to animate.",
+    )
     return PRESETS[name][0](s, w)

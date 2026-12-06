@@ -1,7 +1,7 @@
 """How many calls does one pop-in title need, the way version 0.3.0 does it? Counts every call an AI has to make.
 
-    python scripts/baseline_pop.py            in a running Resolve, project MCP_TEST (makes a timeline RSMCP baseline)
-    python scripts/baseline_pop.py --fake     on the stand-in from the tests
+python scripts/baseline_pop.py            in a running Resolve, project MCP_TEST (makes a timeline RSMCP baseline)
+python scripts/baseline_pop.py --fake     on the stand-in from the tests
 """
 
 from __future__ import annotations
@@ -49,14 +49,25 @@ async def job(c: Count, timeline: str, look: Any) -> dict[str, Any]:
     await c("status", "is Resolve there")
     await c("state_snapshot", "handle of the timeline")
     await c("capabilities", "how to do it", query="pop in title with ease out overshoot")
-    made = await c.change("insert_element", "put the title on V2", kind="fusion_title", name="Text+", text="HELLO", timecode="01:00:02:00", track=2, timeline=timeline)
+    made = await c.change(
+        "insert_element", "put the title on V2", kind="fusion_title", name="Text+", text="HELLO", timecode="01:00:02:00", track=2, timeline=timeline
+    )
     item = ((made.get("result") or {}).get("item") or {}).get("handle", "current")
     await c.change("set_item", "make it 3 s long", items=[item], trim_end=48, timeline=timeline)
     await c("activate_toolset", "load the Fusion tools", toolset="fusion")
     seen = await c("get_fusion", "find the text tool", item=item)
     tools = [t["name"] for t in (seen.get("result") or {}).get("tools", []) if t["id"] == "TextPlus"]
     text = tools[0] if tools else "Template"
-    keys = await c.change("edit_fusion", "keys on Size", op="keyframes", item=item, tool_name=text, input_id="Size", keys={"0": 0.0, "8": 0.086, "12": 0.08}, timeline=timeline)
+    keys = await c.change(
+        "edit_fusion",
+        "keys on Size",
+        op="keyframes",
+        item=item,
+        tool_name=text,
+        input_id="Size",
+        keys={"0": 0.0, "8": 0.086, "12": 0.08},
+        timeline=timeline,
+    )
     for tc in ("01:00:02:02", "01:00:02:08", "01:00:02:20"):
         await c("export_frame", f"look at {tc}", target=timeline, timecode=tc)
     after = v1(await look(timeline))
@@ -68,7 +79,10 @@ async def live() -> tuple[Count, dict[str, Any]]:
     from mcp.client.stdio import stdio_client
 
     env = {**os.environ, "RESOLVE_STUDIO_MCP_PROJECTS": "MCP_TEST", "RESOLVE_STUDIO_MCP_TOOLSETS": "all"}
-    async with stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w), ClientSession(r, w) as s:
+    async with (
+        stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w),
+        ClientSession(r, w) as s,
+    ):
         await s.initialize()
 
         async def call(tool: str, args: dict[str, Any]) -> dict[str, Any]:

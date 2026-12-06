@@ -280,13 +280,25 @@ class ResolveServer(FastMCP):
             session = self.get_context().session
             if not session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
                 return await self.ask_in_window(message)
-            answer = await session.elicit(message, {"type": "object", "properties": {"approve": {"type": "boolean", "title": "Approve?"}, "words": {"type": "string", "title": "Your words (optional)"}}, "required": ["approve"]})
+            answer = await session.elicit(
+                message,
+                {
+                    "type": "object",
+                    "properties": {
+                        "approve": {"type": "boolean", "title": "Approve?"},
+                        "words": {"type": "string", "title": "Your words (optional)"},
+                    },
+                    "required": ["approve"],
+                },
+            )
         except Exception:  # noqa: BLE001 - no session, or an app that does not answer: nobody was asked
             log.info("the app could not ask the person", exc_info=True)
             return await self.ask_in_window(message)
         content = answer.content or {}
         words = str(content.get("words") or "")
-        self.rt.safety.audit(event="approval", where="app", answer=answer.action, ticked=content.get("approve") is True, why=words, question=message[:2000])
+        self.rt.safety.audit(
+            event="approval", where="app", answer=answer.action, ticked=content.get("approve") is True, why=words, question=message[:2000]
+        )
         if answer.action == "accept" and content.get("approve") is True:
             return "yes", words
         how = {"accept": "the box was not ticked", "decline": "declined", "cancel": "the window was closed"}.get(answer.action, "")
@@ -304,7 +316,9 @@ class ResolveServer(FastMCP):
             while time.monotonic() < end:
                 await anyio.sleep(5)
                 try:
-                    await self.get_context().report_progress(approval.SECONDS - (end - time.monotonic()), approval.SECONDS, "Waiting for the person at the computer")
+                    await self.get_context().report_progress(
+                        approval.SECONDS - (end - time.monotonic()), approval.SECONDS, "Waiting for the person at the computer"
+                    )
                 except Exception:  # noqa: BLE001 - a client that cannot show progress
                     log.debug("progress not delivered", exc_info=True)
 
@@ -500,13 +514,21 @@ class ResolveServer(FastMCP):
                 raise ResolveError("CONFIRMATION_REQUIRED", "A change needs the confirm_token from a dry run.")
             call_args = {k: v for k, v in args.items() if k in own}
             if spec.is_async:
-                result = await spec.fn(AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person, client=self.client()), **call_args)
+                result = await spec.fn(
+                    AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person, client=self.client()),
+                    **call_args,
+                )
             else:
                 result = await run(lambda c: spec.fn(c, **call_args), write=spec.write)
         except (PlanStop, NeedsConfirmation) as exc:
             if work is not None:
                 trace("blocked", None, facts().get("changes", []), "CONFIRMATION_REQUIRED")
-                err = ResolveError("CONFIRMATION_REQUIRED", "A work session does not cover this: it deletes, overwrites or installs something.", "Make this change without session: first a dry run, then with its confirm_token.", preview=getattr(exc, "extra", {}).get("preview"))
+                err = ResolveError(
+                    "CONFIRMATION_REQUIRED",
+                    "A work session does not cover this: it deletes, overwrites or installs something.",
+                    "Make this change without session: first a dry run, then with its confirm_token.",
+                    preview=getattr(exc, "extra", {}).get("preview"),
+                )
                 return failure(err, execution_id, **facts())
             plan = exc.details if isinstance(exc, PlanStop) else exc.extra.get("preview", {})
             new_token = rt.tokens.issue(seen.get("checksum", ""), bool(seen.get("destructive")), seen.get("comps"))
@@ -593,9 +615,14 @@ class ResolveServer(FastMCP):
         if spec.write and self.config.readonly:
             return ResolveError("READONLY", f"'{name}' changes things, and the server is in read-only mode.")
         if spec.gate and not getattr(self.config, spec.gate):
-            env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH", "enable_network": "ENABLE_NETWORK", "enable_ui_look": "ENABLE_UI_LOOK", "enable_diag": "ENABLE_DIAG"}[
-                spec.gate
-            ]
+            env = {
+                "enable_script": "ENABLE_SCRIPT",
+                "enable_ui": "ENABLE_UI",
+                "allow_launch": "ALLOW_LAUNCH",
+                "enable_network": "ENABLE_NETWORK",
+                "enable_ui_look": "ENABLE_UI_LOOK",
+                "enable_diag": "ENABLE_DIAG",
+            }[spec.gate]
             more = " In Claude chat you can use computer_screenshot or computer_zoom on Resolve's window instead." if name == "ui_look" else ""
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.{more}")
         if not set(spec.toolsets) & self.toolsets:
@@ -643,7 +670,9 @@ class ResolveServer(FastMCP):
 
             pages = manual()
             key = unquote(path).strip("/").lower().removesuffix(".md")
-            return pages.get(key) or pages.get(key + ".md") or f"There is no page '{key}'. Pages: {', '.join(sorted(k for k in pages if '/' not in k))}."
+            return (
+                pages.get(key) or pages.get(key + ".md") or f"There is no page '{key}'. Pages: {', '.join(sorted(k for k in pages if '/' not in k))}."
+            )
 
         @self.resource("resolve-studio://cap/{entry}", mime_type="text/markdown", title="Help page of any entry")
         def cap(entry: str) -> str:

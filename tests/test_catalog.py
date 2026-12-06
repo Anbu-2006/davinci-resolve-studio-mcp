@@ -196,9 +196,20 @@ def test_search_uses_only_a_catalog_of_this_resolve(tmp_path: Path) -> None:
     from resolve_studio_mcp import catalog, search
 
     c = base.Catalog(tmp_path / "21-aaaaaaaaaaaa.sqlite")
-    route = {"tier": 8, "via": "keyboard", "executor": "keyboard_command", "call_template": "press", "risk": "", "verifier": "", "preconditions": ["x"]}
+    route = {
+        "tier": 8,
+        "via": "keyboard",
+        "executor": "keyboard_command",
+        "call_template": "press",
+        "risk": "",
+        "verifier": "",
+        "preconditions": ["x"],
+    }
     c.put("k", [base.entry("keyboard_command", "goGreen", label="go green fast", routes=[route], provenance={"source": "t"})])
-    c.put("f", [base.entry("feature", "manual/p0001/1", label="purple lantern", no_route_reason="why", workaround="by hand", provenance={"source": "t"})])
+    c.put(
+        "f",
+        [base.entry("feature", "manual/p0001/1", label="purple lantern", no_route_reason="why", workaround="by hand", provenance={"source": "t"})],
+    )
     c.put("n", [base.entry("setting_key", "hidden", label="purple lantern", provenance={"source": "t"})])
     c.close()
     assert catalog.catalog_entries(tmp_path, "b" * 64) == [] and catalog.catalog_entries(tmp_path, "") == []  # another Resolve, or none
@@ -234,7 +245,9 @@ def test_menu_items_and_private_names() -> None:
     assert report.problems(made) == [] and "Secret client" not in str(made)
     by = {e["id"].split(":", 1)[1]: e for e in made}
     assert set(by) == {"File > New Project", "Mark > Add > Red", "DaVinci Resolve > Quit DaVinci Resolve"}
-    assert [r["executor"] for r in by["File > New Project"]["routes"]] == ["keyboard_command", "menu"] and by["File > New Project"]["page"] == ["edit"]
+    assert [r["executor"] for r in by["File > New Project"]["routes"]] == ["keyboard_command", "menu"] and by["File > New Project"]["page"] == [
+        "edit"
+    ]
     assert [r["executor"] for r in by["Mark > Add > Red"]["routes"]] == ["menu"] and by["Mark > Add > Red"]["pitfalls"]
     assert "never chooses" in by["DaVinci Resolve > Quit DaVinci Resolve"]["no_route_reason"]
 

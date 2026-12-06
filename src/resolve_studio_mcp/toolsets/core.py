@@ -52,7 +52,12 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
             "project_may_be_changed": bool(name) and cfg.project_allowed(name) and not cfg.readonly,
         }
 
-    out: dict[str, Any] = {"rules": list(RULES), "start_here": list(START), "server": f"resolve-studio-mcp {__version__}", "python": sys.version.split()[0]}
+    out: dict[str, Any] = {
+        "rules": list(RULES),
+        "start_here": list(START),
+        "server": f"resolve-studio-mcp {__version__}",
+        "python": sys.version.split()[0],
+    }
     out["app"] = a.client["key"]
     try:
         out["resolve"] = await a.run(look, timeout=10)
@@ -138,7 +143,11 @@ async def capabilities(
         from .. import live_reach
 
         for row in out["results"]:
-            name = (row.get("tool") or (row.get("id", "")[5:] if str(row.get("id", "")).startswith("tool:") else None)) if isinstance(row, dict) else None
+            name = (
+                (row.get("tool") or (row.get("id", "")[5:] if str(row.get("id", "")).startswith("tool:") else None))
+                if isinstance(row, dict)
+                else None
+            )
             seen = live_reach.live(name)
             if seen:
                 row["coverage"] = seen  # the coverage matrix of 0.4.1: reached with proof, ui_only, person_only, broken or not_tested
@@ -150,7 +159,9 @@ async def capabilities(
     if hits:
         out["more"] = "guide(topic='<id>') opens the help page."
     if motion_intent.wants_motion(query):
-        out["for_motion"] = "For motion use animate (ready motions), set_keys (your own keys with easing) or fusion_build (a graph); look with preview_animation. A fixed value of set_item never moves."
+        out["for_motion"] = (
+            "For motion use animate (ready motions), set_keys (your own keys with easing) or fusion_build (a graph); look with preview_animation. A fixed value of set_item never moves."
+        )
     return out
 
 

@@ -47,7 +47,14 @@ def live(entries: list[dict[str, Any]]) -> str:
 
 def failed(entries: list[dict[str, Any]]) -> list[str]:
     rows = sorted((e for e in entries if e["status"].get("live_result") == "failed"), key=lambda e: e["id"])
-    return ["", "## Failed live", "", "| Entry | Why |", "|---|---|", *(f"| {e['id']} | {e['status'].get('live_note', '').replace('|', '/')} |" for e in rows)]
+    return [
+        "",
+        "## Failed live",
+        "",
+        "| Entry | Why |",
+        "|---|---|",
+        *(f"| {e['id']} | {e['status'].get('live_note', '').replace('|', '/')} |" for e in rows),
+    ]
 
 
 def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
@@ -68,7 +75,16 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
         lines.append(f"| {k} | {len(own)} | {routed} | {len(own) - routed} | {live(own)} |")
     total, routed = len(entries), sum(bool(e["routes"]) for e in entries)
     lines.append(f"| **All** | **{total}** | **{routed}** | **{total - routed}** | {live(entries)} |")
-    lines += ["", "A route means: there is a way to ask for it. It does not mean that it was tried.", "Verified: tried and read back. Called: Resolve took the call, its effect was not looked at. A keyboard command counts if a key can be given to it; keys were not pressed.", "", "## Best route", "", "| Route | Entries |", "|---|---|"]
+    lines += [
+        "",
+        "A route means: there is a way to ask for it. It does not mean that it was tried.",
+        "Verified: tried and read back. Called: Resolve took the call, its effect was not looked at. A keyboard command counts if a key can be given to it; keys were not pressed.",
+        "",
+        "## Best route",
+        "",
+        "| Route | Entries |",
+        "|---|---|",
+    ]
     lines += [f"| {via} | {n} |" for via, n in sorted(Counter(best(e) for e in entries).items(), key=lambda x: -x[1])]
     lines += failed(entries)
     missing = {k: v for k, v in NOT_READ_YET.items() if k not in kinds}
@@ -84,9 +100,20 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
         lines += ["Instead: ask the user to choose it in the menu. The names are in the local catalog."]
     pages = [e for e in without if "/p" in e["id"]]
     if pages:
-        lines += ["", "### Headings of the manual without a route", "", f"{len(pages)} headings. They were matched by chapter, by hand, not one by one, so they do not count as a route. Headings that are the exact name of a tool or effect have one."]
+        lines += [
+            "",
+            "### Headings of the manual without a route",
+            "",
+            f"{len(pages)} headings. They were matched by chapter, by hand, not one by one, so they do not count as a route. Headings that are the exact name of a tool or effect have one.",
+        ]
         area = Counter(e["provenance"].get("can", "") for e in pages)
-        names = {"yes": "a tool covers the chapter", "partly": "a tool covers a part of the chapter", "no": "not by script", "info": "explanation only, nothing to run", "": "not matched"}
+        names = {
+            "yes": "a tool covers the chapter",
+            "partly": "a tool covers a part of the chapter",
+            "no": "not by script",
+            "info": "explanation only, nothing to run",
+            "": "not matched",
+        }
         lines += ["", "| Chapter | Headings |", "|---|---|", *[f"| {v} | {area[k]} |" for k, v in names.items() if area[k]], ""]
         lines += ["Instead: do it by hand, on the named page of the manual (p0053/2 is the second heading on page 53).", ""]
         lines += [", ".join(e["id"].split("/", 1)[1] for e in pages)]

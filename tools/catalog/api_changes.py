@@ -107,7 +107,11 @@ def main(target: str) -> int:
     total, used_n = len(rows), sum(bool(r[5]) for r in rows)
     out += ["", f"{total} methods; {used_n} used by this server, {total - used_n} not yet.", ""]
     if missing:
-        out.append("Changelog lines with no method name found in the .pyi (settings keys, notes or fixes): " + ", ".join(f"{v} line {k}" for v, k in missing) + ".")
+        out.append(
+            "Changelog lines with no method name found in the .pyi (settings keys, notes or fixes): "
+            + ", ".join(f"{v} line {k}" for v, k in missing)
+            + "."
+        )
         out += [
             "These are notes (Python 2 dropped, the Fusion reference files, overloaded signatures), whole classes described in words (Photo Album,",
             "Photo Album Item: their methods are in docs/API_COVERAGE.md), option keys (exportFrameOptions, AutoCaptionSettings, applyType,",

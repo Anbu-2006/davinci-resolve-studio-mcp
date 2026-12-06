@@ -117,7 +117,9 @@ def edges_in_words(plan: dict[str, Any], transcripts: dict[str, dict[str, Any]],
             t = frame / rate
             for w in words_of(transcripts[c["source"]]):
                 if w["start"] + slack < t < w["end"] - slack:
-                    out.append({"clip": c["id"], "edge": edge, "word": w["word"], "second": round(t, 3), "word_start": w["start"], "word_end": w["end"]})
+                    out.append(
+                        {"clip": c["id"], "edge": edge, "word": w["word"], "second": round(t, 3), "word_start": w["start"], "word_end": w["end"]}
+                    )
                     break
     return out
 
@@ -221,7 +223,12 @@ def fits(plan: dict[str, Any], brief: dict[str, Any], transcripts: dict[str, dic
         out.append(Problem("length", f"The plan has {seconds:.2f} s; the brief wants {brief['target_seconds']} s (+-{brief['tolerance_seconds']})."))
     first, t = brief["deliverables"][0], plan["target"]
     if not any((d["width"], d["height"]) == (t["width"], t["height"]) and abs(d["fps"] - t["fps"]) < 0.01 for d in brief["deliverables"]):
-        out.append(Problem("target", f"{t['width']}x{t['height']} at {t['fps']} fps is none of the deliverables ({first['width']}x{first['height']} at {first['fps']})."))
+        out.append(
+            Problem(
+                "target",
+                f"{t['width']}x{t['height']} at {t['fps']} fps is none of the deliverables ({first['width']}x{first['height']} at {first['fps']}).",
+            )
+        )
     if plan["meta"]["video_type"] != brief["video_type"]:
         out.append(Problem("meta/video_type", f"The brief says {brief['video_type']}.", "warning"))
     for a, b in holes(spans(plan), editplan.total_length(plan)):
@@ -239,7 +246,11 @@ def fits(plan: dict[str, Any], brief: dict[str, Any], transcripts: dict[str, dic
             if " ".join(plain(phrase)) in said:
                 out.append(Problem("must_cut", f"'{phrase}' is still in the plan."))
         for e in edges_in_words(plan, transcripts):
-            out.append(Problem(f"clips/{e['clip']}", f"The {e['edge']} cuts the word '{e['word']}' at {e['second']} s.", fix="Use snap=true, or move the edge."))
+            out.append(
+                Problem(
+                    f"clips/{e['clip']}", f"The {e['edge']} cuts the word '{e['word']}' at {e['second']} s.", fix="Use snap=true, or move the edge."
+                )
+            )
     elif brief["must_keep"] or brief["must_cut"]:
         out.append(Problem("must_keep", "Without a transcript nobody can check must_keep and must_cut.", "warning"))
     return out

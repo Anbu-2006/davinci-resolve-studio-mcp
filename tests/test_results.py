@@ -18,7 +18,16 @@ import results  # noqa: E402
 
 
 def entry(entry_id: str, **status: Any) -> dict[str, Any]:
-    return {"id": entry_id, "kind": entry_id.split(":")[0], "label": "x", "routes": [], "no_route_reason": "r", "workaround": "w", "provenance": {"source": "s"}, "status": status}
+    return {
+        "id": entry_id,
+        "kind": entry_id.split(":")[0],
+        "label": "x",
+        "routes": [],
+        "no_route_reason": "r",
+        "workaround": "w",
+        "provenance": {"source": "s"},
+        "status": status,
+    }
 
 
 def test_results_come_from_records_only(tmp_path: Path) -> None:
@@ -28,7 +37,13 @@ def test_results_come_from_records_only(tmp_path: Path) -> None:
     found = results.from_sweep(f)
     entries = [entry(f"effect:{x}", live_result="verified", tested_on="2020-01-01") for x in "abcde"]
     assert results.apply(entries, found, "21.2") == 4
-    assert [e["status"]["live_result"] for e in entries] == ["verified", "failed", "failed", "skipped", "untested"]  # started and never finished = failed
+    assert [e["status"]["live_result"] for e in entries] == [
+        "verified",
+        "failed",
+        "failed",
+        "skipped",
+        "untested",
+    ]  # started and never finished = failed
     assert "tested_on" not in entries[4]["status"]  # an old claim without a record is gone
     assert not [p for p in report.problems(entries) if "without a record" in p]
     assert [p for p in report.problems([entry("effect:x", live_result="verified")]) if "without a record" in p]
@@ -57,7 +72,11 @@ def test_the_readme_table_is_the_one_from_the_reports() -> None:
 def test_the_numbers_in_the_coverage_add_up() -> None:
     import re
 
-    rows = re.findall(r"^\| \**(\w+)\** \| \**(\d+)\** \| \**(\d+)\** \| \**(\d+)\** \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8"), re.M)
+    rows = re.findall(
+        r"^\| \**(\w+)\** \| \**(\d+)\** \| \**(\d+)\** \| \**(\d+)\** \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$",
+        (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8"),
+        re.M,
+    )
     assert len(rows) > 10
     for name, total, routed, without, *live in rows:
         assert int(total) == int(routed) + int(without) == sum(map(int, live)), name
@@ -67,7 +86,11 @@ def test_the_numbers_in_the_coverage_add_up() -> None:
 def test_these_families_were_really_tried(name: str) -> None:
     import re
 
-    m = re.search(rf"^\| {name} \| (\d+) \| \d+ \| \d+ \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8"), re.M)
+    m = re.search(
+        rf"^\| {name} \| (\d+) \| \d+ \| \d+ \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$",
+        (ROOT / "docs/COVERAGE.md").read_text(encoding="utf-8"),
+        re.M,
+    )
     assert m and int(m[2]) > 0 and int(m[6]) == 0  # nothing of it is untested
 
 
@@ -85,4 +108,6 @@ def test_the_thirty_jobs_are_there_and_their_report_is_not_private() -> None:
     import live_tasks
 
     assert len(live_tasks.TASKS) == 30 and len({w for _, w, _ in live_tasks.TASKS}) == 30
-    assert "Anbu" not in live_tasks.report([], "x") and "~" in live_tasks.report([{"n": 1, "area": "a", "wish": "w", "result": "FAIL", "safe": True, "calls": 1, "errors": 0, "seconds": 1, "why": str(Path.home())}], "x")
+    assert "Anbu" not in live_tasks.report([], "x") and "~" in live_tasks.report(
+        [{"n": 1, "area": "a", "wish": "w", "result": "FAIL", "safe": True, "calls": 1, "errors": 0, "seconds": 1, "why": str(Path.home())}], "x"
+    )

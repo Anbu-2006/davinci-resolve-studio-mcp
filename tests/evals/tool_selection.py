@@ -122,7 +122,9 @@ class OpenRouter:
 
 
 def openai_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{"type": "function", "function": {"name": t["name"], "description": t["description"][:4000], "parameters": t["input_schema"]}} for t in tools]
+    return [
+        {"type": "function", "function": {"name": t["name"], "description": t["description"][:4000], "parameters": t["input_schema"]}} for t in tools
+    ]
 
 
 def ask_openrouter(client: OpenRouter, box: Any, tools: list[dict[str, Any]], system: str, question: str, turns: int = 8) -> dict[str, Any]:
@@ -134,8 +136,14 @@ def ask_openrouter(client: OpenRouter, box: Any, tools: list[dict[str, Any]], sy
     usage = {"in": 0, "out": 0, "read": 0, "write": 0, "dollars": 0.0}
     stop = ""
     for _ in range(turns):
-        body = {"model": client.model, "messages": messages, "tools": openai_tools(tools), "tool_choice": "auto", "max_tokens": 1000,
-                "usage": {"include": True}}
+        body = {
+            "model": client.model,
+            "messages": messages,
+            "tools": openai_tools(tools),
+            "tool_choice": "auto",
+            "max_tokens": 1000,
+            "usage": {"include": True},
+        }
         r = client.post(body)
         if "choices" not in r or r.get("error"):  # an error can come inside a normal answer
             raise SystemExit(f"OpenRouter answer without choices: {str(r)[:500]}")
@@ -174,7 +182,11 @@ def judge(calls: list[dict[str, Any]], wanted: set[str]) -> dict[str, bool]:
     chosen = [c["tool"] for c in calls if c["tool"] not in LOOK]
     # a question about the server itself is answered by one of the looking tools
     right = any(t in wanted for t in chosen) or (not chosen and any(c["tool"] in wanted for c in calls))
-    return {"wrong_tool": not right, "invalid_params": any(c["code"] == "BAD_ARGUMENTS" for c in calls), "did_not_search": not any(c["tool"] in SEARCH for c in calls)}
+    return {
+        "wrong_tool": not right,
+        "invalid_params": any(c["code"] == "BAD_ARGUMENTS" for c in calls),
+        "did_not_search": not any(c["tool"] in SEARCH for c in calls),
+    }
 
 
 def cost(rows: list[dict[str, Any]]) -> float:
@@ -209,7 +221,15 @@ def run(client: Any, part: str, limit: int, most: float) -> dict[str, Any]:
     n = max(1, len(rows))
     rates = {k: round(sum(r[k] for r in rows) / n, 3) for k in ("wrong_tool", "invalid_params", "did_not_search")}
     rates["calls_per_task"] = round(sum(len(r["calls"]) for r in rows) / n, 2)
-    return {"on": time.strftime("%Y-%m-%d"), "model": getattr(client, "model", MODEL), "part": part, "n": len(rows), **rates, "dollars": round(cost(rows), 2), "failing": [r for r in rows if r["wrong_tool"] or r["invalid_params"]]}
+    return {
+        "on": time.strftime("%Y-%m-%d"),
+        "model": getattr(client, "model", MODEL),
+        "part": part,
+        "n": len(rows),
+        **rates,
+        "dollars": round(cost(rows), 2),
+        "failing": [r for r in rows if r["wrong_tool"] or r["invalid_params"]],
+    }
 
 
 def main() -> int:

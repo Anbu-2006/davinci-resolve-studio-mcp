@@ -30,27 +30,61 @@ LICENSES: dict[str, dict[str, Any]] = {
     "own": {"commercial": True, "credit": False},
     "client": {"commercial": True, "credit": False},
     # a file the user has but holds no rights to (a commercial film song for a private test): never for publishing
-    "unlicensed": {"commercial": False, "credit": True, "restrictions": ["rights_not_held"],
-                   "warning": "Rights are not held: a private test only. Do not post it; platforms mute or block such music."},
-    "licensed": {"commercial": True, "credit": False, "proof": True, "warning": "Keep the invoice or licence text: it may limit platforms, time or countries."},
+    "unlicensed": {
+        "commercial": False,
+        "credit": True,
+        "restrictions": ["rights_not_held"],
+        "warning": "Rights are not held: a private test only. Do not post it; platforms mute or block such music.",
+    },
+    "licensed": {
+        "commercial": True,
+        "credit": False,
+        "proof": True,
+        "warning": "Keep the invoice or licence text: it may limit platforms, time or countries.",
+    },
     "permission": {"commercial": True, "credit": True, "proof": True, "warning": "Keep the written permission."},
     "cc0": {"commercial": True, "credit": False, "url": "https://creativecommons.org/publicdomain/zero/1.0/"},
     "public-domain": {"commercial": True, "credit": False},
     "cc-by": {"commercial": True, "credit": True, "url": "https://creativecommons.org/licenses/by/4.0/"},
-    "cc-by-sa": {"commercial": True, "credit": True, "share_alike": True, "url": "https://creativecommons.org/licenses/by-sa/4.0/",
-                 "warning": "Share-alike: your video may have to carry the same licence."},  # fmt: skip
+    "cc-by-sa": {
+        "commercial": True,
+        "credit": True,
+        "share_alike": True,
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "warning": "Share-alike: your video may have to carry the same licence.",
+    },  # fmt: skip
     "cc-by-nc": {"commercial": False, "credit": True, "url": "https://creativecommons.org/licenses/by-nc/4.0/"},
-    "pexels": {"commercial": True, "credit": False, "restrictions": ["no_standalone_resale", "no_trademark"], "url": "https://www.pexels.com/license/",
-               "warning": "Do not sell it unchanged, and do not suggest that people or brands in it support you."},  # fmt: skip
-    "pixabay": {"commercial": True, "credit": False, "restrictions": ["no_standalone_resale", "no_trademark"], "url": "https://pixabay.com/service/license-summary/",
-                "warning": "Do not sell it unchanged. People, brands and music in it may need extra permission."},  # fmt: skip
-    "unsplash": {"commercial": True, "credit": True, "restrictions": ["no_standalone_resale"], "url": "https://unsplash.com/license",
-                 "warning": "Do not sell it unchanged or use it to build a similar photo service."},  # fmt: skip
+    "pexels": {
+        "commercial": True,
+        "credit": False,
+        "restrictions": ["no_standalone_resale", "no_trademark"],
+        "url": "https://www.pexels.com/license/",
+        "warning": "Do not sell it unchanged, and do not suggest that people or brands in it support you.",
+    },  # fmt: skip
+    "pixabay": {
+        "commercial": True,
+        "credit": False,
+        "restrictions": ["no_standalone_resale", "no_trademark"],
+        "url": "https://pixabay.com/service/license-summary/",
+        "warning": "Do not sell it unchanged. People, brands and music in it may need extra permission.",
+    },  # fmt: skip
+    "unsplash": {
+        "commercial": True,
+        "credit": True,
+        "restrictions": ["no_standalone_resale"],
+        "url": "https://unsplash.com/license",
+        "warning": "Do not sell it unchanged or use it to build a similar photo service.",
+    },  # fmt: skip
     # Coverr's licence (last updated 4 Nov 2026, read 2026-12-04) has a part on the API: every API tier may be used commercially, also in
     # video editors; free (Demo) keys must credit Coverr; a download ping is a condition; nothing may train AI. An older, undated line of the
     # API docs still says the free access is not for commercial use: the newer, dated licence is followed, and the clip keeps a credit.
-    "coverr": {"commercial": True, "credit": True, "restrictions": ["no_standalone_resale", "no_ai_training"], "url": "https://coverr.co/license",
-               "warning": "Credit Coverr (needed with a free key). Do not sell the clip unchanged, and never use it to train or test AI. AI-made Coverr clips are marked."},  # fmt: skip
+    "coverr": {
+        "commercial": True,
+        "credit": True,
+        "restrictions": ["no_standalone_resale", "no_ai_training"],
+        "url": "https://coverr.co/license",
+        "warning": "Credit Coverr (needed with a free key). Do not sell the clip unchanged, and never use it to train or test AI. AI-made Coverr clips are marked.",
+    },  # fmt: skip
     "ofl": {"commercial": True, "credit": False, "restrictions": ["no_standalone_resale"], "url": "https://openfontlicense.org/"},
     "apache-2.0": {"commercial": True, "credit": False, "url": "https://www.apache.org/licenses/LICENSE-2.0"},
     "ufl": {"commercial": True, "credit": False, "url": "https://ubuntu.com/legal/font-licence"},
@@ -61,20 +95,70 @@ NONCOMMERCIAL = {k for k, v in LICENSES.items() if v["commercial"] is False}
 # Models of the optional generators. "check": the user must say yes first (why says what to check).
 MODELS: dict[str, dict[str, Any]] = {
     "resolve-speech": {"kind": "speech", "license": "DaVinci Resolve Studio licence", "commercial": True, "name": "Resolve AI Speech Generator"},
-    "kokoro": {"kind": "speech", "license": "Apache-2.0", "commercial": True, "name": "Kokoro-82M", "url": "https://huggingface.co/hexgrad/Kokoro-82M"},
-    "flux-schnell": {"kind": "image", "license": "Apache-2.0", "commercial": True, "name": "FLUX.1 [schnell]", "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell"},
-    "flux-dev": {"kind": "image", "license": "FLUX.1 [dev] Non-Commercial License", "commercial": False, "name": "FLUX.1 [dev]",
-                 "why": "Its weights are for non-commercial use: never for production."},  # fmt: skip
-    "sd-3.5": {"kind": "image", "license": "Stability AI Community License", "commercial": "check", "name": "Stable Diffusion 3.5",
-               "why": "Free only for people and companies with less than 1 million US dollars revenue a year: the user must confirm this."},  # fmt: skip
-    "wan-2.2": {"kind": "video", "license": "Apache-2.0", "commercial": True, "name": "Wan 2.2", "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B"},
-    "hunyuan-video": {"kind": "video", "license": "Tencent Hunyuan Community License", "commercial": "check", "name": "HunyuanVideo",
-                      "not_in": ["EU", "UK", "KR"], "why": "The licence does not apply in the EU, the UK and South Korea."},  # fmt: skip
-    "ace-step": {"kind": "music", "license": "Apache-2.0 (code)", "commercial": "check", "name": "ACE-Step",
-                 "why": "Read the licence of the weights you downloaded before a paid job; the code licence does not cover them."},  # fmt: skip
-    "musicgen": {"kind": "music", "license": "CC-BY-NC-4.0 (weights)", "commercial": False, "name": "MusicGen", "why": "The weights are non-commercial."},
-    "piper-lessac": {"kind": "speech", "license": "lessac data set terms", "commercial": False, "name": "Piper voices made from lessac",
-                     "why": "The lessac recordings are not licensed for commercial use."},  # fmt: skip
+    "kokoro": {
+        "kind": "speech",
+        "license": "Apache-2.0",
+        "commercial": True,
+        "name": "Kokoro-82M",
+        "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+    },
+    "flux-schnell": {
+        "kind": "image",
+        "license": "Apache-2.0",
+        "commercial": True,
+        "name": "FLUX.1 [schnell]",
+        "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+    },
+    "flux-dev": {
+        "kind": "image",
+        "license": "FLUX.1 [dev] Non-Commercial License",
+        "commercial": False,
+        "name": "FLUX.1 [dev]",
+        "why": "Its weights are for non-commercial use: never for production.",
+    },  # fmt: skip
+    "sd-3.5": {
+        "kind": "image",
+        "license": "Stability AI Community License",
+        "commercial": "check",
+        "name": "Stable Diffusion 3.5",
+        "why": "Free only for people and companies with less than 1 million US dollars revenue a year: the user must confirm this.",
+    },  # fmt: skip
+    "wan-2.2": {
+        "kind": "video",
+        "license": "Apache-2.0",
+        "commercial": True,
+        "name": "Wan 2.2",
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+    },
+    "hunyuan-video": {
+        "kind": "video",
+        "license": "Tencent Hunyuan Community License",
+        "commercial": "check",
+        "name": "HunyuanVideo",
+        "not_in": ["EU", "UK", "KR"],
+        "why": "The licence does not apply in the EU, the UK and South Korea.",
+    },  # fmt: skip
+    "ace-step": {
+        "kind": "music",
+        "license": "Apache-2.0 (code)",
+        "commercial": "check",
+        "name": "ACE-Step",
+        "why": "Read the licence of the weights you downloaded before a paid job; the code licence does not cover them.",
+    },  # fmt: skip
+    "musicgen": {
+        "kind": "music",
+        "license": "CC-BY-NC-4.0 (weights)",
+        "commercial": False,
+        "name": "MusicGen",
+        "why": "The weights are non-commercial.",
+    },
+    "piper-lessac": {
+        "kind": "speech",
+        "license": "lessac data set terms",
+        "commercial": False,
+        "name": "Piper voices made from lessac",
+        "why": "The lessac recordings are not licensed for commercial use.",
+    },  # fmt: skip
     # Resolve 21.2.0.6 imports a Lottie .json as a "Geometry" clip without frames (measured), so it is rendered to ProRes 4444 first.
     "lottie": {"kind": "motion", "license": "the licence of the .json file", "commercial": True, "name": "Lottie animation"},
 }
@@ -87,7 +171,19 @@ PHOTO = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".exr", ".dpx"}
 
 def kind_of(path: Path) -> str:
     s = path.suffix.lower()
-    return "video" if s in VIDEO else "audio" if s in AUDIO else "photo" if s in PHOTO else "font" if s in (".ttf", ".otf") else "lut" if s in (".cube", ".dctl") else "other"
+    return (
+        "video"
+        if s in VIDEO
+        else "audio"
+        if s in AUDIO
+        else "photo"
+        if s in PHOTO
+        else "font"
+        if s in (".ttf", ".otf")
+        else "lut"
+        if s in (".cube", ".dctl")
+        else "other"
+    )
 
 
 def rule(kind: str) -> dict[str, Any]:
@@ -195,8 +291,15 @@ class Ledger:
             kind = r.get("license") or "own"
             assets.append(
                 self.record(
-                    file=r.get("file", ""), license=kind, source_url=r.get("source_url", ""), author=r.get("author", ""), attribution=r.get("attribution", ""),
-                    sha256=r.get("sha256", ""), retrieved_at=r.get("added", ""), title=r.get("title", ""), migrated_from=1,
+                    file=r.get("file", ""),
+                    license=kind,
+                    source_url=r.get("source_url", ""),
+                    author=r.get("author", ""),
+                    attribution=r.get("attribution", ""),
+                    sha256=r.get("sha256", ""),
+                    retrieved_at=r.get("added", ""),
+                    title=r.get("title", ""),
+                    migrated_from=1,
                 )  # fmt: skip
             )
         data = {"version": 2, "assets": assets, "projects": {}}
@@ -338,7 +441,9 @@ def report_text(records: list[dict[str, Any]], project_use: str) -> str:
             "| Asset | File | Licence | Commercial | Credit | Verdict | Why |", "|---|---|---|---|---|---|---|"]  # fmt: skip
     for r in records:
         v = judge(r, project_use)
-        rows.append(f"| {r['asset_id']} | {Path(r.get('file') or '').name} | {r.get('license')} | {r.get('commercial_use')} | {r.get('credit_needed')} | {v.level} | {'; '.join(v.reasons)} |")
+        rows.append(
+            f"| {r['asset_id']} | {Path(r.get('file') or '').name} | {r.get('license')} | {r.get('commercial_use')} | {r.get('credit_needed')} | {v.level} | {'; '.join(v.reasons)} |"
+        )
     if any(r.get("ai") for r in records):
         rows += ["", "Some assets were made with AI. YouTube, TikTok, Instagram and others ask you to mark realistic AI content when you upload."]
     return "\n".join(rows) + "\n"
@@ -475,7 +580,9 @@ class Web:
             with request.build_opener(SameHosts(hosts)).open(req, timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
         except OSError as exc:
-            raise ResolveError("CALL_FAILED", f"{parse.urlsplit(url).hostname} answered: {getattr(exc, 'code', exc)}", "Check the code and try again.") from None
+            raise ResolveError(
+                "CALL_FAILED", f"{parse.urlsplit(url).hostname} answered: {getattr(exc, 'code', exc)}", "Check the code and try again."
+            ) from None
 
     def ping(self, url: str, hosts: tuple[str, ...], headers: dict[str, str]) -> bool:
         """PATCH without a body (Coverr counts a real download this way). True if the server said yes."""
@@ -511,12 +618,28 @@ class Provider:
 
 
 PROVIDERS: dict[str, Provider] = {
-    "pexels": Provider("pexels", ("video", "photo"), ("pexels.com", "api.pexels.com", "images.pexels.com", "videos.pexels.com", "player.vimeo.com", "vimeo.com"),
-                       "pexels", "https://www.pexels.com/api/"),  # fmt: skip
-    "pixabay": Provider("pixabay", ("video", "photo"), ("pixabay.com", "cdn.pixabay.com", "i.vimeocdn.com"), "pixabay", "https://pixabay.com/api/docs/"),
+    "pexels": Provider(
+        "pexels",
+        ("video", "photo"),
+        ("pexels.com", "api.pexels.com", "images.pexels.com", "videos.pexels.com", "player.vimeo.com", "vimeo.com"),
+        "pexels",
+        "https://www.pexels.com/api/",
+    ),  # fmt: skip
+    "pixabay": Provider(
+        "pixabay", ("video", "photo"), ("pixabay.com", "cdn.pixabay.com", "i.vimeocdn.com"), "pixabay", "https://pixabay.com/api/docs/"
+    ),
     "freesound": Provider("freesound", ("audio",), ("freesound.org", "cdn.freesound.org"), "", "https://freesound.org/apiv2/apply/"),
-    "coverr": Provider("coverr", ("video",), ("api.coverr.co", "storage.coverr.co", "coverr.co", "cdn.coverr.co"), "coverr", "https://coverr.co/developers"),
-    "unsplash": Provider("unsplash", ("photo",), ("api.unsplash.com", "images.unsplash.com", "unsplash.com"), "unsplash", "https://unsplash.com/developers", opt_in=True),
+    "coverr": Provider(
+        "coverr", ("video",), ("api.coverr.co", "storage.coverr.co", "coverr.co", "cdn.coverr.co"), "coverr", "https://coverr.co/developers"
+    ),
+    "unsplash": Provider(
+        "unsplash",
+        ("photo",),
+        ("api.unsplash.com", "images.unsplash.com", "unsplash.com"),
+        "unsplash",
+        "https://unsplash.com/developers",
+        opt_in=True,
+    ),
 }
 
 
@@ -531,7 +654,9 @@ def key_of(provider: str) -> str:
     return key
 
 
-def search(config: Config, provider: str, kind: str, query: str, page: int = 1, orientation: str = "", web: Web | None = None) -> list[dict[str, Any]]:
+def search(
+    config: Config, provider: str, kind: str, query: str, page: int = 1, orientation: str = "", web: Web | None = None
+) -> list[dict[str, Any]]:
     """Normalised hits of one provider. Answers are kept for 24 hours (Pixabay asks for this; it also saves requests)."""
     p = PROVIDERS[provider]
     need(kind in p.kinds, "BAD_ARGUMENTS", f"{provider} has no {kind}.", f"It has: {', '.join(p.kinds)}.")
@@ -550,7 +675,9 @@ def search(config: Config, provider: str, kind: str, query: str, page: int = 1, 
     return [h for h in (shape(provider, kind, x) for x in pick(data)) if h]
 
 
-def request_for(provider: str, kind: str, query: str, page: int, orientation: str, key: str) -> tuple[str, dict[str, str], Callable[[Any], list[Any]]]:
+def request_for(
+    provider: str, kind: str, query: str, page: int, orientation: str, key: str
+) -> tuple[str, dict[str, str], Callable[[Any], list[Any]]]:
     q = query[:100]
     if provider == "pexels":
         o = {"landscape": "landscape", "portrait": "portrait", "square": "square"}.get(orientation, "")
@@ -599,7 +726,9 @@ def shape(provider: str, kind: str, h: dict[str, Any]) -> dict[str, Any] | None:
         small = next((v[k] for k in ("small", "tiny", "medium") if (v.get(k) or {}).get("url")), best)
         if not best:
             return None
-        thumb = (v.get("medium") or {}).get("thumbnail") or (f"https://i.vimeocdn.com/video/{h['picture_id']}_295x166.jpg" if h.get("picture_id") else "")
+        thumb = (v.get("medium") or {}).get("thumbnail") or (
+            f"https://i.vimeocdn.com/video/{h['picture_id']}_295x166.jpg" if h.get("picture_id") else ""
+        )
         return {**base, "id": f"pixabay:video:{h['id']}", "provider_asset_id": str(h["id"]), "title": h.get("tags", ""), "author": h.get("user", ""),
                 "author_url": f"https://pixabay.com/users/{h.get('user', '')}-{h.get('user_id', '')}/", "page": h.get("pageURL", ""), "thumb": thumb,
                 "preview": (small or best)["url"], "original": best["url"], "width": best.get("width"), "height": best.get("height"), "seconds": h.get("duration"), "license": "pixabay"}  # fmt: skip
@@ -657,7 +786,12 @@ class FreesoundLogin:
     @staticmethod
     def client() -> tuple[str, str]:
         cid = os.environ.get(f"{PREFIX}FREESOUND_CLIENT_ID", "")
-        need(cid, "DEPENDENCY_MISSING", "There is no Freesound client id.", f"Make an API credential at https://freesound.org/apiv2/apply/ and set {PREFIX}FREESOUND_CLIENT_ID.")
+        need(
+            cid,
+            "DEPENDENCY_MISSING",
+            "There is no Freesound client id.",
+            f"Make an API credential at https://freesound.org/apiv2/apply/ and set {PREFIX}FREESOUND_CLIENT_ID.",
+        )
         return cid, key_of("freesound")  # Freesound's client secret is the API key
 
     def start(self) -> str:
@@ -667,11 +801,20 @@ class FreesoundLogin:
     def finish(self, code: str) -> dict[str, Any]:
         cid, secret = self.client()
         Limits(self.config).take("freesound")
-        got = self.web.post_form(FREESOUND_TOKEN, PROVIDERS["freesound"].hosts, {"client_id": cid, "client_secret": secret, "grant_type": "authorization_code", "code": code.strip()})
+        got = self.web.post_form(
+            FREESOUND_TOKEN,
+            PROVIDERS["freesound"].hosts,
+            {"client_id": cid, "client_secret": secret, "grant_type": "authorization_code", "code": code.strip()},
+        )
         return self._keep(got)
 
     def _keep(self, got: dict[str, Any]) -> dict[str, Any]:
-        need(got.get("access_token") and got.get("refresh_token"), "CALL_FAILED", "Freesound gave no token.", "Start the login again; a code works only once.")
+        need(
+            got.get("access_token") and got.get("refresh_token"),
+            "CALL_FAILED",
+            "Freesound gave no token.",
+            "Start the login again; a code works only once.",
+        )
         self.secrets.put("freesound_refresh", got["refresh_token"])
         FreesoundLogin.access = {"token": got["access_token"], "until": time.time() + float(got.get("expires_in", 86400)) - 60}
         return {"logged_in": True, "valid_hours": round(float(got.get("expires_in", 86400)) / 3600, 1)}
@@ -680,10 +823,21 @@ class FreesoundLogin:
         if FreesoundLogin.access.get("until", 0) > time.time():
             return str(FreesoundLogin.access["token"])
         refresh = self.secrets.get("freesound_refresh")
-        need(refresh, "NOT_APPROVED", "Nobody is logged in to Freesound.", "Call asset_login provider='freesound' action='start' and let the user log in.")
+        need(
+            refresh,
+            "NOT_APPROVED",
+            "Nobody is logged in to Freesound.",
+            "Call asset_login provider='freesound' action='start' and let the user log in.",
+        )
         cid, secret = self.client()
         Limits(self.config).take("freesound")
-        self._keep(self.web.post_form(FREESOUND_TOKEN, PROVIDERS["freesound"].hosts, {"client_id": cid, "client_secret": secret, "grant_type": "refresh_token", "refresh_token": refresh}))
+        self._keep(
+            self.web.post_form(
+                FREESOUND_TOKEN,
+                PROVIDERS["freesound"].hosts,
+                {"client_id": cid, "client_secret": secret, "grant_type": "refresh_token", "refresh_token": refresh},
+            )
+        )
         return str(FreesoundLogin.access["token"])
 
     def logout(self) -> None:

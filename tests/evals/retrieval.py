@@ -54,7 +54,9 @@ def write_examples() -> None:
 
     phrases = ",\n".join(f"{dump(k)}: {dump(v)}" for k, v in sorted(d["phrases"].items()))
     asked = ",\n".join(dump([q, w]) for q, w, *_ in QUERIES["tune"])
-    path.write_text('{\n"about": ' + dump(d["about"]) + ',\n"phrases": {\n' + phrases + '\n},\n"asked": [\n' + asked + "\n]\n}\n", encoding="utf-8", newline="\n")
+    path.write_text(
+        '{\n"about": ' + dump(d["about"]) + ',\n"phrases": {\n' + phrases + '\n},\n"asked": [\n' + asked + "\n]\n}\n", encoding="utf-8", newline="\n"
+    )
 
 
 def leaks() -> list[tuple[str, str, str]]:
@@ -115,7 +117,16 @@ def main() -> int:
     if "--save" in sys.argv:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=False, cwd=HERE).stdout.strip()
         with (HERE / "history.jsonl").open("a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps({"commit": commit, "on": time.strftime("%Y-%m-%d"), **{n: {p: {k: round(v, 3) for k, v in s.items()} for p, s in d.items()} for n, d in found.items()}}) + "\n")
+            f.write(
+                json.dumps(
+                    {
+                        "commit": commit,
+                        "on": time.strftime("%Y-%m-%d"),
+                        **{n: {p: {k: round(v, 3) for k, v in s.items()} for p, s in d.items()} for n, d in found.items()},
+                    }
+                )
+                + "\n"
+            )
     return 0
 
 

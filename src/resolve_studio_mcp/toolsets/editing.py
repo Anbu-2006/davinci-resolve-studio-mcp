@@ -61,7 +61,12 @@ def cut_plan(c: Ctx, tl: Any, it: Any, frame: int) -> list[tuple[Any, Any, int, 
     need(s < frame < e, "BAD_ARGUMENTS", f"Frame {frame} is not inside the clip ({s} to {e}).")
     group = [it, *(c.api(it, "TimelineItem.GetLinkedItems") or [])]
     whole = [g for g in group if span(c, g) == (s, e)]  # a linked sound of another length cannot be cut at the same place
-    need(len(whole) == len(group), "NOT_SUPPORTED_IN_THIS_VERSION", "The linked sound has another length.", "Unlink it first, or cut with the razor key.")
+    need(
+        len(whole) == len(group),
+        "NOT_SUPPORTED_IN_THIS_VERSION",
+        "The linked sound has another length.",
+        "Unlink it first, or cut with the razor key.",
+    )
     plan = []
     for g in group:
         clip = c.api(g, "TimelineItem.GetMediaPoolItem")
@@ -272,7 +277,12 @@ def open_above(c: Ctx, tl: Any, n: int, start: int, end: int) -> int:
         for i in list(c.api(tl, "Timeline.GetItemListInTrack", "video", k) or []):
             at_frame = int(i.GetStart())
             c.api(i, "TimelineItem.SetPosition", {"trackIndex": k + 1, "startFrame": at_frame}, False)
-            need(lane(c, i) == ("video", k + 1) and int(i.GetStart()) == at_frame, "CALL_FAILED", "A clip did not move up.", "Roll back with timeline_versions.")
+            need(
+                lane(c, i) == ("video", k + 1) and int(i.GetStart()) == at_frame,
+                "CALL_FAILED",
+                "A clip did not move up.",
+                "Roll back with timeline_versions.",
+            )
     return n + 1
 
 
@@ -299,10 +309,21 @@ async def render_in_place(
         kind, n = lane(c, it)
         need(kind == "video", "BAD_ARGUMENTS", "Only video clips can be rendered in place.")
         others = [i for tt, k, i in track_items(tl) if tt == "video" and k != n and i.GetStart() < e and s < i.GetEnd() and i.GetClipEnabled()]
-        c.ask("render a clip to a new file and switch the clip off", clip=it.GetName(), frames=e - s, switched_off_meanwhile=[i.GetName() for i in others])
+        c.ask(
+            "render a clip to a new file and switch the clip off",
+            clip=it.GetName(),
+            frames=e - s,
+            switched_off_meanwhile=[i.GetName() for i in others],
+        )
         for i in others:
             c.api(i, "TimelineItem.SetClipEnabled", False)
-        return {"item": item, "start": s, "end": e, "others": [f"ti:{uid(i)}" for i in others], "name": f"{Path(it.GetName()).stem[:30]}_in_place_{time.strftime('%H%M%S')}"}
+        return {
+            "item": item,
+            "start": s,
+            "end": e,
+            "others": [f"ti:{uid(i)}" for i in others],
+            "name": f"{Path(it.GetName()).stem[:30]}_in_place_{time.strftime('%H%M%S')}",
+        }
 
     def back_on(c: Ctx, handles: list[str]) -> None:
         for h in handles:
@@ -344,7 +365,9 @@ async def render_in_place(
         back_on(c, plan["others"])
         check_ = res.get("check") or {}
         need(check_.get("status") == "verified", "CALL_FAILED", f"The render is not complete: {check_}.", "Look at the render queue.")
-        got = need(c.api(c.storage, "MediaStorage.AddItemListToMediaPool", [{"media": check_["file"]}]), "CALL_FAILED", "Resolve did not import the render.")
+        got = need(
+            c.api(c.storage, "MediaStorage.AddItemListToMediaPool", [{"media": check_["file"]}]), "CALL_FAILED", "Resolve did not import the render."
+        )
         tl = c.timeline(timeline)
         old = c.item(plan["item"])
         size = plan["end"] - plan["start"]

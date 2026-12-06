@@ -77,7 +77,20 @@ def cdl_of(path: Path) -> dict[str, Any]:
 def file_apply(
     c: Ctx,
     path: Annotated[str, Field(description="File to use: .drx, .cube, .dctl, .cdl, .cc, .setting, .comp, .drfx, or a preset file with kind")] = "",
-    kind: Literal["auto", "grade", "lut", "dctl", "cdl", "macro", "template", "comp", "render_preset", "project_settings_preset", "layout_preset", "fairlight_preset"] = "auto",
+    kind: Literal[
+        "auto",
+        "grade",
+        "lut",
+        "dctl",
+        "cdl",
+        "macro",
+        "template",
+        "comp",
+        "render_preset",
+        "project_settings_preset",
+        "layout_preset",
+        "fairlight_preset",
+    ] = "auto",
     item: Annotated[str, Field(description="Clip that gets the grade, LUT, CDL, macro or composition")] = "current",
     node: Annotated[int, Field(ge=1)] = 1,
     name: Annotated[str, Field(description="Presets: the name in Resolve; fairlight_preset needs only the name")] = "",
@@ -98,7 +111,12 @@ def file_apply(
     what = kind if kind != "auto" else KINDS.get(f.suffix.lower(), "")
     need(what, "BAD_ARGUMENTS", f"I do not know what to do with a {f.suffix} file.", "Say what it is with kind.")
     if what == "grade":
-        return {"kind": what, **color.apply_grade(c, "drx", item, path=str(f), confirm=confirm), "verify": "unverifiable", "next": "Compare with export_frame."}
+        return {
+            "kind": what,
+            **color.apply_grade(c, "drx", item, path=str(f), confirm=confirm),
+            "verify": "unverifiable",
+            "next": "Compare with export_frame.",
+        }
     if what == "cdl":
         return {"kind": what, "values": cdl_of(f), **color.set_grade(c, item, node=node, **cdl_of(f))}
     if what in ("lut", "dctl"):
@@ -128,7 +146,13 @@ def file_apply(
         if not (old | set(new)) <= now:
             c.api(it, "TimelineItem.ImportFusionComp", str(saved))
             raise ResolveError("CALL_FAILED", "The merged composition was not complete, so the old one was put back.", "Check the macro in Fusion.")
-        return {"kind": what, "added": new, "backup": str(saved), "verify": "verified", "next": "Connect it with edit_fusion op=connect, then look at a frame."}
+        return {
+            "kind": what,
+            "added": new,
+            "backup": str(saved),
+            "verify": "verified",
+            "next": "Connect it with edit_fusion op=connect, then look at a frame.",
+        }
     if what == "template":
         goal = template_folder().parent / f.name
         c.ask("copy a template bundle into your Resolve template folder", file=str(f), to=str(goal), replaces_existing_file=goal.exists())
@@ -160,7 +184,12 @@ def grade_library(
         need(name in GRADES, "NOT_FOUND", f"There is no grade '{name}'.", f"Use one of: {', '.join(GRADES)}.")
         f = folder / f"rsmcp_{name}.drx"
         need(f.is_file(), "NOT_FOUND", "The grade files are not made yet.", "Run grade_library action=build once.")
-        return {"applied": name, **color.apply_grade(c, "drx", item, path=str(f), confirm=confirm), "verify": "unverifiable", "next": "Compare with export_frame."}
+        return {
+            "applied": name,
+            **color.apply_grade(c, "drx", item, path=str(f), confirm=confirm),
+            "verify": "unverifiable",
+            "next": "Compare with export_frame.",
+        }
     tl = c.timeline(timeline)
     keep = c.api(it, "TimelineItem.GetCurrentVersion") or {}
     c.ask("make seven grade files on a clip, with a color version of its own", clip=it.GetName())

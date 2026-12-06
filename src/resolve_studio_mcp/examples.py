@@ -78,7 +78,9 @@ def names(e: Entry) -> set[str]:
     return {h["id"], f"{kind}:{h.get('name')}", f"{kind}:{h.get('tool_id')}"}
 
 
-def mix(by_words: list[tuple[float, Entry]], answers: dict[str, float], how: tuple[float, int], at: dict[str, Entry], kinds: tuple[str, ...], limit: int) -> list[tuple[float, Entry]]:
+def mix(
+    by_words: list[tuple[float, Entry]], answers: dict[str, float], how: tuple[float, int], at: dict[str, Entry], kinds: tuple[str, ...], limit: int
+) -> list[tuple[float, Entry]]:
     top = by_words[0][0] if by_words else 1.0
     points = {id(e): (p / top, e) for p, e in by_words}
     for a, p in answers.items():

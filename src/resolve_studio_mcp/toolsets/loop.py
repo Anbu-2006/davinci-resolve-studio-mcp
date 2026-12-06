@@ -59,7 +59,9 @@ async def decision(a: AsyncCtx, what: str, show: dict[str, Any]) -> tuple[str, s
         return words or "(approved in the app)", "in a window on the computer" if words == IN_WINDOW else "in the app"
     if answer == "no":
         raise ResolveError("NOT_APPROVED", f"The user did not approve: {words or 'no reason given'}.", "Change it as the user wants, and ask again.")
-    raise ResolveError("CONFIRMATION_REQUIRED", "Nobody could be asked: this app cannot ask the user, and no window could be opened on the computer with Resolve.")
+    raise ResolveError(
+        "CONFIRMATION_REQUIRED", "Nobody could be asked: this app cannot ask the user, and no window could be opened on the computer with Resolve."
+    )
 
 
 @tool("core", write=True)
@@ -68,7 +70,10 @@ async def brief(
     action: Literal["create", "validate", "show", "approve", "list", "schema"],
     job: JobArg = "",
     name: Annotated[str, Field(description="create: a short name for the job")] = "",
-    brief: Annotated[dict[str, Any] | None, Field(description="create, validate: {goal, video_type, target_seconds, sources, deliverables, ...}; see action=schema")] = None,
+    brief: Annotated[
+        dict[str, Any] | None,
+        Field(description="create, validate: {goal, video_type, target_seconds, sources, deliverables, ...}; see action=schema"),
+    ] = None,
 ) -> dict[str, Any]:
     """Start an edit with a brief: goal, length, format, loudness, what must stay or go. create checks it and makes a job folder; show it to
     the user; approve asks the user (checkpoint 1 of 3). Then edit_job does the rest."""
@@ -82,7 +87,12 @@ async def brief(
         errors = [p.to_dict() for p in problems if p.level == "error"]
         if action == "validate":
             return {"valid": not errors, "problems": [p.to_dict() for p in problems], "with_defaults": None if errors else briefs.full(brief or {})}
-        need(not errors, "BAD_ARGUMENTS", f"The brief has {len(errors)} errors. First: {errors[0]['where']}: {errors[0]['message']}" if errors else "", "Correct it; see action=schema.")
+        need(
+            not errors,
+            "BAD_ARGUMENTS",
+            f"The brief has {len(errors)} errors. First: {errors[0]['where']}: {errors[0]['message']}" if errors else "",
+            "Correct it; see action=schema.",
+        )
         full = briefs.full(brief or {})
         for n, s in enumerate(full["sources"]):  # a media pool clip: its file, so that it can be looked into
             if s.startswith("mpi:"):
@@ -91,7 +101,12 @@ async def brief(
                 except ResolveError:
                     pass  # no Resolve, or no single file: it stays a media pool clip
         made = jobstore.create(a.config, name or str(full["goal"])[:30], full)
-        return {"job": made.id, "folder": str(made.folder), "brief": made.brief, "next": "Show the brief with all its defaults to the user. Then action=approve: the server asks the user itself."}
+        return {
+            "job": made.id,
+            "folder": str(made.folder),
+            "brief": made.brief,
+            "next": "Show the brief with all its defaults to the user. Then action=approve: the server asks the user itself.",
+        }
     j = jobstore.get(a.config, job)
     if action == "show":
         return {"job": j.id, "brief": j.brief, "approved": j.approved("brief", j.brief), "approvals": j.state.get("approvals", {})}
@@ -155,7 +170,9 @@ async def job_step(a: AsyncCtx, j: Job, key: str, start: Any, wait: float) -> di
 
 def own_program(a: AsyncCtx, j: Job, spec: dict[str, Any]) -> mediatools.Job:
     file = j.write(f"analysis/spec_{jobstore.digest(spec)}.json", spec)
-    return a.rt.media.start("checks", [sys.executable, "-m", "resolve_studio_mcp.qa_run", str(file)], lambda text: dict(json.loads(text.strip().splitlines()[-1])))
+    return a.rt.media.start(
+        "checks", [sys.executable, "-m", "resolve_studio_mcp.qa_run", str(file)], lambda text: dict(json.loads(text.strip().splitlines()[-1]))
+    )
 
 
 async def analyze(a: AsyncCtx, j: Job, model: str, language: str, wait: float) -> dict[str, Any]:
@@ -214,7 +231,13 @@ async def analyze(a: AsyncCtx, j: Job, model: str, language: str, wait: float) -
             j.write(name, {k: v for k, v in out.items() if k not in ("finished", "job_id")})
             done.append(f"{path.name}: {kind}")
     j.log("analyzed", done=len(done), skipped=skipped)
-    return {"finished": True, "done": done, "not_possible": skipped, "summary": summary(j), "next": "edit_job action=shots, then write the strategy and the plan."}
+    return {
+        "finished": True,
+        "done": done,
+        "not_possible": skipped,
+        "summary": summary(j),
+        "next": "edit_job action=shots, then write the strategy and the plan.",
+    }
 
 
 def summary(j: Job) -> list[dict[str, Any]]:
@@ -260,10 +283,30 @@ async def shots(a: AsyncCtx, j: Job, notes: list[dict[str, Any]], cursor: int, l
         for x, y in zip(marks, marks[1:]):
             rows.append({"source": f"s{n + 1}", "path": str(path), "from": round(x, 2), "to": round(y, 2), "second": round((x + y) / 2, 2)})
     need(rows, "BAD_ARGUMENTS", "There are no shots yet.", "Run edit_job action=analyze first.")
-    pic = Picture(b"", "", shots=rows[cursor : cursor + limit], total=len(rows), next="Describe each in a few words: edit_job action=shots shot_notes=[{source, second, what}]")
+    pic = Picture(
+        b"",
+        "",
+        shots=rows[cursor : cursor + limit],
+        total=len(rows),
+        next="Describe each in a few words: edit_job action=shots shot_notes=[{source, second, what}]",
+    )
     for r in rows[cursor : cursor + limit]:
         out = j.path(f"frames/{r['source']}_{r['second']:.2f}.jpg")
-        cmd = [mediacheck.program("ffmpeg"), "-y", "-v", "error", "-ss", str(r["second"]), "-i", r["path"], "-frames:v", "1", "-vf", "scale=480:-2", str(out)]
+        cmd = [
+            mediacheck.program("ffmpeg"),
+            "-y",
+            "-v",
+            "error",
+            "-ss",
+            str(r["second"]),
+            "-i",
+            r["path"],
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=480:-2",
+            str(out),
+        ]
         await asyncio.to_thread(mediacheck.run, cmd, 120)
         if out.is_file():
             data, mime, _, _ = shrink(out, 480)
@@ -290,7 +333,14 @@ def keep_plan(j: Job, plan: dict[str, Any], snap: bool, fresh: bool, strategy: s
     j.write(f"plan_v{version}.json", plan)
     j.update(plan_version=version, **({"first_version": version, "strategy": strategy} if fresh else {}))
     j.log("plan kept", version=version, seconds=round(briefs.seconds_of(plan), 2))
-    return {"kept": True, "plan_version": version, "seconds": round(briefs.seconds_of(plan), 2), "clips": len(plan["clips"]), **shown, "in_words": editplan.explain(plan)}
+    return {
+        "kept": True,
+        "plan_version": version,
+        "seconds": round(briefs.seconds_of(plan), 2),
+        "clips": len(plan["clips"]),
+        **shown,
+        "in_words": editplan.explain(plan),
+    }
 
 
 def strategy_of(j: Job) -> dict[str, Any]:
@@ -302,7 +352,11 @@ def apply(c: Ctx, j: Job, plan: dict[str, Any], label: str) -> dict[str, Any]:
     original = c._pin(based) if based else None
     before = fingerprint(original) if original is not None else None
     others = {uid(t): fingerprint(t) for t in _timelines(c)}
-    c.changing(f"build {label} as a new timeline", name=editplan.free_name(c, plan["target"]["timeline_name"]), steps=[o["what"] for o in editplan.operations(plan)][:40])
+    c.changing(
+        f"build {label} as a new timeline",
+        name=editplan.free_name(c, plan["target"]["timeline_name"]),
+        steps=[o["what"] for o in editplan.operations(plan)][:40],
+    )
     built = editplan.build(c, plan)
     differences, counts = editplan.compare(c, plan, built.timeline)
     bad = [s for s in built.steps if s["status"] not in ("verified", "unverifiable")]
@@ -329,7 +383,9 @@ def overlay_slots(plan: dict[str, Any]) -> list[dict[str, Any]]:
     """Titles, and graphics of external_render on higher tracks."""
     slots = [{"name": t.get("id") or t["text"][:24], "start": t["start"], "end": t["start"] + t["duration"]} for t in plan.get("titles", [])]
     generated = {s["id"] for s in plan["sources"] if "/generated/" in str(s.get("path", "")).replace("\\", "/")}
-    return slots + [{"name": s["id"], "start": s["start"], "end": s["end"]} for s in briefs.spans(plan) if s["source"] in generated and s["track"] > 1]
+    return slots + [
+        {"name": s["id"], "start": s["start"], "end": s["end"]} for s in briefs.spans(plan) if s["source"] in generated and s["track"] > 1
+    ]
 
 
 def overlay_boxes(c: Ctx, handle: str, j: Job, plan: dict[str, Any], version: int) -> list[dict[str, Any]]:
@@ -376,19 +432,32 @@ def overlay_boxes(c: Ctx, handle: str, j: Job, plan: dict[str, Any], version: in
 
 async def check(a: AsyncCtx, j: Job, version: int, wait: float, model: str, language: str) -> dict[str, Any]:
     plan, end = j.plan(version), time.monotonic() + wait
-    handle = need(j.state.get("timelines", {}).get(str(version)), "BAD_ARGUMENTS", f"Plan {version} is not a timeline yet.", "Use edit_job action=apply.")["handle"]
+    handle = need(
+        j.state.get("timelines", {}).get(str(version)), "BAD_ARGUMENTS", f"Plan {version} is not a timeline yet.", "Use edit_job action=apply."
+    )["handle"]
     run = j.state.get("qa_run") or {}
     if run.get("version") != version:
         run = {"version": version}
     if "file" not in run:
         if "render_job" not in run:
-            boxes = await a.run(lambda c: overlay_boxes(c, handle, j, plan, version), write=True, on=handle, timeout=300) if overlay_slots(plan) else []
+            boxes = (
+                await a.run(lambda c: overlay_boxes(c, handle, j, plan, version), write=True, on=handle, timeout=300) if overlay_slots(plan) else []
+            )
             run = {"version": version, "boxes": boxes}
             j.update(qa_run=run)
             w, h = plan["target"]["width"], plan["target"]["height"]
             scale = 640 / max(w, h)
             size = {"FormatWidth": max(2, round(w * scale / 2) * 2), "FormatHeight": max(2, round(h * scale / 2) * 2)}
-            out = await render_steps(a, handle, format="mp4", codec="H264", folder=str(j.path("renders/x").parent), file_name=f"proxy_v{version}_{time.strftime('%H%M%S')}", settings=size, wait_seconds=max(1.0, end - time.monotonic()))
+            out = await render_steps(
+                a,
+                handle,
+                format="mp4",
+                codec="H264",
+                folder=str(j.path("renders/x").parent),
+                file_name=f"proxy_v{version}_{time.strftime('%H%M%S')}",
+                settings=size,
+                wait_seconds=max(1.0, end - time.monotonic()),
+            )
             j.update(renders=int(j.state.get("renders", 0)) + 1)  # here, because a dry run or a refused call is no render
         else:
             out = await render_steps(a, handle, job_id=run["render_job"], wait_seconds=max(1.0, end - time.monotonic()))
@@ -397,19 +466,47 @@ async def check(a: AsyncCtx, j: Job, version: int, wait: float, model: str, lang
         if not out.get("finished"):
             return {"finished": False, "now": "rendering the test file", "next": "Call edit_job action=qa again."}
         found = out.get("check") or {}
-        need(found.get("status") in ("verified", "suspicious") and found.get("file"), "CALL_FAILED", f"The test render is not there: {found}.", "Run action=qa again.")
+        need(
+            found.get("status") in ("verified", "suspicious") and found.get("file"),
+            "CALL_FAILED",
+            f"The test render is not there: {found}.",
+            "Run action=qa again.",
+        )
         run["file"] = found["file"]
         j.update(qa_run=run)
     rows = await measure(a, j, f"v{version}", plan, Path(run["file"]), None, True, run.get("boxes"), end, model, language)
     if rows is None:
         return {"finished": False, "now": "measuring the test file", "next": "Call edit_job action=qa again."}
-    j.write(f"qa_v{version}.json", {"version": version, "file": run["file"], "time": time.strftime("%Y-%m-%d %H:%M:%S"), "checks": rows, "findings": [], "eyes": False, "problems": qa.problems(rows, [])})
+    j.write(
+        f"qa_v{version}.json",
+        {
+            "version": version,
+            "file": run["file"],
+            "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "checks": rows,
+            "findings": [],
+            "eyes": False,
+            "problems": qa.problems(rows, []),
+        },
+    )
     j.update(qa_run={})
     j.log("checked", version=version, failed=[r["id"] for r in rows if r["pass"] is False])
     return {"finished": True, **verdict(j), "next": "edit_job action=look: look at the pictures, then action=findings."}
 
 
-async def measure(a: AsyncCtx, j: Job, tag: str, plan: dict[str, Any], file: Path, deliverable: dict[str, Any] | None, proxy: bool, boxes: Any, end: float, model: str, language: str) -> list[dict[str, Any]] | None:
+async def measure(
+    a: AsyncCtx,
+    j: Job,
+    tag: str,
+    plan: dict[str, Any],
+    file: Path,
+    deliverable: dict[str, Any] | None,
+    proxy: bool,
+    boxes: Any,
+    end: float,
+    model: str,
+    language: str,
+) -> list[dict[str, Any]] | None:
     texts = transcripts(j, plan)
     heard, why = None, "the sources were not transcribed"
     if texts and briefs.planned_words(plan, texts):
@@ -417,14 +514,42 @@ async def measure(a: AsyncCtx, j: Job, tag: str, plan: dict[str, Any], file: Pat
         heard = j.read(name)
         if heard is None:
             try:
-                out = await job_step(a, j, name, lambda: a.rt.media.worker("transcribe", {"path": str(file), "out_dir": str(j.path("analysis/x").parent), "allow_download": a.config.enable_network, "language": language, "model": model}, dict), max(1.0, end - time.monotonic()))
+                out = await job_step(
+                    a,
+                    j,
+                    name,
+                    lambda: a.rt.media.worker(
+                        "transcribe",
+                        {
+                            "path": str(file),
+                            "out_dir": str(j.path("analysis/x").parent),
+                            "allow_download": a.config.enable_network,
+                            "language": language,
+                            "model": model,
+                        },
+                        dict,
+                    ),
+                    max(1.0, end - time.monotonic()),
+                )
                 if out is None:
                     return None
                 heard = {k: v for k, v in out.items() if k not in ("finished", "job_id")}
                 j.write(name, heard)
             except ResolveError as exc:
                 why = exc.message[:200]
-    spec = {"do": "checks", "path": str(file), "plan": plan, "brief": j.brief, "deliverable": deliverable, "proxy": proxy, "transcripts": texts, "heard": heard, "heard_why": why, "boxes": boxes, "scenes": scene_times(j, plan)}
+    spec = {
+        "do": "checks",
+        "path": str(file),
+        "plan": plan,
+        "brief": j.brief,
+        "deliverable": deliverable,
+        "proxy": proxy,
+        "transcripts": texts,
+        "heard": heard,
+        "heard_why": why,
+        "boxes": boxes,
+        "scenes": scene_times(j, plan),
+    }
     out = await job_step(a, j, f"measure_{tag}", lambda: own_program(a, j, spec), max(1.0, end - time.monotonic()))
     return None if out is None else list(out["checks"])
 
@@ -462,8 +587,18 @@ def for_deliverable(plan: dict[str, Any], d: dict[str, Any]) -> dict[str, Any] |
 
 async def final(a: AsyncCtx, j: Job, name: str, wait: float, model: str, language: str) -> dict[str, Any]:
     version, end = j.version, time.monotonic() + wait
-    d = need(next((x for x in j.brief["deliverables"] if x["name"] == name), None), "NOT_FOUND", f"The brief has no deliverable '{name}'.", f"Use one of: {', '.join(x['name'] for x in j.brief['deliverables'])}.")
-    need(j.approved("final", {"version": version, "plan": j.plan()}), "CONFIRMATION_REQUIRED", "The user has not approved the final render of this version.", "Show the result and the open problems, then edit_job action=approve_final.")
+    d = need(
+        next((x for x in j.brief["deliverables"] if x["name"] == name), None),
+        "NOT_FOUND",
+        f"The brief has no deliverable '{name}'.",
+        f"Use one of: {', '.join(x['name'] for x in j.brief['deliverables'])}.",
+    )
+    need(
+        j.approved("final", {"version": version, "plan": j.plan()}),
+        "CONFIRMATION_REQUIRED",
+        "The user has not approved the final render of this version.",
+        "Show the result and the open problems, then edit_job action=approve_final.",
+    )
     plan = j.plan()
     other = for_deliverable(plan, d)
     key = f"final_{name}"
@@ -483,7 +618,17 @@ async def final(a: AsyncCtx, j: Job, name: str, wait: float, model: str, languag
             out = await render_steps(a, run["handle"], job_id=run["render_job"], wait_seconds=max(1.0, end - time.monotonic()))
         else:
             settings = {"FormatWidth": d["width"], "FormatHeight": d["height"], **({"ExportAudio": False} if d.get("silent") else {})}
-            out = await render_steps(a, run["handle"], format=d.get("format", "mp4"), codec=d.get("codec", "H264"), folder=str(j.path("renders/x").parent), file_name=f"{j.id}_{name}_v{version}_{time.strftime('%H%M%S')}".replace(" ", "-"), settings=settings, wait_seconds=max(1.0, end - time.monotonic()), final=True)
+            out = await render_steps(
+                a,
+                run["handle"],
+                format=d.get("format", "mp4"),
+                codec=d.get("codec", "H264"),
+                folder=str(j.path("renders/x").parent),
+                file_name=f"{j.id}_{name}_v{version}_{time.strftime('%H%M%S')}".replace(" ", "-"),
+                settings=settings,
+                wait_seconds=max(1.0, end - time.monotonic()),
+                final=True,
+            )
             j.update(renders=int(j.state.get("renders", 0)) + 1)
         run["render_job"] = out.get("job_id")
         j.update(**{key: run})
@@ -493,7 +638,9 @@ async def final(a: AsyncCtx, j: Job, name: str, wait: float, model: str, languag
         need(found.get("status") in ("verified", "suspicious") and found.get("file"), "CALL_FAILED", f"The final file is not there: {found}.")
         run["file"] = found["file"]
         j.update(**{key: run})
-    rows = await measure(a, j, f"final_{name}", other or plan, Path(run["file"]), d, False, [] if not plan.get("titles") else None, end, model, language)
+    rows = await measure(
+        a, j, f"final_{name}", other or plan, Path(run["file"]), d, False, [] if not plan.get("titles") else None, end, model, language
+    )
     if rows is None:
         return {"finished": False, "now": f"checking {name}", "next": "Call edit_job action=render again."}
     # titles were measured on the timeline already; a file alone cannot show where they are
@@ -507,14 +654,33 @@ async def final(a: AsyncCtx, j: Job, name: str, wait: float, model: str, languag
 
 def report(j: Job) -> Path:
     s, b = j.state, j.brief
-    lines = [f"# Report: {j.id}", "", f"- Goal: {b['goal']}", f"- Wanted: {b['target_seconds']} s, {', '.join(d['name'] for d in b['deliverables'])}", f"- Time since the brief was approved: {j.minutes():.0f} minutes, {s.get('renders', 0)} renders", ""]
+    lines = [
+        f"# Report: {j.id}",
+        "",
+        f"- Goal: {b['goal']}",
+        f"- Wanted: {b['target_seconds']} s, {', '.join(d['name'] for d in b['deliverables'])}",
+        f"- Time since the brief was approved: {j.minutes():.0f} minutes, {s.get('renders', 0)} renders",
+        "",
+    ]
     lines += ["## What the user approved", "", "| What | When | Asked | In the user's words |", "|---|---|---|---|"]
     lines += [f"| {k} | {v['time']} | {v.get('asked', '')} | {v['user_said'].replace('|', '/')} |" for k, v in s.get("approvals", {}).items()]
-    lines += ["", "## Strategy", "", s.get("strategy", ""), "", "## Versions", "", "| Plan | Timeline | Checks passed | Open problems | Of these high |", "|---|---|---|---|---|"]
+    lines += [
+        "",
+        "## Strategy",
+        "",
+        s.get("strategy", ""),
+        "",
+        "## Versions",
+        "",
+        "| Plan | Timeline | Checks passed | Open problems | Of these high |",
+        "|---|---|---|---|---|",
+    ]
     for n in range(1, j.version + 1):
         q = j.qa(n)
         name = s.get("timelines", {}).get(str(n), {}).get("name", "not built")
-        lines.append(f"| v{n} | {name} | {sum(r['pass'] is True for r in q['checks']) if q else '-'} | {len(q['problems']) if q else '-'} | {sum(p['severity'] == 'high' for p in q['problems']) if q else '-'} |")
+        lines.append(
+            f"| v{n} | {name} | {sum(r['pass'] is True for r in q['checks']) if q else '-'} | {len(q['problems']) if q else '-'} | {sum(p['severity'] == 'high' for p in q['problems']) if q else '-'} |"
+        )
     now = j.qa(j.version)
     lines += ["", "## Open problems of the last version", ""]
     lines += [f"- {p['severity']}: {p['what']} {p['timecode'] or ''} {p['detail']}" for p in now["problems"]] if now and now["problems"] else ["none"]
@@ -523,12 +689,34 @@ def report(j: Job) -> Path:
     for f in sorted(j.folder.glob("qa_final_*.json")):
         q = json.loads(f.read_text(encoding="utf-8"))
         bad = [r for r in q["checks"] if r["pass"] is False]
-        lines += ["", f"## Final file: {Path(q['file']).name}", "", f"{sum(r['pass'] is True for r in q['checks'])} checks passed, {len(bad)} failed.", *(f"- {r['id']} {r['timecode'] or ''}: {r['evidence']}" for r in bad)]
+        lines += [
+            "",
+            f"## Final file: {Path(q['file']).name}",
+            "",
+            f"{sum(r['pass'] is True for r in q['checks'])} checks passed, {len(bad)} failed.",
+            *(f"- {r['id']} {r['timecode'] or ''}: {r['evidence']}" for r in bad),
+        ]
     plan = j.read(f"plan_v{j.version}.json") or {"sources": [], "clips": []}
     lines += ["", "## Sources and rights", "", "| Source | Licence | Credit |", "|---|---|---|"]
-    lines += [f"| {Path(x.get('path') or x.get('media_pool_uid', '')).name} | {x['license']['type']} | {x['license'].get('attribution') or x['license'].get('source_url') or ''} |" for x in plan["sources"]]
-    lines += ["", "## Ways used", "", *(f"- {r}" for r in sorted({f"{o['op']}: {o['route']}" for o in (editplan.operations(plan) if plan["clips"] else [])}))]
-    lines += ["", "## What happened", "", *(f"- {r['time']} {r['action']}" + "".join(f", {k}: {v}" for k, v in r.items() if k not in ("time", "action", "user_said")) for r in s.get("log", []))]
+    lines += [
+        f"| {Path(x.get('path') or x.get('media_pool_uid', '')).name} | {x['license']['type']} | {x['license'].get('attribution') or x['license'].get('source_url') or ''} |"
+        for x in plan["sources"]
+    ]
+    lines += [
+        "",
+        "## Ways used",
+        "",
+        *(f"- {r}" for r in sorted({f"{o['op']}: {o['route']}" for o in (editplan.operations(plan) if plan["clips"] else [])})),
+    ]
+    lines += [
+        "",
+        "## What happened",
+        "",
+        *(
+            f"- {r['time']} {r['action']}" + "".join(f", {k}: {v}" for k, v in r.items() if k not in ("time", "action", "user_said"))
+            for r in s.get("log", [])
+        ),
+    ]
     p = j.path("report.md")
     p.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return p
@@ -558,14 +746,39 @@ def next_step(j: Job) -> str:
 @tool("core", write=True, timeout=900)
 async def edit_job(
     a: AsyncCtx,
-    action: Literal["status", "analyze", "shots", "plan", "approve_strategy", "apply", "qa", "look", "findings", "critique", "revise", "approve_final", "render", "rollback", "report"],
+    action: Literal[
+        "status",
+        "analyze",
+        "shots",
+        "plan",
+        "approve_strategy",
+        "apply",
+        "qa",
+        "look",
+        "findings",
+        "critique",
+        "revise",
+        "approve_final",
+        "render",
+        "rollback",
+        "report",
+    ],
     job: JobArg,
     strategy: Annotated[str, Field(max_length=3000, description="plan: the idea of the edit in 4 to 8 plain sentences")] = "",
     plan: Annotated[dict[str, Any] | None, Field(description="plan, revise: a whole edit plan (see guide topic=edit-plan)")] = None,
-    changes: Annotated[list[dict[str, Any]], Field(description="revise: [{op: set|remove|add, path: 'clips/#intro/src_out', value}] on the last plan")] = [],  # noqa: B006
+    changes: Annotated[
+        list[dict[str, Any]], Field(description="revise: [{op: set|remove|add, path: 'clips/#intro/src_out', value}] on the last plan")
+    ] = [],  # noqa: B006
     snap: Annotated[bool, Field(description="plan, revise: move cuts out of words")] = True,
-    findings: Annotated[list[dict[str, Any]], Field(description="findings: [{problem, severity: high|medium|low, timecode, fix, check: the point of the checklist it belongs to}] from looking; empty list = you looked and found nothing")] = [],  # noqa: B006
-    checklist: Annotated[list[dict[str, Any]], Field(description="findings: the checklist from action=look, each with ok true, false, or null for not checked")] = [],  # noqa: B006
+    findings: Annotated[
+        list[dict[str, Any]],
+        Field(
+            description="findings: [{problem, severity: high|medium|low, timecode, fix, check: the point of the checklist it belongs to}] from looking; empty list = you looked and found nothing"
+        ),
+    ] = [],  # noqa: B006
+    checklist: Annotated[
+        list[dict[str, Any]], Field(description="findings: the checklist from action=look, each with ok true, false, or null for not checked")
+    ] = [],  # noqa: B006
     shot_notes: Annotated[list[dict[str, Any]], Field(description="shots: [{source, second, what}]")] = [],  # noqa: B006
     deliverable: Annotated[str, Field(description="render: name from the brief")] = "",
     version: Annotated[int, Field(ge=0, description="rollback: plan version to go to; 0 = the one before")] = 0,
@@ -581,10 +794,23 @@ async def edit_job(
     render. Never edit the timeline by hand in between: change the plan."""
     j = jobstore.get(a.config, job)
     if action == "status":
-        return {"job": j.id, "folder": str(j.folder), "plan_version": j.version, "approvals": sorted(j.state.get("approvals", {})), "timelines": j.state.get("timelines", {}), **verdict(j), "next": next_step(j)}
+        return {
+            "job": j.id,
+            "folder": str(j.folder),
+            "plan_version": j.version,
+            "approvals": sorted(j.state.get("approvals", {})),
+            "timelines": j.state.get("timelines", {}),
+            **verdict(j),
+            "next": next_step(j),
+        }
     if action == "report":
         return {"report": str(report(j)), "text": (j.folder / "report.md").read_text(encoding="utf-8")[:20000]}
-    need(j.approved("brief", j.brief), "CONFIRMATION_REQUIRED", "The user has not approved this brief.", "Show it to the user, then brief action=approve.")
+    need(
+        j.approved("brief", j.brief),
+        "CONFIRMATION_REQUIRED",
+        "The user has not approved this brief.",
+        "Show it to the user, then brief action=approve.",
+    )
     if action == "analyze":
         return await analyze(a, j, model, language, wait_seconds)
     if action == "shots":
@@ -616,14 +842,30 @@ async def edit_job(
         j.update(plan_version=j.version + 1, timelines={**j.state["timelines"], str(j.version + 1): row})
         j.log("rolled back", to=target)
         return {**done, "plan_version": j.version, "same_as": target, "verify": "verified", "next": "edit_job action=qa"}
-    need(j.approved("strategy", strategy_of(j)), "CONFIRMATION_REQUIRED", "The user has not approved this strategy.", "Show it to the user, then action=approve_strategy.")
+    need(
+        j.approved("strategy", strategy_of(j)),
+        "CONFIRMATION_REQUIRED",
+        "The user has not approved this strategy.",
+        "Show it to the user, then action=approve_strategy.",
+    )
     if action == "apply":
         current = j.version
-        need(str(current) not in j.state.get("timelines", {}), "BAD_ARGUMENTS", f"Plan {current} is a timeline already.", "Use action=qa, or action=revise for a new version.")
+        need(
+            str(current) not in j.state.get("timelines", {}),
+            "BAD_ARGUMENTS",
+            f"Plan {current} is a timeline already.",
+            "Use action=qa, or action=revise for a new version.",
+        )
         made = await a.run(lambda c: apply(c, j, j.plan(), f"plan {current}"), write=True, timeout=600)
         j.update(timelines={**j.state.get("timelines", {}), str(current): made["timeline"]})
         j.log("applied", version=current, timeline=made["timeline"]["name"], verify=made["verify"])
-        return {"plan_version": current, **made, "next": "edit_job action=qa" if made["verify"] == "verified" else "Read differences and steps_not_ok; correct the plan with action=revise."}
+        return {
+            "plan_version": current,
+            **made,
+            "next": "edit_job action=qa"
+            if made["verify"] == "verified"
+            else "Read differences and steps_not_ok; correct the plan with action=revise.",
+        }
     if action == "qa":
         return await check(a, j, j.version, wait_seconds, model, language)
     if action == "look":
@@ -640,11 +882,24 @@ async def edit_job(
     if action in ("findings", "critique"):
         q = need(j.qa(j.version), "BAD_ARGUMENTS", "This version was not checked yet.", "Use action=qa first.")
         if action == "findings":
-            need(checklist, "BAD_ARGUMENTS", "The checklist is missing.", "Answer every point of the checklist from action=look; ok null means not checked.")
-            bad = [{"problem": str(x.get("check")), "severity": "medium", "timecode": x.get("timecode"), "fix": ""} for x in checklist if x.get("ok") is False and not any(x.get("check") == f.get("check") or x.get("check") in str(f.get("problem")) for f in findings)]
+            need(
+                checklist,
+                "BAD_ARGUMENTS",
+                "The checklist is missing.",
+                "Answer every point of the checklist from action=look; ok null means not checked.",
+            )
+            bad = [
+                {"problem": str(x.get("check")), "severity": "medium", "timecode": x.get("timecode"), "fix": ""}
+                for x in checklist
+                if x.get("ok") is False and not any(x.get("check") == f.get("check") or x.get("check") in str(f.get("problem")) for f in findings)
+            ]
             unproved = [f.get("problem") for f in findings if f.get("severity") in ("high", "medium") and not f.get("evidence")]
             for f in findings:
-                need(f.get("problem") and f.get("severity") in ("high", "medium", "low"), "BAD_ARGUMENTS", "Each finding needs problem and severity (high, medium, low).")
+                need(
+                    f.get("problem") and f.get("severity") in ("high", "medium", "low"),
+                    "BAD_ARGUMENTS",
+                    "Each finding needs problem and severity (high, medium, low).",
+                )
                 try:
                     qa.second_of(f.get("timecode"))
                 except ValueError as exc:
@@ -655,11 +910,21 @@ async def edit_job(
             j.log("looked at", version=j.version, findings=len(q["findings"]), not_checked=sum(x.get("ok") is None for x in checklist))
             out = {**verdict(j), "next": next_step(j)}
             if unproved:
-                out["note"] = f"{len(unproved)} findings name no picture. Next time add the evidence id of the picture (preview_animation, cut_review, ...)."
+                out["note"] = (
+                    f"{len(unproved)} findings name no picture. Next time add the evidence id of the picture (preview_animation, cut_review, ...)."
+                )
             return out
         row = j.state["timelines"][str(j.version)]
         fps = float(j.plan()["target"]["fps"])
-        marks = [{"frame": round(qa.second_of(p["timecode"]) * fps), "problem": f"{p['what']}: {p['detail']}"[:190], "severity": p["severity"], "fix": p["fix_hint"]} for p in q["problems"][:40]]
+        marks = [
+            {
+                "frame": round(qa.second_of(p["timecode"]) * fps),
+                "problem": f"{p['what']}: {p['detail']}"[:190],
+                "severity": p["severity"],
+                "fix": p["fix_hint"],
+            }
+            for p in q["problems"][:40]
+        ]
         need(marks, "BAD_ARGUMENTS", "There are no problems to mark.")
 
         def mark(c: Ctx) -> dict[str, Any]:
@@ -673,22 +938,50 @@ async def edit_job(
                     frame += 1
                 taken.add(frame)
                 color = {"high": "Red", "medium": "Yellow"}.get(f["severity"], "Cyan")
-                done += bool(c.api(tl, "Timeline.AddMarker", frame, color, "Review", f["problem"], 1, json.dumps({"review": True, "n": n, "fix": f["fix"]}), allow_false=True))
+                done += bool(
+                    c.api(
+                        tl,
+                        "Timeline.AddMarker",
+                        frame,
+                        color,
+                        "Review",
+                        f["problem"],
+                        1,
+                        json.dumps({"review": True, "n": n, "fix": f["fix"]}),
+                        allow_false=True,
+                    )
+                )
             return {"markers": done, "verify": "verified" if done == len(marks) else "mismatch"}
 
         return {**await a.run(mark, write=True, on=row["handle"]), **verdict(j), "top": q["problems"][:5]}
     if action == "revise":
         v = verdict(j)
-        need(v["verdict"] == "REVISE", "BAD_ARGUMENTS", f"Nothing to revise now: {v['verdict']}. {v['why']}", "STOP: give the user the honest list of what is left. LOOK: use action=look. PASS: action=approve_final.")
+        need(
+            v["verdict"] == "REVISE",
+            "BAD_ARGUMENTS",
+            f"Nothing to revise now: {v['verdict']}. {v['why']}",
+            "STOP: give the user the honest list of what is left. LOOK: use action=look. PASS: action=approve_final.",
+        )
         need(changes or plan, "BAD_ARGUMENTS", "revise needs changes or a whole plan.")
         return keep_plan(j, plan or jobstore.patch(j.plan(), changes), snap, False) | {"next": "edit_job action=apply, then qa, look, findings"}
     content = {"version": j.version, "plan": j.plan()}
     if action == "approve_final":
         v = verdict(j)
-        need(v["verdict"] in ("PASS", "STOP"), "BAD_ARGUMENTS", f"Not ready for the final render: {v['verdict']}. {v['why']}", f"Next: {next_step(j)}.")
+        need(
+            v["verdict"] in ("PASS", "STOP"), "BAD_ARGUMENTS", f"Not ready for the final render: {v['verdict']}. {v['why']}", f"Next: {next_step(j)}."
+        )
         unseen = [x["check"] for x in (j.qa(j.version) or {}).get("checklist", []) if x.get("ok") is None]
-        words, how = await decision(a, "The final render of this edit", {"verdict": v["verdict"], "why": v["why"], "open_problems": v["problems"], "not_checked": [*v["not_checked"], *unseen]})
+        words, how = await decision(
+            a,
+            "The final render of this edit",
+            {"verdict": v["verdict"], "why": v["why"], "open_problems": v["problems"], "not_checked": [*v["not_checked"], *unseen]},
+        )
         j.approve("final", content, words, how)
-        return {"approved": True, "verify": "verified" if j.approved("final", content) else "mismatch", "open_problems": v["problems"], "next": "edit_job action=render deliverable=..."}
+        return {
+            "approved": True,
+            "verify": "verified" if j.approved("final", content) else "mismatch",
+            "open_problems": v["problems"],
+            "next": "edit_job action=render deliverable=...",
+        }
     missing(deliverable=deliverable)
     return await final(a, j, deliverable, wait_seconds, model, language)

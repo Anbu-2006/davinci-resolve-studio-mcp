@@ -164,7 +164,13 @@ def fusion_comps(
     if action == "add":
         need(c.api(it, "TimelineItem|PhotoAlbumItem.AddFusionComp", kind=kind), "CALL_FAILED", "The composition was not added.")
         names = list(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind) or [])
-        return {"comp": comp_handle(c, it, names[-1], kind) if names else None, "comps": names, "count_before": before, "count_now": len(names), "verify": "verified" if len(names) == before + 1 else "mismatch"}
+        return {
+            "comp": comp_handle(c, it, names[-1], kind) if names else None,
+            "comps": names,
+            "count_before": before,
+            "count_now": len(names),
+            "verify": "verified" if len(names) == before + 1 else "mismatch",
+        }
     elif action == "import":
         missing(path=path)
         need(Path(path).is_file(), "NOT_FOUND", f"There is no file {path}.")
@@ -176,9 +182,7 @@ def fusion_comps(
             c.api(it, "TimelineItem|PhotoAlbumItem.ExportFusionComp", str(keep), 1, kind=kind)
             need(keep.is_file(), "CALL_FAILED", "The old composition could not be saved, so nothing was imported.")
             saved = str(keep)
-        need(
-            c.api(it, "TimelineItem|PhotoAlbumItem.ImportFusionComp", path, kind=kind), "CALL_FAILED", "The composition was not imported."
-        )
+        need(c.api(it, "TimelineItem|PhotoAlbumItem.ImportFusionComp", path, kind=kind), "CALL_FAILED", "The composition was not imported.")
         names = list(c.api(it, "TimelineItem|PhotoAlbumItem.GetFusionCompNameList", kind=kind) or [])
         return {
             "comps": names,
@@ -339,7 +343,9 @@ def planar_track(
     comp: str = "",
     pattern: Annotated[
         list[list[float]],
-        Field(description="Corners of a flat area to follow (a drawer front, a screen, a sign), at least 3: [x, y] in Fusion's shape units, 0,0 = the middle, x from -0.5 to 0.5, y up"),
+        Field(
+            description="Corners of a flat area to follow (a drawer front, a screen, a sign), at least 3: [x, y] in Fusion's shape units, 0,0 = the middle, x from -0.5 to 0.5, y up"
+        ),
     ] = [],  # noqa: B006
     reference_frame: Annotated[int, Field(ge=0, description="Frame of the composition where the pattern fits the picture")] = 0,
     direction: Literal["to_end", "to_start", "both"] = "to_end",
@@ -371,7 +377,12 @@ def planar_track(
     attrs = cp.GetAttrs() or {}
     first, last = int(attrs.get("COMPN_RenderStart", 0)), int(attrs.get("COMPN_RenderEnd", 0))
     need(first <= reference_frame <= last, "BAD_ARGUMENTS", f"reference_frame must be from {first} to {last}.")
-    need(track_keys(t), "KNOWN_CRASH", "The PlanarTracker's Track curve is empty: pressing a track button now crashes Resolve.", "Delete this PlanarTracker and call planar_track without tool_name.")
+    need(
+        track_keys(t),
+        "KNOWN_CRASH",
+        "The PlanarTracker's Track curve is empty: pressing a track button now crashes Resolve.",
+        "Delete this PlanarTracker and call planar_track without tool_name.",
+    )
     cp.SetAttrs({"COMPN_CurrentTime": float(reference_frame)})
     t.SetInput("SetReferenceTimeToNow", 1)
     t.SetInput(PRESS[direction], 1)
@@ -442,7 +453,9 @@ def install_fusion_template(
     c: Ctx,
     path: Annotated[str, Field(description="A .setting file or a .drfx package")],
     category: Literal["Titles", "Transitions", "Generators", "Effects"] = "Titles",
-    allow_code: Annotated[bool, Field(description="Also install script files (.fuse, .lua ...): only if the user agrees after seeing the list")] = False,
+    allow_code: Annotated[
+        bool, Field(description="Also install script files (.fuse, .lua ...): only if the user agrees after seeing the list")
+    ] = False,
     license: Literal["own", "client", "licensed", "permission", "cc0", "cc-by", "cc-by-sa", "cc-by-nc", "public-domain"] = "own",
     author: str = "",
     source_url: str = "",
@@ -472,12 +485,27 @@ def install_fusion_template(
         shutil.copy2(src, work / src.name)
     files = sorted(p for p in work.rglob("*") if p.is_file())
     code = [str(p.relative_to(work)) for p in files if p.suffix.lower() in TEMPLATE_CODE]
-    code += [str(p.relative_to(work)) for p in files if p.suffix.lower() == ".setting" and CODE_IN_SETTING.search(p.read_text(encoding="utf-8", errors="replace"))]
+    code += [
+        str(p.relative_to(work))
+        for p in files
+        if p.suffix.lower() == ".setting" and CODE_IN_SETTING.search(p.read_text(encoding="utf-8", errors="replace"))
+    ]
     settings = [p for p in files if p.suffix.lower() == ".setting"]
     need(settings, "BAD_ARGUMENTS", "There is no .setting file in it.")
-    need(not code or allow_code, "NOT_APPROVED", f"The package holds code: {code[:10]}.", "Show the user this list. Only if they agree, call again with allow_code=true.")
+    need(
+        not code or allow_code,
+        "NOT_APPROVED",
+        f"The package holds code: {code[:10]}.",
+        "Show the user this list. Only if they agree, call again with allow_code=true.",
+    )
     dest = template_folder() / category / NAMESPACE / safe_name(src.stem)
-    c.ask("copy a template into Resolve's template folder of this user", to=str(dest), files=[str(p.relative_to(work)) for p in files][:40], code=code or "none", replaces=dest.exists())
+    c.ask(
+        "copy a template into Resolve's template folder of this user",
+        to=str(dest),
+        files=[str(p.relative_to(work)) for p in files][:40],
+        code=code or "none",
+        replaces=dest.exists(),
+    )
     c.rt.safety.audit(event="install_template", path=str(dest), code=code)
     copied = []
     for p in files:
@@ -502,7 +530,70 @@ CODE_IN_SETTING = re.compile(r"\b(os\.execute|io\.popen|bmd\.executebg|loadstrin
 # Only these actions are ever run. Fusion has others that close Resolve, run scripts, install files, save, or even give back the
 # licence, so every action that is not named here is refused.
 OK_ACTIONS = frozenset(
-    ["AddTool", "Comp_Undo", "Comp_Redo", "App_Copy", "App_Cut", "App_Paste", "App_PasteSettings", "App_SelectAll", "App_DeselectAll", "App_Delete", "Comp_Activate_Tool", "Comp_Proxy", "Comp_Auto_Proxy", "Comp_High_Quality", "Comp_Motion_Blur", "Comp_Set_Active", "Fusion_Time_Get", "Fusion_Time_Set", "Time_Set", "Time_Step_Back", "Time_Step_Forward", "Time_Step_NextKey", "Time_Step_PrevKey", "Time_Goto_GlobalStart", "Time_Goto_GlobalEnd", "Time_Goto_RenderStart", "Time_Goto_RenderEnd", "Time_Goto_Key_Next", "Time_Goto_Key_Prev", "Tool_ViewOn", "Tool_ViewClear", "Tool_Settings_Store", "Tool_Settings_Activate", "Recenter_To_Pivot", "View_Show", "View_Zoom_Fit", "View_Zoom_In", "View_Zoom_Out", "GraphView_ZoomToFit", "GraphView_ZoomX", "GraphView_ZoomY", "Viewer_Buffer", "Viewer_Channel", "Viewer_Reset", "Viewer_Scale_Abs", "Viewer_Scale_Rel", "Viewer_Unview_All", "Viewer_Guides_Show", "Viewer_Checker_Enable", "Viewer_ROI_Enable", "Viewer_ROI_Reset", "Viewer_ROI_Auto", "Viewer_DOD_Enable", "Viewer_QuadView", "Viewer_Lock", "Viewer_3D_FitAll", "Viewer_3D_FitSelected", "Viewer_3D_CentreSelected", "Viewer_3D_Lighting", "Viewer_3D_Shadows", "Viewer_3D_Wireframe", "Viewer_3D_Solid"]
+    [
+        "AddTool",
+        "Comp_Undo",
+        "Comp_Redo",
+        "App_Copy",
+        "App_Cut",
+        "App_Paste",
+        "App_PasteSettings",
+        "App_SelectAll",
+        "App_DeselectAll",
+        "App_Delete",
+        "Comp_Activate_Tool",
+        "Comp_Proxy",
+        "Comp_Auto_Proxy",
+        "Comp_High_Quality",
+        "Comp_Motion_Blur",
+        "Comp_Set_Active",
+        "Fusion_Time_Get",
+        "Fusion_Time_Set",
+        "Time_Set",
+        "Time_Step_Back",
+        "Time_Step_Forward",
+        "Time_Step_NextKey",
+        "Time_Step_PrevKey",
+        "Time_Goto_GlobalStart",
+        "Time_Goto_GlobalEnd",
+        "Time_Goto_RenderStart",
+        "Time_Goto_RenderEnd",
+        "Time_Goto_Key_Next",
+        "Time_Goto_Key_Prev",
+        "Tool_ViewOn",
+        "Tool_ViewClear",
+        "Tool_Settings_Store",
+        "Tool_Settings_Activate",
+        "Recenter_To_Pivot",
+        "View_Show",
+        "View_Zoom_Fit",
+        "View_Zoom_In",
+        "View_Zoom_Out",
+        "GraphView_ZoomToFit",
+        "GraphView_ZoomX",
+        "GraphView_ZoomY",
+        "Viewer_Buffer",
+        "Viewer_Channel",
+        "Viewer_Reset",
+        "Viewer_Scale_Abs",
+        "Viewer_Scale_Rel",
+        "Viewer_Unview_All",
+        "Viewer_Guides_Show",
+        "Viewer_Checker_Enable",
+        "Viewer_ROI_Enable",
+        "Viewer_ROI_Reset",
+        "Viewer_ROI_Auto",
+        "Viewer_DOD_Enable",
+        "Viewer_QuadView",
+        "Viewer_Lock",
+        "Viewer_3D_FitAll",
+        "Viewer_3D_FitSelected",
+        "Viewer_3D_CentreSelected",
+        "Viewer_3D_Lighting",
+        "Viewer_3D_Shadows",
+        "Viewer_3D_Wireframe",
+        "Viewer_3D_Solid",
+    ]
 )
 
 
@@ -568,7 +659,34 @@ FUSION_WRITE = {
     "tool": ("AddModifier", "Refresh", "ResetEnabledRegion"),
     "input": ("SetExpression",),
 }
-MATH = frozenset(["abs", "acos", "asin", "atan", "ceil", "cos", "deg", "exp", "floor", "fmod", "iif", "log", "log10", "max", "min", "noise", "pow", "rad", "random", "sin", "sqrt", "tan", "Point", "Text"])
+MATH = frozenset(
+    [
+        "abs",
+        "acos",
+        "asin",
+        "atan",
+        "ceil",
+        "cos",
+        "deg",
+        "exp",
+        "floor",
+        "fmod",
+        "iif",
+        "log",
+        "log10",
+        "max",
+        "min",
+        "noise",
+        "pow",
+        "rad",
+        "random",
+        "sin",
+        "sqrt",
+        "tan",
+        "Point",
+        "Text",
+    ]
+)
 
 
 def safe_expression(text: str) -> str:
@@ -576,7 +694,26 @@ def safe_expression(text: str) -> str:
     ok = len(text) <= 400 and re.fullmatch(r"[\w\s+\-*/%^().,<>=~?]*", text) is not None
     calls = re.findall(r"([\w.]+)\s*\(", text)
     first = {w.split(".")[0].lower() for w in re.findall(r"[A-Za-z_][\w.]*", text)}
-    banned = {"os", "io", "bmd", "fusion", "fu", "comp", "composition", "app", "resolve", "self", "debug", "package", "string", "_g", "require", "dofile", "load", "loadstring"}
+    banned = {
+        "os",
+        "io",
+        "bmd",
+        "fusion",
+        "fu",
+        "comp",
+        "composition",
+        "app",
+        "resolve",
+        "self",
+        "debug",
+        "package",
+        "string",
+        "_g",
+        "require",
+        "dofile",
+        "load",
+        "loadstring",
+    }
     need(
         ok and all(w in MATH for w in calls) and not first & banned,
         "BAD_ARGUMENTS",
@@ -592,7 +729,9 @@ def fusion_call(
     method: Annotated[str, Field(description="For example SetExpression, GetExpression, GetKeyFrames, AddModifier, SetActiveTool")],
     tool_name: Annotated[str, Field(description="Tool in the composition; empty = the composition itself")] = "",
     input_id: Annotated[str, Field(description="Input of the tool, e.g. Angle; for methods of an input")] = "",
-    args: Annotated[list[Any], Field(description="Plain values in order. SetExpression: ['sin(time/10)'], empty text removes it. AddModifier: ['Angle', 'Shake']")] = [],  # noqa: B006
+    args: Annotated[
+        list[Any], Field(description="Plain values in order. SetExpression: ['sin(time/10)'], empty text removes it. AddModifier: ['Angle', 'Shake']")
+    ] = [],  # noqa: B006
     item: Where = "",
     comp: str = "",
 ) -> dict[str, Any]:
@@ -619,11 +758,19 @@ def fusion_call(
     call = getattr(obj, method)
     if method in reads:
         found = call(*values)
-        return {"method": method, "on": input_id or tool_name or "composition", "result": plain(found) if not method.startswith("GetConnected") else (found.GetTool().Name if found else None)}
+        return {
+            "method": method,
+            "on": input_id or tool_name or "composition",
+            "result": plain(found) if not method.startswith("GetConnected") else (found.GetTool().Name if found else None),
+        }
     c.changing(f"call {method} in a Fusion composition", tool=tool_name, input=input_id, args=args)
     before = sorted(tools_of(cp))
     result = call(*values)
-    out: dict[str, Any] = {"method": method, "on": input_id or tool_name or "composition", "result": plain(result) if isinstance(result, (str, int, float, bool)) else None}
+    out: dict[str, Any] = {
+        "method": method,
+        "on": input_id or tool_name or "composition",
+        "result": plain(result) if isinstance(result, (str, int, float, bool)) else None,
+    }
     if method == "SetExpression":
         now = obj.GetExpression()
         out |= {"expression": now, "verify": "verified" if (now or None) == values[0] else "mismatch"}

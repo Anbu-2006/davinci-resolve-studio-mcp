@@ -333,7 +333,13 @@ def main() -> int:
     data = {
         "build": BUILD,
         "made_by": "tools/catalog/features.py",
-        "counts": {"features": len(features), "catalog_entries": len(entries), "attached": len(entries) - len(loose), "loose": len(loose), "by_kind": dict(sorted(kinds.items()))},
+        "counts": {
+            "features": len(features),
+            "catalog_entries": len(entries),
+            "attached": len(entries) - len(loose),
+            "loose": len(loose),
+            "by_kind": dict(sorted(kinds.items())),
+        },
         "pages": {p: {"features": pages[p], "items": items_by_page[p]} for p in sorted(pages)},
         "features": features,
         "loose": loose[:200],
@@ -373,7 +379,13 @@ def markdown(data: dict[str, Any]) -> str:
         out.append(f"| {p} | {v['features']} | {v['items']} |")
     out += ["", "## Counts per kind of entry", "", "| Kind | Entries |", "|---|---|"]
     out += [f"| {k} | {n} |" for k, n in c["by_kind"].items()]
-    out += ["", "## Features", "", "| Id | Page | Feature | What it does | When a pro editor uses it | Manual pages | Entries |", "|---|---|---|---|---|---|---|"]
+    out += [
+        "",
+        "## Features",
+        "",
+        "| Id | Page | Feature | What it does | When a pro editor uses it | Manual pages | Entries |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for f in data["features"]:
         n = ", ".join(f"{k} {v}" for k, v in f["items"].items())
         out.append(f"| {f['id']} | {f['page']} | {f['name']} | {f['what']} | {f['when']} | {', '.join(map(str, f['manual_chapter_pages']))} | {n} |")

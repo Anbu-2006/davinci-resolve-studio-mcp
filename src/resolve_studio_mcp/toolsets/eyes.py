@@ -31,7 +31,9 @@ from .render import render_steps
 from .titles import moment
 from .vision import Picture, write_frame
 
-Target = Annotated[str, Field(description="Composition (fc:...) or clip (ti:...) handle, or a part of the timeline: '48-120' (frames) or '00:00:02:00-00:00:05:00'")]
+Target = Annotated[
+    str, Field(description="Composition (fc:...) or clip (ti:...) handle, or a part of the timeline: '48-120' (frames) or '00:00:02:00-00:00:05:00'")
+]
 Timeline = Annotated[str, Field(description="Timeline handle (tl:...); empty = the open one. Not needed for a clip or composition")]
 MaxEdge = Annotated[int, Field(ge=0, le=2576, description="Longest side of the picture in pixels; 0 = what the eye test found (1600 if not tested)")]
 
@@ -128,7 +130,9 @@ def lines_of(moving: dict[str, dict[str, Any]]) -> dict[str, dict[float, dict[An
         for axis, keys in row["axes"].items():
             if not numeric(keys):
                 continue
-            if len({round(float(k[1]), 6) for k in keys.values()}) > 1 or any(abs(float(k.get(h, {2: 0})[2])) > 1e-6 for k in keys.values() for h in ("LH", "RH") if h in k):
+            if len({round(float(k[1]), 6) for k in keys.values()}) > 1 or any(
+                abs(float(k.get(h, {2: 0})[2])) > 1e-6 for k in keys.values() for h in ("LH", "RH") if h in k
+            ):
                 out[f"{name}{'.' + axis if axis else ''}"] = keys
     return out
 
@@ -188,7 +192,10 @@ def pick(place: Place, lines: dict[str, dict[float, dict[Any, Any]]], n: int, sp
     if spacing == "ease" and lines:
         steps = []
         for f in range(a, b):
-            steps.append(0.02 + sum(abs(ease.evaluate(k, f + 1) - ease.evaluate(k, f)) / (max(abs(float(v[1])) for v in k.values()) + 1e-9) for k in lines.values()))
+            steps.append(
+                0.02
+                + sum(abs(ease.evaluate(k, f + 1) - ease.evaluate(k, f)) / (max(abs(float(v[1])) for v in k.values()) + 1e-9) for k in lines.values())
+            )
         total, seen, spots_, goal = sum(steps), 0.0, [a], 1
         for f, s in zip(range(a, b), steps, strict=True):
             seen += s
@@ -218,7 +225,12 @@ def preview_animation(
     crop: Annotated[list[float], Field(description="[left, bottom, right, top] from 0 to 1; empty = the whole picture")] = [],  # noqa: B006
     title_box: Annotated[bool, Field(description="Crop to where the title moves")] = False,
     overlay: Literal["none", "safe_tiktok", "safe_reels", "safe_shorts", "title_safe"] = "none",
-    panels: Annotated[list[Literal["grid", "onion", "diff", "curve"]], Field(description="Parts of the picture")] = ["grid", "onion", "diff", "curve"],  # noqa: B006
+    panels: Annotated[list[Literal["grid", "onion", "diff", "curve"]], Field(description="Parts of the picture")] = [
+        "grid",
+        "onion",
+        "diff",
+        "curve",
+    ],  # noqa: B006
     max_edge: MaxEdge = 0,
     timeline: Timeline = "",
 ) -> Any:
@@ -252,7 +264,12 @@ def preview_animation(
     cells = []
     for k, (f, img) in enumerate(zip(at, shots, strict=True)):
         box = where.get(f)
-        row: dict[str, Any] = {"frame": f, "timecode": place.code(f), "percent": round(100 * (f - at[0]) / max(1, at[-1] - at[0])), "change": changes[k]}
+        row: dict[str, Any] = {
+            "frame": f,
+            "timecode": place.code(f),
+            "percent": round(100 * (f - at[0]) / max(1, at[-1] - at[0])),
+            "change": changes[k],
+        }
         row["values"] = {name: round(ease.evaluate(keys, f), 4) for name, keys in lines.items()}
         if box is not None:
             row["box"] = [round(v, 3) for v in box]
@@ -263,7 +280,14 @@ def preview_animation(
             img = pictures.zone(img, tuple(zone["safe"]), {"": box} if box else {}, extra=zone["covered"])  # type: ignore[arg-type]
         if cut is not None:
             w, h = img.size
-            img = img.crop((int(cut[0] * w), int((1 - cut[3]) * h), max(int(cut[0] * w) + 8, int(cut[2] * w)), max(int((1 - cut[3]) * h) + 8, int((1 - cut[1]) * h))))
+            img = img.crop(
+                (
+                    int(cut[0] * w),
+                    int((1 - cut[3]) * h),
+                    max(int(cut[0] * w) + 8, int(cut[2] * w)),
+                    max(int((1 - cut[3]) * h) + 8, int((1 - cut[1]) * h)),
+                )
+            )
         cells.append((img, f"{place.code(f)[-5:]}  f{f}  {row['percent']}%"))
     width = edge if cells[0][0].width >= cells[0][0].height else min(edge, 1400)
     parts = []
@@ -274,7 +298,10 @@ def preview_animation(
         parts.append(pictures.onion(shown[:12], width // 2))
     if "diff" in panels and len(shown) >= 2:
         parts.append(pictures.differences(shown, [f"f{f}" for f in at], width))
-    smooth = {name: [(at[0] + (at[-1] - at[0]) * k / 160, ease.evaluate(keys, at[0] + (at[-1] - at[0]) * k / 160)) for k in range(161)] for name, keys in lines.items()}
+    smooth = {
+        name: [(at[0] + (at[-1] - at[0]) * k / 160, ease.evaluate(keys, at[0] + (at[-1] - at[0]) * k / 160)) for k in range(161)]
+        for name, keys in lines.items()
+    }
     if "curve" in panels and smooth:
         parts.append(pictures.curves(smooth, {name: sorted(k) for name, k in lines.items()}, width, now=at))
     img = pictures.stack(parts or [pictures.grid(cells, width, columns)])
@@ -286,7 +313,10 @@ def preview_animation(
         "frames_per_second": place.fps,
         "frames": rows,
         "curves": {name: pictures.sparkline([v for _, v in pts[::4]]) for name, pts in smooth.items()},
-        "eases": {name: [f"{p['from']:g} to {p['to']:g}: {p['ease']}" + (f" {p['overshoot_percent']} %" if "overshoot_percent" in p else "") for p in ps] for name, ps in pieces.items()},
+        "eases": {
+            name: [f"{p['from']:g} to {p['to']:g}: {p['ease']}" + (f" {p['overshoot_percent']} %" if "overshoot_percent" in p else "") for p in ps]
+            for name, ps in pieces.items()
+        },
         "max_overshoot_percent": max((p.get("overshoot_percent", 0.0) for ps in pieces.values() for p in ps), default=0.0),
         "moves_between": [f"f{at[k - 1]} and f{at[k]}" for k in range(1, len(at)) if changes[k] > frames.VISIBLE],
         "visible_motion": max(changes) > frames.VISIBLE,
@@ -294,9 +324,15 @@ def preview_animation(
     }
     if zone is not None:
         safe = [r["safe"] for r in rows if r.get("safe") is not None]
-        facts["safe_zone"] = {"platform": OVERLAY[overlay], "all_frames_inside": all(safe) if safe else None, "outside_at": [r["frame"] for r in rows if r.get("safe") is False]}
+        facts["safe_zone"] = {
+            "platform": OVERLAY[overlay],
+            "all_frames_inside": all(safe) if safe else None,
+            "outside_at": [r["frame"] for r in rows if r.get("safe") is False],
+        }
     if where and any(where.values()):
-        facts["box_note"] = "box = where the composition has content; read from the picture's data window (Fusion 8 Scripting Guide p. 144, read only)"
+        facts["box_note"] = (
+            "box = where the composition has content; read from the picture's data window (Fusion 8 Scripting Guide p. 144, read only)"
+        )
     return evidence(c, place.tl, "preview", place.code(at[0]), img, edge, True, **facts)
 
 
@@ -320,7 +356,13 @@ def audit(place: Place, boxes_: dict[int, Any], words: str, blur: dict[str, floa
         flat = steep < 0.2
         gap = next((k for k in range(len(ks) - 1) if ks[k + 1] - ks[k] > 24 and abs(float(keys[ks[k]][1]) - float(keys[ks[k + 1]][1])) < 1e-6), None)
         rest = ks[gap] if gap is not None else ks[-1]
-        facts[name] = {"in_frames": rest - ks[0], "out_frames": ks[-1] - ks[gap + 1] if gap is not None else 0, "pieces": [f"{p['from']:g} to {p['to']:g} {p['ease']}" for p in ps], "overshoot_percent": ease.overshoot(keys) if gap is None else max((p.get("overshoot_percent", 0) for p in ps), default=0), "last_key_flat": flat}
+        facts[name] = {
+            "in_frames": rest - ks[0],
+            "out_frames": ks[-1] - ks[gap + 1] if gap is not None else 0,
+            "pieces": [f"{p['from']:g} to {p['to']:g} {p['ease']}" for p in ps],
+            "overshoot_percent": ease.overshoot(keys) if gap is None else max((p.get("overshoot_percent", 0) for p in ps), default=0),
+            "last_key_flat": flat,
+        }
         starts[name.split(".")[0]] = min(ks[0], starts.get(name.split(".")[0], ks[0]))
         way = rest - ks[0]
         if way and way < 4:
@@ -335,17 +377,31 @@ def audit(place: Place, boxes_: dict[int, Any], words: str, blur: dict[str, floa
         if facts[name]["overshoot_percent"] > 25:
             finding("medium", f"{name}: goes {facts[name]['overshoot_percent']} % too far", "5 to 15 % is usual; more looks like a cartoon.")
         if ".Center" in name and len(ks) > 2 and any(p["ease"] not in ("linear", "hold") for p in ps[1:-1]):
-            finding("low", f"{name}: it slows down at waypoints in the middle", "Keep the pieces between waypoints linear and ease only the first and the last.")
+            finding(
+                "low",
+                f"{name}: it slows down at waypoints in the middle",
+                "Keep the pieces between waypoints linear and ease only the first and the last.",
+            )
         fast = max((abs(ease.evaluate(keys, f + 1) - ease.evaluate(keys, f)) for f in range(int(ks[0]), int(ks[-1]))), default=0.0)
         if ".Center" in name and fast > 0.08 and not blur.get(name.split(".")[0]):
-            finding("low", f"{name}: moves {fast:.0%} of the picture in one frame without motion blur", "Set MotionBlur = 1 on the tool, or add a directional blur.")
+            finding(
+                "low",
+                f"{name}: moves {fast:.0%} of the picture in one frame without motion blur",
+                "Set MotionBlur = 1 on the tool, or add a directional blur.",
+            )
     if words:
-        still = [f for f in range(place.length) if not any(min(k) < f < max(k) and abs(ease.evaluate(k, f) - ease.evaluate(k, f - 1)) > 1e-4 for k in lines_of(moving).values())]
+        still = [
+            f
+            for f in range(place.length)
+            if not any(min(k) < f < max(k) and abs(ease.evaluate(k, f) - ease.evaluate(k, f - 1)) > 1e-4 for k in lines_of(moving).values())
+        ]
         seconds = len(still) / place.fps
         wanted = max(1.0, len(words.split()) * 0.35)
         facts["readable_seconds"] = round(seconds, 2)
         if seconds < wanted:
-            finding("medium", f"The words rest for {seconds:.1f} s, reading takes about {wanted:.1f} s", "Make the title longer or the moves shorter.")
+            finding(
+                "medium", f"The words rest for {seconds:.1f} s, reading takes about {wanted:.1f} s", "Make the title longer or the moves shorter."
+            )
     order = sorted(starts.values())
     facts["stagger_frames"] = [b - a for a, b in zip(order, order[1:], strict=False)]
     if len(order) >= 3 and max(order) == min(order) and len({n.split("_")[0] for n in starts}) >= 3:
@@ -374,7 +430,14 @@ def audit_motion(c: Ctx, target: Annotated[str, Field(description="Composition (
         facts["shapes_animated"] = shapes_of(moving)  # keyed shapes (paths, polylines): they move; judge them in preview_animation
     if not lines_of(moving) and not shapes_of(moving):
         found.append({"severity": "high", "problem": "Nothing is animated in this composition", "fix": "Use animate or set_keys."})
-    return {"target": target, "frames": place.length, "frames_per_second": place.fps, "measured": facts, "findings": found, "passed": not [f for f in found if f["severity"] != "low"]}
+    return {
+        "target": target,
+        "frames": place.length,
+        "frames_per_second": place.fps,
+        "measured": facts,
+        "findings": found,
+        "passed": not [f for f in found if f["severity"] != "low"],
+    }
 
 
 # ------------------------------------------------------------------------------------ cuts and sound
@@ -489,11 +552,33 @@ def cut_review(
             parts.append(pictures.waveform(mix, edge, max(90, edge // 14), {spot / len(mix): "cut"}, f"{left} dB before, {right} dB after"))
         elif "why_not" not in sound:
             sound["why_not"] = "no sound files at this place"
-    return evidence(c, tl, "cut", timecode_of(first + k["frame"], fps, drop), pictures.stack(parts), edge, True, cut=cut, cuts=len(cuts), timecode=timecode_of(first + k["frame"], fps, drop), **k, flags=found, passed=not found, sound=sound, shown_frames=at, next_cut=cut + 1 if cut < len(cuts) else None)
+    return evidence(
+        c,
+        tl,
+        "cut",
+        timecode_of(first + k["frame"], fps, drop),
+        pictures.stack(parts),
+        edge,
+        True,
+        cut=cut,
+        cuts=len(cuts),
+        timecode=timecode_of(first + k["frame"], fps, drop),
+        **k,
+        flags=found,
+        passed=not found,
+        sound=sound,
+        shown_frames=at,
+        next_cut=cut + 1 if cut < len(cuts) else None,
+    )
 
 
 @tool("vision", timeout=60)
-def audio_view(c: Ctx, target: Annotated[str, Field(description="'0-240' frames or a timecode range of the timeline, or a sound or video file with its full path")] = "", max_edge: MaxEdge = 0, timeline: Timeline = "") -> Any:
+def audio_view(
+    c: Ctx,
+    target: Annotated[str, Field(description="'0-240' frames or a timecode range of the timeline, or a sound or video file with its full path")] = "",
+    max_edge: MaxEdge = 0,
+    timeline: Timeline = "",
+) -> Any:
     """See sound: waveform and spectrogram in one picture, with loudness numbers (integrated LUFS, range, true peak). For a file it is the real mix; for
     a part of the timeline it is the sound of the files before the mixer."""
     edge = edge_for(c, max_edge)
@@ -512,7 +597,22 @@ def audio_view(c: Ctx, target: Annotated[str, Field(description="'0-240' frames 
             mediacheck.run([ff, "-v", "error", "-y", "-f", "s16le", "-ar", "16000", "-ac", "1", "-i", str(raw), str(wav)], 30)
         w = min(edge, 1600)
         png = Path(tmp) / "o.png"
-        res = mediacheck.run([ff, "-v", "error", "-y", "-i", str(wav), "-filter_complex", f"[0:a]aformat=channel_layouts=mono,asplit[a][b];[a]showwavespic=s={w}x220:colors=0x5ac8ff[x];[b]showspectrumpic=s={w}x300:legend=0[y];[x][y]vstack", "-frames:v", "1", str(png)], 40)
+        res = mediacheck.run(
+            [
+                ff,
+                "-v",
+                "error",
+                "-y",
+                "-i",
+                str(wav),
+                "-filter_complex",
+                f"[0:a]aformat=channel_layouts=mono,asplit[a][b];[a]showwavespic=s={w}x220:colors=0x5ac8ff[x];[b]showspectrumpic=s={w}x300:legend=0[y];[x][y]vstack",
+                "-frames:v",
+                "1",
+                str(png),
+            ],
+            40,
+        )
         need(png.is_file(), "CALL_FAILED", f"ffmpeg made no picture: {res.stderr.strip()[-160:]}")
         loud = mediacheck.run([ff, "-hide_banner", "-nostats", "-i", str(wav), "-af", "ebur128=peak=true", "-f", "null", "-"], 60).stderr
 
@@ -522,7 +622,12 @@ def audio_view(c: Ctx, target: Annotated[str, Field(description="'0-240' frames 
 
         with Image.open(png) as img:
             pic = img.convert("RGB").copy()
-    numbers = {"integrated_lufs": number("I"), "range_lu": number("LRA"), "true_peak_dbtp": number("Peak"), "seconds": round(mediacheck.length(wav), 2) if wav.is_file() else None}
+    numbers = {
+        "integrated_lufs": number("I"),
+        "range_lu": number("LRA"),
+        "true_peak_dbtp": number("Peak"),
+        "seconds": round(mediacheck.length(wav), 2) if wav.is_file() else None,
+    }
     return evidence(c, tl, "audio", str(name), pic, edge, False, loudness=numbers, note=note)
 
 
@@ -542,7 +647,12 @@ def scopes(
     path = write_frame(c, tl, "Timeline", frame, 960)
     edge = edge_for(c, max_edge)
     ff = mediacheck.program("ffmpeg")
-    filters = {"waveform": "format=yuv444p,waveform=mode=column:intensity=0.12:graticule=green:flags=numbers,scale=640:360", "vectorscope": "format=yuv444p,vectorscope=mode=color3:graticule=green,scale=360:360,pad=640:360:140:0", "histogram": "format=yuv444p,histogram=levels_mode=linear,scale=640:360", "parade": "format=gbrp,waveform=mode=column:display=parade:components=7:intensity=0.12,scale=640:360"}
+    filters = {
+        "waveform": "format=yuv444p,waveform=mode=column:intensity=0.12:graticule=green:flags=numbers,scale=640:360",
+        "vectorscope": "format=yuv444p,vectorscope=mode=color3:graticule=green,scale=360:360,pad=640:360:140:0",
+        "histogram": "format=yuv444p,histogram=levels_mode=linear,scale=640:360",
+        "parade": "format=gbrp,waveform=mode=column:display=parade:components=7:intensity=0.12,scale=640:360",
+    }
     with Image.open(path) as img:
         pic = img.convert("RGB").copy()
     cells = [(pic.resize((640, 360)) if pic.width >= pic.height else pic, "picture")]
@@ -597,14 +707,27 @@ def safe_zone(
     shape_ok = abs(pic.width / pic.height - zone["size"][0] / zone["size"][1]) < 0.03
     img = pictures.zone(pic, tuple(zone["safe"]), {"title": box} if box else {}, f"{platform}: {zone['pixels']}", zone["covered"])
     ok = zone_check(box, zone)
-    facts: dict[str, Any] = {"platform": platform, "timecode": code, "safe_area": zone["safe"], "covered": zone["covered"], "source": zone["source"], "date": zone["date"], "box": box, "inside": ok, "status": "unverifiable" if ok is None else "verified" if ok else "mismatch"}
+    facts: dict[str, Any] = {
+        "platform": platform,
+        "timecode": code,
+        "safe_area": zone["safe"],
+        "covered": zone["covered"],
+        "source": zone["source"],
+        "date": zone["date"],
+        "box": box,
+        "inside": ok,
+        "status": "unverifiable" if ok is None else "verified" if ok else "mismatch",
+    }
     if title and not c.rt.config.fusion_boxes:
         facts["why_no_box"] = NO_BOX
     if not shape_ok:
         facts["note"] = f"The timeline is {pic.width}:{pic.height}, this area is for {zone['size'][0]}x{zone['size'][1]}."
     if ok is False and box:
         s = zone["safe"]
-        facts["move_by"] = {"x": round(max(0, s[0] - box[0]) - max(0, box[2] - s[2]), 3), "y": round(max(0, s[1] - box[1]) - max(0, box[3] - s[3]), 3)}
+        facts["move_by"] = {
+            "x": round(max(0, s[0] - box[0]) - max(0, box[2] - s[2]), 3),
+            "y": round(max(0, s[1] - box[1]) - max(0, box[3] - s[3]), 3),
+        }
     facts.pop("status")
     return evidence(c, tl, "safe", code, img, edge, True, **facts)
 
@@ -649,7 +772,19 @@ def compare(
     fps, drop = rate(c, tl)
     code = timecode_of(int(c.api(tl, "Timeline.GetStartFrame")) + frame, fps, drop)
     m = numbers["mae"]
-    return evidence(c, tl, "compare", code, img, edge, True, timecode=code, mode=mode, numbers=numbers, verdict="the same" if m < 0.3 else "almost the same" if m < 3 else "different" if m < 20 else "very different")
+    return evidence(
+        c,
+        tl,
+        "compare",
+        code,
+        img,
+        edge,
+        True,
+        timecode=code,
+        mode=mode,
+        numbers=numbers,
+        verdict="the same" if m < 0.3 else "almost the same" if m < 3 else "different" if m < 20 else "very different",
+    )
 
 
 # ------------------------------------------------------------------------------------ small render to look at
@@ -670,22 +805,72 @@ async def start_preview_render(
         w, h = float(st.get("timelineResolutionWidth") or 1920), float(st.get("timelineResolutionHeight") or 1080)
         start, end = int(c.api(tl, "Timeline.GetStartFrame")), int(c.api(tl, "Timeline.GetEndFrame"))
         size = (width, int(width * h / w) // 2 * 2) if w <= h else (int(width * w / h) // 2 * 2, width)
-        return {"handle": f"tl:{uid(tl)}", "in": start + first, "out": min(end - 1, start + last) if last else end - 1, "size": size, "fps": rate(c, tl)[0], "start": start}
+        return {
+            "handle": f"tl:{uid(tl)}",
+            "in": start + first,
+            "out": min(end - 1, start + last) if last else end - 1,
+            "size": size,
+            "fps": rate(c, tl)[0],
+            "start": start,
+        }
 
     f = await a.run(facts, write=True)
     need(f["out"] > f["in"], "BAD_ARGUMENTS", "last must be after first.")
     folder = a.config.subdir("_mcp_vision") / "previews"
     folder.mkdir(parents=True, exist_ok=True)
     name = f"RSMCP_preview_{time.strftime('%Y%m%d_%H%M%S')}"
-    out = await render_steps(a, f["handle"], format="mp4", codec="H264", folder=str(folder), file_name=name, mark_in=f["in"], mark_out=f["out"], settings={"FormatWidth": f["size"][0], "FormatHeight": f["size"][1]}, wait_seconds=1)
-    a.rt.jobs[f"preview {out.get('job_id')}"] = {"file": str(folder / str(out.get("file") or f"{name}.mp4")), "first": first, "fps": f["fps"], "start": f["start"], "folder": str(folder), "name": name}
-    return {"job_id": out.get("job_id"), "folder": str(folder), "name": name, "frames": f["out"] - f["in"] + 1, "size": list(f["size"]), "finished": out.get("finished"), "next": "watch_render with this job_id"}
+    out = await render_steps(
+        a,
+        f["handle"],
+        format="mp4",
+        codec="H264",
+        folder=str(folder),
+        file_name=name,
+        mark_in=f["in"],
+        mark_out=f["out"],
+        settings={"FormatWidth": f["size"][0], "FormatHeight": f["size"][1]},
+        wait_seconds=1,
+    )
+    a.rt.jobs[f"preview {out.get('job_id')}"] = {
+        "file": str(folder / str(out.get("file") or f"{name}.mp4")),
+        "first": first,
+        "fps": f["fps"],
+        "start": f["start"],
+        "folder": str(folder),
+        "name": name,
+    }
+    return {
+        "job_id": out.get("job_id"),
+        "folder": str(folder),
+        "name": name,
+        "frames": f["out"] - f["in"] + 1,
+        "size": list(f["size"]),
+        "finished": out.get("finished"),
+        "next": "watch_render with this job_id",
+    }
 
 
 def frame_at(path: Path, second: float, width: int) -> Image.Image | None:
     with tempfile.TemporaryDirectory() as tmp:
         png = Path(tmp) / "f.png"
-        mediacheck.run([mediacheck.program("ffmpeg"), "-v", "error", "-y", "-ss", f"{second:.3f}", "-i", str(path), "-frames:v", "1", "-vf", f"scale={width}:-2", str(png)], 20)
+        mediacheck.run(
+            [
+                mediacheck.program("ffmpeg"),
+                "-v",
+                "error",
+                "-y",
+                "-ss",
+                f"{second:.3f}",
+                "-i",
+                str(path),
+                "-frames:v",
+                "1",
+                "-vf",
+                f"scale={width}:-2",
+                str(png),
+            ],
+            20,
+        )
         if not png.is_file():
             return None
         with Image.open(png) as img:
@@ -728,7 +913,11 @@ async def watch_render(
     def collect() -> tuple[Image.Image, dict[str, Any]]:
         seconds = mediacheck.length(path)
         count = min(n, max(1, int(seconds) + 1)) if sample == "every_second" else n
-        times = [min(seconds - 0.05, k * 1.0) for k in range(count)] if sample == "every_second" else [max(0.0, (seconds - 0.08) * k / max(1, count - 1)) for k in range(count)]
+        times = (
+            [min(seconds - 0.05, k * 1.0) for k in range(count)]
+            if sample == "every_second"
+            else [max(0.0, (seconds - 0.08) * k / max(1, count - 1)) for k in range(count)]
+        )
         fps = float((job or {}).get("fps") or 24)
         offset = int((job or {}).get("start") or 0) + int((job or {}).get("first") or 0)
         cells = []
@@ -738,11 +927,20 @@ async def watch_render(
                 cells.append((img, timecode_of(offset + round(t * fps), fps)))
         need(cells, "CALL_FAILED", "ffmpeg read no frames of the file.")
         changes = [frames.difference(x[0], y[0]) for x, y in zip(cells, cells[1:], strict=False)]
-        return pictures.grid(cells, 1600), {"seconds": round(seconds, 2), "shown": [x for _, x in cells], "change_between": changes, "frozen": bool(changes) and max(x or 0 for x in changes) < 0.05}
+        return pictures.grid(cells, 1600), {
+            "seconds": round(seconds, 2),
+            "shown": [x for _, x in cells],
+            "change_between": changes,
+            "frozen": bool(changes) and max(x or 0 for x in changes) < 0.05,
+        }
 
     img, facts = await anyio.to_thread.run_sync(collect)
     measured = await anyio.to_thread.run_sync(lambda: mediacheck.measure(path))
-    return await a.run(lambda c: evidence(c, None, "render", str(job_id), img, edge_for(c, 0), True, finished=True, render_file=str(path), **facts, measured=measured))
+    return await a.run(
+        lambda c: evidence(
+            c, None, "render", str(job_id), img, edge_for(c, 0), True, finished=True, render_file=str(path), **facts, measured=measured
+        )
+    )
 
 
 # ------------------------------------------------------------------------------------ a second opinion (off unless the user wants it)
@@ -753,7 +951,9 @@ GEMINI = ("generativelanguage.googleapis.com",)
 async def gemini_watch(
     a: AsyncCtx,
     file: Annotated[str, Field(description="A small video file, best from start_preview_render (at most 15 MB)")],
-    prompt: Annotated[str, Field(max_length=2000, description="What to watch for")] = "Watch this edit. Note pacing problems, cuts that jump, unreadable text and bad timing, each with its timestamp.",
+    prompt: Annotated[
+        str, Field(max_length=2000, description="What to watch for")
+    ] = "Watch this edit. Note pacing problems, cuts that jump, unreadable text and bad timing, each with its timestamp.",
     fps: Annotated[int, Field(ge=1, le=4)] = 1,
 ) -> dict[str, Any]:
     """Second opinion on pacing: sends a small video to Google Gemini and returns its notes with timestamps. OFF unless the user set a Gemini key AND
@@ -766,15 +966,38 @@ async def gemini_watch(
     from ..mediatools import check_host
 
     key, ok = os.environ.get(f"{PREFIX}GEMINI_KEY", ""), os.environ.get(f"{PREFIX}GEMINI_OK", "") == "1"
-    need(key and ok, "FEATURE_DISABLED", "Sending footage to Google is off.", f"Only if the user wants it: set {PREFIX}GEMINI_KEY and {PREFIX}GEMINI_OK=1, then restart the server.")
+    need(
+        key and ok,
+        "FEATURE_DISABLED",
+        "Sending footage to Google is off.",
+        f"Only if the user wants it: set {PREFIX}GEMINI_KEY and {PREFIX}GEMINI_OK=1, then restart the server.",
+    )
     path = Path(file)
     need(path.is_file() and path.suffix.lower() in (".mp4", ".mov", ".webm"), "NOT_FOUND", f"There is no video file {file}.")
-    need(path.stat().st_size <= 15 * 1024 * 1024, "BAD_ARGUMENTS", "The file is larger than 15 MB.", "Make a smaller one with start_preview_render width=540.")
+    need(
+        path.stat().st_size <= 15 * 1024 * 1024,
+        "BAD_ARGUMENTS",
+        "The file is larger than 15 MB.",
+        "Make a smaller one with start_preview_render width=540.",
+    )
     model = os.environ.get(f"{PREFIX}GEMINI_MODEL", "gemini-2.5-flash")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     check_host(url, GEMINI)
     body = {
-        "contents": [{"parts": [{"inline_data": {"mime_type": "video/mp4" if path.suffix.lower() == ".mp4" else "video/quicktime", "data": base64.b64encode(path.read_bytes()).decode()}, "video_metadata": {"fps": fps}}, {"text": prompt}]}],
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "inline_data": {
+                            "mime_type": "video/mp4" if path.suffix.lower() == ".mp4" else "video/quicktime",
+                            "data": base64.b64encode(path.read_bytes()).decode(),
+                        },
+                        "video_metadata": {"fps": fps},
+                    },
+                    {"text": prompt},
+                ]
+            }
+        ],
     }
     req = request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key}, method="POST")
 
@@ -783,9 +1006,16 @@ async def gemini_watch(
             with request.urlopen(req, timeout=100) as r:
                 return dict(json.loads(r.read()))
         except OSError as exc:
-            raise ResolveError("CALL_FAILED", f"Gemini answered: {getattr(exc, 'code', None) or exc}", "Check the key and the internet connection.") from None
+            raise ResolveError(
+                "CALL_FAILED", f"Gemini answered: {getattr(exc, 'code', None) or exc}", "Check the key and the internet connection."
+            ) from None
 
     a.rt.safety.audit(event="footage_sent", to="Google Gemini", file=str(path), bytes=path.stat().st_size, model=model)
     data = await anyio.to_thread.run_sync(send)
     text = "".join(p.get("text", "") for c in data.get("candidates", []) for p in c.get("content", {}).get("parts", []))
-    return {"model": model, "notes": text, "sent": str(path), "note": "An opinion of another AI, not a measurement. Check each note with preview_animation or cut_review."}
+    return {
+        "model": model,
+        "notes": text,
+        "sent": str(path),
+        "note": "An opinion of another AI, not a measurement. Check each note with preview_animation or cut_review.",
+    }

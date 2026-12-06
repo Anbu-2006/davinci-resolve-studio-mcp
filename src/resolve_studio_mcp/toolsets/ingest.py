@@ -103,7 +103,20 @@ def quiet_parts(path: Path, noise_db: float = -40.0, shortest: float = 0.08) -> 
     """Every silent stretch of a file, also very short ones. Empty if ffmpeg is not there or the file has no sound."""
     if not shutil.which("ffmpeg"):
         return []
-    cmd = [mediacheck.program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0?", "-af", f"silencedetect=n={noise_db}dB:d={shortest}", "-f", "null", "-"]
+    cmd = [
+        mediacheck.program("ffmpeg"),
+        "-hide_banner",
+        "-nostats",
+        "-i",
+        str(path),
+        "-map",
+        "0:a:0?",
+        "-af",
+        f"silencedetect=n={noise_db}dB:d={shortest}",
+        "-f",
+        "null",
+        "-",
+    ]
     text = mediacheck.run(cmd, 600).stderr
     starts = [float(x) for x in re.findall(r"silence_start: (-?[0-9.]+)", text)]
     ends = [float(x) for x in re.findall(r"silence_end: (-?[0-9.]+)", text)]
@@ -303,9 +316,13 @@ async def fetch_media(
     a: AsyncCtx,
     url: Annotated[str, Field(description="Address of one video")] = "",
     action: Literal["check", "download"] = "download",
-    license: Annotated[Right, Field(description="Not needed for the user's own channel or a Creative Commons video: the check finds those")] = "licensed",
+    license: Annotated[
+        Right, Field(description="Not needed for the user's own channel or a Creative Commons video: the check finds those")
+    ] = "licensed",
     rights_confirmed: Annotated[bool, Field(description="True only if the user said that they have this licence or permission")] = False,
-    proof_file: Annotated[str, Field(description="The licence, invoice or written permission (needed unless it is the user's own channel or CC BY)")] = "",
+    proof_file: Annotated[
+        str, Field(description="The licence, invoice or written permission (needed unless it is the user's own channel or CC BY)")
+    ] = "",
     attribution: Annotated[str, Field(description="Credit text; made by itself for Creative Commons videos")] = "",
     commercial: Annotated[bool, Field(description="Is the film commercial (ads, sponsored, sold)?")] = False,
     codec: Literal["h264", "dnxhr"] = "h264",
@@ -345,14 +362,24 @@ async def fetch_media(
             with Image.open(thumb) as img:
                 return picture(a.rt, img.convert("RGB"), "fetch_check", True, **out)
         return out
-    info = need(a.rt.stock.get(f"info:{address}"), "BAD_ARGUMENTS", "This video was not checked yet.", "Call fetch_media action='check' first and show the result to the user.")
+    info = need(
+        a.rt.stock.get(f"info:{address}"),
+        "BAD_ARGUMENTS",
+        "This video was not checked yet.",
+        "Call fetch_media action='check' first and show the result to the user.",
+    )
     rights = rights_of(a.config, info)
     if rights["license"] in ("own", "cc-by"):
         license, attribution = rights["license"], attribution or rights.get("attribution", "")
     else:
         need(license in ("licensed", "permission", "client") and rights_confirmed, "LICENSE_BLOCKED", "This is not the user's own channel and not a Creative Commons video.",
              "Ask the user. Only with a licence or written permission: license='licensed' or 'permission', rights_confirmed=true and proof_file.")  # fmt: skip
-        need(proof_file and Path(proof_file).expanduser().is_file(), "LICENSE_BLOCKED", "There is no proof file.", "Give proof_file: the licence, invoice or written permission.")
+        need(
+            proof_file and Path(proof_file).expanduser().is_file(),
+            "LICENSE_BLOCKED",
+            "There is no proof file.",
+            "Give proof_file: the licence, invoice or written permission.",
+        )
     rule = mediatools.LICENSES[license]
     need(rule["commercial"] is not False or not commercial, "LICENSE_BLOCKED", f"{license} does not allow commercial use.", "Use other material.")
     need(not rule["credit"] or attribution, "LICENSE_BLOCKED", f"{license} needs a credit text.", "Give attribution.")
@@ -634,7 +661,12 @@ async def master_audio(
             need(tmp.is_file() and tmp.stat().st_size > 100, "CALL_FAILED", "ffmpeg made no file in the limiter round.")
             tmp.replace(out)
             facts = mediacheck.measure(out)
-        ok = facts["lufs"] is not None and abs(facts["lufs"] - target_lufs) <= 1.0 and facts["true_peak"] is not None and facts["true_peak"] <= true_peak + 0.1
+        ok = (
+            facts["lufs"] is not None
+            and abs(facts["lufs"] - target_lufs) <= 1.0
+            and facts["true_peak"] is not None
+            and facts["true_peak"] <= true_peak + 0.1
+        )
         return {
             "file": str(out),
             "before": {"lufs": m["input_i"], "true_peak": m["input_tp"]},

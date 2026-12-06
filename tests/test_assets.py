@@ -114,7 +114,15 @@ class FakeWeb(assets.Web):
         self.seen.append(("DOWNLOAD", url, headers or {}))
         dest.parent.mkdir(parents=True, exist_ok=True)
         name = url.split("?")[0]
-        body = ttf() if name.endswith(".ttf") else b"Copyright: SIL Open Font License" if name.endswith(".txt") else b'designer: "Omnibus-Type"' if name.endswith(".pb") else png()
+        body = (
+            ttf()
+            if name.endswith(".ttf")
+            else b"Copyright: SIL Open Font License"
+            if name.endswith(".txt")
+            else b'designer: "Omnibus-Type"'
+            if name.endswith(".pb")
+            else png()
+        )
         dest.write_bytes(body)
         return dest
 
@@ -156,7 +164,12 @@ def test_proof_content_id_and_colours(tmp_path: Path) -> None:
     proof.write_text("paid")
     assert assets.judge({"license": "licensed", "proof_file": str(proof)}).level == "ok"
     assert assets.judge({"license": "own", "restrictions": ["content_id_registered"]}).level == "review"
-    assert {v: assets.Verdict(v).color for v in ("ok", "credit", "review", "blocked")} == {"ok": "Green", "credit": "Yellow", "review": "Orange", "blocked": "Orange"}
+    assert {v: assets.Verdict(v).color for v in ("ok", "credit", "review", "blocked")} == {
+        "ok": "Green",
+        "credit": "Yellow",
+        "review": "Orange",
+        "blocked": "Orange",
+    }
 
 
 @pytest.mark.parametrize(
@@ -185,7 +198,21 @@ def test_a_record_has_every_field_and_the_old_ledger_moves(box: Any, tmp_path: P
         assets.Ledger.record(file=str(f), license="own", restrictions=["sell_it"])
     ledger = assets.Ledger(b.config)
     ledger.path.parent.mkdir(parents=True, exist_ok=True)
-    ledger.path.write_text(json.dumps([{"file": str(f), "sha256": "abc", "license": "cc-by", "source_url": "https://e.com", "author": "Bo", "attribution": "A by Bo", "added": "2026-01-01 10:00"}]))
+    ledger.path.write_text(
+        json.dumps(
+            [
+                {
+                    "file": str(f),
+                    "sha256": "abc",
+                    "license": "cc-by",
+                    "source_url": "https://e.com",
+                    "author": "Bo",
+                    "attribution": "A by Bo",
+                    "added": "2026-01-01 10:00",
+                }
+            ]
+        )
+    )
     rows = ledger.assets()
     assert rows[0]["migrated_from"] == 1 and rows[0]["attribution"] == "A by Bo" and ledger.path.with_name("ledger.v1.json").is_file()
     assert json.loads(ledger.path.read_text())["version"] == 2
@@ -229,7 +256,9 @@ def test_monthly_and_daily_limits_and_no_bulk_download(box: Any) -> None:
      ("pixabay", "video", "pixabay:video:8", None), ("pixabay", "photo", "pixabay:photo:12", None), ("freesound", "audio", "freesound:audio:9", ("Authorization", "Token key-freesound")),
      ("coverr", "video", "coverr:video:S1Yb", ("x-api-key", "key-coverr")), ("unsplash", "photo", "unsplash:photo:u1", ("Authorization", "Client-ID key-unsplash"))],
 )  # fmt: skip
-def test_every_provider(box: Any, web: FakeWeb, monkeypatch: pytest.MonkeyPatch, provider: str, kind: str, first: str, header: tuple[str, str] | None) -> None:
+def test_every_provider(
+    box: Any, web: FakeWeb, monkeypatch: pytest.MonkeyPatch, provider: str, kind: str, first: str, header: tuple[str, str] | None
+) -> None:
     b = box()
     if provider == "unsplash":
         with pytest.raises(ResolveError) as e:
@@ -303,7 +332,9 @@ def test_import_with_licence_tags_and_ledger(box: Any, web: FakeWeb) -> None:
     d = b.call("asset_import", id="pexels:photo:11")
     assert d["ok"] and d["verification"] == "verified" and d["verdict"] == "ok", d.get("error")
     rb = d["readback"]
-    assert rb["metadata"]["status"] == rb["third_party"]["status"] == rb["clip_color"]["status"] == "verified" and rb["clip_color"]["color"] == "Green"
+    assert (
+        rb["metadata"]["status"] == rb["third_party"]["status"] == rb["clip_color"]["status"] == "verified" and rb["clip_color"]["color"] == "Green"
+    )
     rec = assets.Ledger(b.config).get(d["asset_id"])
     assert rec["provider"] == "pexels" and rec["resolve"]["bin"] == "AI Assets/photo/pexels" and rec["resolve"]["media_pool_id"] and rec["project"]
     root = b.app.project.pool.root
@@ -374,13 +405,15 @@ def test_install_template_checks_the_package(box: Any, tmp_path: Path, monkeypat
     b = box()
     assert b.code("install_fusion_template", path=str(pack), confirm=True) == "NOT_APPROVED"
     d = b.call("install_fusion_template", path=str(pack), allow_code=True, confirm=True)
-    assert d["installed"]["status"] == "verified" and d["templates"] == ["Pop"] and d["code"] == ["Fuses/Glow.fuse"] or d["code"] == ["Fuses\\Glow.fuse"]
+    assert (
+        d["installed"]["status"] == "verified" and d["templates"] == ["Pop"] and d["code"] == ["Fuses/Glow.fuse"] or d["code"] == ["Fuses\\Glow.fuse"]
+    )
     evil = tmp_path / "evil.drfx"
     with zipfile.ZipFile(evil, "w") as z:
         z.writestr("../../x.setting", "{}")
     assert b.code("install_fusion_template", path=str(evil), confirm=True) == "BAD_ARGUMENTS"
     lua = tmp_path / "Lua.setting"
-    lua.write_text('{ Tools = { A = { Expression = "os.execute(\'calc\')" } } }')
+    lua.write_text("{ Tools = { A = { Expression = \"os.execute('calc')\" } } }")
     assert b.code("install_fusion_template", path=str(lua), confirm=True) == "NOT_APPROVED"
 
 
@@ -452,8 +485,20 @@ def test_fetch_media_checks_first(box: Any, tmp_path: Path, monkeypatch: pytest.
     thumb.write_bytes(png())
     got = tmp_path / "v_cfr.mp4"
     got.write_text("video")
-    info = {"id": "abc", "title": "Talk", "channel": "Me", "channel_id": "UC_me", "license": None, "webpage_url": "https://www.youtube.com/watch?v=abc", "thumbnail_file": str(thumb)}
-    fake_worker(monkeypatch, tmp_path, {"info": {"ok": True, "result": info}, "fetch": {"ok": True, "result": {"file": str(got), "title": "Talk", "page": info["webpage_url"]}}})
+    info = {
+        "id": "abc",
+        "title": "Talk",
+        "channel": "Me",
+        "channel_id": "UC_me",
+        "license": None,
+        "webpage_url": "https://www.youtube.com/watch?v=abc",
+        "thumbnail_file": str(thumb),
+    }
+    fake_worker(
+        monkeypatch,
+        tmp_path,
+        {"info": {"ok": True, "result": info}, "fetch": {"ok": True, "result": {"file": str(got), "title": "Talk", "page": info["webpage_url"]}}},
+    )
     b = box(enable_network=True, youtube_channels=["UC_me"])
     url = "https://www.youtube.com/watch?v=abc"
     assert b.code("fetch_media", url=url) == "BAD_ARGUMENTS"  # not checked yet
@@ -474,7 +519,9 @@ def tools_rights_cc() -> bool:
     from resolve_studio_mcp.config import Config
     from resolve_studio_mcp.toolsets.ingest import rights_of
 
-    r = rights_of(Config(), {"title": "Rain", "channel": "Ann", "license": "Creative Commons Attribution license (reuse allowed)", "webpage_url": "https://y/1"})
+    r = rights_of(
+        Config(), {"title": "Rain", "channel": "Ann", "license": "Creative Commons Attribution license (reuse allowed)", "webpage_url": "https://y/1"}
+    )
     return r["license"] == "cc-by" and r["attribution"] == '"Rain" by Ann (https://y/1), CC BY'
 
 

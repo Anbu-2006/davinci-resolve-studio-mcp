@@ -42,6 +42,10 @@ exclude = ["/docs/BUILD_STATE.md", "/.inventory", "*.dll", "*.drp", "/.venv"]
 line-length = 150
 target-version = "py310"
 
+[tool.ruff.format]
+# templates: the server fills placeholders inside their quotes, so the formatter must not change them
+exclude = ["src/resolve_studio_mcp/data/dispatch/*"]
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 ignore = ["E731", "B006", "B008", "B905", "SIM105", "SIM211", "E741", "E501"]

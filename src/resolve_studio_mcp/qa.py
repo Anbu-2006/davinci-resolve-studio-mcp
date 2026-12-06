@@ -40,7 +40,14 @@ Row = dict[str, Any]
 
 
 def row(check: str, ok: bool | None, severity: str = "high", second: float | None = None, evidence: Any = "", fix: str = "") -> Row:
-    return {"id": check, "pass": ok, "severity": severity, "timecode": None if second is None else clock(second), "evidence": evidence, "fix_hint": fix}
+    return {
+        "id": check,
+        "pass": ok,
+        "severity": severity,
+        "timecode": None if second is None else clock(second),
+        "evidence": evidence,
+        "fix_hint": fix,
+    }
 
 
 def clock(seconds: float) -> str:
@@ -92,7 +99,9 @@ def picture_facts(path: Path, lim: dict[str, Any], legal: bool) -> dict[str, Any
         "photosensitivity=bypass=1",
         "metadata=print:file=-",
     ]
-    res = run([program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:v:0", "-vf", ",".join(parts), "-an", "-f", "null", "-"], 3600)
+    res = run(
+        [program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:v:0", "-vf", ",".join(parts), "-an", "-f", "null", "-"], 3600
+    )
     out: dict[str, Any] = {"black": [], "black_frames": [], "freeze": [], "scenes": [], "jumps": [], "flash": [], "brng": []}
     out["black"] = [(float(a), float(b)) for a, b in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", res.stderr)]
     starts = [float(x) for x in re.findall(r"freeze_start: ([\d.]+)", res.stderr)]
@@ -196,7 +205,17 @@ def check_sections(pcm: array.array[int], plan: dict[str, Any], lim: dict[str, A
     bad = [(s, v) for s, v in levels if abs(v - middle) > lim["section_db"]]
     if not bad:
         return [row("section balance", True, "medium", None, f"{len(levels)} parts within {lim['section_db']} dB")]
-    return [row("section balance", False, "medium", s["start"] / fps, f"clip {s['id']} is {v - middle:+.1f} dB from the middle of the film", "Level this clip.") for s, v in bad[:8]]
+    return [
+        row(
+            "section balance",
+            False,
+            "medium",
+            s["start"] / fps,
+            f"clip {s['id']} is {v - middle:+.1f} dB from the middle of the film",
+            "Level this clip.",
+        )
+        for s, v in bad[:8]
+    ]
 
 
 def inside(a: float, b: float, parts: list[tuple[float, float]], slack: float) -> bool:
@@ -209,7 +228,10 @@ def check_silence(m: dict[str, Any], plan: dict[str, Any]) -> list[Row]:
     bad = [s for s in m["silence"] if not inside(s["from"], s["to"], planned, 0.3)]
     if not bad:
         return [row("dead air", True, "high", None, "no silence that was not planned")]
-    return [row("dead air", False, "high", s["from"], f"silent for {s['to'] - s['from']:.2f} s", "Cut the pause, or put sound under it.") for s in bad[:10]]
+    return [
+        row("dead air", False, "high", s["from"], f"silent for {s['to'] - s['from']:.2f} s", "Cut the pause, or put sound under it.")
+        for s in bad[:10]
+    ]
 
 
 def planned_dark(plan: dict[str, Any]) -> list[tuple[float, float]]:
@@ -241,7 +263,9 @@ def check_freeze(facts: dict[str, Any], plan: dict[str, Any], info: dict[str, An
     bad = [(a, min(b, info["seconds"])) for a, b in facts["freeze"] if not inside(a, min(b, info["seconds"]), [*stills, *titles], 0.15)]
     if not bad:
         return [row("freeze", True, "high", None, "no frozen picture that was not planned")]
-    return [row("freeze", False, "high", a, f"the picture stands still for {b - a:.2f} s", "Check the clip; it may be too short.") for a, b in bad[:10]]
+    return [
+        row("freeze", False, "high", a, f"the picture stands still for {b - a:.2f} s", "Check the clip; it may be too short.") for a, b in bad[:10]
+    ]
 
 
 def check_cuts(facts: dict[str, Any], plan: dict[str, Any], lim: dict[str, Any], known: dict[str, list[float]] | None = None) -> list[Row]:
@@ -265,7 +289,9 @@ def check_cuts(facts: dict[str, Any], plan: dict[str, Any], lim: dict[str, Any],
         if near is None or abs(near - f) > 5:
             continue
         if abs(near - f) > lim["cut_frames"] + 0.01 and not any(abs(o - f) <= 1 for o in own) and not any(a - 30 <= near <= b + 30 for a, b in soft):
-            out.append(row("cut position", False, "high", f / fps, f"the cut is {f - near:+.1f} frames from the plan", "Compare the timeline with the plan."))
+            out.append(
+                row("cut position", False, "high", f / fps, f"the cut is {f - near:+.1f} frames from the plan", "Compare the timeline with the plan.")
+            )
     jumps = facts["jumps"]
     for k in range(2, len(jumps) - 2):  # in and out again within one or two frames, with calm before and after
         for size in (1, 2):
@@ -275,7 +301,16 @@ def check_cuts(facts: dict[str, Any], plan: dict[str, Any], lim: dict[str, Any],
             calm = max(jumps[k - 1][1], jumps[k - 2][1], jumps[k + size + 1][1])
             between = max((jumps[k + n][1] for n in range(1, size)), default=0.0)
             if min(first, last) >= 15 and calm < min(first, last) / 3 and between < min(first, last) / 3:
-                out.append(row("flash frame", False, "high", jumps[k][0], f"a picture of {size} frame{'s' if size > 1 else ''} between two others", "Trim the neighbours."))
+                out.append(
+                    row(
+                        "flash frame",
+                        False,
+                        "high",
+                        jumps[k][0],
+                        f"a picture of {size} frame{'s' if size > 1 else ''} between two others",
+                        "Trim the neighbours.",
+                    )
+                )
     return out or [row("cuts", True, "high", None, f"{len(planned)} planned cuts, {len(found)} seen, none in a wrong place")]
 
 
@@ -283,7 +318,9 @@ def check_flashing(facts: dict[str, Any]) -> list[Row]:
     if not facts["flash"]:
         return [row("flashing", True, "high", None, "no dangerous flashing")]
     t, worst = max(facts["flash"], key=lambda x: x[1])
-    return [row("flashing", False, "high", t, f"strong flashing (value {worst:.1f}); it can harm viewers with epilepsy", "Remove or soften the flashes.")]
+    return [
+        row("flashing", False, "high", t, f"strong flashing (value {worst:.1f}); it can harm viewers with epilepsy", "Remove or soften the flashes.")
+    ]
 
 
 def check_legal(facts: dict[str, Any], lim: dict[str, Any]) -> list[Row]:
@@ -291,15 +328,29 @@ def check_legal(facts: dict[str, Any], lim: dict[str, Any]) -> list[Row]:
     if not bad:
         return [row("legal range", True, "high", None, "colors are legal")]
     t, worst = max(bad, key=lambda x: x[1])
-    return [row("legal range", False, "high", t, f"{worst:.1f} % of the points are outside the legal range, in {len(bad)} frames", "Add the Gamut Limiter effect, or render with video levels.")]
+    return [
+        row(
+            "legal range",
+            False,
+            "high",
+            t,
+            f"{worst:.1f} % of the points are outside the legal range, in {len(bad)} frames",
+            "Add the Gamut Limiter effect, or render with video levels.",
+        )
+    ]
 
 
 def check_interlace(path: Path) -> list[Row]:
-    res = run([program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-vf", "idet=intl_thres=1.3", "-frames:v", "400", "-an", "-f", "null", "-"], 600)
+    res = run(
+        [program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-vf", "idet=intl_thres=1.3", "-frames:v", "400", "-an", "-f", "null", "-"],
+        600,
+    )
     rows = re.findall(r"Multi frame detection: TFF:\s*(\d+) BFF:\s*(\d+) Progressive:\s*(\d+)", res.stderr)
     tff, bff, progressive = (int(x) for x in rows[-1]) if rows else (0, 0, 0)
     ok = tff + bff <= max(3, progressive * 0.05)  # 1.3: fine moving patterns only look interlaced at ffmpeg's own limit of 1.04 (measured)
-    return [row("interlace", ok, "high", None, f"{tff + bff} interlaced and {progressive} full frames", "Render progressive, or deinterlace the source.")]
+    return [
+        row("interlace", ok, "high", None, f"{tff + bff} interlaced and {progressive} full frames", "Render progressive, or deinterlace the source.")
+    ]
 
 
 def check_pops(pcm: array.array[int], plan: dict[str, Any], lim: dict[str, Any]) -> list[Row]:
@@ -320,7 +371,16 @@ def check_pops(pcm: array.array[int], plan: dict[str, Any], lim: dict[str, Any])
         around = [jump(k, k + RATE // 50) for k in range(n - RATE // 10, n + RATE // 10, RATE // 50) if abs(k + RATE // 100 - n) > RATE // 50]
         usual = max(statistics.median(around) if around else 0, 200)
         if here > lim["pop_factor"] * usual and here > 2500:
-            out.append(row("audio pop", False, "medium", f / fps, f"the sound jumps {here / usual:.0f} times more than around it", "Add fades of a frame or two at this cut."))
+            out.append(
+                row(
+                    "audio pop",
+                    False,
+                    "medium",
+                    f / fps,
+                    f"the sound jumps {here / usual:.0f} times more than around it",
+                    "Add fades of a frame or two at this cut.",
+                )
+            )
     return out[:10] or [row("audio pops", True, "medium", None, "no click at a cut")]
 
 
@@ -343,14 +403,29 @@ def check_words(heard: dict[str, Any] | None, wanted: list[dict[str, Any]], plan
             if similar or not any(a[i:j]):
                 continue
             severity = "high" if len(lost) >= 2 else "low"
-            out.append(row("words", False, severity, lost[0]["start"], f"not heard: '{' '.join(w['word'] for w in lost)[:120]}'", "Check the cut there."))
+            out.append(
+                row("words", False, severity, lost[0]["start"], f"not heard: '{' '.join(w['word'] for w in lost)[:120]}'", "Check the cut there.")
+            )
     for e in out[:10]:
         e["evidence"] = str(e["evidence"])
     if drift:
         middle = statistics.median(drift) * fps
         ok = abs(middle) <= lim["word_drift_frames"] + 1.5  # speech recognition itself is about a frame and a half off
-        out.append(row("speech in time", ok, "high", None, f"{middle:+.1f} frames from the plan (middle of {len(drift)} words)", "Sound and picture may be shifted."))
-    return out[:12] if any(r["pass"] is False for r in out) else [row("words", True, "high", None, f"{len(drift)} of {len(wanted)} planned words heard in time")]
+        out.append(
+            row(
+                "speech in time",
+                ok,
+                "high",
+                None,
+                f"{middle:+.1f} frames from the plan (middle of {len(drift)} words)",
+                "Sound and picture may be shifted.",
+            )
+        )
+    return (
+        out[:12]
+        if any(r["pass"] is False for r in out)
+        else [row("words", True, "high", None, f"{len(drift)} of {len(wanted)} planned words heard in time")]
+    )
 
 
 def check_cut_words(plan: dict[str, Any], transcripts: dict[str, dict[str, Any]]) -> list[Row]:
@@ -359,7 +434,17 @@ def check_cut_words(plan: dict[str, Any], transcripts: dict[str, dict[str, Any]]
     starts = {c["id"]: c["record"] / fps for c in plan["clips"]}
     if not bad:
         return [row("cut inside a word", True, "high", None, "none")] if transcripts else []
-    return [row("cut inside a word", False, "high", starts[e["clip"]], f"clip {e['clip']}: the {e['edge']} cuts '{e['word']}'", "edit_job action=plan snap=true") for e in bad[:10]]
+    return [
+        row(
+            "cut inside a word",
+            False,
+            "high",
+            starts[e["clip"]],
+            f"clip {e['clip']}: the {e['edge']} cuts '{e['word']}'",
+            "edit_job action=plan snap=true",
+        )
+        for e in bad[:10]
+    ]
 
 
 def check_overlays(boxes: list[dict[str, Any]] | None, plan: dict[str, Any], brief: dict[str, Any]) -> list[Row]:
@@ -375,14 +460,40 @@ def check_overlays(boxes: list[dict[str, Any]] | None, plan: dict[str, Any], bri
     for b in boxes:
         at = b["frame"] / fps
         if b.get("black"):
-            out.append(row("overlay", False, "high", at, f"{b['name']}: the overlay turns the whole picture black", "Its transparency is missing: ProRes 4444 with alpha."))
+            out.append(
+                row(
+                    "overlay",
+                    False,
+                    "high",
+                    at,
+                    f"{b['name']}: the overlay turns the whole picture black",
+                    "Its transparency is missing: ProRes 4444 with alpha.",
+                )
+            )
         elif b["box"] is None:
             out.append(row("overlay", False, "high", at, f"{b['name']}: nothing is seen at its {b['place']}", "Check the overlay file, or its text."))
         elif zone != "none" and b["box"][2] - b["box"][0] < 0.98:
             x0, y0, x1, y1 = b["box"]
             if x0 < left - 0.005 or y0 < top - 0.005 or x1 > right + 0.005 or y1 > bottom + 0.005:
-                out.append(row("safe zone", False, "high", at, f"{b['name']} is at {[round(v, 2) for v in b['box']]}, the safe part of {zone} is {[left, top, right, bottom]}", "Move or shrink the text."))
-    return out or [row("overlays", True, "high", None, f"{len(boxes)} pictures of overlays are fine" + (f", inside the safe zone of {zone}" if zone != "none" else ""))]
+                out.append(
+                    row(
+                        "safe zone",
+                        False,
+                        "high",
+                        at,
+                        f"{b['name']} is at {[round(v, 2) for v in b['box']]}, the safe part of {zone} is {[left, top, right, bottom]}",
+                        "Move or shrink the text.",
+                    )
+                )
+    return out or [
+        row(
+            "overlays",
+            True,
+            "high",
+            None,
+            f"{len(boxes)} pictures of overlays are fine" + (f", inside the safe zone of {zone}" if zone != "none" else ""),
+        )
+    ]
 
 
 def all_checks(
@@ -423,8 +534,23 @@ def all_checks(
 # ------------------------------------------------------------------------------------ deciding
 def problems(checks: list[Row], findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Failed checks and what a person or AI saw, worst first."""
-    out = [{"from": "check", "what": r["id"], "severity": r["severity"], "timecode": r["timecode"], "detail": r["evidence"], "fix_hint": r["fix_hint"]} for r in checks if r["pass"] is False]
-    out += [{"from": "eyes", "what": f.get("problem", ""), "severity": f.get("severity", "medium"), "timecode": f.get("timecode"), "detail": f.get("detail", ""), "fix_hint": f.get("fix", "")} for f in findings if not f.get("resolved")]
+    out = [
+        {"from": "check", "what": r["id"], "severity": r["severity"], "timecode": r["timecode"], "detail": r["evidence"], "fix_hint": r["fix_hint"]}
+        for r in checks
+        if r["pass"] is False
+    ]
+    out += [
+        {
+            "from": "eyes",
+            "what": f.get("problem", ""),
+            "severity": f.get("severity", "medium"),
+            "timecode": f.get("timecode"),
+            "detail": f.get("detail", ""),
+            "fix_hint": f.get("fix", ""),
+        }
+        for f in findings
+        if not f.get("resolved")
+    ]
     order = {"high": 0, "medium": 1, "low": 2}
     return sorted(out, key=lambda p: (order.get(p["severity"], 1), second_of(p["timecode"])))
 
@@ -438,7 +564,10 @@ def decide(history: list[dict[str, Any]], limits_: dict[str, Any], minutes: floa
     failed = [r for r in now["checks"] if r["pass"] is False and r["severity"] == "high"]
     if not high and not failed:
         if not now.get("eyes"):
-            return {"verdict": "LOOK", "why": "The measured checks are fine. Now the pictures must be looked at: edit_job action=look, then action=findings."}
+            return {
+                "verdict": "LOOK",
+                "why": "The measured checks are fine. Now the pictures must be looked at: edit_job action=look, then action=findings.",
+            }
         return {"verdict": "PASS", "why": "All hard checks pass and nothing of high severity is open."}
     passes = len(history) - 1
     if passes >= limits_["revise_passes"]:

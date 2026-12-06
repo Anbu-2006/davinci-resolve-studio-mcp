@@ -102,9 +102,18 @@ def run(c: Ctx, ops: list[dict[str, Any]], atomic: bool) -> dict[str, Any]:
     specs = load_all()
     plan: list[tuple[ToolSpec, dict[str, Any]]] = []
     for n, op in enumerate(ops):  # every step is looked at before the first one runs
-        need(isinstance(op.get("tool"), str) and isinstance(op.get("args", {}), dict) and set(op) <= {"tool", "args"}, "BAD_ARGUMENTS", f"Step {n}: use {{tool, args}}.")
+        need(
+            isinstance(op.get("tool"), str) and isinstance(op.get("args", {}), dict) and set(op) <= {"tool", "args"},
+            "BAD_ARGUMENTS",
+            f"Step {n}: use {{tool, args}}.",
+        )
         spec = specs.get(op["tool"])
-        need(spec is not None and spec.session and not spec.is_async and spec.name != "batch", "BAD_ARGUMENTS", f"Step {n}: '{op['tool']}' cannot be a step of batch.", f"Possible: {', '.join(sorted(s.name for s in specs.values() if s.session and not s.is_async and s.name != 'batch'))}.")
+        need(
+            spec is not None and spec.session and not spec.is_async and spec.name != "batch",
+            "BAD_ARGUMENTS",
+            f"Step {n}: '{op['tool']}' cannot be a step of batch.",
+            f"Possible: {', '.join(sorted(s.name for s in specs.values() if s.session and not s.is_async and s.name != 'batch'))}.",
+        )
         if "$result" not in json.dumps(op.get("args", {})):
             checked(spec, op.get("args", {}))
         plan.append((spec, op.get("args", {})))
@@ -122,7 +131,15 @@ def run(c: Ctx, ops: list[dict[str, Any]], atomic: bool) -> dict[str, Any]:
             rows.append({"step": n, "tool": spec.name, "ok": False, "error": exc.to_dict()})
             if atomic:
                 back = take_back(c, before)
-                return {"results": rows, "done": 0, "asked_for": len(plan), "failed_calls": [n], "atomic": True, "taken_back": back, "verify": "mismatch"}
+                return {
+                    "results": rows,
+                    "done": 0,
+                    "asked_for": len(plan),
+                    "failed_calls": [n],
+                    "atomic": True,
+                    "taken_back": back,
+                    "verify": "mismatch",
+                }
             results.append(None)
             break
         except BaseException:

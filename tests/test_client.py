@@ -85,7 +85,10 @@ def test_a_window_that_cannot_open_is_no_approval(monkeypatch: pytest.MonkeyPatc
     assert approval.ask("t", "x", 1)[0] == "cannot"
 
 
-@pytest.mark.parametrize(("printed", "answer"), [('{"answer": "yes", "why": "w"}', "yes"), ('{"answer": "no"}', "no"), ('{"answer": "maybe"}', "cannot"), ("nonsense", "cannot"), ("", "cannot")])
+@pytest.mark.parametrize(
+    ("printed", "answer"),
+    [('{"answer": "yes", "why": "w"}', "yes"), ('{"answer": "no"}', "no"), ('{"answer": "maybe"}', "cannot"), ("nonsense", "cannot"), ("", "cannot")],
+)
 def test_only_a_clear_answer_counts(monkeypatch: pytest.MonkeyPatch, printed: str, answer: str) -> None:
     class Done:
         stdout = printed
@@ -159,7 +162,10 @@ def test_never_installed_twice_in_the_claude_app(tmp_path: Path, monkeypatch: py
     config = tmp_path / "claude_desktop_config.json"
     config.write_text("{}", encoding="utf-8")
     monkeypatch.setattr(setup_cli, "claude_desktop_candidates", lambda: [config])
-    assert setup_cli.install_claude_desktop(["x"], {}, ask=lambda q: "y") and "resolve-studio" in json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
+    assert (
+        setup_cli.install_claude_desktop(["x"], {}, ask=lambda q: "y")
+        and "resolve-studio" in json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
+    )
     (tmp_path / "Claude Extensions" / "local.mcpb.someone.resolve-studio-mcp").mkdir(parents=True)
     before = config.read_text(encoding="utf-8")
     assert not setup_cli.install_claude_desktop(["y"], {}, ask=lambda q: "y") and "only one way" in capsys.readouterr().out
@@ -171,7 +177,9 @@ def test_looking_is_allowed_without_clicking(box: Any) -> None:
     assert "ui_look" in specs and not {"menu", "keyboard_command", "ui_locate", "ui_screen"} & set(specs)
 
 
-def test_the_setup_passes_the_folder_and_the_waiting_test(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_setup_passes_the_folder_and_the_waiting_test(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     from resolve_studio_mcp import setup_cli
 
     config, out = tmp_path / "claude_desktop_config.json", tmp_path / "pictures"
@@ -181,5 +189,9 @@ def test_the_setup_passes_the_folder_and_the_waiting_test(tmp_path: Path, monkey
     assert setup_cli.main(args, ask=lambda q: "y") == 0
     data = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]
     env = data["resolve-studio"]["env"]
-    assert env["RESOLVE_STUDIO_MCP_OUTPUT_DIR"] == str(out) and env["RESOLVE_STUDIO_MCP_ENABLE_DIAG"] == "1" and env["RESOLVE_STUDIO_MCP_TOOLSETS"] == "all"
+    assert (
+        env["RESOLVE_STUDIO_MCP_OUTPUT_DIR"] == str(out)
+        and env["RESOLVE_STUDIO_MCP_ENABLE_DIAG"] == "1"
+        and env["RESOLVE_STUDIO_MCP_TOOLSETS"] == "all"
+    )
     assert out.is_dir() and data["other"] == {"command": "x"} and list(tmp_path.glob("*.backup-*"))

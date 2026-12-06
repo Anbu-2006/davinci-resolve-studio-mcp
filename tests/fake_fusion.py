@@ -13,7 +13,19 @@ from PIL import Image, ImageDraw
 
 SPLINES = ("BezierSpline", "CubicSpline", "NaturalCubicSpline")
 DEFAULTS: dict[str, dict[str, Any]] = {
-    "TextPlus": {"StyledText": "", "Size": 0.08, "Center": {1: 0.5, 2: 0.5, 3: 0.0}, "Red1": 1.0, "Green1": 1.0, "Blue1": 1.0, "Opacity1": 1.0, "Font": "Open Sans", "Style": "Bold", "End": 1.0, "Start": 0.0},
+    "TextPlus": {
+        "StyledText": "",
+        "Size": 0.08,
+        "Center": {1: 0.5, 2: 0.5, 3: 0.0},
+        "Red1": 1.0,
+        "Green1": 1.0,
+        "Blue1": 1.0,
+        "Opacity1": 1.0,
+        "Font": "Open Sans",
+        "Style": "Bold",
+        "End": 1.0,
+        "Start": 0.0,
+    },
     "Transform": {"Center": {1: 0.5, 2: 0.5, 3: 0.0}, "Size": 1.0, "Angle": 0.0, "Pivot": {1: 0.5, 2: 0.5, 3: 0.0}, "Blend": 1.0},
     "Merge": {"Center": {1: 0.5, 2: 0.5, 3: 0.0}, "Size": 1.0, "Angle": 0.0, "Blend": 1.0, "ApplyMode": "Normal"},
     "Background": {"TopLeftRed": 0.0, "TopLeftGreen": 0.0, "TopLeftBlue": 0.0, "TopLeftAlpha": 1.0},
@@ -56,7 +68,15 @@ class FInput:
         return Out(src) if src is not None else None
 
     def GetAttrs(self) -> dict[str, Any]:
-        kind = "Point" if self.name in POINTS else "Text" if self.name in ("StyledText", "Font", "Style", "Text") else "Image" if self.name in ("Input", "Background", "Foreground", "EffectMask") else "Number"
+        kind = (
+            "Point"
+            if self.name in POINTS
+            else "Text"
+            if self.name in ("StyledText", "Font", "Style", "Text")
+            else "Image"
+            if self.name in ("Input", "Background", "Foreground", "EffectMask")
+            else "Number"
+        )
         return {"INPS_ID": self.name, "INPS_Name": self.name, "INPS_DataType": kind}
 
     def SetExpression(self, text: str | None) -> None:
@@ -220,8 +240,8 @@ class FTool:
         text = Path(path).read_text(encoding="utf-8")
         for m in re.finditer(r'(\["[^"]+"\]|\w+)\s*=\s*Input\s*\{\s*Value\s*=\s*Polyline\s*\{', text):
             key = m.group(1).strip('[]"')
-            end = text.index("}, },", m.end()) if "}, }," in text[m.end():] else len(text)
-            pts = re.findall(r"X = (-?[\d.]+), Y = (-?[\d.]+)", text[m.end():end])
+            end = text.index("}, },", m.end()) if "}, }," in text[m.end() :] else len(text)
+            pts = re.findall(r"X = (-?[\d.]+), Y = (-?[\d.]+)", text[m.end() : end])
             self.links.pop(key, None)
             self.vals[key] = {n: {"X": float(x), "Y": float(y)} for n, (x, y) in enumerate(pts, 1)}
         return True
@@ -235,7 +255,9 @@ class FTool:
             self.vals["ReferenceTime"] = float(self.comp.CurrentTime)
             return
         ref = int(self.vals.get("ReferenceTime", self.comp.CurrentTime))
-        frames = {"TrackToEnd": range(ref, last + 1), "TrackToStart": range(0, ref + 1), "TrackBidirectional": range(0, last + 1)}.get(button, range(0))
+        frames = {"TrackToEnd": range(ref, last + 1), "TrackToStart": range(0, ref + 1), "TrackBidirectional": range(0, last + 1)}.get(
+            button, range(0)
+        )
         if self.vals.get("Pattern.Polygon"):
             track.keys = {float(f): {1: float(f)} for f in frames}
 
@@ -282,7 +304,13 @@ class Comp:
         self.AddTool("MediaOut").ConnectInput("Input", self.AddTool("MediaIn"))  # as in a new composition
 
     def GetAttrs(self) -> dict[str, Any]:
-        return {"COMPN_GlobalStart": 0.0, "COMPN_GlobalEnd": float(self.length - 1), "COMPN_RenderStart": 0.0, "COMPN_RenderEnd": float(self.length - 1), "COMPN_CurrentTime": self.CurrentTime}
+        return {
+            "COMPN_GlobalStart": 0.0,
+            "COMPN_GlobalEnd": float(self.length - 1),
+            "COMPN_RenderStart": 0.0,
+            "COMPN_RenderEnd": float(self.length - 1),
+            "COMPN_CurrentTime": self.CurrentTime,
+        }
 
     def SetAttrs(self, a: dict[str, Any]) -> None:
         if "COMPN_CurrentTime" in a:
@@ -375,7 +403,12 @@ class Comp:
                 self._draw(img, tool.links["Background"], t, look)
             if tool.links.get("Foreground") is not None:
                 c = tool.GetInput("Center", t)
-                self._draw(img, tool.links["Foreground"], t, (size * tool.GetInput("Size", t), cx + c[1] - 0.5, cy + c[2] - 0.5, blend * tool.GetInput("Blend", t)))
+                self._draw(
+                    img,
+                    tool.links["Foreground"],
+                    t,
+                    (size * tool.GetInput("Size", t), cx + c[1] - 0.5, cy + c[2] - 0.5, blend * tool.GetInput("Blend", t)),
+                )
         elif tool.ID == "Background":
             r = [tool.GetInput(f"TopLeft{x}", t) for x in ("Red", "Green", "Blue", "Alpha")]
             if r[3] > 0:

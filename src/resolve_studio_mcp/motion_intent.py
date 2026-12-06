@@ -46,13 +46,42 @@ KINDS: list[tuple[re.Pattern[str], tuple[str, ...]]] = [
     (re.compile(r"\b(recipes?)\b", re.I), ("run_recipe", "learn")),
     (re.compile(r"\b(safe (zone|area)|cover(s|ed)?|hide[sn]?|buttons?)\b", re.I), ("safe_zone", "preview_animation")),
     (re.compile(r"\b(template|macro|preset for|reuse|keep (this|it) for|for later)\b", re.I), ("save_macro",)),
-    (re.compile(r"\b(which nodes|what nodes|read the (node|graph)|export the (fusion |node )?graph|graph as text)\b", re.I), ("fusion_export_spec", "node_layout", "get_fusion")),
-    (re.compile(r"\b(is (the|it)|too (hard|strong|fast|slow|much)|how much|check|(feels?|looks?|is it|timing|easing) right|readable|judge|stagger)\b", re.I), ("audit_motion", "preview_animation")),
+    (
+        re.compile(r"\b(which nodes|what nodes|read the (node|graph)|export the (fusion |node )?graph|graph as text)\b", re.I),
+        ("fusion_export_spec", "node_layout", "get_fusion"),
+    ),
+    (
+        re.compile(
+            r"\b(is (the|it)|too (hard|strong|fast|slow|much)|how much|check|(feels?|looks?|is it|timing|easing) right|readable|judge|stagger)\b",
+            re.I,
+        ),
+        ("audit_motion", "preview_animation"),
+    ),
     (re.compile(r"\b(show|see|look|preview|frames of|onion|is it smooth|let me see|grid of)\b", re.I), ("preview_animation", "audit_motion")),
-    (re.compile(r"\b(faster|slower|snappier|tweak|change the|a bit (lower|higher|bigger|smaller)|make it (lower|higher)|slow down the)\b", re.I), ("fusion_update", "animate", "bulk_set")),
-    (re.compile(r"\b(node|nodes|wire|connect|merge|under the text|modifier|perturb|jitter|expression|anim curves|follower to|in fusion|fusion graph)\b", re.I), ("fusion_build", "add_modifier", "fusion_update")),
-    (re.compile(r"\b(key ?frames?|keys|bezier|curve|handles?|ease (in|between)|cubic curve|stepped|hold the value|accelerat\w*|one value|on the (size|position|angle|scale|rotation|blend))\b", re.I), ("set_keys", "animate")),
-    (re.compile(r"\b(track \d|second track|on the .* track|at \d+ seconds? for|for \d+ seconds|exactly at|over the (clip|shot) (without|for))\b", re.I), ("place_title", "animate")),
+    (
+        re.compile(r"\b(faster|slower|snappier|tweak|change the|a bit (lower|higher|bigger|smaller)|make it (lower|higher)|slow down the)\b", re.I),
+        ("fusion_update", "animate", "bulk_set"),
+    ),
+    (
+        re.compile(
+            r"\b(node|nodes|wire|connect|merge|under the text|modifier|perturb|jitter|expression|anim curves|follower to|in fusion|fusion graph)\b",
+            re.I,
+        ),
+        ("fusion_build", "add_modifier", "fusion_update"),
+    ),
+    (
+        re.compile(
+            r"\b(key ?frames?|keys|bezier|curve|handles?|ease (in|between)|cubic curve|stepped|hold the value|accelerat\w*|one value|on the (size|position|angle|scale|rotation|blend))\b",
+            re.I,
+        ),
+        ("set_keys", "animate"),
+    ),
+    (
+        re.compile(
+            r"\b(track \d|second track|on the .* track|at \d+ seconds? for|for \d+ seconds|exactly at|over the (clip|shot) (without|for))\b", re.I
+        ),
+        ("place_title", "animate"),
+    ),
 ]
 
 

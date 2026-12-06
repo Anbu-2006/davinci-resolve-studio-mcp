@@ -28,7 +28,15 @@ from resolve_studio_mcp.config import Config  # noqa: E402
 PROJECT = "MCP_TEST"
 CLIP = Path(os.environ.get("RSMCP_SWEEP_CLIP", Path.home() / "Downloads/resolve-studio-tools/demo/v1.mp4"))
 SOUND = Path(os.environ.get("RSMCP_SWEEP_CLIP2", Path.home() / "Downloads/resolve-studio-tools/demo/talk_long.mp4"))
-KINDS = {"codecs": "render_codec", "effects": "effect", "fusion": "fusion_tool", "transitions": "transition", "titles": "title", "generators": "generator", "keys": "keyboard_command"}
+KINDS = {
+    "codecs": "render_codec",
+    "effects": "effect",
+    "fusion": "fusion_tool",
+    "transitions": "transition",
+    "titles": "title",
+    "generators": "generator",
+    "keys": "keyboard_command",
+}
 
 
 class Stop(Exception):
@@ -151,7 +159,10 @@ class Sweep:
                 await self.call("edit_fusion", op="delete_tool", item=item, tool_name=name, timeline=tl)
             rest = [x["name"] for x in (await self.call("get_fusion", item=item))["result"]["tools"]]
             gone = not set(added) & set(rest)
-            return inputs >= 0 and gone, f"{inputs} inputs" if inputs >= 0 and gone else f"inputs {inputs}, still there: {sorted(set(added) & set(rest))}"
+            return (
+                inputs >= 0 and gone,
+                f"{inputs} inputs" if inputs >= 0 and gone else f"inputs {inputs}, still there: {sorted(set(added) & set(rest))}",
+            )
 
         await self.each("fusion", one)
         await self.call("manage_timeline", action="delete", timeline=tl)
@@ -160,7 +171,9 @@ class Sweep:
         clip = await self.media(CLIP)
 
         async def one(e: dict[str, Any]) -> tuple[bool, str]:
-            tl, tracks = await self.timeline("tr", [{"clip": clip, "in_frame": 48, "out_frame": 96}, {"clip": clip, "in_frame": 200, "out_frame": 248}])
+            tl, tracks = await self.timeline(
+                "tr", [{"clip": clip, "in_frame": 48, "out_frame": 96}, {"clip": clip, "in_frame": 200, "out_frame": 248}]
+            )
             try:
                 first = tracks["video"][0]["items"][0]["handle"]
                 d = await self.call("clip_effects", action="add_transition", item=first, effect=e["label"], position="end", duration=12, timeline=tl)
@@ -190,7 +203,9 @@ class Sweep:
         await self.inserted("titles", "fusion_title")
 
     async def generators(self) -> None:
-        await self.inserted("generators", "fusion_generator", lambda e: "a Fusion template: used inside a composition" if "/Fusion/" in e["id"] else "")
+        await self.inserted(
+            "generators", "fusion_generator", lambda e: "a Fusion template: used inside a composition" if "/Fusion/" in e["id"] else ""
+        )
 
 
 def keys(sweep: Sweep) -> None:
@@ -262,7 +277,10 @@ async def main(families: list[str]) -> int:
     out = ROOT / ".inventory" / version / "sweep.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "RESOLVE_STUDIO_MCP_PROJECTS": PROJECT, "RESOLVE_STUDIO_MCP_TOOLSETS": "all"}
-    async with stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w), ClientSession(r, w) as s:
+    async with (
+        stdio_client(StdioServerParameters(command=sys.executable, args=["-m", "resolve_studio_mcp.server"], env=env)) as (r, w),
+        ClientSession(r, w) as s,
+    ):
         await s.initialize()
         status = json.loads((await s.call_tool("status", {})).content[0].text)["result"]  # type: ignore[union-attr]
         if (status.get("resolve") or {}).get("project") != PROJECT:

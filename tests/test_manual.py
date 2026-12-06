@@ -23,7 +23,12 @@ def test_the_recipe_pages_are_made_from_the_data(tmp_path: Path) -> None:
         shipped = motion_recipes.folder() / p.name
         assert shipped.read_text(encoding="utf-8") == p.read_text(encoding="utf-8"), f"run: python -m resolve_studio_mcp.motion_recipes ({p.name})"
     for r in motion_recipes.RECIPES:
-        assert r["tested"] in (motion_recipes.LIVE, motion_recipes.SET_UP, motion_recipes.NOT_YET) and r["learned"] and r["checks"] and r["tags"].startswith("[")
+        assert (
+            r["tested"] in (motion_recipes.LIVE, motion_recipes.SET_UP, motion_recipes.NOT_YET)
+            and r["learned"]
+            and r["checks"]
+            and r["tags"].startswith("[")
+        )
 
 
 def test_learn_lists_and_reads(box: Any) -> None:
@@ -95,7 +100,16 @@ def test_descriptions_are_small_and_say_what_first(box: Any) -> None:
         assert len(t.description or "") < 16384, t.name
     for name in ("animate", "set_keys", "preview_animation", "place_title", "fusion_build", "begin_work_session", "learn", "run_recipe"):
         first = next(t.description for t in tools if t.name == name)[:200].lower()
-        word = {"animate": "animate", "set_keys": "keyframes", "preview_animation": "motion", "place_title": "title", "fusion_build": "fusion", "begin_work_session": "work session", "learn": "manual", "run_recipe": "recipe"}[name]
+        word = {
+            "animate": "animate",
+            "set_keys": "keyframes",
+            "preview_animation": "motion",
+            "place_title": "title",
+            "fusion_build": "fusion",
+            "begin_work_session": "work session",
+            "learn": "manual",
+            "run_recipe": "recipe",
+        }[name]
         assert word in first, (name, first)
 
 

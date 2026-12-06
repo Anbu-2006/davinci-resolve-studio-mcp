@@ -605,7 +605,9 @@ def test_tools_that_need_no_resolve_answer_while_it_is_closed(box: Any) -> None:
     b.app = None  # Resolve is closed
     r = b.call("routes")
     assert r["resolve_running"] is False and r["api"] == {"allowed": True, "needs_resolve": True, "open_now": False}
-    assert r["programs"]["needs_resolve"] is False and "ffmpeg" in r["programs"] and r["why"]["code"] in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
+    assert (
+        r["programs"]["needs_resolve"] is False and "ffmpeg" in r["programs"] and r["why"]["code"] in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
+    )
     assert all(w["needs_resolve"] and not w["possible"] for ways in r["operations"].values() for w in ways)
     assert b.call("list_projects", what="backups")["folder"]
     assert b.code("list_projects") in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")  # the projects themselves need Resolve
@@ -722,5 +724,11 @@ def test_tamil_subtitles_ask_for_the_extended_language_models(box: Any) -> None:
     assert "extendedLanguageSupport" not in [args for name, args in b.app.log if name == "Timeline.CreateSubtitlesFromAudio"][-1][0]
     b.app.broken["Timeline.CreateSubtitlesFromAudio"] = "refuse"
     hint = b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl())
-    hint = hint if hint.get("error") else b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"])
+    hint = (
+        hint
+        if hint.get("error")
+        else b.envelope(
+            "analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"]
+        )
+    )
     assert hint["error"]["code"] == "CALL_FAILED" and "extended_languages=true" in hint["error"]["fix"]

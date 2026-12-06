@@ -102,7 +102,10 @@ def entries(reg: dict[str, dict[str, Any]], reference: dict[str, Any], version: 
                 workaround="" if seen else "Use a tool of the same category; see fusion_tools.",
                 pitfalls=["The reference names limits for scripts; see fusion_tools."] if known.get("script_only_limits") else [],
                 status={"documented": bool(known), "discovered_live": bool(seen), "live_result": "untested", "tested_build": version},
-                provenance={"source": "Fusion registry" if seen else "FusionToolReference.md", "category": known.get("category") or (seen or {}).get("REGS_Category", "")},
+                provenance={
+                    "source": "Fusion registry" if seen else "FusionToolReference.md",
+                    "category": known.get("category") or (seen or {}).get("REGS_Category", ""),
+                },
             )
         )
         for c in known.get("controls", []):
@@ -114,7 +117,9 @@ def entries(reg: dict[str, dict[str, Any]], reference: dict[str, Any], version: 
                         label=c.get("label", ""),
                         page=["fusion"],
                         params=[{"id": input_id, "name": c.get("label", ""), "type": c.get("type", ""), "default": c.get("default", "")}],
-                        routes=[{**route, "call_template": f"edit_fusion op=set_inputs inputs={{{input_id}: ...}}", "verifier": "read back"}] if seen else [],
+                        routes=[{**route, "call_template": f"edit_fusion op=set_inputs inputs={{{input_id}: ...}}", "verifier": "read back"}]
+                        if seen
+                        else [],
                         no_route_reason="" if seen else "Its tool is not in the running Resolve.",
                         workaround="" if seen else "Use a tool of the same category; see fusion_tools.",
                         status={"documented": True, "live_result": "untested", "tested_build": version},

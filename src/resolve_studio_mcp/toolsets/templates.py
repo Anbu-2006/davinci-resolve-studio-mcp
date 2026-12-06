@@ -94,7 +94,12 @@ def fill(c: Ctx, item: Any, text: dict[str, str], params: dict[str, dict[str, An
     tools = tools_of(comp)
     out: dict[str, Any] = {}
     jobs: dict[str, dict[str, Any]] = {t: {"StyledText": v} for t, v in text.items()}
-    need(all(isinstance(v, dict) for v in params.values()), "BAD_ARGUMENTS", "params must be {tool: {input: value}}.", "Texts go in text: {NameText: 'Anna'}.")
+    need(
+        all(isinstance(v, dict) for v in params.values()),
+        "BAD_ARGUMENTS",
+        "params must be {tool: {input: value}}.",
+        "Texts go in text: {NameText: 'Anna'}.",
+    )
     for t, values in params.items():
         jobs.setdefault(t, {}).update(values)
     macro, published = our_macro(tools)
@@ -191,7 +196,10 @@ def clip_zoom(
     out: dict[str, Any] = {"item": c.ref(it, "TimelineItem"), "verify": zoom_comp(c, it, keys)}
     after = frames.shots(c, tl, [first + f for f in on])
     share = {f: frames.changed(before[first + f], after[first + f]) for f in on}
-    moving = any(abs(float(k.get("zoom", 1)) - 1) > 0.005 or abs(float(k.get("x", 0.5)) - 0.5) > 0.005 or abs(float(k.get("y", 0.5)) - 0.5) > 0.005 for k in keys)
+    moving = any(
+        abs(float(k.get("zoom", 1)) - 1) > 0.005 or abs(float(k.get("x", 0.5)) - 0.5) > 0.005 or abs(float(k.get("y", 0.5)) - 0.5) > 0.005
+        for k in keys
+    )
     known = [v for v in share.values() if v is not None]
     good = not known or max(known) > frames.SEEN or not moving
     out["picture"] = {"changed_share_by_frame": share, "status": "unverifiable" if not known else "verified" if good else "mismatch"}

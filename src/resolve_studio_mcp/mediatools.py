@@ -194,7 +194,9 @@ class Licences:
         return self.ledger.assets()
 
     def add(self, file: Path, kind: str, source_url: str, author: str = "", attribution: str = "", **more: Any) -> dict[str, Any]:
-        record = Ledger.record(file=str(file), license=kind, source_url=source_url, author=author, attribution=attribution, kind=kind_of(Path(file)), **more)
+        record = Ledger.record(
+            file=str(file), license=kind, source_url=source_url, author=author, attribution=attribution, kind=kind_of(Path(file)), **more
+        )
         return self.ledger.add(record)
 
     def credits(self) -> Path:

@@ -90,7 +90,12 @@ def test_settings_of_plugin_and_extension() -> None:
     assert set(re.findall(r"user_config\.(\w+)", mcp)) == set(plugin["userConfig"])
     for m in (plugin["userConfig"], json.loads((ROOT / "mcpb/manifest.json").read_text(encoding="utf-8"))["user_config"]):
         projects, ui = m.get("projects") or m["allowed_projects"], m.get("enable_ui") or m["enable_ui_actions"]
-        assert projects["default"] == "MCP_TEST" and m["enable_network"]["default"] is False and ui["default"] is False and m["enable_ui_look"]["default"] is False
+        assert (
+            projects["default"] == "MCP_TEST"
+            and m["enable_network"]["default"] is False
+            and ui["default"] is False
+            and m["enable_ui_look"]["default"] is False
+        )
         assert all(m[k]["sensitive"] for k in m if k.endswith("_key"))
     source = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py"))
     for env in re.findall(r"RESOLVE_STUDIO_MCP_(\w+)", mcp):

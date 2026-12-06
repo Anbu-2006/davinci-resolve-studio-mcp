@@ -26,7 +26,10 @@ PART_PAGE = {
 }
 # Headings about reading the manual itself, not about something Resolve can do.
 NOT_A_FEATURE = re.compile(r"^(contents|introduction|about|overview|welcome|regulatory|safety|warranty|copyright|index|glossary)\b", re.I)
-AI = re.compile(r"\b(ai|intelli\w*|magic mask|smart reframe|super ?scale|speed warp|voice isolation|neural|relight|depth map|cinefocus|ultranr|transcri\w+)\b", re.I)
+AI = re.compile(
+    r"\b(ai|intelli\w*|magic mask|smart reframe|super ?scale|speed warp|voice isolation|neural|relight|depth map|cinefocus|ultranr|transcri\w+)\b",
+    re.I,
+)
 STUDIO = re.compile(r"[(]Studio( Version)? Only[)]", re.I)
 
 
@@ -57,7 +60,9 @@ def actions(rows: list[dict[str, str]], version: str) -> list[dict[str, Any]]:
                 label=r["name"],
                 page=["fusion"],
                 routes=[route] if allowed else [],
-                no_route_reason="" if allowed else "Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window.",
+                no_route_reason=""
+                if allowed
+                else "Not on the fixed list of harmless actions: it may close something, run code, touch files or only open a window.",
                 workaround="" if allowed else "Use edit_fusion or fusion_comps, or ask the user to do it on the Fusion page.",
                 pitfalls=["Some actions need a selected tool or the Fusion page."],
                 status={"documented": False, "discovered_live": True, "live_result": "untested", "tested_build": version},
@@ -131,7 +136,9 @@ def features(rows: list[dict[str, Any]], index: Any, version: str, book: str = "
         title = STUDIO.sub("", r["title"]).strip()
         hint = close_task(title, index)
         can, tool = known.get(chapter, ("", ""))
-        why = {"no": chapters.WHY_NOT, "info": chapters.WHY_INFO}.get(can, chapters.WHY_AREA if can else "Nobody matched this part of the manual to a tool.")
+        why = {"no": chapters.WHY_NOT, "info": chapters.WHY_INFO}.get(
+            can, chapters.WHY_AREA if can else "Nobody matched this part of the manual to a tool."
+        )
         start = f"Start with {tool}" + (", which does only part of it. " if can == "partly" else ". ") if tool and can in ("yes", "partly") else ""
         out.append(
             entry(
@@ -144,7 +151,13 @@ def features(rows: list[dict[str, Any]], index: Any, version: str, book: str = "
                 requirements={"studio_only": title != r["title"]},
                 doc_ref=f"{BOOKS[book]}, page {r['page']}",
                 status={"documented": True, "live_result": "untested", "tested_build": version},
-                provenance={"source": f"bookmarks of the {BOOKS[book]}", "under": r["above"], "chapter": chapter, "can": can, "start_with": tool if start else ""},
+                provenance={
+                    "source": f"bookmarks of the {BOOKS[book]}",
+                    "under": r["above"],
+                    "chapter": chapter,
+                    "can": can,
+                    "start_with": tool if start else "",
+                },
             )
         )
     return out

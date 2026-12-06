@@ -38,7 +38,9 @@ def checks(paths: dict[str, Path]) -> list[dict[str, Any]]:
             "check": "One Python",
             "ok": None if other else True,
             "detail": f"Windows knows another Python: {other}" if other else sys.base_prefix,
-            "fix": f"Install this package with that Python ({other}): Resolve may load it, and two Pythons in one program can crash." if other else "",
+            "fix": f"Install this package with that Python ({other}): Resolve may load it, and two Pythons in one program can crash."
+            if other
+            else "",
         },
         {
             "check": "Python",
@@ -307,7 +309,16 @@ def install_claude_code(
 
 # ------------------------------------------------------------------------------------ extra programs
 # av 17 and newer break speech to text in faster-whisper 1.2.1; mediapipe 0.10.22 and newer have no "solutions" (both tried on 2026-12-03)
-TOOL_PACKAGES = ["faster-whisper>=1.1", "av>=15,<17", "librosa>=0.10", "scenedetect>=0.6.5", "mediapipe>=0.10,<0.10.22", "yt-dlp", "onnxruntime>=1.17", "tokenizers>=0.20"]
+TOOL_PACKAGES = [
+    "faster-whisper>=1.1",
+    "av>=15,<17",
+    "librosa>=0.10",
+    "scenedetect>=0.6.5",
+    "mediapipe>=0.10,<0.10.22",
+    "yt-dlp",
+    "onnxruntime>=1.17",
+    "tokenizers>=0.20",
+]
 
 
 def doctor(config: Config) -> list[dict[str, Any]]:
@@ -334,9 +345,23 @@ def doctor(config: Config) -> list[dict[str, Any]]:
 
     for name, p in assets.PROVIDERS.items():
         key = os.environ.get(f"{PREFIX}{name.upper()}_KEY", "")
-        rows.append((f"{name} key", bool(key) and not key.startswith("${"), "optional: stock media with licences" + (", and you pick each image" if p.opt_in else ""), f"free key: {p.key_hint}"))
+        rows.append(
+            (
+                f"{name} key",
+                bool(key) and not key.startswith("${"),
+                "optional: stock media with licences" + (", and you pick each image" if p.opt_in else ""),
+                f"free key: {p.key_hint}",
+            )
+        )
     for name, e in generators.ENGINES.items():
-        rows.append((f"Generator {name}", generators.available(config, name), f"optional: {e['kind']} made by a local model; licence: {assets.MODELS[name]['license']}", e["setup"]))
+        rows.append(
+            (
+                f"Generator {name}",
+                generators.available(config, name),
+                f"optional: {e['kind']} made by a local model; licence: {assets.MODELS[name]['license']}",
+                e["setup"],
+            )
+        )
     found = [{"check": n, "ok": True if ok else None, "detail": "found" if ok else f"missing ({why})", "fix": fix} for n, ok, why, fix in rows]
     from . import coexist
 

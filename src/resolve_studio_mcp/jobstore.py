@@ -96,7 +96,10 @@ class Job:
     # ------------------------------------------------------------ the three checkpoints
     def approve(self, what: str, content: Any, user_said: str, asked: str) -> None:
         """asked: 'in the app', or 'in a window on the computer'. Always by the server, never by the AI."""
-        rows = {**self.state.get("approvals", {}), what: {"digest": digest(content), "user_said": user_said, "asked": asked, "time": time.strftime("%Y-%m-%d %H:%M:%S")}}
+        rows = {
+            **self.state.get("approvals", {}),
+            what: {"digest": digest(content), "user_said": user_said, "asked": asked, "time": time.strftime("%Y-%m-%d %H:%M:%S")},
+        }
         self.update(approvals=rows)
         self.log(f"approved {what}", asked=asked)
 
@@ -137,7 +140,9 @@ def listing(config: Config) -> list[dict[str, Any]]:
     out = []
     for f in sorted(root(config).glob("*/state.json"), key=lambda p: -p.stat().st_mtime):
         s = Job(f.parent).state
-        out.append({"job": f.parent.name, "created": s.get("created"), "plan_version": s.get("plan_version"), "approved": sorted(s.get("approvals", {}))})
+        out.append(
+            {"job": f.parent.name, "created": s.get("created"), "plan_version": s.get("plan_version"), "approved": sorted(s.get("approvals", {}))}
+        )
     return out
 
 

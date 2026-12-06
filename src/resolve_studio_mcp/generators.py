@@ -16,10 +16,30 @@ from .errors import ResolveError, need
 
 ENGINES: dict[str, dict[str, Any]] = {
     "kokoro": {"kind": "speech", "module": "kokoro", "ext": ".wav", "setup": "pip install kokoro soundfile (in the tools Python)"},
-    "flux-schnell": {"kind": "image", "module": "diffusers", "ext": ".png", "setup": "pip install diffusers transformers accelerate sentencepiece torch (in the tools Python); about 24 GB of weights"},
-    "sd-3.5": {"kind": "image", "module": "diffusers", "ext": ".png", "setup": "pip install diffusers transformers accelerate torch; accept the licence on Hugging Face"},
-    "wan-2.2": {"kind": "video", "module": "diffusers", "ext": ".mp4", "setup": "pip install 'diffusers>=0.35' transformers accelerate ftfy imageio-ffmpeg torch; a GPU with 24 GB"},
-    "ace-step": {"kind": "music", "module": "acestep", "ext": ".wav", "setup": "pip install git+https://github.com/ace-step/ACE-Step (read the licence of the weights first)"},
+    "flux-schnell": {
+        "kind": "image",
+        "module": "diffusers",
+        "ext": ".png",
+        "setup": "pip install diffusers transformers accelerate sentencepiece torch (in the tools Python); about 24 GB of weights",
+    },
+    "sd-3.5": {
+        "kind": "image",
+        "module": "diffusers",
+        "ext": ".png",
+        "setup": "pip install diffusers transformers accelerate torch; accept the licence on Hugging Face",
+    },
+    "wan-2.2": {
+        "kind": "video",
+        "module": "diffusers",
+        "ext": ".mp4",
+        "setup": "pip install 'diffusers>=0.35' transformers accelerate ftfy imageio-ffmpeg torch; a GPU with 24 GB",
+    },
+    "ace-step": {
+        "kind": "music",
+        "module": "acestep",
+        "ext": ".wav",
+        "setup": "pip install git+https://github.com/ace-step/ACE-Step (read the licence of the weights first)",
+    },
     "lottie": {"kind": "motion", "program": "puppeteer-lottie", "ext": ".mov", "setup": "npm install -g puppeteer-lottie-cli, and ffmpeg"},
 }
 
@@ -110,9 +130,13 @@ def run(config: Config, engine: str, args: dict[str, Any]) -> dict[str, Any]:
         need(res.returncode == 0, "CALL_FAILED", f"ffmpeg failed: {res.stderr[-300:]}", "Check the frames.")
         return {"file": args["out"], "fps": fps, "alpha": True, "version": "puppeteer-lottie"}
     python = mediatools.tools_python(config)
-    res = subprocess.run([str(python), "-c", CODE[engine], json.dumps(args)], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False, timeout=3600)
+    res = subprocess.run(
+        [str(python), "-c", CODE[engine], json.dumps(args)], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False, timeout=3600
+    )
     if res.returncode != 0:
-        raise ResolveError("CALL_FAILED", f"{engine} failed: {(res.stderr or res.stdout)[-400:]}", "Check the model setup with resolve-studio-mcp-setup doctor.")
+        raise ResolveError(
+            "CALL_FAILED", f"{engine} failed: {(res.stderr or res.stdout)[-400:]}", "Check the model setup with resolve-studio-mcp-setup doctor."
+        )
     return mediatools.json_in(res.stdout)
 
 

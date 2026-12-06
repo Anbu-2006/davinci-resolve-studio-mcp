@@ -16,7 +16,12 @@ def levels(spec: dict[str, Any]) -> dict[str, Any]:
     path = Path(spec["path"])
     m = measure(path, -50.0, 0.7, 0.1) if spec["has_audio"] or spec["has_video"] else {}
     facts = qa.picture_facts(path, qa.LIMITS, False) if spec["has_video"] else {"scenes": [], "black": [], "freeze": []}
-    return {**{k: m.get(k) for k in ("seconds", "lufs", "true_peak", "silence")}, "scenes": facts["scenes"], "black": facts["black"], "freeze": [[a, min(b, 1e9)] for a, b in facts["freeze"]]}
+    return {
+        **{k: m.get(k) for k in ("seconds", "lufs", "true_peak", "silence")},
+        "scenes": facts["scenes"],
+        "black": facts["black"],
+        "freeze": [[a, min(b, 1e9)] for a, b in facts["freeze"]],
+    }
 
 
 def main() -> int:

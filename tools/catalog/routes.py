@@ -198,10 +198,26 @@ reference.manual_other | info | - | - | -
 ORDER = ("api", "file", "fusion", "inside", "outside", "keys", "ui", "person", "info")
 
 EXPERIMENTS = [
-    ("2.1", "Trackers", "Tracker: 31 button inputs (TrackForward, TrackReverse, StopTracking, AddIntelliTrack...). SetInput('TrackForward', 1) does nothing from a script: time stays 0, the tracked center stays. PlanarTracker (Dimension.PlanarTracker): pattern polygon written by .setting and LoadSettings, then SetInput SetReferenceTimeToNow and TrackToEnd: 298 keys in under 10 s, Resolve alive. A fresh PlanarTracker's Track input is a spline with one key; the forum crash needs an empty one (checked before the press). CameraTracker: AutoTrack, DoSolve and 38 more buttons listed, not pressed."),
-    ("2.2", "Files", "PolylineMask: 4 points written in a .setting, LoadSettings, read back exactly with GetBezierPolyline. Paint: a Paint node plus a PolylineStroke modifier by .setting and LoadSettings; the stroke's colour inputs are Red, Green, Blue, Alpha; the red line rendered (frame proof). comp.Execute from outside runs late, not at once. Render presets: built-in ones cannot be exported; a saved one exports to <folder>/<name>.xml (the path is taken as a folder); it holds data levels (RecordDataLevel) but no audio normalize key. Fairlight presets: none in MCP_TEST. DRX: two exports with one CDL value changed differ in a compressed binary grade body (zstd): a grade library route (export once, apply anywhere), not a format to write."),
-    ("2.3", "Effect settings", "OFX through AddEffect: add, list, switch, order and copy work (Mirrors: frame changed 3.6); Effect.GetFusionComp gives nothing for OFX and opened floating windows that blocked the page API and ExportFrame until closed (new trap). The same ResolveFX as a node in the clip's Fusion composition (AddTool ofx.com.blackmagicdesign.resolvefx.Glow): 102 inputs, SetInput brightness 0.5 to 2.0 read back, frame changed 13.2 and 6.2. Fusion-category effects: GetFusionComp gives the node tree. CopyAttributes videoPlugins copies OFX effects; fusionEffects does not copy a clip's own composition."),
-    ("2.4", "Edit-page keyframes", "No AddKeyframe or other keyframe method in the 21.2 .pyi (only Get/SetKeyframeMode) and none in dir() of a live Timeline or TimelineItem. Route: Fusion keys (set_keys, animate, clip_zoom)."),
+    (
+        "2.1",
+        "Trackers",
+        "Tracker: 31 button inputs (TrackForward, TrackReverse, StopTracking, AddIntelliTrack...). SetInput('TrackForward', 1) does nothing from a script: time stays 0, the tracked center stays. PlanarTracker (Dimension.PlanarTracker): pattern polygon written by .setting and LoadSettings, then SetInput SetReferenceTimeToNow and TrackToEnd: 298 keys in under 10 s, Resolve alive. A fresh PlanarTracker's Track input is a spline with one key; the forum crash needs an empty one (checked before the press). CameraTracker: AutoTrack, DoSolve and 38 more buttons listed, not pressed.",
+    ),
+    (
+        "2.2",
+        "Files",
+        "PolylineMask: 4 points written in a .setting, LoadSettings, read back exactly with GetBezierPolyline. Paint: a Paint node plus a PolylineStroke modifier by .setting and LoadSettings; the stroke's colour inputs are Red, Green, Blue, Alpha; the red line rendered (frame proof). comp.Execute from outside runs late, not at once. Render presets: built-in ones cannot be exported; a saved one exports to <folder>/<name>.xml (the path is taken as a folder); it holds data levels (RecordDataLevel) but no audio normalize key. Fairlight presets: none in MCP_TEST. DRX: two exports with one CDL value changed differ in a compressed binary grade body (zstd): a grade library route (export once, apply anywhere), not a format to write.",
+    ),
+    (
+        "2.3",
+        "Effect settings",
+        "OFX through AddEffect: add, list, switch, order and copy work (Mirrors: frame changed 3.6); Effect.GetFusionComp gives nothing for OFX and opened floating windows that blocked the page API and ExportFrame until closed (new trap). The same ResolveFX as a node in the clip's Fusion composition (AddTool ofx.com.blackmagicdesign.resolvefx.Glow): 102 inputs, SetInput brightness 0.5 to 2.0 read back, frame changed 13.2 and 6.2. Fusion-category effects: GetFusionComp gives the node tree. CopyAttributes videoPlugins copies OFX effects; fusionEffects does not copy a clip's own composition.",
+    ),
+    (
+        "2.4",
+        "Edit-page keyframes",
+        "No AddKeyframe or other keyframe method in the 21.2 .pyi (only Get/SetKeyframeMode) and none in dir() of a live Timeline or TimelineItem. Route: Fusion keys (set_keys, animate, clip_zoom).",
+    ),
 ]
 
 
@@ -227,7 +243,23 @@ def check(routes: list[dict[str, Any]]) -> list[str]:
 
     for r in routes:
         for word in re.findall(r"(?<![.\w])[a-z]+_[a-z_]+\b", r["call"] + " " + r["fallback"]):  # feature ids (after a dot) are not tools
-            if word not in tools and not word.startswith(("ofx", "srt")) and word not in ("close_gaps", "add_transition", "add_tool", "set_inputs", "set_polyline", "set_settings", "voice_isolation", "magic_mask", "project_settings", "burn_in"):
+            if (
+                word not in tools
+                and not word.startswith(("ofx", "srt"))
+                and word
+                not in (
+                    "close_gaps",
+                    "add_transition",
+                    "add_tool",
+                    "set_inputs",
+                    "set_polyline",
+                    "set_settings",
+                    "voice_isolation",
+                    "magic_mask",
+                    "project_settings",
+                    "burn_in",
+                )
+            ):
                 problems.append(f"unknown tool in {r['id']}: {word}")
     return problems
 
@@ -238,8 +270,16 @@ def main() -> int:
     if problems:
         print("\n".join(problems))
         return 1
-    data = {"build": "21.2.0.6", "made_by": "tools/catalog/routes.py", "order": ORDER, "experiments": [dict(zip(("step", "what", "found"), e, strict=True)) for e in EXPERIMENTS], "routes": routes}
-    (ROOT / "src/resolve_studio_mcp/data/feature_routes.json").write_text(json.dumps(data, ensure_ascii=False, indent=0), encoding="utf-8", newline="\n")
+    data = {
+        "build": "21.2.0.6",
+        "made_by": "tools/catalog/routes.py",
+        "order": ORDER,
+        "experiments": [dict(zip(("step", "what", "found"), e, strict=True)) for e in EXPERIMENTS],
+        "routes": routes,
+    }
+    (ROOT / "src/resolve_studio_mcp/data/feature_routes.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=0), encoding="utf-8", newline="\n"
+    )
     feats = {f["id"]: f for f in json.loads((ROOT / "src/resolve_studio_mcp/data/feature_catalog.json").read_text(encoding="utf-8"))["features"]}
     count = {k: sum(r["route"] == k for r in routes) for k in ORDER}
     md = [

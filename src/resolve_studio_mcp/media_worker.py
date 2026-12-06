@@ -173,7 +173,20 @@ def info(a: dict[str, Any]) -> dict[str, Any]:
     if got.get("_type") == "playlist":
         raise ValueError("this address is a list of videos: give the address of one video")
     thumb = next((p for p in folder.glob(f"{got.get('id')}.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")), None)
-    keys = ("id", "title", "channel", "channel_id", "channel_url", "uploader", "uploader_id", "uploader_url", "license", "duration", "webpage_url", "extractor")
+    keys = (
+        "id",
+        "title",
+        "channel",
+        "channel_id",
+        "channel_url",
+        "uploader",
+        "uploader_id",
+        "uploader_url",
+        "license",
+        "duration",
+        "webpage_url",
+        "extractor",
+    )
     return {**{k: got.get(k) for k in keys}, "thumbnail_file": str(thumb) if thumb else None}
 
 

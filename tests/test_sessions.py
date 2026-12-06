@@ -36,7 +36,10 @@ def v1(tl: Any) -> list[Any]:
 
 
 # ------------------------------------------------------------------------------------ place_title
-@pytest.mark.parametrize(("track", "start", "length", "where"), [("free", "48", 72, 2), ("new", "00:00:02:00", 24, 2), ("free", "01:00:01:00", 300, 2), ("new", "0", 10, 2)])
+@pytest.mark.parametrize(
+    ("track", "start", "length", "where"),
+    [("free", "48", 72, 2), ("new", "00:00:02:00", 24, 2), ("free", "01:00:01:00", 300, 2), ("new", "0", 10, 2)],
+)
 def test_a_title_is_exact_and_nothing_else_moves(box: Any, track: str, start: str, length: int, where: int) -> None:
     b = box()
     tl = b.app.project.current
@@ -61,7 +64,13 @@ def test_marks_of_the_user_come_back(box: Any) -> None:
 def test_a_place_that_is_taken_is_refused(box: Any) -> None:
     b = box()
     b.call("place_title", text="a", track="new", start="0", duration_frames=50)
-    for bad in ({"track": "2", "start": "40"}, {"track": "9"}, {"track": "up"}, {"start": "soon"}, {"kind": "generator", "name": "Solid Color", "text": "x"}):
+    for bad in (
+        {"track": "2", "start": "40"},
+        {"track": "9"},
+        {"track": "up"},
+        {"start": "soon"},
+        {"kind": "generator", "name": "Solid Color", "text": "x"},
+    ):
         assert b.code("place_title", **{"text": "b", "duration_frames": 20, **bad}) in ("BAD_ARGUMENTS", "NOT_FOUND"), bad
 
 
@@ -125,7 +134,16 @@ def test_a_session_never_covers_dangerous_things(box: Any) -> None:
     out = one(b, "edit_fusion", s, op="delete_tool", item=item["comp"], tool_name="Template")
     assert out["error"]["code"] == "CONFIRMATION_REQUIRED" and not out.get("confirm_token")
     # tools that take no session at all
-    for tool, args in {"arrange_items": {"action": "delete", "items": [item["item"]["handle"]]}, "render_timeline": {}, "set_project_settings": {"settings": {"a": "1"}}, "project_manager": {"action": "delete", "name": "x"}, "keyboard_command": {"command": "x"}, "run_inside": {"action": "run"}, "install_fusion_template": {"path": "x"}, "manage_media": {"action": "delete"}}.items():
+    for tool, args in {
+        "arrange_items": {"action": "delete", "items": [item["item"]["handle"]]},
+        "render_timeline": {},
+        "set_project_settings": {"settings": {"a": "1"}},
+        "project_manager": {"action": "delete", "name": "x"},
+        "keyboard_command": {"command": "x"},
+        "run_inside": {"action": "run"},
+        "install_fusion_template": {"path": "x"},
+        "manage_media": {"action": "delete"},
+    }.items():
         res = b.envelope(tool, session=s["session"], **args)
         assert not res["ok"] and res["error"]["code"] == "BAD_ARGUMENTS", tool
     # another timeline
@@ -156,7 +174,9 @@ def test_limits_of_a_session(box: Any) -> None:
     b.rt.sessions.get(s["session"]).ends = time.time() - 1
     assert one(b, "place_title", s, text="b")["error"]["code"] == "SESSION_ENDED"
     assert one(b, "place_title", {"session": "ws-nothing"}, text="b")["error"]["code"] == "SESSION_ENDED"
-    assert b.envelope("place_title", text="x", dry_run=False, timeline=b.tl())["error"]["code"] == "CONFIRMATION_REQUIRED"  # without session as before
+    assert (
+        b.envelope("place_title", text="x", dry_run=False, timeline=b.tl())["error"]["code"] == "CONFIRMATION_REQUIRED"
+    )  # without session as before
 
 
 # ------------------------------------------------------------------------------------ batch
@@ -171,7 +191,11 @@ def test_many_steps_in_one_call(box: Any) -> None:
     b = box()
     s = work(b)
     out = one(b, "batch", s, ops=steps(), atomic=True)
-    assert out["done"] == 2 and not out["failed_calls"] and b.app.project.current.tracks["video"][1][0].comps["Composition 1"].FindTool("Template").vals["Size"] == 0.2
+    assert (
+        out["done"] == 2
+        and not out["failed_calls"]
+        and b.app.project.current.tracks["video"][1][0].comps["Composition 1"].FindTool("Template").vals["Size"] == 0.2
+    )
     assert b.call("end_work_session", session=s["session"])["changes_made"] == 1
 
 
@@ -192,7 +216,10 @@ def test_a_fusion_step_is_taken_back(box: Any) -> None:
     s = work(b)
     made = one(b, "place_title", s, text="A", track="new", start="10", duration_frames=30)
     comp = b.app.project.current.tracks["video"][1][0].comps["Composition 1"]
-    ops = [{"tool": "edit_fusion", "args": {"op": "add_tool", "item": made["comp"], "tool_id": "Blur"}}, {"tool": "edit_fusion", "args": {"op": "connect", "item": made["comp"], "tool_name": "No", "input_id": "Input", "source_tool": "Template"}}]
+    ops = [
+        {"tool": "edit_fusion", "args": {"op": "add_tool", "item": made["comp"], "tool_id": "Blur"}},
+        {"tool": "edit_fusion", "args": {"op": "connect", "item": made["comp"], "tool_name": "No", "input_id": "Input", "source_tool": "Template"}},
+    ]
     out = one(b, "batch", s, ops=ops, atomic=True)
     assert out["taken_back"]["status"] == "verified" and not [t for t in comp.tools if t.ID == "Blur"]
     assert "no Fusion tool named" in out["results"][-1]["error"]["message"]  # and not: somebody else changed it
@@ -203,7 +230,15 @@ def test_steps_are_checked_before_the_first_one_runs(box: Any) -> None:
     b = box().yes()
     s = work(b)
     n = len(b.app.project.current.tracks["video"])
-    for bad in ({"tool": "render_timeline"}, {"tool": "nothing"}, {"tool": "place_title", "args": {"colour": 1}}, {"tool": "place_title", "args": {"duration_frames": "long"}}, {"tool": "batch", "args": {}}, {"args": {}}, {"tool": "edit_fusion", "args": {}}):
+    for bad in (
+        {"tool": "render_timeline"},
+        {"tool": "nothing"},
+        {"tool": "place_title", "args": {"colour": 1}},
+        {"tool": "place_title", "args": {"duration_frames": "long"}},
+        {"tool": "batch", "args": {}},
+        {"args": {}},
+        {"tool": "edit_fusion", "args": {}},
+    ):
         assert one(b, "batch", s, ops=[steps()[0], bad])["error"]["code"] == "BAD_ARGUMENTS", bad
     assert len(b.app.project.current.tracks["video"]) == n
     plan = b.envelope("batch", ops=steps(), timeline=s["open_timeline"]["handle"])
@@ -224,7 +259,9 @@ def test_current_is_a_guess(box: Any) -> None:
 def test_several_toolsets_in_one_call(box: Any) -> None:
     b = box(toolsets=("core", "edit"))
     out = b.call("activate_toolset", profile="motion")
-    assert {"fusion", "vision", "overlay", "analysis"} == set(out["toolsets"]) and {"edit_fusion", "contact_sheet", "render_overlay"} <= set(out["new_tools"])
+    assert {"fusion", "vision", "overlay", "analysis"} == set(out["toolsets"]) and {"edit_fusion", "contact_sheet", "render_overlay"} <= set(
+        out["new_tools"]
+    )
     assert b.call("activate_toolset", toolset="color,render")["toolsets"] == ["color", "render"]
     assert "get_audio" in b.call("activate_toolset", toolsets=["fairlight"])["new_tools"]
     assert b.code("activate_toolset") == "BAD_ARGUMENTS" and b.code("activate_toolset", toolset="kitchen") == "BAD_ARGUMENTS"

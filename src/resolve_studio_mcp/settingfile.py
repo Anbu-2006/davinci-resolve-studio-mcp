@@ -74,7 +74,12 @@ def merge(comp: str, macro: str) -> tuple[str, list[str]]:
     new = names(macro)
     need(new, "BAD_ARGUMENTS", "There are no tools in this macro.")
     twice = sorted(set(new) & set(names(comp)))
-    need(not twice, "BAD_ARGUMENTS", f"The composition already has tools named {', '.join(twice)}.", "Rename them first with edit_fusion op=rename_tool.")
+    need(
+        not twice,
+        "BAD_ARGUMENTS",
+        f"The composition already has tools named {', '.join(twice)}.",
+        "Rename them first with edit_fusion op=rename_tool.",
+    )
     a, b = tools_block(macro)
     inner = macro[a:b].strip().rstrip(",")
     start, end = tools_block(comp)

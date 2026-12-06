@@ -54,7 +54,9 @@ def test_questions_only_want_real_answers(specs: dict[str, registry.ToolSpec]) -
     known = {f"task:{t['id']}" for t in search.tasks()}
     rows = [r for part in PARTS for r in retrieval.QUERIES[part]]
     for question, wanted, _ in rows:
-        assert wanted and all(w in specs or w in known or w.split(":")[0] in ("effect", "fusion_tool", "transition", "title") for w in wanted), question
+        assert wanted and all(w in specs or w in known or w.split(":")[0] in ("effect", "fusion_tool", "transition", "title") for w in wanted), (
+            question
+        )
     asked = [r[0].lower() for r in rows]
     assert len(asked) == len(set(asked)) and len(asked) >= 600
     assert sum(len(retrieval.QUERIES[p]) for p in ("held_out", "fresh")) / len(asked) >= 0.30
@@ -153,7 +155,12 @@ def test_motion_questions_find_motion_tools(index: CapabilityIndex) -> None:
 
 def test_a_fixed_value_is_never_first_for_motion(box: Any) -> None:
     b = box()
-    for q in ("keyframe opacity of a clip on the edit page", "make the title pop in with overshoot", "slide the text up with easing", "zoom in slowly on her face"):
+    for q in (
+        "keyframe opacity of a clip on the edit page",
+        "make the title pop in with overshoot",
+        "slide the text up with easing",
+        "zoom in slowly on her face",
+    ):
         out = b.call("capabilities", query=q)
         assert out["results"][0].get("tool") not in ("set_item", "insert_element", "fusion_templates"), (q, out["results"][0])
         assert "animate" in out["for_motion"], q
@@ -169,7 +176,16 @@ def test_every_tool_hit_shows_a_real_call(box: Any) -> None:
 def test_motion_words_are_not_everywhere() -> None:
     from resolve_studio_mcp import motion_intent
 
-    for q in ("fade in the music", "add a serial node", "slow motion", "stabilize shaky footage", "animated logo with alpha", "move the interview to track 3", "make the colors pop", "track a moving car"):
+    for q in (
+        "fade in the music",
+        "add a serial node",
+        "slow motion",
+        "stabilize shaky footage",
+        "animated logo with alpha",
+        "move the interview to track 3",
+        "make the colors pop",
+        "track a moving car",
+    ):
         assert not motion_intent.wants_motion(q), q
     for q in ("make the title bounce in", "keyframes with bezier handles", "letters one by one", "ease out cubic on the hook"):
         assert motion_intent.wants_motion(q), q

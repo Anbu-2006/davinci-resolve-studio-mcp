@@ -43,8 +43,12 @@ class Run:
         self.pictures: list[tuple[str, float]] = []
 
     def add(self, label: str, tool: str, good: bool, data: dict[str, Any]) -> None:
-        why = "" if good else json.dumps(data.get("error") or {k: v for k, v in data.items() if k != "_images"}, default=str, ensure_ascii=False)[:300]
-        self.results.append({"test": label, "tool": tool, "result": "PASS" if good else "FAIL", "verify": data.get("verification") or "", "ms": 0, "why": why})
+        why = (
+            "" if good else json.dumps(data.get("error") or {k: v for k, v in data.items() if k != "_images"}, default=str, ensure_ascii=False)[:300]
+        )
+        self.results.append(
+            {"test": label, "tool": tool, "result": "PASS" if good else "FAIL", "verify": data.get("verification") or "", "ms": 0, "why": why}
+        )
         print(f"{'PASS' if good else 'FAIL':5} {label}" + (f"  {why}" if why else ""))
 
     async def call(self, tool: str, **args: Any) -> dict[str, Any]:
@@ -69,7 +73,16 @@ class Run:
             result = "PASS" if ok else ("N/A" if data.get("error", {}).get("code") in ("NOT_SUPPORTED_IN_THIS_VERSION", "INDEX_MISSING") else "FAIL")
         except Exception as exc:  # noqa: BLE001
             data, result, why = {}, "ERROR", f"{type(exc).__name__}: {exc}"
-        self.results.append({"test": label, "tool": tool, "result": result, "verify": data.get("verification") or "", "ms": round((time.perf_counter() - t0) * 1000), "why": why})
+        self.results.append(
+            {
+                "test": label,
+                "tool": tool,
+                "result": result,
+                "verify": data.get("verification") or "",
+                "ms": round((time.perf_counter() - t0) * 1000),
+                "why": why,
+            }
+        )
         print(f"{result:5} {label}" + (f"  {why}" if why else ""))
         return data
 
@@ -332,7 +345,10 @@ class Run:
             "| Test | Tool | Result | Read back | ms | Why |",
             "|---|---|---|---|---|---|",
         ]
-        lines += [f"| {r['test']} | {r['tool']} | {r['result']} | {r.get('verify', '')} | {r['ms']} | {r['why'].replace('|', '/')[:200]} |" for r in self.results]
+        lines += [
+            f"| {r['test']} | {r['tool']} | {r['result']} | {r.get('verify', '')} | {r['ms']} | {r['why'].replace('|', '/')[:200]} |"
+            for r in self.results
+        ]
         tried = {r["tool"] for r in self.results}
         lines += [
             "",
@@ -343,7 +359,15 @@ class Run:
             *[f"| {t['trap']} | {t['found'].replace('|', '/')} |" for t in self.traps],
         ]
         if self.pictures:
-            lines += ["", "## Pictures before and after", "", "The number is the mean difference of the exported frames (0 to 765).", "", "![before and after](live_routes.jpg)", ""]
+            lines += [
+                "",
+                "## Pictures before and after",
+                "",
+                "The number is the mean difference of the exported frames (0 to 765).",
+                "",
+                "![before and after](live_routes.jpg)",
+                "",
+            ]
             lines += ["| What | Difference |", "|---|---|", *[f"| {n} | {v} |" for n, v in self.pictures]]
         left = [t for t in self.all_tools if t not in tried and t not in ON_PURPOSE]
         lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(left) or "none"]
@@ -366,13 +390,15 @@ def not_run_report() -> str:
             "",
             "    python scripts/integration_test.py --write --render --report docs/LIVE_TEST_REPORT.md",
             "",
-            "This replaces the file. Only results listed in it may be called \"checked live\" in the README and the changelog.",
+            'This replaces the file. Only results listed in it may be called "checked live" in the README and the changelog.',
             "",
         ]
     )
 
 
-async def run_all(call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None, screen: bool = False, online: bool = False) -> int:
+async def run_all(
+    call: Call, out: Path, write: bool, render: bool, tools: list[Any] | None = None, screen: bool = False, online: bool = False
+) -> int:
     status = await call("status")
     status = {**status, **(status.get("result") or {})}
     project = (status.get("resolve") or {}).get("project")
