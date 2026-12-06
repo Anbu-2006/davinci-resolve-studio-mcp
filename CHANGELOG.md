@@ -1,5 +1,7 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (15 tools: analyze, analyze_media, analyze_timeline, audio_premix, edit_job, enhance_clips, external_render, master_audio, reframe_timeline, render_in_place, render_overlay, render_timeline, retime_media, review, watch_render): wait_seconds: at most 45, default 20 (R35: jobs wait <= 20 s, sync calls <= 45 s)
+- Tool surface changed (92 tools: add_modifier, analyze, analyze_media, analyze_timeline, animate, append_clips, apply_grade, arrange_items, asset_credits, audio_premix, batch, begin_work_session, brief, bulk_set, call, clip_effects, clip_zoom, clone_media, cloud_projects, color_groups, duplicate_tool, edit_audio, edit_fusion, edit_job, edit_markers ...): every changing tool takes idempotency_key (R35); call, batch, api_describe, export_execution_report, get_grade, set_grade and fusion_templates left the default toolset (<= 40); catch-alls are destructive and open-world; status describes facts only
 - **Three guards (build step 0.2)**, from what the user saw in 0.4.1: a 16:9 timeline for a Reel, uncut clips, looping subtitles.
   - *Format:* a Reels/Shorts/TikTok timeline must be 1080x1920 (or the asked size); the frame rate must be the footage's unless the
     brief's deliverable gives `fps_reason`; a clip with a rotation tag must not lie on its side; no black bars unless zoomed enough.

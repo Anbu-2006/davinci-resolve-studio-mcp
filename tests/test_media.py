@@ -531,7 +531,7 @@ def test_retime_makes_exactly_the_frames(box: Any, tmp_path: Path, parts: list[d
     extra = ["-f", "lavfi", "-i", "sine=frequency=300:duration=4", "-shortest"] if sound else []
     src = make(tmp_path / "a.mov", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=24:duration=4", *extra)
     before = src.read_bytes()
-    d = box().call("retime_media", source=str(src), parts=parts, wait_seconds=60)
+    d = box().call("retime_media", source=str(src), parts=parts, wait_seconds=45)
     assert d["finished"] and d["verify"] == "verified" and d["frames_made"] == d["frames_wanted"] == (frames or d["frames_wanted"]), d
     assert src.read_bytes() == before and Path(d["file"]).is_file()
 
@@ -551,9 +551,9 @@ def test_freeze_and_reverse_show_the_right_frames(box: Any, tmp_path: Path) -> N
         return float(Image.open(out).getpixel((30, 18)))
 
     b = box()
-    frozen = b.call("retime_media", source=str(src), parts=[{"at": 1.0, "hold": 1}], wait_seconds=60)["file"]
+    frozen = b.call("retime_media", source=str(src), parts=[{"at": 1.0, "hold": 1}], wait_seconds=45)["file"]
     assert abs(light(frozen, 0) - light(frozen, 9)) < 2 and abs(light(frozen, 0) - light(str(src), 10)) < 12
-    back = b.call("retime_media", source=str(src), parts=[{"start": 0, "end": 2, "reverse": True}], wait_seconds=60)["file"]
+    back = b.call("retime_media", source=str(src), parts=[{"start": 0, "end": 2, "reverse": True}], wait_seconds=45)["file"]
     assert light(back, 1) > light(back, 10) > light(back, 18)
 
 
@@ -586,9 +586,9 @@ def test_master_audio_brings_a_file_to_its_target(box: Any, tmp_path: Path) -> N
         check=True,
     )
     b = box()
-    r = b.call("master_audio", source=str(quiet), target_lufs=-14, true_peak=-1, wait_seconds=60)
+    r = b.call("master_audio", source=str(quiet), target_lufs=-14, true_peak=-1, wait_seconds=45)
     assert r["finished"] and r["verify"] == "verified" and abs(r["lufs"] + 14) <= 1 and r["true_peak"] <= -0.9 and r["before"]["lufs"] < -30
-    v = b.call("master_audio", source=str(film), wait_seconds=60)
+    v = b.call("master_audio", source=str(film), wait_seconds=45)
     assert v["verify"] == "verified" and v["file"].endswith(".mp4")
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width", "-of", "csv=p=0", v["file"]],
@@ -602,5 +602,5 @@ def test_master_audio_brings_a_file_to_its_target(box: Any, tmp_path: Path) -> N
     peaky = tmp_path / "peaky.wav"
     expr = r"0.03*sin(2*PI*440*t)+if(lt(mod(t\,1)\,0.002)\,0.7\,0)"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"aevalsrc={expr}:d=6:s=48000", str(peaky)], check=True)
-    p = b.call("master_audio", source=str(peaky), wait_seconds=60)
+    p = b.call("master_audio", source=str(peaky), wait_seconds=45)
     assert p["mode"].startswith("limited (dynamic)") and p["verify"] == "verified" and abs(p["lufs"] + 14) <= 1 and p["true_peak"] <= -0.9, p

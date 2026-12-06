@@ -412,7 +412,7 @@ async def subtitles(e: Eval) -> None:
     want(e.speech, "no --speech file")
     await e.add_file("speech", e.speech)
     await e.fresh(("speech", 0, 480))
-    await e.do("analyze_timeline", timeline=e.tl, op="subtitles", language="english", wait_seconds=120)
+    await e.do("analyze_timeline", timeline=e.tl, op="subtitles", language="english", wait_seconds=45)
     rows: list[dict[str, Any]] = []
     for _ in range(12):
         if rows := await e.raw_items("subtitle"):

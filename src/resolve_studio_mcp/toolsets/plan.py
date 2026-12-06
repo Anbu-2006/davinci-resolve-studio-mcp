@@ -141,7 +141,7 @@ async def review(
     target_lufs: float | None = None,
     peak_limit: float | None = None,
     findings: Annotated[list[dict[str, Any]], Field(description="report: [{frame, problem, severity: high|medium|low, fix?}]")] = [],  # noqa: B006
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> Any:
     """Check an edit before it is delivered. frames: pictures at every cut, title and transition. contact_sheet: an overview.
     proxy_render: a small test file. checks: loudness, silence, black picture, length of a file. checklist: what to look for in this type

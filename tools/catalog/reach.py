@@ -311,7 +311,7 @@ async def _conf(h: H) -> dict[str, Any]:
 
 @test("media.transcribe")
 async def _tr(h: H) -> dict[str, Any]:
-    r = await h.call("analyze_media", op="transcribe", clip=h.clip, wait_seconds=120)
+    r = await h.call("analyze_media", op="transcribe", clip=h.clip, wait_seconds=45)
     if not r.get("ok"):
         raise Fail(str(r.get("error"))[:200])
     got = await h.ok("get_clip", clip=h.clip, include=["transcription"])
@@ -323,7 +323,7 @@ async def _tr(h: H) -> dict[str, Any]:
 
 @test("media.ai_analysis")
 async def _ai(h: H) -> dict[str, Any]:
-    r = await h.call("analyze_media", op="classify_audio", clip=h.clip, wait_seconds=120)
+    r = await h.call("analyze_media", op="classify_audio", clip=h.clip, wait_seconds=45)
     if not r.get("ok"):
         raise Fail(str(r.get("error"))[:200])
     return {"readback": str(r.get("result"))[:300]}
@@ -545,7 +545,7 @@ async def _spd(h: H) -> dict[str, Any]:
 @test("edit.subtitles")
 async def _sub(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("subs", 12)
-    r = await h.call("analyze_timeline", op="subtitles", timeline=tl, wait_seconds=120)
+    r = await h.call("analyze_timeline", op="subtitles", timeline=tl, wait_seconds=45)
     if not r.get("ok"):
         raise Fail(str(r.get("error"))[:200])
     end = time.time() + 300  # a job of Resolve that goes on in the background since 21.1.1: wait until it says finished
@@ -574,7 +574,7 @@ async def _kf(h: H) -> dict[str, Any]:
 @test("edit.stabilize")
 async def _stab(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("stab")
-    r = await h.call("enhance_clips", op="stabilize", items=items, wait_seconds=120)
+    r = await h.call("enhance_clips", op="stabilize", items=items, wait_seconds=45)
     if not r.get("ok"):
         raise Fail(str(r.get("error"))[:200])
     return {"readback": str(r.get("result"))[:240]}
@@ -592,7 +592,7 @@ async def _lens(h: H) -> dict[str, Any]:
 @test("edit.smart_reframe")
 async def _sr(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("reframe")
-    r = await h.ok("reframe_timeline", timeline=tl, width=1080, height=1920, wait_seconds=120)
+    r = await h.ok("reframe_timeline", timeline=tl, width=1080, height=1920, wait_seconds=45)
     new = r["timeline"]["handle"]
     s = (await h.ok("get_timeline", timeline=new, include_items=False, settings_contain="resolution"))["settings"]
     if str(s.get("timelineResolutionHeight")) != "1920":
@@ -956,7 +956,7 @@ async def _auto(h: H) -> dict[str, Any]:
 @test("color.magic_mask")
 async def _mm(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("magicmask")
-    r = await h.call("enhance_clips", op="magic_mask", items=items, wait_seconds=120)
+    r = await h.call("enhance_clips", op="magic_mask", items=items, wait_seconds=45)
     if not r.get("ok"):
         raise Fail(str(r.get("error"))[:200])
     return {"readback": str(r.get("result"))[:200], "note": "Resolve finds the person by itself; strokes to choose what to mask are UI"}
@@ -1018,7 +1018,7 @@ async def _flim(h: H) -> dict[str, Any]:
     src = Path(os.environ.get("RSMCP_LOUD_CLIP", ""))  # a real speech clip of the user's (only read); not named in the repo
     if not src.is_file():
         raise Skip("set RSMCP_LOUD_CLIP to a speech clip to test this")
-    r = await h.ok("master_audio", source=str(src), target_lufs=-14, true_peak=-1, wait_seconds=180)
+    r = await h.ok("master_audio", source=str(src), target_lufs=-14, true_peak=-1, wait_seconds=45)
     if r.get("verify") != "verified":
         raise Fail(str(r)[:200])
     return {
@@ -1157,7 +1157,7 @@ async def _dcp(h: H) -> dict[str, Any]:
 @test("media.scene_detect")
 async def _scene(h: H) -> dict[str, Any]:
     tl, items = await h.fresh("scenes", 20)
-    r = await h.call("analyze_timeline", op="scene_cuts", timeline=tl, wait_seconds=120)
+    r = await h.call("analyze_timeline", op="scene_cuts", timeline=tl, wait_seconds=45)
     if not r.get("ok"):
         raise Fail(str(r.get("error"))[:200])
     n = len((await h.ok("get_timeline", timeline=tl))["tracks"]["video"][0]["items"])

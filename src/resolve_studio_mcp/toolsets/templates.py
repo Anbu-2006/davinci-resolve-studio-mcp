@@ -20,7 +20,7 @@ from .fusion_ops import read_input, reg_id, set_inputs, tools_of, write_input
 Key = Literal["lower_third", "word_caption", "title_card", "callout_box", "progress_bar", "end_card"]
 
 
-@tool("edit", destructive=True, timeout=120)
+@tool("fusion", destructive=True, timeout=120)
 def fusion_templates(
     c: Ctx,
     action: Literal["list", "install", "insert", "set_params"],

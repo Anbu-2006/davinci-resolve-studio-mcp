@@ -34,8 +34,7 @@ the builder "continue". Newest items at the bottom of each section.
          the marker before the test)
       g) Note where Claude's own "Allow" prompts appeared during these tests: on the PC, on the phone, or both.
       Afterwards turn "Allow the test tools" off again.
-- [ ] **mcp 2.x and the desktop app (Phase 2.1):** once the builder has a dev .mcpb on mcp 2.x, install it and say whether status
-      works in a desktop chat (steps filled in then).
+- [x] ~~mcp 2.x and the desktop app~~ - not needed: the build stays on mcp 1.x (docs/adr/0001-mcp-sdk.md).
 
 ## Reviews
 (filled in at the end of each phase: /diff, /code-review high, /security-review)

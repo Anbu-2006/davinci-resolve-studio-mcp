@@ -39,6 +39,7 @@ from mcp.types import (
 )
 from pydantic import AnyUrl, ValidationError
 
+from . import untrusted
 from . import __version__, approval, bootstrap, docpages, knowledge, prompts, registry, search, versions
 from .config import TOOLSETS, Config
 from .engine import Ctx, Runtime
@@ -50,6 +51,9 @@ from .toolsets.common import NO_CLIENT, AsyncCtx
 from .toolsets.vision import Picture
 
 log = logging.getLogger("resolve_studio_mcp")
+# Tools that run any API call, script, file or screen action: always marked destructive and open-world (2.2), so a client never
+# pre-approves them as harmless.
+CATCH_ALL = frozenset({"call", "batch", "fusion_call", "perform", "file_apply", "ui_act", "run_inside"})
 MAX_TEXT = 60_000  # characters; AI apps cut or refuse larger answers
 VIEW_TOOLS = {"open_page", "playhead", "activate_toolset"}  # change what you see, not the project
 
@@ -367,7 +371,29 @@ class ResolveServer(FastMCP):
         signature, annotations = registry.signature_without_ctx(spec.fn, spec, acknowledge)
 
         async def call(**kwargs: Any) -> Any:
-            return await self.execute(spec, kwargs)
+            key = str(kwargs.get("idempotency_key") or "")
+            acting = spec.write and (spec.tokenless or kwargs.get("dry_run", True) is False or bool(kwargs.get("session")))
+            if not (key and acting):
+                return await self.execute(spec, kwargs)
+            done = self.rt.journal.reply(key, spec.name, kwargs)
+            if done == "other":
+                return failure(
+                    ResolveError(
+                        "BAD_ARGUMENTS", f"The idempotency_key '{key}' was already used for another change.", "Use a new key for a new change."
+                    )
+                )
+            if done is not None:  # this change already happened: answer again, do not act twice (R35)
+                text, error = done
+                data = json.loads(text)
+                data["replayed"] = True
+                data["note"] = "This change was already made by an earlier call with the same idempotency_key; nothing was done again."
+                return CallToolResult(content=[TextContent(type="text", text=dump(data))], isError=error)
+            result = await self.execute(spec, kwargs)
+            if isinstance(result, CallToolResult) and not result.isError:
+                first = next((c.text for c in result.content if isinstance(c, TextContent)), None)
+                if first is not None:
+                    self.rt.journal.keep(key, spec.name, kwargs, first, False)
+            return result
 
         call.__name__, call.__doc__ = spec.name, spec.fn.__doc__
         call.__signature__ = signature  # type: ignore[attr-defined]
@@ -382,9 +408,9 @@ class ResolveServer(FastMCP):
             annotations=ToolAnnotations(
                 title=spec.title,
                 readOnlyHint=read_only,
-                destructiveHint=spec.destructive,
+                destructiveHint=spec.destructive or spec.name in CATCH_ALL,
                 idempotentHint=read_only,
-                openWorldHint=spec.gate == "enable_network",
+                openWorldHint=spec.gate == "enable_network" or spec.name in CATCH_ALL,
             ),
             meta={"anthropic/requiresUserInteraction": True} if self.config.client_gate and spec.name in CLIENT_GATED else None,
         )
@@ -583,6 +609,9 @@ class ResolveServer(FastMCP):
             trace("failed", None, [], "INTERNAL")
             return failure(ResolveError("INTERNAL", f"{type(exc).__name__}: {exc}"), execution_id, **facts())
         data = result if isinstance(result, dict) else {"result": result}
+        data, has_content = untrusted.mark(data, exempt=spec.name == "diag_payload")  # R25: content is data, cleaned and labelled
+        if has_content:
+            data = {**data, "content_note": untrusted.NOTE}
         if kwargs.get("response_format") == "concise" and not isinstance(result, Picture):
             data = concise(data)
         verification = verification_of(data) if spec.write else None

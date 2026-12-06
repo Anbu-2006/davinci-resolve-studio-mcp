@@ -22,16 +22,10 @@ Invoke-Step 'ruff check' { & $py -m ruff check . }
 Invoke-Step 'ruff format' { & $py -m ruff format --check . }
 Invoke-Step 'pytest' { & $py -m pytest -q -x --no-header }
 
-# Checks that later phases of the v0.5.0 build add. Each runs as soon as its script exists; until then CI says so plainly.
-$later = [ordered]@{
-    'tool lint'        = 'scripts\tool_lint.py'      # titles, annotations, descriptions, result sizes (R24)
-    'tools.lock check' = 'scripts\tools_lock.py'     # the public tool list and schemas did not change by accident
-}
-foreach ($name in $later.Keys) {
-    $script = Join-Path $repo $later[$name]
-    if (Test-Path $script) { Invoke-Step $name { & $py $script --check } }
-    else { Write-Output "CI ${name}: not built yet ($($later[$name]) is missing)" }
-}
+# The tool surface (2.2): lint (names, titles, annotations, no orders in descriptions, <= 40 default tools, instructions <= 4,096)
+# and tools.lock.json (a changed tool needs a CHANGELOG line, MCP03).
+Invoke-Step 'tool lint' { & $py -m resolve_studio_mcp.toolcheck lint }
+Invoke-Step 'tools.lock check' { & $py -m resolve_studio_mcp.toolcheck lock --check }
 
 # Other Pythons (3.10 and 3.13 by default when -Pythons is not given and -Fast is off), through uv.
 if (-not $Fast) {

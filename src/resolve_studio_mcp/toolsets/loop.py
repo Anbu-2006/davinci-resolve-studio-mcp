@@ -799,7 +799,7 @@ async def edit_job(
     language: str = "",
     cursor: int = 0,
     max_pictures: Annotated[int, Field(ge=1, le=16)] = 8,
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
     confirm: Confirm = False,
 ) -> Any:
     """Edit a whole video in steps, with checks, after brief: analyze, plan, apply (always a NEW timeline), qa (test render and measured

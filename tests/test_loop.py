@@ -419,7 +419,7 @@ def test_analysis_is_kept_and_belongs_to_the_file(box: Any, tmp_path: Path) -> N
     f = films.clean(tmp_path / "clean.mov")
     made = b.call("brief", action="create", name="n", brief=films.brief(sources=[str(f)]))
     b.call("brief", action="approve", job=made["job"])
-    out = b.call("edit_job", action="analyze", job=made["job"], wait_seconds=60)
+    out = b.call("edit_job", action="analyze", job=made["job"], wait_seconds=45)
     assert out["finished"] and out["summary"][0]["scenes"] == 2 and out["not_possible"], out
     files = sorted(p.name for p in (Path(made["folder"]) / "analysis").glob("*_levels.json"))
     assert len(files) == 1
@@ -427,7 +427,7 @@ def test_analysis_is_kept_and_belongs_to_the_file(box: Any, tmp_path: Path) -> N
     assert [s["from"] for s in pic["shots"]] == [0.0, 2.0, 4.0]
     assert b.call("edit_job", action="shots", job=made["job"], shot_notes=[{"source": "s1", "second": 1.0, "what": "bars"}])["kept"] == 1
     films.clean(f, audio=f"{films.SPEECH},atrim=duration=6,volume=2dB[s]")  # the file changes: it is measured again
-    b.call("edit_job", action="analyze", job=made["job"], wait_seconds=60)
+    b.call("edit_job", action="analyze", job=made["job"], wait_seconds=45)
     assert len(list((Path(made["folder"]) / "analysis").glob("*_levels.json"))) == 2
 
 

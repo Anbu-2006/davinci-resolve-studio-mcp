@@ -293,7 +293,7 @@ async def render_in_place(
     format: str = "mov",
     codec: Annotated[str, Field(description="From get_render_info what=codecs")] = "ProRes422HQ",
     job_id: Annotated[str, Field(description="Continue a render of this tool")] = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
     timeline: TimelineRef = "current",
     confirm: Confirm = False,
 ) -> dict[str, Any]:

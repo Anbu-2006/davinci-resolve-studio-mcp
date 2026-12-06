@@ -87,7 +87,7 @@ def test_manim_needs_permission_for_scripts(box: Any, tmp_path: Path) -> None:
 @NEEDS_FFMPEG
 @pytest.mark.parametrize("kind", external.PIL_KINDS)
 def test_every_drawing_has_the_right_frames_and_transparency(box: Any, kind: str) -> None:
-    d = box().call("external_render", engine="pil", slot="s", spec={"kind": kind, "text": "Hi", **SMALL}, wait_seconds=60)
+    d = box().call("external_render", engine="pil", slot="s", spec={"kind": kind, "text": "Hi", **SMALL}, wait_seconds=45)
     assert d["verify"] == "verified" and d["frames_made"] == 12 and d["transparent"], d
     assert d["empty_pictures"] == [], d
 
@@ -95,7 +95,7 @@ def test_every_drawing_has_the_right_frames_and_transparency(box: Any, kind: str
 @NEEDS_FFMPEG
 @pytest.mark.parametrize("source", sorted(external.FFMPEG_SOURCES))
 def test_every_source_has_the_right_frames(box: Any, source: str) -> None:
-    d = box().call("external_render", engine="ffmpeg", slot="s", spec={"source": source, **SMALL}, wait_seconds=60)
+    d = box().call("external_render", engine="ffmpeg", slot="s", spec={"source": source, **SMALL}, wait_seconds=45)
     assert d["verify"] == "verified" and d["frames_made"] == 12, d
 
 
@@ -103,8 +103,8 @@ def test_every_source_has_the_right_frames(box: Any, source: str) -> None:
 def test_versions_of_a_slot(box: Any) -> None:
     b = box()
     spec = {"kind": "title", "text": "One", **SMALL}
-    one = b.call("external_render", slot="intro", spec=spec, wait_seconds=60)
-    two = b.call("external_render", slot="intro", spec={**spec, "text": "Two"}, wait_seconds=60)
+    one = b.call("external_render", slot="intro", spec=spec, wait_seconds=45)
+    two = b.call("external_render", slot="intro", spec={**spec, "text": "Two"}, wait_seconds=45)
     assert (one["version"], two["version"]) == (1, 2) and Path(one["file"]).is_file() and two["older_version"] == one["file"]
     assert "replace" in two["next"] and "import_media" in one["next"]
     manifest = json.loads((Path(two["file"]).parent / "manifest.json").read_text(encoding="utf-8"))

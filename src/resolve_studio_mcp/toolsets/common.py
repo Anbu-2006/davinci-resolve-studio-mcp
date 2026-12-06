@@ -49,8 +49,8 @@ Wait = Annotated[
     float,
     Field(
         ge=0,
-        le=3600,
-        description="Seconds to wait. Many AI apps stop a call at 60 s: keep 45 or less, then ask for the status.",
+        le=45,
+        description="Seconds to wait (at most 45; 20 is best). A longer job keeps running: ask for its status again.",
     ),
 ]
 

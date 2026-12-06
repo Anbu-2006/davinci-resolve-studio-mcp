@@ -12,7 +12,8 @@ description: Run the local CI of resolve-studio-mcp (scripts\ci.ps1 - ruff check
 2. Read the last lines. `CI GREEN` with exit code 0 means green. `CI RED: <steps>` means red.
 3. If it is red, do not commit. Give the output to the log-reader subagent when it is long, fix the cause
    (superpowers:systematic-debugging), and run it again.
-4. Lines that say `not built yet` are checks a later phase adds. Say so in the report; never call them passed.
+4. `tools.lock check` red after a deliberate tool change: run `python -m resolve_studio_mcp.toolcheck lock --write --why "..."`
+   (it writes the CHANGELOG line naming the changed tools).
 5. Report in one or two lines: green or red, the step names that failed, and the time.
 
 Never change a test only to make it pass. Never skip hooks (`--no-verify`). Never push: CI here is local only.

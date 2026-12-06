@@ -21,6 +21,7 @@ from .errors import NeedsConfirmation, ResolveError, need
 from .handles import HandleTable, is_remote_object, photo_albums, timelines, track_items, uid, walk_folders
 from .index import CapabilityIndex
 from .indexer import classify_risk
+from .journal import Journal
 from .mediatools import Jobs
 from .plans import PlanStop, Tokens
 from .safety import Safety, crash_guard
@@ -84,6 +85,7 @@ class Runtime:
         self.selftest = Seen(config.data_dir / "selftest.json")
         self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
         self.sessions = Sessions(config.data_dir / "sessions")
+        self.journal = Journal(config.data_dir)
         self.asking = False  # an approval window is open: no keys and no clicks
 
     @property

@@ -883,7 +883,7 @@ async def watch_render(
     job_id: Annotated[str, Field(description="From start_preview_render or render_timeline")],
     sample: Annotated[Literal["even", "every_second"], Field(description="Which frames to show")] = "even",
     n: Annotated[int, Field(ge=4, le=24)] = 16,
-    wait_seconds: Wait = 40,
+    wait_seconds: Wait = 20,
 ) -> Any:
     """Look at a small test render from start_preview_render: how far it is; when it is ready, one picture with frames of the file (with timecode) and measured numbers
     (length, loudness, peak, silence, black parts)."""

@@ -84,7 +84,7 @@ def find(
     return paginate([r for r in rows if q in json.dumps(r, default=str, ensure_ascii=False).lower()], limit, cursor)
 
 
-@tool("core", destructive=True, timeout=300, session=True)
+@tool("advanced", destructive=True, timeout=300, session=True)
 def batch(
     c: Ctx,
     calls: Annotated[
@@ -194,7 +194,7 @@ def timeline_versions(
     }
 
 
-@tool("core")
+@tool("advanced")
 async def export_execution_report(
     a: AsyncCtx, format: Literal["markdown", "json"] = "markdown", limit: Annotated[int, Field(ge=1, le=200)] = 50
 ) -> dict[str, Any]:

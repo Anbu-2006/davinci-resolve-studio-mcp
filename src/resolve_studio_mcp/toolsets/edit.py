@@ -803,7 +803,7 @@ async def analyze_timeline(
     line_break: Literal["", "single", "double"] = "",
     gap_frames: int = -1,
     extended_languages: Annotated[bool, Field(description="subtitles in Tamil, Arabic, Czech ... (an Extras package: extras_packages)")] = False,
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.
     Reports progress; if it is not finished in time, ask async_jobs."""
@@ -878,7 +878,7 @@ async def reframe_timeline(
     name: str = "",
     smart_reframe: Annotated[bool, Field(description="Run Smart Reframe on every video clip (Studio)")] = True,
     items: Annotated[list[str], Field(description="Clips still to reframe, from an earlier call")] = [],
-    wait_seconds: Wait = 45,  # noqa: B006
+    wait_seconds: Wait = 20,  # noqa: B006
 ) -> dict[str, Any]:
     """Make a vertical or square copy of a timeline for Reels, Shorts or TikTok. Your original timeline is not changed. Runs Smart
     Reframe clip by clip with progress; if time runs out it returns the remaining clips to pass in again."""

@@ -375,3 +375,21 @@ def test_a_job_that_initializes_is_not_finished(box: Any) -> None:
     assert b.call("async_jobs", job="subtitles")["finished"] is False
     b.app.broken["Project.GetCreateSubtitlesFromAudioStatus"] = lambda: {"JobStatus": "Complete", "CompletionPercentage": 100, "Error": ""}
     assert b.call("async_jobs", job="subtitles")["finished"] is True
+
+
+def test_a_retry_with_the_same_idempotency_key_acts_only_once(box: Any) -> None:
+    """R35: after a client cut a call off, the AI retries with the same key: the first answer comes back, nothing happens twice."""
+    b = box()
+    tl = b.tl()
+    first = b.envelope("manage_timeline", action="create", name="RSMCP key test", dry_run=True)
+    token = first.get("confirm_token") or first.get("result", {}).get("confirm_token")
+    args = {"action": "create", "name": "RSMCP key test", "dry_run": False, "confirm_token": token, "idempotency_key": "chat-7"}
+    made = b.envelope("manage_timeline", **args)
+    assert made["ok"], made
+    count = len([n for n, _ in b.app.log if n == "MediaPool.CreateEmptyTimeline"])
+    again = b.envelope("manage_timeline", **{**args, "confirm_token": "used-already"})
+    assert again["ok"] and again["replayed"] is True
+    assert len([n for n, _ in b.app.log if n == "MediaPool.CreateEmptyTimeline"]) == count  # not made twice
+    other = b.envelope("manage_timeline", action="create", name="RSMCP other", dry_run=False, confirm_token="x", idempotency_key="chat-7")
+    assert other["error"]["code"] == "BAD_ARGUMENTS" and "already used" in other["error"]["message"]
+    assert tl

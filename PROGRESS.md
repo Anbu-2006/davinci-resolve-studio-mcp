@@ -79,6 +79,6 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
   the CHANGELOG line); docs/adr/0001-mcp-sdk.md is committed (aa2979a).
 - In progress: untrusted.py (R25 cleaning + content_note) wired into server.py answer path; its test in test_safety_evals.py
   FAILS (KeyError 'result' from `find kind=media` in the fake - check the find arguments first).
-- A full-suite run was started on the state BEFORE untrusted.py (log: .inventory/pytest_p2.log).
+- Full suite on the state BEFORE untrusted.py: 1,700 passed, 1 failed: tests/test_server.py::test_annotations_are_honest (probably the new catch-all open-world hints; check that test first).
 - Next: fix that test, run the full suite, commit Phase 2.2/2.3 work; then docs/SECURITY_OWASP.md (2.4), the rest of 2.3
   (watchdog, single-writer lock, logs/metrics), 2.5 tests, the chat smoke; then Phase W.

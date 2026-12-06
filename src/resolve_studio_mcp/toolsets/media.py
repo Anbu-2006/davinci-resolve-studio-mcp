@@ -489,7 +489,7 @@ async def analyze_media(
     identify_faces: bool = False,
     better_quality: bool = False,
     options: Annotated[dict[str, Any] | None, Field(description="remove_motion_blur: DeblurOptions fields")] = None,
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Resolve's AI analysis of a clip or bin (Studio): transcribe speech, classify audio, IntelliSearch, find slates, remove motion

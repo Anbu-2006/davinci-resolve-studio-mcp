@@ -35,7 +35,7 @@ Page = Literal["media", "cut", "edit", "fusion", "color", "fairlight", "deliver"
 
 @tool("core")
 async def status(a: AsyncCtx) -> dict[str, Any]:
-    """Call this first. Shows whether Resolve is connected, its version, the open page, project and timeline, whether the
+    """Connection check of DaVinci Resolve: whether it is connected, its version, the open page, project and timeline, whether the
     project may be changed, which toolsets are on, and where backups and logs are. Never starts Resolve."""
     cfg, rt = a.config, a.rt
 
