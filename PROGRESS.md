@@ -2,7 +2,7 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: 1 — Evals first, test media, chat simulator   Step: 1.1 next (1.0 done)   Status: paused near the 5-hour limit
+Phase: 1 — Evals first, test media, chat simulator   Step: 1.2 next (1.0, 1.1, 1.6 done)   Status: working
 (Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
@@ -20,14 +20,14 @@ How the user wants the build run (2026-12-07, plan approved with changes):
   model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
   name (never file names, paths or footage). Anything else needs its own card.
 - Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
-Last green commit: 754e6d2 v0.5.0 1.0: test media factory with ground truth
+Last green commit: b18ab3a v0.5.0 1.6: chat simulator (proxy, runner, smoke set), first real run
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
 Next 3 actions:
-1. 1.1 briefs: evals/briefs/*.yaml, 14 briefs on generated/free media (4 held out), each with depth, platform, target length,
-   call budget, spoken lines, gates, feature budget, pacing band, rubric, proof (plan: docs/plans/phase-01.md tasks 10-13).
-2. 1.6 chat simulator (evals/chatsim/): the stdio proxy first (strip instructions/resources/prompts, client local-agent-mode,
-   cut at 55 s, first image only, log), with unit tests; check the claude -p flags on the headless docs page for 2.1.337.
-3. 1.2 harness evals/run.py, then 1.5 baselines on 0.4.1 (ask /usage first: baselines spend usage).
+1. Chat simulator: make tool search engage (a chat loads tools by tool search; the first run loaded them directly), re-run one case.
+2. 1.2 harness evals/run.py: a brief -> the simulator (primary) or Claude Code headless (secondary); per run: gates, first tool,
+   calls, tokens, errors, longest call, wall time, evidence pack. 1.3 judging notes; 1.4 plugin evals check.
+3. Add the "long" test media set (brief b11), then 1.5 baselines on 0.4.1 for 6 non-held-out briefs (b01 b02 b04 b06 b07 b14) in
+   Claude Code headless and the simulator: ASK /usage FIRST (they spend usage) and needs Resolve open.
 STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
 Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
 Crashes this phase: none.
@@ -53,7 +53,7 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 - [x] 0.2 a format + frame-rate + rotation + fill guard  b caption gate  c uncut guard (48b4a35; check_guards, GATE_FAILED)
 - [~] 0.3 probes: offline ones done (docs/PROBE_0.5.0.md); enable_diag_tools + diag_payload built; Resolve probes wait for
       the user to open Resolve; chat probes a-g, paint stroke, Fairlight preset queued in docs/USER_TODO.md
-- [~] Phase 1: [x] 1.0 test media factory (754e6d2), [ ] 1.1 briefs (generated media), 1.2-1.4 harness + judging, 1.6 chat simulator, 1.5 baselines; STOP
+- [~] Phase 1: [x] 1.0 test media factory (754e6d2), [x] 1.1 briefs (a20c830), [x] 1.6 chat simulator (b18ab3a), [ ] rest: (generated media), 1.2-1.4 harness + judging, 1.6 chat simulator, 1.5 baselines; STOP
 - [ ] Phase 2: SDK, tool surface (chat profile), reliability + journal, OWASP, tests, chat smoke; STOP
 - [ ] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
       staged helpers, terminal-only features as tools; STOP (phone test)
