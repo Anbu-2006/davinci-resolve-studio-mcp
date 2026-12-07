@@ -16,6 +16,11 @@ def obj(required: tuple[str, ...] = (), **props: Any) -> dict[str, Any]:
     return {"type": "object", "properties": props, **({"required": list(required)} if required else {})}
 
 
+# One `type` per branch: a client that maps schemas onto a single-type dialect (Gemini's OpenAPI subset) keeps them (Inspector --strict).
+NULLABLE_TEXT = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+NULLABLE_OBJ = {"anyOf": [{"type": "object"}, {"type": "null"}]}
+
+
 def envelope(**result: Any) -> dict[str, Any]:
     """Every answer has this outside; result holds what the tool found or did."""
     return obj(
@@ -23,7 +28,9 @@ def envelope(**result: Any) -> dict[str, Any]:
         ok=BOOL,
         status={"type": "string", "enum": ["success", "partial", "blocked", "failed"]},
         execution_id=TEXT,
-        verification={"type": ["string", "null"], "enum": ["verified", "silent_failure", "mismatch", "contradiction", "unverifiable", None]},
+        verification={
+            "anyOf": [{"type": "string", "enum": ["verified", "silent_failure", "mismatch", "contradiction", "unverifiable"]}, {"type": "null"}]
+        },
         dry_run=BOOL,
         confirm_token=TEXT,
         plan_checksum=TEXT,
@@ -44,7 +51,7 @@ OUTPUTS: dict[str, dict[str, Any]] = {
         server=TEXT,
         python=TEXT,
         connected=BOOL,
-        resolve=obj(product=TEXT, version=TEXT, page={"type": ["string", "null"]}, project={"type": ["string", "null"]}, project_may_be_changed=BOOL),
+        resolve=obj(product=TEXT, version=TEXT, page=NULLABLE_TEXT, project=NULLABLE_TEXT, project_may_be_changed=BOOL),
         settings=OBJ,
         folders=OBJ,
         problem=OBJ,
@@ -52,10 +59,10 @@ OUTPUTS: dict[str, dict[str, Any]] = {
     ),
     "state_snapshot": envelope(
         version=TEXT,
-        page={"type": ["string", "null"]},
+        page=NULLABLE_TEXT,
         project=OBJ,
         timelines=many(HANDLE),
-        open_timeline={"type": ["object", "null"]},
+        open_timeline=NULLABLE_OBJ,
         media_pool=obj(bins=INT, clips=INT),
         render=OBJ,
     ),
