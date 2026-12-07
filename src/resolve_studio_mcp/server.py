@@ -39,8 +39,7 @@ from mcp.types import (
 )
 from pydantic import AnyUrl, ValidationError
 
-from . import untrusted
-from . import __version__, approval, bootstrap, docpages, knowledge, prompts, registry, search, versions
+from . import __version__, approval, bootstrap, docpages, instance, knowledge, prompts, registry, search, untrusted, versions
 from .config import TOOLSETS, Config
 from .engine import Ctx, Runtime
 from .errors import BLOCKED, NeedsConfirmation, ResolveError, need
@@ -624,6 +623,11 @@ class ResolveServer(FastMCP):
             uncapped=spec.name == "diag_payload",
         )
         images = result.pictures if isinstance(result, Picture) else []
+        if len(images) > 1 and spec.name != "diag_payload":  # R35: one picture per result (a composite when more is needed)
+            log.warning("%s made %d pictures; only the first is sent", spec.name, len(images))
+            images = images[:1]
+        if images:  # pictures get dropped next to structuredContent in some clients (R24)
+            out.structuredContent = None
         for data_bytes, mime in reversed(images):
             out.content.insert(0, ImageContent(type="image", data=base64.b64encode(data_bytes).decode("ascii"), mimeType=mime))
         for path in result.links if isinstance(result, Picture) else []:
@@ -856,6 +860,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.toolsets:
         os.environ["RESOLVE_STUDIO_MCP_TOOLSETS"] = args.toolsets
     config = Config.from_env()
+    role = instance.claim(config.data_dir)
+    if role["role"] == "reader":  # 2.3: a second server (desktop app and Claude Code at once) changes nothing
+        config = dataclasses.replace(config, readonly=True)
+        os.environ["RESOLVE_STUDIO_MCP_SECOND_INSTANCE"] = str(role.get("writer_pid") or "")
     log_file = bootstrap.setup_logging(config.data_dir / "logs")
     bootstrap.setup_environment()
     problem = bootstrap.python_problem()
@@ -869,6 +877,7 @@ def main(argv: list[str] | None = None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        instance.release(config.data_dir)
         server.rt.media.stop_all()
         server.rt.conn.shutdown()
         logging.shutdown()

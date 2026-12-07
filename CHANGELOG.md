@@ -1,5 +1,6 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: planar_track): planar_track waits at most 45 s (default 20) and says when tracking still runs; status gains metrics, protocol and second_instance
 - Tool surface changed (15 tools: analyze, analyze_media, analyze_timeline, audio_premix, edit_job, enhance_clips, external_render, master_audio, reframe_timeline, render_in_place, render_overlay, render_timeline, retime_media, review, watch_render): wait_seconds: at most 45, default 20 (R35: jobs wait <= 20 s, sync calls <= 45 s)
 - Tool surface changed (92 tools: add_modifier, analyze, analyze_media, analyze_timeline, animate, append_clips, apply_grade, arrange_items, asset_credits, audio_premix, batch, begin_work_session, brief, bulk_set, call, clip_effects, clip_zoom, clone_media, cloud_projects, color_groups, duplicate_tool, edit_audio, edit_fusion, edit_job, edit_markers ...): every changing tool takes idempotency_key (R35); call, batch, api_describe, export_execution_report, get_grade, set_grade and fusion_templates left the default toolset (<= 40); catch-alls are destructive and open-world; status describes facts only
 - **Three guards (build step 0.2)**, from what the user saw in 0.4.1: a 16:9 timeline for a Reel, uncut clips, looping subtitles.
@@ -30,6 +31,12 @@
   simulator (or Claude Code headless) and the harness checks its gates itself (check_guards on the new timeline, loudness of the
   renders, unchanged sources; later-phase gates are `not_checked`, never passed). `--server-src` runs another version's server
   (the 0.4.1 baseline). The same briefs as `claude plugin eval` cases (always `--no-publish`).
+- **Production core (Phase 2, part 1):** stays on mcp 1.x (docs/adr/0001-mcp-sdk.md: 2026-07-28 clients already work).
+  Default toolset 39 tools; catch-alls destructive and open-world; `toolcheck` lint + `tools.lock.json` in CI. Every changing tool
+  takes `idempotency_key` (a retry answers again without acting twice; SQLite journal). Waits at most 45 s (default 20). Content
+  from projects and media is cleaned and labelled as data (`content_note`, R25). One picture per result, never next to
+  structuredContent. A second server on the same PC runs read-only and status says so; status shows per-tool metrics.
+  docs/SECURITY_OWASP.md: one row per OWASP MCP item with its control and test.
 - **Chat simulator (1.6):** `evals/chatsim/` - a proxy that shows Claude Code only what a chat sees (no instructions, resources,
   prompts or alwaysLoad; the chat's client; a cut at 55 s; one picture), a headless runner with only this server and tool search,
   and the smoke set.

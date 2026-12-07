@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -74,6 +75,13 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         "keyboard": cfg.enable_ui,
         "look_at_window": cfg.enable_ui_look,
     }
+    if os.environ.get("RESOLVE_STUDIO_MCP_SECOND_INSTANCE") is not None:  # 2.3, MCP09
+        out["second_instance"] = (
+            "Another resolve-studio server is already running on this PC (process "
+            f"{os.environ['RESOLVE_STUDIO_MCP_SECOND_INSTANCE'] or '?'}); this one is read-only. Close the other app's connection to change things here."
+        )
+    out["metrics"] = call_metrics(list(rt.traces))  # 2.3: per tool count, p50/p95 ms and failures since the server started
+    out["protocol"] = a.client.get("protocol")
     out["folders"] = {"output": str(cfg.output_dir), "backups": str(cfg.data_dir / "backups"), "logs": str(cfg.data_dir / "logs")}
     out["backups_this_session"] = list(rt.backed_up.values())
     out["busy"] = rt.conn.busy_info()
@@ -377,3 +385,17 @@ def keyframe_mode(c: Ctx, mode: Literal["", "all", "color", "sizing"] = "") -> d
         return {"mode": mode, "verify": c.put(c.app, "Resolve.SetKeyframeMode", c.const(MODES[mode]))}
     now = c.api(c.app, "Resolve.GetKeyframeMode")
     return {"mode": next((k for k, v in MODES.items() if getattr(c.app, v, None) == now), now)}
+
+
+def call_metrics(traces: list[dict[str, Any]], top: int = 10) -> dict[str, Any]:
+    """The busiest tools of this server run: calls, p50 and p95 duration (ms), failures, the last error code."""
+    by: dict[str, list[dict[str, Any]]] = {}
+    for t in traces:
+        by.setdefault(t["tool"], []).append(t)
+    rows = []
+    for name, ts in sorted(by.items(), key=lambda kv: -len(kv[1]))[:top]:
+        ms = sorted(t.get("ms", 0) for t in ts)
+        failed = [t for t in ts if t.get("status") in ("failed", "blocked")]
+        rows.append({"tool": name, "calls": len(ts), "p50_ms": ms[len(ms) // 2], "p95_ms": ms[min(len(ms) - 1, int(len(ms) * 0.95))],
+                     "failed": len(failed), "last_error": failed[-1].get("code") if failed else None})  # fmt: skip
+    return {"calls": len(traces), "busiest": rows}

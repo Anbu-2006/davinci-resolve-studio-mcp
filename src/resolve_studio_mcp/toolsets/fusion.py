@@ -350,7 +350,7 @@ def planar_track(
     reference_frame: Annotated[int, Field(ge=0, description="Frame of the composition where the pattern fits the picture")] = 0,
     direction: Literal["to_end", "to_start", "both"] = "to_end",
     tool_name: Annotated[str, Field(description="An existing PlanarTracker; empty = add a new one beside the picture that goes into MediaOut")] = "",
-    wait_seconds: Annotated[int, Field(ge=5, le=200, description="How long to wait for the track")] = 120,
+    wait_seconds: Annotated[int, Field(ge=5, le=45, description="Seconds to wait (at most 45): tracking goes on in Fusion after the answer")] = 20,
 ) -> dict[str, Any]:
     """Track a flat area with Fusion's PlanarTracker and keep the motion, so a label or arrow can follow it. The pattern is written by file
     (scripts cannot write shape points directly), then Set and Track are pressed like the buttons. A track button pressed while the Track
@@ -397,14 +397,22 @@ def planar_track(
         time.sleep(1)
     keys = track_keys(t)
     done = len(keys) >= max(2, int(want * 0.95))
+    running = not done and still < 3  # keys were still coming in when the wait ended (R35: no call over 45 s)
     return {
         "tool": (t.GetAttrs() or {}).get("TOOLS_Name"),
         "pattern": shape["points"],
         "keys": len(keys),
         "frames": [keys[0], keys[-1]] if keys else [],
         "expected": want,
-        "verify": "verified" if done else "mismatch",
-        "note": "" if done else "Fewer keys than frames: the pattern may have left the picture, or tracking still runs (ask again with get_fusion).",
+        "verify": "verified" if done else ("unverifiable" if running else "mismatch"),
+        "running": running,
+        "note": ""
+        if done
+        else (
+            "Tracking still runs in Fusion: count the keys again in about 20 s with get_fusion."
+            if running
+            else "Fewer keys than frames and no new ones: the pattern may have left the picture."
+        ),
         "next": "Make the motion usable: press its CreatePlanarTransform button (edit_fusion set_inputs CreatePlanarTransform=1) or read the track, then look with preview_animation.",
     }
 

@@ -69,7 +69,9 @@ def test_schemas_suit_every_ai_app(box: Any) -> None:
 def test_annotations_are_honest(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
     for t in tools_of(box()):
         a, s = t.annotations, specs[t.name]
-        assert a.destructiveHint == s.destructive and a.openWorldHint is False
+        catch_all = t.name in server.CATCH_ALL  # 2.2: tools that run any call/script/file/screen action are destructive and open-world
+        assert a.destructiveHint == (s.destructive or catch_all), t.name
+        assert a.openWorldHint == (catch_all or s.gate == "enable_network"), t.name
         assert a.readOnlyHint == (not s.write and t.name not in server.VIEW_TOOLS), t.name
         assert not s.destructive or "confirm_token" in t.inputSchema["properties"], f"{t.name} needs a token"
 

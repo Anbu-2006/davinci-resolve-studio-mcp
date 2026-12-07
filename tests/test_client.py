@@ -209,3 +209,25 @@ def test_payload_probe_answers_in_every_shape(box: Any) -> None:
     assert len(embedded) == 1 and "Embedded test resource" in embedded[0].resource.text
     off = box(enable_diag=False)
     assert "diag_payload" not in off.server.specs or off.code("diag_payload", kind="text") in ("FEATURE_DISABLED", "UNKNOWN_TOOL")
+
+
+def test_one_picture_per_result_and_no_structured_content_beside_it(box: Any, monkeypatch: Any) -> None:
+    """R35: a tool that made several pictures sends only the first, and never structuredContent next to a picture."""
+    from resolve_studio_mcp.toolsets import client
+
+    b = box()
+    raw = b.raw("vision_selftest", size="s")
+    assert [c.type for c in raw.content].count("image") == 1 and raw.structuredContent is None
+    real = client.selftest.draw
+    monkeypatch.setattr(client.selftest, "draw", lambda secret, edge: real(secret, 200))
+    assert [c.type for c in b.raw("diag_payload", kind="images", size=2).content].count("image") == 2  # the probe is the exception
+
+
+def test_no_call_can_wait_longer_than_45_seconds() -> None:
+    """R35: anything longer than 45 s is a job the AI polls; no tool's wait parameter allows more."""
+    from resolve_studio_mcp import toolcheck
+
+    for t in toolcheck.tools():
+        w = (t.inputSchema.get("properties") or {}).get("wait_seconds")
+        if w is not None:
+            assert w.get("maximum", 0) <= 45, t.name
