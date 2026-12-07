@@ -33,7 +33,8 @@ if (Get-Command npx -ErrorAction SilentlyContinue) {
     $env:RESOLVE_STUDIO_MCP_TOOLSETS = 'all'; $env:RESOLVE_STUDIO_MCP_PROJECTS = 'MCP_TEST'
     Invoke-Step 'inspector strict' { npx -y @modelcontextprotocol/inspector@2.18.0 --cli $py -m resolve_studio_mcp.server --method tools/list --strict --quiet | Out-Null }
     Remove-Item Env:RESOLVE_STUDIO_MCP_TOOLSETS, Env:RESOLVE_STUDIO_MCP_PROJECTS -ErrorAction SilentlyContinue
-} else { Write-Output 'CI inspector strict: skipped (no npx)' }
+    Invoke-Step 'conformance' { & $py scripts\conformance.py }
+} else { Write-Output 'CI inspector strict and conformance: skipped (no npx)' }
 
 # Other Pythons (3.10 and 3.13 by default when -Pythons is not given and -Fast is off), through uv.
 if (-not $Fast) {

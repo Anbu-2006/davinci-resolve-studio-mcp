@@ -1,0 +1,28 @@
+# Official MCP conformance suite (@modelcontextprotocol/conformance 0.1.16, MIT) against the test-only HTTP mode.
+# Scenarios listed here fail on purpose. Passing on this server: server-initialize, ping, tools-list, tools-call-simple-text,
+# tools-call-error, server-sse-multiple-streams, resources-list, prompts-list, dns-rebinding-protection.
+server:
+  # Fixture scenarios: they call test tools, resources and prompts that only the reference "everything" server has.
+  - tools-call-image
+  - tools-call-audio
+  - tools-call-embedded-resource
+  - tools-call-mixed-content
+  - tools-call-with-progress
+  - resources-read-text
+  - resources-read-binary
+  - resources-templates-read
+  - resources-subscribe
+  - resources-unsubscribe
+  - prompts-get-simple
+  - prompts-get-with-args
+  - prompts-get-embedded-resource
+  - prompts-get-with-image
+  # Not offered on purpose (build prompt 2.1, change order R35): no MCP-level logging, no sampling, chats never rely on elicitation,
+  # no completions.
+  - logging-set-level
+  - tools-call-with-logging
+  - tools-call-sampling
+  - tools-call-elicitation
+  - elicitation-sep1034-defaults
+  - elicitation-sep1330-enums
+  - completion-complete
