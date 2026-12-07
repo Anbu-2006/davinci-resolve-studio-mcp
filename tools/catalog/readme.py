@@ -1,6 +1,6 @@
 """The table in README.md, made only from docs/COVERAGE.md and docs/LIVE_TEST_REPORT.md.
 
-    python tools/catalog/readme.py
+python tools/catalog/readme.py
 """
 
 from __future__ import annotations
@@ -47,19 +47,34 @@ def ways(coverage: str, report: str) -> list[str]:
         own = [result for label, result in checks if label.startswith(start)] if start else []
         done = (str(own.count("PASS")), str(len(own) - own.count("PASS"))) if start else ("", "")
         lines.append(f"| {name} | {first.get(via, '0') if via else ''} | {done[0]} | {done[1]} |")
-    return [*lines, "", "\"Best way for\" counts entries of the catalog. Most of the Fusion ones are single settings of Fusion tools. A way does not mean that each entry was tried."]
+    return [
+        *lines,
+        "",
+        '"Best way for" counts entries of the catalog. Most of the Fusion ones are single settings of Fusion tools. A way does not mean that each entry was tried.',
+    ]
 
 
 def table(coverage: str, report: str) -> str:
-    rows = {m[0]: [int(x) for x in m[1:]] for m in re.findall(r"^\| (\w+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", coverage, re.M)}
+    rows = {
+        m[0]: [int(x) for x in m[1:]]
+        for m in re.findall(r"^\| (\w+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", coverage, re.M)
+    }
     build = re.search(r"Resolve ([\d.]+)", coverage)
     date = re.search(r"^- Date: (\S+)", report, re.M)
     tools = re.search(r"^- Tools tried: (\d+) of (\d+)", report, re.M)
     count = re.search(r"PASS (\d+), FAIL (\d+), ERROR (\d+)", report)
-    lines = [BEGIN, f"Tried on a real DaVinci Resolve Studio {build[1] if build else '?'}, {date[1] if date else '?'}.", "", "| What | In all | Worked | Failed | Not tried |", "|---|---|---|---|---|"]
+    lines = [
+        BEGIN,
+        f"Tried on a real DaVinci Resolve Studio {build[1] if build else '?'}, {date[1] if date else '?'}.",
+        "",
+        "| What | In all | Worked | Failed | Not tried |",
+        "|---|---|---|---|---|",
+    ]
     if tools and count:
         lines.append(f"| This server's tools | {tools[2]} | {tools[1]} tried | | {int(tools[2]) - int(tools[1])} |")
-        lines.append(f"| Checks of these tools | {int(count[1]) + int(count[2]) + int(count[3])} | {count[1]} | {int(count[2]) + int(count[3])} | 0 |")
+        lines.append(
+            f"| Checks of these tools | {int(count[1]) + int(count[2]) + int(count[3])} | {count[1]} | {int(count[2]) + int(count[3])} | 0 |"
+        )
     for kind, name in NAMES.items():
         if kind in rows:
             total, _, _, verified, called, failed, skipped, untested = rows[kind]

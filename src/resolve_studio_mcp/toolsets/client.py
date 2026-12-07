@@ -16,7 +16,9 @@ from .vision import Picture
 
 
 @tool("core")
-async def vision_selftest(a: AsyncCtx, size: Annotated[Literal["s", "m", "l"], Field(description="s = 800, m = 1600, l = 2576 pixels wide")] = "m") -> Any:
+async def vision_selftest(
+    a: AsyncCtx, size: Annotated[Literal["s", "m", "l"], Field(description="s = 800, m = 1600, l = 2576 pixels wide")] = "m"
+) -> Any:
     """Eye test: can you see pictures from this server? Gives one picture with a code in large letters. Read the code and send it to
     confirm_selftest. Start with size s, then m, then l. Works without Resolve."""
     secret = selftest.code()
@@ -46,27 +48,86 @@ async def confirm_selftest(
     asked = a.rt.selftest.open.pop(code.strip().upper(), None)
     protocol = a.client["protocol"]
     if asked is None or asked["client"] != a.client["key"]:
-        need(not code.strip(), "NOT_FOUND", f"'{code}' is not a code this server showed.", "Look at the picture again, or call vision_selftest again.")
+        need(
+            not code.strip(), "NOT_FOUND", f"'{code}' is not a code this server showed.", "Look at the picture again, or call vision_selftest again."
+        )
         row = a.rt.selftest.note(a.client["key"], size, False, protocol)
-        return {"app": a.client["key"], "correct": False, **row, "next": "Pictures do not reach you. Read the numbers in the text of each answer, or open the saved file."}
+        return {
+            "app": a.client["key"],
+            "correct": False,
+            **row,
+            "next": "Pictures do not reach you. Read the numbers in the text of each answer, or open the saved file.",
+        }
     row = a.rt.selftest.note(a.client["key"], asked["size"], True, protocol)
     bigger = {"s": "m", "m": "l"}.get(asked["size"])
-    return {"app": a.client["key"], "correct": True, **row, "next": f"Now try vision_selftest(size='{bigger}')." if bigger else "This was the largest size."}
+    return {
+        "app": a.client["key"],
+        "correct": True,
+        **row,
+        "next": f"Now try vision_selftest(size='{bigger}')." if bigger else "This was the largest size.",
+    }
 
 
 @tool("core")
 async def client_diag(a: AsyncCtx) -> dict[str, Any]:
     """Facts about the AI app: its name, the protocol version, and whether it can ask the person (elicitation), share folders (roots) or let
     the server ask the AI (sampling). Also the result of the eye test. Works without Resolve."""
-    return {**a.client, "eye_test": a.rt.selftest.of(a.client["key"]) or "not done yet: call vision_selftest", "approval": "in the app" if a.client["elicitation"] else "a window on the computer with Resolve"}
+    return {
+        **a.client,
+        "eye_test": a.rt.selftest.of(a.client["key"]) or "not done yet: call vision_selftest",
+        "approval": "in the app" if a.client["elicitation"] else "a window on the computer with Resolve",
+    }
 
 
-@tool("core", gate="enable_diag", timeout=180)
-async def slow_echo(a: AsyncCtx, seconds: Annotated[int, Field(ge=1, le=150)] = 30, progress: Annotated[bool, Field(description="Send signs of life in between")] = True) -> dict[str, Any]:
-    """Waits and then answers: measures how long this AI app lets a tool run. Only for tests, off unless RESOLVE_STUDIO_MCP_ENABLE_DIAG=1."""
+@tool("core", gate="enable_diag", timeout=330)
+async def slow_echo(
+    a: AsyncCtx,
+    seconds: Annotated[int, Field(ge=1, le=300)] = 30,
+    progress: Annotated[bool, Field(description="Send signs of life in between")] = True,
+) -> dict[str, Any]:
+    """Waits and then answers: measures how long this AI app lets a tool run. Only for tests: off unless the setting enable_diag_tools is on."""
     t0 = time.monotonic()
     while (gone := time.monotonic() - t0) < seconds:
         if progress:
             await a.progress(gone, float(seconds), f"{gone:.0f} of {seconds} s")
         await asyncio.sleep(min(5.0, seconds - gone))
     return {"waited": round(time.monotonic() - t0, 1), "asked_for": seconds}
+
+
+@tool("core", gate="enable_diag", offline=True)
+async def diag_payload(
+    a: AsyncCtx,
+    kind: Literal["text", "images", "resource_link", "embedded_resource"],
+    size: Annotated[
+        int, Field(ge=1, le=3_200_000, description="text: characters (80,000 = about 20,000 tokens; 1,048,576 = 1 MB); images: 1 to 4")
+    ] = 80_000,
+) -> Any:
+    """Sends a test answer of a known size or shape: measures what this AI app accepts (long text, 1-4 pictures in one answer, a
+    resource link, an embedded resource). Only for tests: off unless the setting enable_diag_tools is on."""
+    code = selftest.code()
+    if kind == "text":
+        line = "resolve-studio-mcp payload test, line of filler text. "
+        body = (line * (size // len(line) + 1))[: max(0, size - 40)]
+        return {
+            "kind": "text",
+            "characters": len(body) + 40,
+            "text": body,
+            "end_marker": f"END-{code}",
+            "ask": "Quote end_marker if you received the whole answer.",
+        }
+    if kind == "images":
+        need(size <= 4, "BAD_ARGUMENTS", "At most 4 pictures.", "Use size 1, 2 or 4.")
+        codes = [selftest.code() for _ in range(size)]
+        out = Picture(b"", "image/png", kind="images", sent=size, ask="Read the code in each picture you received, in order.")
+        out.pictures = [(selftest.draw(c, 800), "image/png") for c in codes]
+        a.rt.selftest.open.update({c: {"client": a.client["key"], "size": "payload"} for c in codes})
+        return out
+    path = a.config.output_dir / "diag" / f"RSMCP_payload_{code}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(selftest.draw(code, 800))
+    out = Picture(b"", "image/png", kind=kind, file=str(path), ask="Say whether anything besides this text arrived, and what it shows.")
+    if kind == "resource_link":
+        out.links = [str(path)]
+    else:
+        out.embedded = [(path.as_uri(), f"Embedded test resource. Its code is {code}.")]
+    return out

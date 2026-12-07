@@ -7,6 +7,8 @@ build/
 .ruff_cache/
 # local notes and machine-specific reports
 docs/BUILD_STATE.md
+# the user's build prompt stays on this PC only (the change orders are committed)
+docs/BUILD_PROMPT_v0.5.0.md
 /LIVE_TEST_REPORT.md
 live_results.json
 capabilities.json
@@ -16,7 +18,9 @@ DaVinciResolveScript.pyi
 *.so
 *.drp
 *.mcpb
-.claude/
+# Claude Code: the project's guard, agents and skills are committed; personal settings and worktrees are not
+.claude/settings.local.json
+.claude/worktrees/
 .inventory/
 .tools-venv/
 ledger.json

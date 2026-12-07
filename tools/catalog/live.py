@@ -82,7 +82,9 @@ def collect(app: Any, project_name: str, has: Any) -> dict[str, Any]:
     formats = data["lists"].get("render_formats") or {}
     data["lists"]["render_codecs"] = {k: ask(p.GetRenderCodecs, v) for k, v in formats.items()} if "error" not in formats else {}
     audio = data["lists"].get("audio_render_formats") or {}
-    data["lists"]["audio_render_codecs"] = {k: ask(p.GetAudioRenderCodecs, v) for k, v in audio.items()} if isinstance(audio, dict) and "error" not in audio else {}
+    data["lists"]["audio_render_codecs"] = (
+        {k: ask(p.GetAudioRenderCodecs, v) for k, v in audio.items()} if isinstance(audio, dict) and "error" not in audio else {}
+    )
     return data
 
 

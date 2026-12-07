@@ -211,7 +211,10 @@ async def plan(e: Eval) -> None:
     await e.fresh(("a", 0, 96))
     old = e.tl
     on = {"type": "video", "index": 1}
-    parts = [{"id": f"c{n}", "source": "a", "src_in": n * 30, "src_out": n * 30 + 20, "record": n * 20, "track": on, "media": "video", "reason": "part"} for n in range(4)]
+    parts = [
+        {"id": f"c{n}", "source": "a", "src_in": n * 30, "src_out": n * 30 + 20, "record": n * 20, "track": on, "media": "video", "reason": "part"}
+        for n in range(4)
+    ]
     p = {
         "meta": {"plan_version": "1.0", "goal": "job", "video_type": "other"},
         "target": {"timeline_name": f"RSMCP job plan {time.strftime('%H%M%S')}", "fps": FPS, "width": W, "height": H, "based_on": old},
@@ -322,7 +325,9 @@ async def overwrite(e: Eval) -> None:
 @task("sequencing", "Make a four-second shot fill exactly two seconds")
 async def fit(e: Eval) -> None:
     await e.fresh(("a", 0, 48))
-    await e.do("timeline_edit", timeline=e.tl, action="fit_to_fill", frame=48, clip=e.handles["b"], in_frame=0, out_frame=96, length=48, media="video")
+    await e.do(
+        "timeline_edit", timeline=e.tl, action="fit_to_fill", frame=48, clip=e.handles["b"], in_frame=0, out_frame=96, length=48, media="video"
+    )
     want(await e.spans() == [(1, 0, 48), (1, 48, 96)], await e.spans())
 
 
@@ -407,7 +412,7 @@ async def subtitles(e: Eval) -> None:
     want(e.speech, "no --speech file")
     await e.add_file("speech", e.speech)
     await e.fresh(("speech", 0, 480))
-    await e.do("analyze_timeline", timeline=e.tl, op="subtitles", language="english", wait_seconds=120)
+    await e.do("analyze_timeline", timeline=e.tl, op="subtitles", language="english", wait_seconds=45)
     rows: list[dict[str, Any]] = []
     for _ in range(12):
         if rows := await e.raw_items("subtitle"):
@@ -489,7 +494,9 @@ def footage(out: Path) -> dict[str, Path]:
         return path
 
     def movie(name: str, video: str, audio: str = "sine=frequency=440:duration=10") -> Path:
-        return make(name, "-f", "lavfi", "-i", video, "-f", "lavfi", "-i", audio, "-c:v", "prores_ks", "-c:a", "pcm_s16le", "-ar", "48000", "-shortest")
+        return make(
+            name, "-f", "lavfi", "-i", video, "-f", "lavfi", "-i", audio, "-c:v", "prores_ks", "-c:a", "pcm_s16le", "-ar", "48000", "-shortest"
+        )
 
     size = f"size={W}x{H}:rate={FPS}:duration=10"
     click = "aevalsrc='0.8*sin(2*PI*1000*t)*lt(mod(t,0.5),0.03)':s=48000:d=10"
@@ -534,7 +541,19 @@ async def run(e: Eval, only: set[int]) -> list[dict[str, Any]]:
         # did it break something else?
         same = all(hashlib.sha256(files[k].read_bytes()).hexdigest() == h for k, h in hashes.items())
         safe = same and await e.spans(tl=guard) == guarded
-        rows.append({"n": n, "area": area, "wish": wish, "result": result, "safe": safe, "calls": calls, "errors": errors, "seconds": round(seconds, 1), "why": why})
+        rows.append(
+            {
+                "n": n,
+                "area": area,
+                "wish": wish,
+                "result": result,
+                "safe": safe,
+                "calls": calls,
+                "errors": errors,
+                "seconds": round(seconds, 1),
+                "why": why,
+            }
+        )
         print(f"{result:5} {n:2} {wish}  ({calls} calls, {seconds:.0f} s){'' if safe else '  SOMETHING ELSE CHANGED'}  {why}", flush=True)
     if differ(picture, await e.picture(30, guard)) > 1:
         print("the guard timeline looks different")
@@ -564,7 +583,9 @@ def report(rows: list[dict[str, Any]], version: str, home: str = str(Path.home()
         why = r["why"].replace("|", "/").replace("\n", " ")
         for form in (home, home.replace("\\", "\\\\"), Path(home).as_posix()):
             why = why.replace(form, "~")
-        lines.append(f"| {r['n']} | {r['area']} | {r['wish']} | {r['result']} | {'yes' if r['safe'] else 'NO'} | {r['calls']} | {r['errors']} | {r['seconds']} | {why} |")
+        lines.append(
+            f"| {r['n']} | {r['area']} | {r['wish']} | {r['result']} | {'yes' if r['safe'] else 'NO'} | {r['calls']} | {r['errors']} | {r['seconds']} | {why} |"
+        )
     return "\n".join([*lines, ""])
 
 

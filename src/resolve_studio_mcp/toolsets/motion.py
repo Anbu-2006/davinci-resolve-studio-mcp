@@ -94,7 +94,12 @@ def run_spec(c: Ctx, comp: str, spec: dict[str, Any], title: str, proof: bool = 
     c.warnings += warnings
     if clean["remove"]:
         c.ask("delete Fusion tools", tools=clean["remove"])
-    plan = {"steps": fusiongraph.steps(clean), "new_nodes": sum(n["new"] for n in clean["nodes"]), "setting": fusiongraph.setting_text(clean)[:6000], "warnings": warnings}
+    plan = {
+        "steps": fusiongraph.steps(clean),
+        "new_nodes": sum(n["new"] for n in clean["nodes"]),
+        "setting": fusiongraph.setting_text(clean)[:6000],
+        "warnings": warnings,
+    }
     if c.planning:
         c.changing(title, **plan)
     c.changing(title)
@@ -104,7 +109,11 @@ def run_spec(c: Ctx, comp: str, spec: dict[str, Any], title: str, proof: bool = 
     out = fusiongraph.build(c, cp, clean, undo_group(c, cp, f"RSMCP {title}"[:40]))
     if out["status"] != "verified" and not inside:  # inside a batch the batch takes everything back
         back = fusiongraph.take_back(cp, before)
-        raise ResolveError("CALL_FAILED", "The graph was not built as described: " + "; ".join(out["problems"][:6]), "Everything was taken back. Correct the spec." if back else "Not everything could be taken back: look with get_fusion.")
+        raise ResolveError(
+            "CALL_FAILED",
+            "The graph was not built as described: " + "; ".join(out["problems"][:6]),
+            "Everything was taken back. Correct the spec." if back else "Not everything could be taken back: look with get_fusion.",
+        )
     need(out["status"] == "verified", "CALL_FAILED", "The graph was not built as described: " + "; ".join(out["problems"][:6]))
     if look is not None:
         out["picture"] = look.after()
@@ -226,7 +235,11 @@ def animate(
     out = run_spec(c, next(iter(c.comps), comp), spec, f"animate {preset}")
     cp = comp_of(c, out["comp"])
     tools = tools_of(cp)
-    out["curves"] = {f"{k['node']}.{k['input']}": {a: ease.describe(v) for a, v in fusiongraph.read_keys(tools[k["node"]], k["input"]).items()} for k in spec["keys"] if k["node"] in tools}
+    out["curves"] = {
+        f"{k['node']}.{k['input']}": {a: ease.describe(v) for a, v in fusiongraph.read_keys(tools[k["node"]], k["input"]).items()}
+        for k in spec["keys"]
+        if k["node"] in tools
+    }
     return {"preset": preset, "spec": spec, **out}
 
 
@@ -246,7 +259,12 @@ def add_modifier(
     comp: CompRef,
     tool_name: str,
     input_id: str,
-    modifier: Annotated[str, Field(description="BezierSpline, XYPath, PolyPath, Follower, Anim Curves, Perturb, Perturb Point, Shake, Formula, Expression, or any ID from fusion_tools")],
+    modifier: Annotated[
+        str,
+        Field(
+            description="BezierSpline, XYPath, PolyPath, Follower, Anim Curves, Perturb, Perturb Point, Shake, Formula, Expression, or any ID from fusion_tools"
+        ),
+    ],
     settings: Annotated[dict[str, Any], Field(description="Inputs of the modifier. Expression: {expr: 'sin(time/10)'}")] = {},  # noqa: B006
     name: str = "",
 ) -> dict[str, Any]:
@@ -263,12 +281,23 @@ def add_modifier(
         with undo_group(c, cp, "RSMCP add_modifier"):
             t.AddModifier(input_id, modifier)
         made = fusiongraph.driver(t, input_id)
-        return {"added": fusiongraph.named(made) if made is not None else None, "verify": "verified" if made is not None and reg_id(made) == modifier else "mismatch", "next": "Write the keys with set_keys."}
-    return run_spec(c, comp, {"modifiers": [{"node": tool_name, "input": input_id, "type": modifier, "settings": settings, **({"name": name} if name else {})}]}, "add a modifier")
+        return {
+            "added": fusiongraph.named(made) if made is not None else None,
+            "verify": "verified" if made is not None and reg_id(made) == modifier else "mismatch",
+            "next": "Write the keys with set_keys.",
+        }
+    return run_spec(
+        c,
+        comp,
+        {"modifiers": [{"node": tool_name, "input": input_id, "type": modifier, "settings": settings, **({"name": name} if name else {})}]},
+        "add a modifier",
+    )
 
 
 @tool("fusion", write=True, timeout=90, session=True)
-def bulk_set(c: Ctx, comp: CompRef, values: Annotated[dict[str, dict[str, Any]], Field(description="{tool: {input: value or {expr: '...'}}}")]) -> dict[str, Any]:
+def bulk_set(
+    c: Ctx, comp: CompRef, values: Annotated[dict[str, dict[str, Any]], Field(description="{tool: {input: value or {expr: '...'}}}")]
+) -> dict[str, Any]:
     """Set many inputs and expressions of many Fusion tools in one undo step. Each one is read back; if one fails, all are taken back."""
     need(values, "BAD_ARGUMENTS", "values is empty.")
     return run_spec(c, comp, {"nodes": [{"name": n, "inputs": v} for n, v in values.items()]}, "set many inputs")
@@ -320,7 +349,10 @@ def save_macro(
     name: Annotated[str, Field(description="Name of the template; it is saved as 'RSMCP <name>'")],
     tools: Annotated[list[str], Field(description="Tools to save; empty = all that lead to MediaOut")] = [],  # noqa: B006
     publish: Annotated[list[dict[str, str]], Field(description="[{tool, input, label}]: controls for the Inspector, e.g. text and colors")] = [],  # noqa: B006
-    install_as: Annotated[Literal["", "Titles", "Generators", "Effects", "Transitions"], Field(description="Also put it into your template folder (asks first; Resolve must be restarted)")] = "",
+    install_as: Annotated[
+        Literal["", "Titles", "Generators", "Effects", "Transitions"],
+        Field(description="Also put it into your template folder (asks first; Resolve must be restarted)"),
+    ] = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Save a Fusion graph as a reusable template (macro, .setting file) with its own controls, keys and easing included."""
@@ -354,7 +386,13 @@ def save_macro(
     c.changing("save a template", file=str(path))
     c.rt.safety.check_write_path(path)
     path.write_text(text, encoding="utf-8", newline="\n")
-    result: dict[str, Any] = {"file": str(path), "bytes": len(text), "tools": [n["name"] for n in nodes], "controls": [p.get("label") or p["input"] for p in publish], "verify": "verified"}
+    result: dict[str, Any] = {
+        "file": str(path),
+        "bytes": len(text),
+        "tools": [n["name"] for n in nodes],
+        "controls": [p.get("label") or p["input"] for p in publish],
+        "verify": "verified",
+    }
     if install_as:
         from .fusion import NAMESPACE, template_folder
 
@@ -364,4 +402,3 @@ def save_macro(
         c.rt.safety.audit(event="install_template", path=str(goal))
         result |= {"installed": str(goal), "next": "Restart Resolve, then use it with place_title name='" + path.stem + "'."}
     return result
-

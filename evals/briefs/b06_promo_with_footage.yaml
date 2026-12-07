@@ -1,0 +1,56 @@
+id: b06_promo_with_footage
+title: 15 s promo of a home-styling service
+kind: ad
+held_out: false
+depth: pro
+platform: reels
+message: 'Make a 15 second promo for a home-styling service from the walkthrough: three short room shots on the beat of the music bed,
+  a bold title ''Love your home again'', and a call to action at the end: ''Book a visit''.'
+media:
+  set: walkthrough
+  files:
+  - RSMCP_walkthrough_A.mp4
+  - RSMCP_music_bed.wav
+needs:
+- resolve
+target:
+  seconds: 15
+  tolerance: 1
+  width: 1080
+  height: 1920
+  fps: 29.97
+call_budget: 50
+gates:
+- format
+- length
+- loudness
+- safe_zone
+- no_source_change
+- evidence_pack
+feature_budget:
+  titles: 2
+  motion: 3
+  grade: true
+  music: true
+  transitions: 2
+pacing:
+  cuts_per_10s:
+  - 3
+  - 8
+  max_static_hold_s: 2
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length

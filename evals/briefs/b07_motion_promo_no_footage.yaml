@@ -1,0 +1,53 @@
+id: b07_motion_promo_no_footage
+title: 15 s motion-graphics promo with no footage
+kind: motion_promo
+held_out: false
+depth: agency
+platform: reels
+message: 'Make a 15 second motion-graphics promo with no video footage at all: animated text ''Summer sale'', ''30% off'', ''This weekend
+  only'', shapes that move on the beat of the music bed, and a clean end card with ''shop.example''.'
+media:
+  set: walkthrough
+  files:
+  - RSMCP_music_bed.wav
+needs:
+- resolve
+target:
+  seconds: 15
+  tolerance: 1
+  width: 1080
+  height: 1920
+  fps: 29.97
+call_budget: 70
+gates:
+- format
+- length
+- loudness
+- safe_zone
+- evidence_pack
+feature_budget:
+  titles: 4
+  motion: 6
+  music: true
+  transitions: 2
+pacing:
+  cuts_per_10s:
+  - 2
+  - 6
+  max_static_hold_s: 2.5
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length

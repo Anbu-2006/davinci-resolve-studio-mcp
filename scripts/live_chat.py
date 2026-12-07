@@ -29,7 +29,13 @@ async def main() -> int:
     server = StdioServerParameters(command=entry["command"], args=entry["args"], env={**os.environ, **entry["env"]})
     async with stdio_client(server) as (r, w), ClientSession(r, w) as s:
         info = await s.initialize()
-        rows.append(("start", True, f"{info.serverInfo.name} {info.serverInfo.version} in {time.monotonic() - t0:.1f} s, {len((await s.list_tools()).tools)} tools, instructions {len(info.instructions or '')} characters"))
+        rows.append(
+            (
+                "start",
+                True,
+                f"{info.serverInfo.name} {info.serverInfo.version} in {time.monotonic() - t0:.1f} s, {len((await s.list_tools()).tools)} tools, instructions {len(info.instructions or '')} characters",
+            )
+        )
 
         async def call(tool: str, **args: Any) -> tuple[Any, dict[str, Any]]:
             res = await s.call_tool(tool, args)
@@ -37,7 +43,13 @@ async def main() -> int:
 
         _, d = await call("status")
         got = d["result"]
-        rows.append(("A1 status", bool(got["connected"]) and got["resolve"]["project"] == "MCP_TEST" and len(got["rules"]) == 5 and next(iter(got)) == "rules", f"{got.get('resolve')}"))
+        rows.append(
+            (
+                "A1 status",
+                bool(got["connected"]) and got["resolve"]["project"] == "MCP_TEST" and len(got["rules"]) == 5 and next(iter(got)) == "rules",
+                f"{got.get('resolve')}",
+            )
+        )
         _, d = await call("client_diag")
         rows.append(("A2 client_diag", {"name", "protocol", "elicitation", "roots", "sampling"} <= set(d["result"]), json.dumps(d["result"])[:200]))
         for size, edge in (("s", 800), ("m", 1600), ("l", 2576)):
@@ -52,7 +64,9 @@ async def main() -> int:
         async def wait(seconds: int, progress: bool) -> None:
             t = time.monotonic()
             _, d = await call("slow_echo", seconds=seconds, progress=progress)
-            rows.append((f"C slow_echo {seconds} s{'' if progress else ' without signs of life'}", d["ok"], f"answer after {time.monotonic() - t:.0f} s"))
+            rows.append(
+                (f"C slow_echo {seconds} s{'' if progress else ' without signs of life'}", d["ok"], f"answer after {time.monotonic() - t:.0f} s")
+            )
 
         await asyncio.gather(wait(30, True), wait(70, True), wait(130, True), wait(70, False))
     for name, ok, note in rows:

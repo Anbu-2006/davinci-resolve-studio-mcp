@@ -1,9 +1,9 @@
 """C4, human-assisted: what does a setting do? Read all settings, let a person change one thing in Resolve, read again, and keep the difference.
 
-    python tools/catalog/discover.py before
-    (change ONE setting in Resolve)
-    python tools/catalog/discover.py after "Timeline frame rate to 25"
-    python tools/catalog/discover.py show
+python tools/catalog/discover.py before
+(change ONE setting in Resolve)
+python tools/catalog/discover.py after "Timeline frame rate to 25"
+python tools/catalog/discover.py show
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def main() -> int:
         conn.shutdown()
     if step == "before":
         snap.write_text(json.dumps(now, default=str), encoding="utf-8")
-        print("Read. Now change ONE setting in Resolve, then run: after \"what you changed\"")
+        print('Read. Now change ONE setting in Resolve, then run: after "what you changed"')
         return 0
     if not snap.is_file():
         print("Run 'before' first.")

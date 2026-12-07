@@ -38,7 +38,19 @@ def test_no_eye_has_structured_output(box: Any) -> None:
     import asyncio
 
     tools = {t.name: t for t in asyncio.run(box().server.list_tools())}
-    for name in ("preview_animation", "cut_review", "scopes", "safe_zone", "compare", "audio_view", "ui_look", "watch_render", "vision_selftest", "export_frame", "contact_sheet"):
+    for name in (
+        "preview_animation",
+        "cut_review",
+        "scopes",
+        "safe_zone",
+        "compare",
+        "audio_view",
+        "ui_look",
+        "watch_render",
+        "vision_selftest",
+        "export_frame",
+        "contact_sheet",
+    ):
         assert tools[name].outputSchema is None, name
 
 
@@ -49,7 +61,11 @@ def test_motion_in_one_picture(box: Any) -> None:
     r = eye(b, "preview_animation", target=fc, n=12)
     assert r["max_overshoot_percent"] == 12.0 and r["visible_motion"] and r["eases"]["Template.Size"] == ["0 to 12: overshoot 12.0 %"]
     f = r["frames"]
-    assert f[0]["values"]["Template.Size"] == 0 and max(x["values"]["Template.Size"] for x in f) > 0.2 and f[-1]["values"]["Template.Size"] == pytest.approx(0.2)
+    assert (
+        f[0]["values"]["Template.Size"] == 0
+        and max(x["values"]["Template.Size"] for x in f) > 0.2
+        and f[-1]["values"]["Template.Size"] == pytest.approx(0.2)
+    )
     assert f[1]["timecode"].startswith("01:00:00:1") and r["curves"]["Template.Size"][0] == " " and "@" in r["curves"]["Template.Size"]
     assert True
 
@@ -243,7 +259,25 @@ def test_a_small_render_to_watch(box: Any, tmp_path: Path, monkeypatch: pytest.M
     job = b.app.project.jobs[-1]
     assert job["TargetDir"].endswith("previews") and b.app.project.render["MarkIn"] == b.app.project.current.GetStartFrame()
     clip = Path(job["TargetDir"]) / job["OutputFilename"]
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=2", "-f", "lavfi", "-i", "sine=duration=2", "-shortest", str(clip)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=320x180:rate=24:duration=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=2",
+            "-shortest",
+            str(clip),
+        ],
+        check=True,
+    )
     r = eye(b, "watch_render", job_id=made["job_id"], n=6)
     assert r["finished"] and r["seconds"] == pytest.approx(2, abs=0.1) and len(r["shown"]) == 6 and not r["frozen"] and r["measured"]
 
@@ -272,7 +306,11 @@ def test_the_second_opinion_is_off_and_asks_for_both(box: Any, tmp_path: Path, m
 
     monkeypatch.setattr(request, "urlopen", lambda req, timeout: (sent.append(req), Answer())[1])
     out = b.call("gemini_watch", file=str(film))
-    assert out["notes"] == "00:03 the cut jumps" and sent[0].full_url.startswith("https://generativelanguage.googleapis.com/") and sent[0].headers["X-goog-api-key"] == "k"
+    assert (
+        out["notes"] == "00:03 the cut jumps"
+        and sent[0].full_url.startswith("https://generativelanguage.googleapis.com/")
+        and sent[0].headers["X-goog-api-key"] == "k"
+    )
     assert "footage_sent" in (b.config.data_dir / "logs" / "audit.jsonl").read_text(encoding="utf-8")
 
 

@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import guards
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import timelines, uid
@@ -46,7 +47,11 @@ EXPORTS = {  # format -> (constant, file ending, what is lost; see guide topic '
     "fcpxml": ("EXPORT_FCPXML_1_10", ".fcpxml", "Clip colors, markers, fades. Resolve writes a folder that holds Info.fcpxml."),
     "fcpxml_1_8": ("EXPORT_FCPXML_1_8", ".fcpxml", "Clip colors, markers, fades."),
     "fcpxml_1_9": ("EXPORT_FCPXML_1_9", ".fcpxml", "Clip colors, markers, fades."),
-    "xml": ("EXPORT_FCP_7_XML", ".xml", "Markers, clip colors, some transforms. A steady speed stays (measured); a speed ramp does not arrive as one."),
+    "xml": (
+        "EXPORT_FCP_7_XML",
+        ".xml",
+        "Markers, clip colors, some transforms. A steady speed stays (measured); a speed ramp does not arrive as one.",
+    ),
     "aaf": ("EXPORT_AAF", ".aaf", "The clip speed (measured: 50 % arrived as 100 %), clip colors, transforms."),
     "edl": ("EXPORT_EDL", ".edl", "Markers, and everything except one video track, dissolves and a steady speed."),
     "ale": ("EXPORT_ALE", ".ale", "A list of clips, not an edit."),
@@ -615,7 +620,9 @@ def arrange_items(
         need(not wrong, "BAD_ARGUMENTS", f"Unknown options: {wrong}.", f"Use some of: {', '.join(sorted(known))}.")
         nested = [k for k, v in opts.items() if k != "keyframeTiming" and not isinstance(v, bool)]
         need(not nested, "BAD_ARGUMENTS", f"These options must be true or false: {nested}.", "Example: {opacity: true, colorCorrection: true}.")
-        need(any(v is True for v in opts.values()), "BAD_ARGUMENTS", "No option is on, so nothing would be copied.", "Set at least one option to true.")
+        need(
+            any(v is True for v in opts.values()), "BAD_ARGUMENTS", "No option is on, so nothing would be copied.", "Set at least one option to true."
+        )
         goal, page = c.items(targets), c.api(c.app, "Resolve.GetCurrentPage")
         if page != "edit":  # on the Color page Resolve refuses (measured on 21.2.0.6)
             c.api(c.app, "Resolve.OpenPage", "edit")
@@ -795,10 +802,8 @@ async def analyze_timeline(
     chars_per_line: int = 0,
     line_break: Literal["", "single", "double"] = "",
     gap_frames: int = -1,
-    extended_languages: Annotated[
-        bool, Field(description="subtitles: Resolve's extended language models (Tamil, Arabic, Czech ...); needs the Extras package 'Extended AI Transcription Language Support 2'")
-    ] = False,
-    wait_seconds: Wait = 45,
+    extended_languages: Annotated[bool, Field(description="subtitles in Tamil, Arabic, Czech ... (an Extras package: extras_packages)")] = False,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.
     Reports progress; if it is not finished in time, ask async_jobs."""
@@ -840,7 +845,28 @@ async def analyze_timeline(
         out["tracks"] = await a.run(
             lambda c: {k: sum(t["clips"] for t in v) for k, v in track_summary(c, c.timeline(), ["video", "audio", "subtitle"], False).items()}
         )
+        if op == "subtitles":  # 0.2 b: Resolve writes them straight onto the timeline, so they are graded right after
+            gate = guards.caption_gate(await a.run(lambda c: subtitle_lines(c, c.timeline())), language)
+            out["caption_gate"] = {k: gate[k] for k in ("passed", "lines", "bad", "not_checked", "note")} | {"bad_lines": gate["bad_lines"][:8]}
+            if not gate["passed"]:
+                out["captions_usable"] = False
+                out["next"] = (
+                    "Do not deliver these subtitles: they failed the caption gate. Remove the subtitle track (manage_tracks) and make "
+                    "captions from a checked transcript (plan_parts action=captions), or have the user correct the bad lines."
+                )
     return out
+
+
+def subtitle_lines(c: Ctx, tl: Any) -> list[dict[str, Any]]:
+    """The subtitle clips of a timeline as caption lines (seconds from the timeline start); the text is GetName (live 21.2.0.6)."""
+    fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
+    zero = float(c.api(tl, "Timeline.GetStartFrame") or 0)
+    out = []
+    for n in range(1, int(c.api(tl, "Timeline.GetTrackCount", "subtitle") or 0) + 1):
+        for it in c.api(tl, "Timeline.GetItemListInTrack", "subtitle", n) or []:
+            start, end = float(c.api(it, "TimelineItem.GetStart")), float(c.api(it, "TimelineItem.GetEnd"))
+            out.append({"start": (start - zero) / fps, "end": (end - zero) / fps, "text": str(c.api(it, "TimelineItem.GetName") or "")})
+    return sorted(out, key=lambda x: x["start"])
 
 
 @tool("edit", write=True)
@@ -852,7 +878,7 @@ async def reframe_timeline(
     name: str = "",
     smart_reframe: Annotated[bool, Field(description="Run Smart Reframe on every video clip (Studio)")] = True,
     items: Annotated[list[str], Field(description="Clips still to reframe, from an earlier call")] = [],
-    wait_seconds: Wait = 45,  # noqa: B006
+    wait_seconds: Wait = 20,  # noqa: B006
 ) -> dict[str, Any]:
     """Make a vertical or square copy of a timeline for Reels, Shorts or TikTok. Your original timeline is not changed. Runs Smart
     Reframe clip by clip with progress; if time runs out it returns the remaining clips to pass in again."""

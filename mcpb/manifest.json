@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "resolve-studio-mcp",
   "display_name": "DaVinci Resolve Studio",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio from Claude, with plans and backups.",
   "long_description": "Needs DaVinci Resolve **Studio** 21 on this computer, with Preferences > System > General > External scripting using = **Local**. The first start downloads Python packages and needs internet once. Independent project, not made by Blackmagic Design.",
   "author": {
@@ -37,7 +37,7 @@
         "RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK": "${user_config.enable_ui_look}",
         "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui_actions}",
         "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "${user_config.enable_script}",
-        "RESOLVE_STUDIO_MCP_ENABLE_DIAG": "${user_config.enable_diag}",
+        "RESOLVE_STUDIO_MCP_ENABLE_DIAG": "${user_config.enable_diag_tools}",
         "RESOLVE_STUDIO_MCP_CLIENT_GATE": "${user_config.client_gate}",
         "RESOLVE_STUDIO_MCP_PEXELS_KEY": "${user_config.pexels_key}",
         "RESOLVE_STUDIO_MCP_PIXABAY_KEY": "${user_config.pixabay_key}",
@@ -134,10 +134,10 @@
       "default": false,
       "required": false
     },
-    "enable_diag": {
+    "enable_diag_tools": {
       "type": "boolean",
-      "title": "Allow the waiting test",
-      "description": "Only for the test of how long Claude waits for a tool (slow_echo).",
+      "title": "Allow the test tools",
+      "description": "Only for measuring what this Claude app accepts: slow_echo (waits up to 300 s) and diag_payload (long text, several pictures, links). Leave off otherwise.",
       "default": false,
       "required": false
     },

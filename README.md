@@ -81,6 +81,20 @@ with transparency need Node.js and `npm install -g hyperframes`. Blender and Man
 - "Make the selected shots look like the clip under the playhead."
 - "Make a 9:16 version for Reels and render it."
 
+## New in 0.4.1, and what is proven
+
+Live means: tried on DaVinci Resolve Studio 21.2.0.6 on Windows, in the project MCP_TEST, on 2026-12-05 and 06, with a read-back,
+a frame difference or a loudness measurement.
+
+| What | Proof | Not proven yet |
+|---|---|---|
+| Every one of 173 editor features has a live status ([COVERAGE_MATRIX](docs/COVERAGE_MATRIX.md)) | reached 107 (api 69, fusion 30, outside 5, file 3), ui_only 18, person_only 8, broken 0 | 40 not tested, each with its reason |
+| `planar_track`: Fusion's PlanarTracker from a script | live: 95 keys for 95 frames, read back | |
+| `edit_fusion op=set_polyline`: points of masks and tracker patterns | live: mask points read back, frame difference 15.9 | paint strokes: only by a script so far, no tool |
+| `master_audio`: a finished file to -14 LUFS and -1 dBTP | live on the user's clip: -24.9 to -14.3 LUFS, true peak -1.5 | |
+| Tamil subtitles from Resolve (`analyze_timeline extended_languages=true`) | live: 24 subtitles | their text is poor (words repeat in loops) |
+| `capabilities()` names the live status of each tool (`coverage`) | a test keeps search and matrix in step | |
+
 ## New in 0.4.0, and what is proven
 
 Live means: tried on DaVinci Resolve Studio 21.2.0.6 on Windows, in the project MCP_TEST, on 2026-12-04, with pictures or read back.
@@ -218,6 +232,7 @@ Every error has a code, a message and a one-sentence fix.
 | `BAD_ARGUMENTS` | Correct the arguments |
 | `UNKNOWN_TOOL` | Load the toolset with `activate_toolset` |
 | `NOT_APPROVED` | The user said no. Change it as they want, and ask again |
+| `GATE_FAILED` | A guard stopped it: fix what its report lists (bad caption lines, size, frame rate, an uncut timeline) |
 | `CONFIRMATION_REQUIRED` | Show the plan, then repeat with dry_run=false and the token |
 | `TOKEN_INVALID` | The token was used or is too old: make a new plan |
 | `PLAN_MISMATCH` | The request or the timeline changed: make a new plan |

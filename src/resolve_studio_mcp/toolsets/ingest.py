@@ -103,7 +103,20 @@ def quiet_parts(path: Path, noise_db: float = -40.0, shortest: float = 0.08) -> 
     """Every silent stretch of a file, also very short ones. Empty if ffmpeg is not there or the file has no sound."""
     if not shutil.which("ffmpeg"):
         return []
-    cmd = [mediacheck.program("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0?", "-af", f"silencedetect=n={noise_db}dB:d={shortest}", "-f", "null", "-"]
+    cmd = [
+        mediacheck.program("ffmpeg"),
+        "-hide_banner",
+        "-nostats",
+        "-i",
+        str(path),
+        "-map",
+        "0:a:0?",
+        "-af",
+        f"silencedetect=n={noise_db}dB:d={shortest}",
+        "-f",
+        "null",
+        "-",
+    ]
     text = mediacheck.run(cmd, 600).stderr
     starts = [float(x) for x in re.findall(r"silence_start: (-?[0-9.]+)", text)]
     ends = [float(x) for x in re.findall(r"silence_end: (-?[0-9.]+)", text)]
@@ -164,7 +177,7 @@ async def analyze(
     cursor: int = 0,
     limit: Annotated[int, Field(ge=10, le=1000)] = 150,
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Look into a media file without Resolve: speech to text with word times, pauses, filler words, scene changes, music beats, loudness,
     faces, or make a proxy. All times are seconds. Results are kept; the original file is never changed. Use them as evidence in an
@@ -303,15 +316,19 @@ async def fetch_media(
     a: AsyncCtx,
     url: Annotated[str, Field(description="Address of one video")] = "",
     action: Literal["check", "download"] = "download",
-    license: Annotated[Right, Field(description="Not needed for the user's own channel or a Creative Commons video: the check finds those")] = "licensed",
+    license: Annotated[
+        Right, Field(description="Not needed for the user's own channel or a Creative Commons video: the check finds those")
+    ] = "licensed",
     rights_confirmed: Annotated[bool, Field(description="True only if the user said that they have this licence or permission")] = False,
-    proof_file: Annotated[str, Field(description="The licence, invoice or written permission (needed unless it is the user's own channel or CC BY)")] = "",
+    proof_file: Annotated[
+        str, Field(description="The licence, invoice or written permission (needed unless it is the user's own channel or CC BY)")
+    ] = "",
     attribution: Annotated[str, Field(description="Credit text; made by itself for Creative Commons videos")] = "",
     commercial: Annotated[bool, Field(description="Is the film commercial (ads, sponsored, sold)?")] = False,
     codec: Literal["h264", "dnxhr"] = "h264",
     fps: Annotated[float | None, Field(description="Frame rate of the copy; empty = as the source")] = None,
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Download one online video the user has the rights for (yt-dlp), make a copy with a constant frame rate, and write it into the
     licence ledger. First action='check': one picture of the thumbnail with title, channel and licence, nothing downloaded; show it to the
@@ -345,14 +362,24 @@ async def fetch_media(
             with Image.open(thumb) as img:
                 return picture(a.rt, img.convert("RGB"), "fetch_check", True, **out)
         return out
-    info = need(a.rt.stock.get(f"info:{address}"), "BAD_ARGUMENTS", "This video was not checked yet.", "Call fetch_media action='check' first and show the result to the user.")
+    info = need(
+        a.rt.stock.get(f"info:{address}"),
+        "BAD_ARGUMENTS",
+        "This video was not checked yet.",
+        "Call fetch_media action='check' first and show the result to the user.",
+    )
     rights = rights_of(a.config, info)
     if rights["license"] in ("own", "cc-by"):
         license, attribution = rights["license"], attribution or rights.get("attribution", "")
     else:
         need(license in ("licensed", "permission", "client") and rights_confirmed, "LICENSE_BLOCKED", "This is not the user's own channel and not a Creative Commons video.",
              "Ask the user. Only with a licence or written permission: license='licensed' or 'permission', rights_confirmed=true and proof_file.")  # fmt: skip
-        need(proof_file and Path(proof_file).expanduser().is_file(), "LICENSE_BLOCKED", "There is no proof file.", "Give proof_file: the licence, invoice or written permission.")
+        need(
+            proof_file and Path(proof_file).expanduser().is_file(),
+            "LICENSE_BLOCKED",
+            "There is no proof file.",
+            "Give proof_file: the licence, invoice or written permission.",
+        )
     rule = mediatools.LICENSES[license]
     need(rule["commercial"] is not False or not commercial, "LICENSE_BLOCKED", f"{license} does not allow commercial use.", "Use other material.")
     need(not rule["credit"] or attribution, "LICENSE_BLOCKED", f"{license} needs a credit text.", "Give attribution.")
@@ -509,7 +536,7 @@ async def render_overlay(
     format: Literal["mov", "png-sequence"] = "mov",
     file_name: str = "",
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Render transparent motion graphics outside Resolve with HyperFrames (needs Node.js): ProRes 4444 .mov or PNG pictures, both with
     transparency. WebM is not offered, because Resolve on Windows does not read its transparency. Then import the file and put it on
@@ -554,7 +581,7 @@ async def retime_media(
     ] = None,
     smooth: Annotated[bool, Field(description="Calculate new frames for slow parts (takes long)")] = False,
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Change the speed of a video outside Resolve: speed ramps, slow motion, freeze frames, reverse play. Scripts cannot draw retime curves
     in Resolve. Makes a new ProRes file and counts its frames; the original stays as it is."""
@@ -600,7 +627,7 @@ async def master_audio(
     target_lufs: Annotated[float, Field(ge=-40, le=-5, description="Loudness of the result; -14 for social video")] = -14.0,
     true_peak: Annotated[float, Field(ge=-9, le=0, description="Highest true peak of the result in dBTP")] = -1.0,
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Bring a finished file to a loudness target with a true-peak ceiling (ffmpeg loudnorm, two passes), as a new file; the picture is
     copied, not encoded again. For delivery after the render: Resolve's render settings and presets have no loudness target."""
@@ -634,7 +661,12 @@ async def master_audio(
             need(tmp.is_file() and tmp.stat().st_size > 100, "CALL_FAILED", "ffmpeg made no file in the limiter round.")
             tmp.replace(out)
             facts = mediacheck.measure(out)
-        ok = facts["lufs"] is not None and abs(facts["lufs"] - target_lufs) <= 1.0 and facts["true_peak"] is not None and facts["true_peak"] <= true_peak + 0.1
+        ok = (
+            facts["lufs"] is not None
+            and abs(facts["lufs"] - target_lufs) <= 1.0
+            and facts["true_peak"] is not None
+            and facts["true_peak"] <= true_peak + 0.1
+        )
         return {
             "file": str(out),
             "before": {"lufs": m["input_i"], "true_peak": m["input_tp"]},
@@ -660,7 +692,7 @@ async def audio_premix(
     mix: Annotated[bool, Field(description="False: only the lowered music (put it on its own track). True: voice and music in one file")] = False,
     target_lufs: Annotated[float | None, Field(ge=-40, le=-5, description="mix: loudness of the result, e.g. -14")] = None,
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Make music that goes down while someone speaks (Resolve's ducker cannot be set by scripts). Makes a new WAV file; the originals stay
     as they are."""
@@ -739,7 +771,7 @@ async def external_render(
         ),
     ] = None,
     job_id: JobId = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Make a graphic outside Resolve with exactly the right size, speed and number of frames, with transparency, as a numbered version of a
     slot (ProRes 4444). Frames are counted and empty pictures are named. Blender and Manim only if they are installed; Manim runs the Python

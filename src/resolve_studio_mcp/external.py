@@ -59,7 +59,9 @@ def write_manifest(folder: Path, version: int, engine: str, spec: dict[str, Any]
     path = folder / "manifest.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"slot": folder.name, "versions": []}
     data["versions"] = [v for v in data["versions"] if v["version"] != version]
-    data["versions"].append({"version": version, "file": f"v{version}.mov", "engine": engine, "spec": spec, "made": time.strftime("%Y-%m-%d %H:%M:%S"), **facts})
+    data["versions"].append(
+        {"version": version, "file": f"v{version}.mov", "engine": engine, "spec": spec, "made": time.strftime("%Y-%m-%d %H:%M:%S"), **facts}
+    )
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     return path
 
@@ -96,7 +98,12 @@ def command(engine: str, spec: dict[str, Any], work: Path, out: Path) -> list[st
         source = FFMPEG_SOURCES[spec["source"]].format(**values, color=str(spec["color"])[:7], hex=str(spec["color"])[1:7])
         return [program("ffmpeg"), "-y", "-v", "error", "-f", "lavfi", "-i", source, "-frames:v", str(frames_of(spec)), *PRORES, str(out)]
     if engine == "blender":
-        exe = need(blender(), "DEPENDENCY_MISSING", "Blender is not installed.", "Install it: winget install BlenderFoundation.Blender, or set RESOLVE_STUDIO_MCP_BLENDER to blender.exe.")
+        exe = need(
+            blender(),
+            "DEPENDENCY_MISSING",
+            "Blender is not installed.",
+            "Install it: winget install BlenderFoundation.Blender, or set RESOLVE_STUDIO_MCP_BLENDER to blender.exe.",
+        )
         scene = Path(str(spec.get("blend", "")))
         need(scene.is_file() and scene.suffix == ".blend", "NOT_FOUND", "spec.blend must be a .blend file.")
         # scripts inside the file are not run; only these fixed settings, made of checked numbers
@@ -109,13 +116,43 @@ def command(engine: str, spec: dict[str, Any], work: Path, out: Path) -> list[st
             "r.use_sequencer = False; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'"
         )
         pictures = work / "frame_####"
-        return [str(exe), "-b", str(scene), "--disable-autoexec", "--python-expr", setup, "-o", str(pictures), "-s", "1", "-e", str(frames_of(spec)), "-a"]
+        return [
+            str(exe),
+            "-b",
+            str(scene),
+            "--disable-autoexec",
+            "--python-expr",
+            setup,
+            "-o",
+            str(pictures),
+            "-s",
+            "1",
+            "-e",
+            str(frames_of(spec)),
+            "-a",
+        ]
     if engine == "manim":
         exe = need(manim(), "DEPENDENCY_MISSING", "Manim is not installed.", "Install it: uv tool install manim.")
         script, scene_name = Path(str(spec.get("script", ""))), str(spec.get("scene", ""))
         need(script.is_file() and script.suffix == ".py" and re.fullmatch(r"\w+", scene_name), "NOT_FOUND", "spec needs script (.py) and scene.")
         size = f"{int(spec['width'])},{int(spec['height'])}"
-        return [str(exe), "render", "-t", "--format", "mov", "--fps", f"{float(spec['fps']):g}", "-r", size, "--media_dir", str(work), "-o", out.name, str(script), scene_name]
+        return [
+            str(exe),
+            "render",
+            "-t",
+            "--format",
+            "mov",
+            "--fps",
+            f"{float(spec['fps']):g}",
+            "-r",
+            size,
+            "--media_dir",
+            str(work),
+            "-o",
+            out.name,
+            str(script),
+            scene_name,
+        ]
     raise ResolveError("BAD_ARGUMENTS", f"Unknown engine '{engine}'.", f"Use one of: {', '.join(ENGINES)}.")
 
 
@@ -127,7 +164,21 @@ def collect(engine: str, work: Path, out: Path, spec: dict[str, Any]) -> None:
         first = next(iter(sorted(work.glob("frame_*.png"))), None)
         need(first, "CALL_FAILED", "Blender made no pictures.", "Read the log file of the job.")
         digits = len(re.search(r"frame_(\d+)", first.name)[1])  # type: ignore[index]
-        run([program("ffmpeg"), "-y", "-v", "error", "-framerate", f"{float(spec['fps']):g}", "-i", str(work / f"frame_%0{digits}d.png"), *PRORES, str(out)], 1800)
+        run(
+            [
+                program("ffmpeg"),
+                "-y",
+                "-v",
+                "error",
+                "-framerate",
+                f"{float(spec['fps']):g}",
+                "-i",
+                str(work / f"frame_%0{digits}d.png"),
+                *PRORES,
+                str(out),
+            ],
+            1800,
+        )
     elif engine == "manim" and not out.is_file():
         made = next(iter(sorted(work.rglob("*.mov"), key=lambda f: f.stat().st_mtime, reverse=True)), None)
         need(made, "CALL_FAILED", "Manim made no file.", "Read the log file of the job.")
@@ -139,13 +190,41 @@ def check(out: Path, spec: dict[str, Any]) -> dict[str, Any]:
     from .mediacheck import program, run
     from .overlays import check_alpha
 
-    res = run([program("ffprobe"), "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames,width,height,r_frame_rate", "-of", "json", str(out)], 900)
+    res = run(
+        [
+            program("ffprobe"),
+            "-v",
+            "error",
+            "-count_frames",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_read_frames,width,height,r_frame_rate",
+            "-of",
+            "json",
+            str(out),
+        ],
+        900,
+    )
     s = (json.loads(res.stdout or "{}").get("streams") or [{}])[0]
     frames, want = int(s.get("nb_read_frames") or 0), frames_of(spec)
     empty = []
     for label, n in (("first", 0), ("last", max(0, frames - 1))):
         # the raw transparency of the picture, one byte per point; 0 everywhere = nothing to see
-        cmd = [program("ffmpeg"), "-v", "error", "-i", str(out), "-vf", f"select=eq(n\\,{n}),alphaextract,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"]
+        cmd = [
+            program("ffmpeg"),
+            "-v",
+            "error",
+            "-i",
+            str(out),
+            "-vf",
+            f"select=eq(n\\,{n}),alphaextract,format=gray",
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-",
+        ]
         raw = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=300, check=False).stdout
         if raw and max(raw) == 0:
             empty.append(label)
@@ -198,7 +277,10 @@ def draw(spec: dict[str, Any], n: int, total: int) -> Any:
         box = d.multiline_textbbox((0, 0), text, font=f, align="center")
         x, y = (w - box[2] + box[0]) / 2, (h - box[3] + box[1]) / 2 + (1 - fade) * h * 0.04
         d.multiline_text((x - box[0], y - box[1]), text, font=f, fill=solid, align="center")
-        d.rectangle((w / 2 - w * 0.12 * fade, y + box[3] - box[1] + h * 0.03, w / 2 + w * 0.12 * fade, y + box[3] - box[1] + h * 0.038), fill=(*accent[:3], int(255 * fade)))
+        d.rectangle(
+            (w / 2 - w * 0.12 * fade, y + box[3] - box[1] + h * 0.03, w / 2 + w * 0.12 * fade, y + box[3] - box[1] + h * 0.038),
+            fill=(*accent[:3], int(255 * fade)),
+        )
     elif kind == "counter":
         a, b = float(spec.get("from", 0)), float(spec.get("to", 100))
         f, text = font(int(h * 0.22)), f"{spec.get('before', '')}{a + (b - a) * ease(t):,.{int(spec.get('digits', 0))}f}{spec.get('after', '')}"
@@ -218,7 +300,12 @@ def draw(spec: dict[str, Any], n: int, total: int) -> Any:
                 d.text((x0, y1 + h * 0.015), str(labels[k])[:20], font=font(int(h * 0.035)), fill=solid)
     elif kind == "gradient":
         strip = Image.new("RGBA", (1, 256))
-        strip.putdata([tuple(int(color[c] + (accent[c] - color[c]) * (0.5 + 0.5 * math.sin(y / 255 * math.pi + t * 2 * math.pi))) for c in range(4)) for y in range(256)])
+        strip.putdata(
+            [
+                tuple(int(color[c] + (accent[c] - color[c]) * (0.5 + 0.5 * math.sin(y / 255 * math.pi + t * 2 * math.pi))) for c in range(4))
+                for y in range(256)
+            ]
+        )
         img = strip.resize((w, h))
     else:  # border
         e = int(h * 0.03 * max(0.1, fade))

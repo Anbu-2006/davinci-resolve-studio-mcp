@@ -1,7 +1,7 @@
 """Build the catalog.
 
-    python tools/catalog/build.py            # from the API file only
-    python tools/catalog/build.py --live     # also ask the running Resolve (project MCP_TEST, reads only)
+python tools/catalog/build.py            # from the API file only
+python tools/catalog/build.py --live     # also ask the running Resolve (project MCP_TEST, reads only)
 """
 
 from __future__ import annotations
@@ -91,7 +91,10 @@ def main() -> int:
             print("Fusion entries:", catalog.put("fusion", fusion.entries(reg, index.fusion_tools, version)))
             inputs = ROOT / ".inventory" / version / "fusion_inputs.json"
             if inputs.is_file():
-                print("Fusion inputs read live:", catalog.put("fusion inputs", fusion.live_inputs(json.loads(inputs.read_text(encoding="utf-8")), version)))
+                print(
+                    "Fusion inputs read live:",
+                    catalog.put("fusion inputs", fusion.live_inputs(json.loads(inputs.read_text(encoding="utf-8")), version)),
+                )
             print("Fusion:", {k: v if isinstance(v, int) else len(v) for k, v in diff.items()})
             print("  only in Resolve:", diff["only_in_resolve"][:12])
             print("  only in the reference:", diff["only_in_reference"][:12])
@@ -119,7 +122,10 @@ def main() -> int:
             print("headings with the exact name of a tool or effect:", manual.link(heads, catalog.all()))
             catalog.put("manual", heads)
         everything = catalog.all()
-        found = {**results.from_log(Config.from_env().data_dir / "logs" / "audit.jsonl"), **results.from_sweep(ROOT / ".inventory" / version / "sweep.jsonl")}
+        found = {
+            **results.from_log(Config.from_env().data_dir / "logs" / "audit.jsonl"),
+            **results.from_sweep(ROOT / ".inventory" / version / "sweep.jsonl"),
+        }
         print("live results:", results.apply(everything, found, version))
         catalog.change(everything)
         wrong = report.problems(everything)

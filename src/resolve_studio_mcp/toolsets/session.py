@@ -30,8 +30,12 @@ def next_name(c: Ctx, base: str, pattern: str) -> str:
 @tool("core", write=True, tokenless=True, timeout=240)
 async def begin_work_session(
     a: AsyncCtx,
-    timelines: Annotated[list[str], Field(description="Handles (tl:...). scratch: RSMCP timelines, or empty = make a new one. variant: timelines to copy first")] = [],  # noqa: B006
-    scope: Annotated[Literal["scratch", "variant"], Field(description="variant: work on a new copy '<name> AI v<N>', the original stays as it is")] = "variant",
+    timelines: Annotated[
+        list[str], Field(description="Handles (tl:...). scratch: RSMCP timelines, or empty = make a new one. variant: timelines to copy first")
+    ] = [],  # noqa: B006
+    scope: Annotated[
+        Literal["scratch", "variant"], Field(description="variant: work on a new copy '<name> AI v<N>', the original stays as it is")
+    ] = "variant",
     max_ops: Annotated[int, Field(ge=1, le=500)] = 200,
     ttl_min: Annotated[int, Field(ge=1, le=120, description="Minutes")] = 30,
     snapshot_every: Annotated[int, Field(ge=1, le=100, description="A safety copy of the timeline every N changes")] = 10,
@@ -46,7 +50,12 @@ async def begin_work_session(
     def look(c: Ctx) -> dict[str, Any]:
         name = need(c.project_name(), "NO_PROJECT", "No project is open in Resolve.")
         c.rt.safety.check_project(name)
-        need(name in cfg.session_projects, "PROJECT_NOT_ALLOWED", f"Work sessions are only allowed in: {', '.join(cfg.session_projects)}.", "Set RESOLVE_STUDIO_MCP_SESSION_PROJECTS, or use dry runs.")
+        need(
+            name in cfg.session_projects,
+            "PROJECT_NOT_ALLOWED",
+            f"Work sessions are only allowed in: {', '.join(cfg.session_projects)}.",
+            "Set RESOLVE_STUDIO_MCP_SESSION_PROJECTS, or use dry runs.",
+        )
         found = [c._pin(h) for h in timelines]
         if scope == "scratch":
             bad = [t.GetName() for t in found if not WORK_NAME.match(t.GetName())]
@@ -58,12 +67,18 @@ async def begin_work_session(
         f"Start a work session in the project {facts['project']}?\n\n"
         f"The AI may make up to {max_ops} changes in {ttl_min} minutes without asking again for each one:\n"
         "titles, Fusion graphics, keyframes, effects, markers, new tracks.\n\n"
-        + (f"It works on a NEW COPY of: {', '.join(facts['timelines'])}. The original stays as it is." if scope == "variant" else f"It works on: {', '.join(facts['timelines'])}.")
+        + (
+            f"It works on a NEW COPY of: {', '.join(facts['timelines'])}. The original stays as it is."
+            if scope == "variant"
+            else f"It works on: {', '.join(facts['timelines'])}."
+        )
         + "\n\nNot included: deleting, rendering, settings, installing, keys and clicks."
     )
     answer, words = await a.ask_person(text) if a.ask_person else ("cannot", "")
     if answer == "no":
-        raise ResolveError("NOT_APPROVED", f"The user did not agree: {words or 'no reason given'}.", "Work with dry runs, or ask again when the user wants it.")
+        raise ResolveError(
+            "NOT_APPROVED", f"The user did not agree: {words or 'no reason given'}.", "Work with dry runs, or ask again when the user wants it."
+        )
     need(answer == "yes", "CONFIRMATION_REQUIRED", "Nobody could be asked.", "Work with dry runs.")
 
     def start(c: Ctx) -> dict[str, Any]:
@@ -78,7 +93,9 @@ async def begin_work_session(
             t = c._pin(h)
             if scope == "variant":
                 base = re.sub(r" AI v\d+$", "", t.GetName())
-                t = need(c.api(t, "Timeline.DuplicateTimeline", next_name(c, base, "{base} AI v{n}")), "CALL_FAILED", "Resolve did not copy the timeline.")
+                t = need(
+                    c.api(t, "Timeline.DuplicateTimeline", next_name(c, base, "{base} AI v{n}")), "CALL_FAILED", "Resolve did not copy the timeline."
+                )
                 made.append(t)
             chosen[uid(t) or ""] = t
         for t in made:

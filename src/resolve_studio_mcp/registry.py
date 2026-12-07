@@ -17,18 +17,17 @@ from pydantic import Field
 from .config import TOOLSETS, Config
 
 # Which tools are there from the start. Everything else keeps the toolset of its module and is loaded on demand.
+# Default tools (core + edit) stay at most 40 (R24). Moved out in 0.5.0: the catch-alls call, batch and api_describe and
+# export_execution_report (advanced), get_grade and set_grade (color), fusion_templates (fusion).
 LAYOUT: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(
         (
             "status",
             "guide",
             "capabilities",
-            "api_describe",
             "state_snapshot",
             "find",
             "get_timeline",
-            "call",
-            "batch",
             "async_jobs",
             "project_manager",
             "project_backup",
@@ -39,7 +38,6 @@ LAYOUT: dict[str, tuple[str, ...]] = {
             "edit_job",
             "review",
             "activate_toolset",
-            "export_execution_report",
             "open_page",
             "vision_selftest",
             "confirm_selftest",
@@ -63,12 +61,9 @@ LAYOUT: dict[str, tuple[str, ...]] = {
             "edit_markers",
             "analyze_timeline",
             "reframe_timeline",
-            "get_grade",
-            "set_grade",
             "edit_audio",
             "render_timeline",
             "import_media",
-            "fusion_templates",
         ),
         ("edit",),
     ),
@@ -164,6 +159,7 @@ def load_all() -> dict[str, ToolSpec]:
     from .toolsets import (  # noqa: F401
         advanced,
         assets,
+        checks,
         client,
         color,
         core,
@@ -278,7 +274,15 @@ TOKEN = Annotated[str, Field(description="From the dry run of exactly this call.
 TRAP = Annotated[bool, Field(description="Only if the user accepted the known problem named in the error TRAP.")]
 FORMAT = Annotated[Literal["concise", "detailed"], Field(description="concise leaves out empty values and shortens long lists.")]
 SESSION = Annotated[str, Field(description="Id from begin_work_session: the change runs at once, without a dry run.")]
-CONTROL = ("dry_run", "confirm_token", "acknowledge_trap", "response_format", "session")
+IDEMPOTENCY = Annotated[
+    str,
+    Field(
+        max_length=80,
+        pattern=r"^[A-Za-z0-9._:-]*$",
+        description="Any id for this change: a retry with the same id answers again without acting twice.",
+    ),
+]
+CONTROL = ("dry_run", "confirm_token", "acknowledge_trap", "response_format", "session", "idempotency_key")
 
 
 def signature_without_ctx(
@@ -300,6 +304,8 @@ def signature_without_ctx(
                 typed.append(inspect.Parameter("session", kw, default="", annotation=SESSION))
             if acknowledge:
                 typed.append(inspect.Parameter("acknowledge_trap", kw, default=False, annotation=TRAP))
+        if spec.write:
+            typed.append(inspect.Parameter("idempotency_key", kw, default="", annotation=IDEMPOTENCY))
         if not spec.write:
             typed.append(inspect.Parameter("response_format", kw, default="detailed", annotation=FORMAT))
     return inspect.Signature(typed, return_annotation=Any), {p.name: p.annotation for p in typed}

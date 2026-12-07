@@ -107,7 +107,9 @@ def differences(frames: Sequence[Image.Image], names: Sequence[str], width: int)
     return grid(cells, width, columns=min(len(cells), 12), title="change from frame to frame")
 
 
-def curves(lines: dict[str, list[tuple[float, float]]], keys: dict[str, list[float]], width: int, height: int = 0, now: Sequence[float] = ()) -> Image.Image:
+def curves(
+    lines: dict[str, list[tuple[float, float]]], keys: dict[str, list[float]], width: int, height: int = 0, now: Sequence[float] = ()
+) -> Image.Image:
     """Value over time of every animated input, each scaled to its own height."""
     height = height or max(160, width // 5)
     out = Image.new("RGB", (width, height), DARK)
@@ -176,7 +178,13 @@ def waveform(samples: Sequence[float], width: int, height: int = 120, marks: dic
     return out
 
 
-def zone(img: Image.Image, box: tuple[float, float, float, float], boxes: dict[str, tuple[float, float, float, float]] | None = None, title: str = "", extra: Sequence[tuple[float, float, float, float]] = ()) -> Image.Image:
+def zone(
+    img: Image.Image,
+    box: tuple[float, float, float, float],
+    boxes: dict[str, tuple[float, float, float, float]] | None = None,
+    title: str = "",
+    extra: Sequence[tuple[float, float, float, float]] = (),
+) -> Image.Image:
     """Lines around the safe area (left, bottom, right, top from 0 to 1) and around found things: green inside, red outside."""
     out = img.convert("RGB").copy()
     w, h = out.size
@@ -241,14 +249,21 @@ def compare(a: Image.Image, b: Image.Image) -> dict[str, float]:
             va, vb = sum((v - ma) ** 2 for v in pa) / 64, sum((v - mb) ** 2 for v in pb) / 64
             cov = sum((p - ma) * (q - mb) for p, q in zip(pa, pb, strict=True)) / 64
             scores.append((2 * ma * mb + 6.5) * (2 * cov + 58.5) / ((ma * ma + mb * mb + 6.5) * (va + vb + 58.5)))
-    return {"mae": round(sum(diff.mean) / 3, 3), "psnr_db": round(10 * math.log10(255 * 255 / mse), 2) if mse > 0 else 99.0, "ssim": round(sum(scores) / max(1, len(scores)), 4)}
+    return {
+        "mae": round(sum(diff.mean) / 3, 3),
+        "psnr_db": round(10 * math.log10(255 * 255 / mse), 2) if mse > 0 else 99.0,
+        "ssim": round(sum(scores) / max(1, len(scores)), 4),
+    }
 
 
 def flags(frames: Sequence[Image.Image]) -> list[str]:
     """Black, frozen and flash frames in a row of neighbouring frames."""
     out = []
     luma = [ImageStat.Stat(f.convert("L").resize((64, 36))).mean[0] for f in frames]
-    same = [ImageStat.Stat(ImageChops.difference(a.convert("L").resize((64, 36)), b.convert("L").resize((64, 36)))).mean[0] for a, b in zip(frames, frames[1:], strict=False)]
+    same = [
+        ImageStat.Stat(ImageChops.difference(a.convert("L").resize((64, 36)), b.convert("L").resize((64, 36)))).mean[0]
+        for a, b in zip(frames, frames[1:], strict=False)
+    ]
     if any(v < 4 for v in luma):
         out.append("black frame")
     if len(same) >= 2 and sum(v < 0.05 for v in same) >= 2:

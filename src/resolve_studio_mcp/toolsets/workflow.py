@@ -84,7 +84,7 @@ def find(
     return paginate([r for r in rows if q in json.dumps(r, default=str, ensure_ascii=False).lower()], limit, cursor)
 
 
-@tool("core", destructive=True, timeout=300, session=True)
+@tool("advanced", destructive=True, timeout=300, session=True)
 def batch(
     c: Ctx,
     calls: Annotated[
@@ -96,7 +96,10 @@ def batch(
     ] = [],  # noqa: B006
     ops: Annotated[
         list[dict[str, Any]],
-        Field(max_length=100, description="[{tool, args}]: steps with tools such as place_title, set_keys, edit_fusion. {'$result': [0, 'comp']} in args = a value from the answer of step 0"),
+        Field(
+            max_length=100,
+            description="[{tool, args}]: steps with tools such as place_title, set_keys, edit_fusion. {'$result': [0, 'comp']} in args = a value from the answer of step 0",
+        ),
     ] = [],  # noqa: B006
     atomic: Annotated[bool, Field(description="ops: all or nothing. If one step fails, everything is taken back")] = False,
     stop_on_error: bool = True,
@@ -191,7 +194,7 @@ def timeline_versions(
     }
 
 
-@tool("core")
+@tool("advanced")
 async def export_execution_report(
     a: AsyncCtx, format: Literal["markdown", "json"] = "markdown", limit: Annotated[int, Field(ge=1, le=200)] = 50
 ) -> dict[str, Any]:
@@ -224,9 +227,17 @@ async def export_execution_report(
 @tool("core")
 async def activate_toolset(
     a: AsyncCtx,
-    toolset: Annotated[str, Field(description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced")] = "",
+    toolset: Annotated[
+        str,
+        Field(
+            description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced"
+        ),
+    ] = "",
     toolsets: Annotated[list[str], Field(description="Several names")] = [],  # noqa: B006
-    profile: Annotated[Literal["", "motion", "edit", "color", "audio", "deliver", "all"], Field(description="A ready group. motion = titles, Fusion, keyframes, easing, pictures of motion")] = "",
+    profile: Annotated[
+        Literal["", "motion", "edit", "color", "audio", "deliver", "all"],
+        Field(description="A ready group. motion = titles, Fusion, keyframes, easing, pictures of motion"),
+    ] = "",
 ) -> dict[str, Any]:
     """Load more tools, as many groups as you need in ONE call: profile motion (titles, Fusion, animation, looking), edit, color, audio, deliver
     or all; or the names of toolsets: media (bins, clip details, tracks, settings), color, fusion, fairlight, render, vision (pictures), photo,

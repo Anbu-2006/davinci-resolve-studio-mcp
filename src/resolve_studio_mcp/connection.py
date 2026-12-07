@@ -220,7 +220,9 @@ class Connection:
             raise ResolveError("NOT_FOUND", f"Resolve was not found at {exe}.", "Install DaVinci Resolve Studio.")
         # Windows ends everything a server started when the AI app closes it. Explorer starts Resolve on its own, so it stays open.
         cmd = ["explorer.exe", str(exe)] if platform.system() == "Windows" else [str(exe)]
-        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=platform.system() != "Windows")
+        subprocess.Popen(
+            cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=platform.system() != "Windows"
+        )
         end = time.monotonic() + 15
         while resolve_process_running() is False and time.monotonic() < end:
             time.sleep(0.5)

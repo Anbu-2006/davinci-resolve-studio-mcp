@@ -26,10 +26,20 @@ from mcp.server.fastmcp.utilities.func_metadata import ArgModelBase
 from mcp.server.lowlevel import NotificationOptions
 from mcp.server.stdio import stdio_server
 from mcp.shared.session import RequestResponder
-from mcp.types import CallToolResult, ClientCapabilities, ElicitationCapability, ImageContent, ResourceLink, TextContent, ToolAnnotations
+from mcp.types import (
+    CallToolResult,
+    ClientCapabilities,
+    ElicitationCapability,
+    EmbeddedResource,
+    ImageContent,
+    ResourceLink,
+    TextContent,
+    TextResourceContents,
+    ToolAnnotations,
+)
 from pydantic import AnyUrl, ValidationError
 
-from . import __version__, approval, bootstrap, docpages, knowledge, prompts, registry, search, versions
+from . import __version__, approval, bootstrap, docpages, instance, knowledge, prompts, registry, search, untrusted, versions
 from .config import TOOLSETS, Config
 from .engine import Ctx, Runtime
 from .errors import BLOCKED, NeedsConfirmation, ResolveError, need
@@ -40,6 +50,9 @@ from .toolsets.common import NO_CLIENT, AsyncCtx
 from .toolsets.vision import Picture
 
 log = logging.getLogger("resolve_studio_mcp")
+# Tools that run any API call, script, file or screen action: always marked destructive and open-world (2.2), so a client never
+# pre-approves them as harmless.
+CATCH_ALL = frozenset({"call", "batch", "fusion_call", "perform", "file_apply", "ui_act", "run_inside"})
 MAX_TEXT = 60_000  # characters; AI apps cut or refuse larger answers
 VIEW_TOOLS = {"open_page", "playhead", "activate_toolset"}  # change what you see, not the project
 
@@ -175,9 +188,9 @@ def concise(x: Any, limit: int = 20) -> Any:
     return x
 
 
-def answer(data: dict[str, Any], error: bool = False, structured: bool = False) -> CallToolResult:
+def answer(data: dict[str, Any], error: bool = False, structured: bool = False, uncapped: bool = False) -> CallToolResult:
     text = dump(data)
-    if len(text) > MAX_TEXT:
+    if len(text) > MAX_TEXT and not uncapped:  # only diag_payload (off by default) may go past: it measures the client's own limit
         keep = {k: v for k, v in data.items() if k != "result"}
         text = dump(
             {
@@ -280,13 +293,25 @@ class ResolveServer(FastMCP):
             session = self.get_context().session
             if not session.check_client_capability(ClientCapabilities(elicitation=ElicitationCapability())):
                 return await self.ask_in_window(message)
-            answer = await session.elicit(message, {"type": "object", "properties": {"approve": {"type": "boolean", "title": "Approve?"}, "words": {"type": "string", "title": "Your words (optional)"}}, "required": ["approve"]})
+            answer = await session.elicit(
+                message,
+                {
+                    "type": "object",
+                    "properties": {
+                        "approve": {"type": "boolean", "title": "Approve?"},
+                        "words": {"type": "string", "title": "Your words (optional)"},
+                    },
+                    "required": ["approve"],
+                },
+            )
         except Exception:  # noqa: BLE001 - no session, or an app that does not answer: nobody was asked
             log.info("the app could not ask the person", exc_info=True)
             return await self.ask_in_window(message)
         content = answer.content or {}
         words = str(content.get("words") or "")
-        self.rt.safety.audit(event="approval", where="app", answer=answer.action, ticked=content.get("approve") is True, why=words, question=message[:2000])
+        self.rt.safety.audit(
+            event="approval", where="app", answer=answer.action, ticked=content.get("approve") is True, why=words, question=message[:2000]
+        )
         if answer.action == "accept" and content.get("approve") is True:
             return "yes", words
         how = {"accept": "the box was not ticked", "decline": "declined", "cancel": "the window was closed"}.get(answer.action, "")
@@ -304,7 +329,9 @@ class ResolveServer(FastMCP):
             while time.monotonic() < end:
                 await anyio.sleep(5)
                 try:
-                    await self.get_context().report_progress(approval.SECONDS - (end - time.monotonic()), approval.SECONDS, "Waiting for the person at the computer")
+                    await self.get_context().report_progress(
+                        approval.SECONDS - (end - time.monotonic()), approval.SECONDS, "Waiting for the person at the computer"
+                    )
                 except Exception:  # noqa: BLE001 - a client that cannot show progress
                     log.debug("progress not delivered", exc_info=True)
 
@@ -343,7 +370,29 @@ class ResolveServer(FastMCP):
         signature, annotations = registry.signature_without_ctx(spec.fn, spec, acknowledge)
 
         async def call(**kwargs: Any) -> Any:
-            return await self.execute(spec, kwargs)
+            key = str(kwargs.get("idempotency_key") or "")
+            acting = spec.write and (spec.tokenless or kwargs.get("dry_run", True) is False or bool(kwargs.get("session")))
+            if not (key and acting):
+                return await self.execute(spec, kwargs)
+            done = self.rt.journal.reply(key, spec.name, kwargs)
+            if done == "other":
+                return failure(
+                    ResolveError(
+                        "BAD_ARGUMENTS", f"The idempotency_key '{key}' was already used for another change.", "Use a new key for a new change."
+                    )
+                )
+            if done is not None:  # this change already happened: answer again, do not act twice (R35)
+                text, error = done
+                data = json.loads(text)
+                data["replayed"] = True
+                data["note"] = "This change was already made by an earlier call with the same idempotency_key; nothing was done again."
+                return CallToolResult(content=[TextContent(type="text", text=dump(data))], isError=error)
+            result = await self.execute(spec, kwargs)
+            if isinstance(result, CallToolResult) and not result.isError:
+                first = next((c.text for c in result.content if isinstance(c, TextContent)), None)
+                if first is not None:
+                    self.rt.journal.keep(key, spec.name, kwargs, first, False)
+            return result
 
         call.__name__, call.__doc__ = spec.name, spec.fn.__doc__
         call.__signature__ = signature  # type: ignore[attr-defined]
@@ -358,9 +407,9 @@ class ResolveServer(FastMCP):
             annotations=ToolAnnotations(
                 title=spec.title,
                 readOnlyHint=read_only,
-                destructiveHint=spec.destructive,
+                destructiveHint=spec.destructive or spec.name in CATCH_ALL,
                 idempotentHint=read_only,
-                openWorldHint=spec.gate == "enable_network",
+                openWorldHint=spec.gate == "enable_network" or spec.name in CATCH_ALL,
             ),
             meta={"anthropic/requiresUserInteraction": True} if self.config.client_gate and spec.name in CLIENT_GATED else None,
         )
@@ -500,13 +549,21 @@ class ResolveServer(FastMCP):
                 raise ResolveError("CONFIRMATION_REQUIRED", "A change needs the confirm_token from a dry run.")
             call_args = {k: v for k, v in args.items() if k in own}
             if spec.is_async:
-                result = await spec.fn(AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person, client=self.client()), **call_args)
+                result = await spec.fn(
+                    AsyncCtx(run, progress, rt, self.activate, planning=two_steps and not token, ask_person=self.ask_person, client=self.client()),
+                    **call_args,
+                )
             else:
                 result = await run(lambda c: spec.fn(c, **call_args), write=spec.write)
         except (PlanStop, NeedsConfirmation) as exc:
             if work is not None:
                 trace("blocked", None, facts().get("changes", []), "CONFIRMATION_REQUIRED")
-                err = ResolveError("CONFIRMATION_REQUIRED", "A work session does not cover this: it deletes, overwrites or installs something.", "Make this change without session: first a dry run, then with its confirm_token.", preview=getattr(exc, "extra", {}).get("preview"))
+                err = ResolveError(
+                    "CONFIRMATION_REQUIRED",
+                    "A work session does not cover this: it deletes, overwrites or installs something.",
+                    "Make this change without session: first a dry run, then with its confirm_token.",
+                    preview=getattr(exc, "extra", {}).get("preview"),
+                )
                 return failure(err, execution_id, **facts())
             plan = exc.details if isinstance(exc, PlanStop) else exc.extra.get("preview", {})
             new_token = rt.tokens.issue(seen.get("checksum", ""), bool(seen.get("destructive")), seen.get("comps"))
@@ -551,6 +608,9 @@ class ResolveServer(FastMCP):
             trace("failed", None, [], "INTERNAL")
             return failure(ResolveError("INTERNAL", f"{type(exc).__name__}: {exc}"), execution_id, **facts())
         data = result if isinstance(result, dict) else {"result": result}
+        data, has_content = untrusted.mark(data, exempt=spec.name == "diag_payload")  # R25: content is data, cleaned and labelled
+        if has_content:
+            data = {**data, "content_note": untrusted.NOTE}
         if kwargs.get("response_format") == "concise" and not isinstance(result, Picture):
             data = concise(data)
         verification = verification_of(data) if spec.write else None
@@ -560,8 +620,14 @@ class ResolveServer(FastMCP):
         out = answer(
             {"ok": True, "status": status, "execution_id": execution_id, "verification": verification, **extra, "result": data},
             structured=spec.name in OUTPUTS,
+            uncapped=spec.name == "diag_payload",
         )
         images = result.pictures if isinstance(result, Picture) else []
+        if len(images) > 1 and spec.name != "diag_payload":  # R35: one picture per result (a composite when more is needed)
+            log.warning("%s made %d pictures; only the first is sent", spec.name, len(images))
+            images = images[:1]
+        if images:  # pictures get dropped next to structuredContent in some clients (R24)
+            out.structuredContent = None
         for data_bytes, mime in reversed(images):
             out.content.insert(0, ImageContent(type="image", data=base64.b64encode(data_bytes).decode("ascii"), mimeType=mime))
         for path in result.links if isinstance(result, Picture) else []:
@@ -573,6 +639,10 @@ class ResolveServer(FastMCP):
                     mimeType="image/png" if path.endswith("png") else "image/jpeg",
                 )
             )  # type: ignore[arg-type]
+        for uri, text in result.embedded if isinstance(result, Picture) else []:
+            out.content.append(
+                EmbeddedResource(type="resource", resource=TextResourceContents(uri=uri, mimeType="text/plain", text=text))  # type: ignore[arg-type]
+            )
         return out
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
@@ -593,10 +663,17 @@ class ResolveServer(FastMCP):
         if spec.write and self.config.readonly:
             return ResolveError("READONLY", f"'{name}' changes things, and the server is in read-only mode.")
         if spec.gate and not getattr(self.config, spec.gate):
-            env = {"enable_script": "ENABLE_SCRIPT", "enable_ui": "ENABLE_UI", "allow_launch": "ALLOW_LAUNCH", "enable_network": "ENABLE_NETWORK", "enable_ui_look": "ENABLE_UI_LOOK", "enable_diag": "ENABLE_DIAG"}[
-                spec.gate
-            ]
+            env = {
+                "enable_script": "ENABLE_SCRIPT",
+                "enable_ui": "ENABLE_UI",
+                "allow_launch": "ALLOW_LAUNCH",
+                "enable_network": "ENABLE_NETWORK",
+                "enable_ui_look": "ENABLE_UI_LOOK",
+                "enable_diag": "ENABLE_DIAG",
+            }[spec.gate]
             more = " In Claude chat you can use computer_screenshot or computer_zoom on Resolve's window instead." if name == "ui_look" else ""
+            if spec.gate == "enable_diag":  # chat Claude cannot set an environment variable: name the extension setting first (R34)
+                more = " In the Claude desktop app: Settings > Extensions > resolve-studio > 'Allow the test tools' (enable_diag_tools)."
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.{more}")
         if not set(spec.toolsets) & self.toolsets:
             return ResolveError(
@@ -643,7 +720,9 @@ class ResolveServer(FastMCP):
 
             pages = manual()
             key = unquote(path).strip("/").lower().removesuffix(".md")
-            return pages.get(key) or pages.get(key + ".md") or f"There is no page '{key}'. Pages: {', '.join(sorted(k for k in pages if '/' not in k))}."
+            return (
+                pages.get(key) or pages.get(key + ".md") or f"There is no page '{key}'. Pages: {', '.join(sorted(k for k in pages if '/' not in k))}."
+            )
 
         @self.resource("resolve-studio://cap/{entry}", mime_type="text/markdown", title="Help page of any entry")
         def cap(entry: str) -> str:
@@ -781,6 +860,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.toolsets:
         os.environ["RESOLVE_STUDIO_MCP_TOOLSETS"] = args.toolsets
     config = Config.from_env()
+    role = instance.claim(config.data_dir)
+    if role["role"] == "reader":  # 2.3: a second server (desktop app and Claude Code at once) changes nothing
+        config = dataclasses.replace(config, readonly=True)
+        os.environ["RESOLVE_STUDIO_MCP_SECOND_INSTANCE"] = str(role.get("writer_pid") or "")
     log_file = bootstrap.setup_logging(config.data_dir / "logs")
     bootstrap.setup_environment()
     problem = bootstrap.python_problem()
@@ -794,6 +877,7 @@ def main(argv: list[str] | None = None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        instance.release(config.data_dir)
         server.rt.media.stop_all()
         server.rt.conn.shutdown()
         logging.shutdown()

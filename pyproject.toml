@@ -22,7 +22,7 @@ dependencies = ["mcp>=1.30,<2", "pillow>=10", "jsonschema>=4.20"]
 
 [project.optional-dependencies]
 ui = ["pywinauto>=0.6.8; sys_platform == 'win32'"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6,<7"]  # pyyaml: the eval briefs (evals/briefs/*.yaml)
 catalog = ["pypdf>=4"]  # tools/catalog/build.py reads the manual's headings
 
 [project.scripts]
@@ -41,6 +41,10 @@ exclude = ["/docs/BUILD_STATE.md", "/.inventory", "*.dll", "*.drp", "/.venv"]
 [tool.ruff]
 line-length = 150
 target-version = "py310"
+
+[tool.ruff.format]
+# templates: the server fills placeholders inside their quotes, so the formatter must not change them
+exclude = ["src/resolve_studio_mcp/data/dispatch/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]

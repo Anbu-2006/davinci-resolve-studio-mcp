@@ -26,7 +26,12 @@ def test_hold_jumps_at_the_next_key() -> None:
 
 def test_handles_are_counted_from_their_key() -> None:
     keys = ease.table([[0, 0, "in_out"], [10, 4, "linear"], [20, 4]])
-    assert keys[0.0]["RH"] == {1: pytest.approx(4.2), 2: 0.0} and keys[10.0]["LH"] == {1: pytest.approx(-4.2), 2: pytest.approx(0)} and "LH" not in keys[0.0] and "RH" not in keys[20.0]
+    assert (
+        keys[0.0]["RH"] == {1: pytest.approx(4.2), 2: 0.0}
+        and keys[10.0]["LH"] == {1: pytest.approx(-4.2), 2: pytest.approx(0)}
+        and "LH" not in keys[0.0]
+        and "RH" not in keys[20.0]
+    )
     text = ease.setting_keys(keys)
     assert text.startswith("[0] = { 0, RH = { 4.2, 0 } }, [10] = { 4, LH = { 5.8, 4 }")  # absolute in files
 
@@ -38,7 +43,18 @@ def test_out_back_goes_exactly_too_far(amount: float, top: float) -> None:
     assert ease.overshoot(keys) == pytest.approx(100 * amount, abs=0.4) and ease.describe(keys)[0]["ease"] == "overshoot"
 
 
-@pytest.mark.parametrize(("name", "word"), [("linear", "linear"), ("ease_in", "ease_in"), ("cubic_out", "ease_out"), ("expo_out", "ease_out"), ("cubic_io", "ease_in_out"), ("in_back", "anticipate"), ("out_back", "overshoot")])
+@pytest.mark.parametrize(
+    ("name", "word"),
+    [
+        ("linear", "linear"),
+        ("ease_in", "ease_in"),
+        ("cubic_out", "ease_out"),
+        ("expo_out", "ease_out"),
+        ("cubic_io", "ease_in_out"),
+        ("in_back", "anticipate"),
+        ("out_back", "overshoot"),
+    ],
+)
 def test_a_curve_is_named_again(name: str, word: str) -> None:
     assert ease.describe(ease.table([[0, 0, name], [24, 1]]))[0]["ease"] == word
 

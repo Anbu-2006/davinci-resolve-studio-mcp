@@ -1,0 +1,56 @@
+id: b10_music_video_beats
+title: Music video cut on the beat
+kind: music_video
+held_out: false
+depth: pro
+platform: reels
+message: 'Cut a 20 second music video: every cut on a beat of the click track, the walkthrough rooms and the vertical clip mixed, a
+  speed ramp on one shot, and a flash on the strongest beat.'
+media:
+  set: walkthrough
+  files:
+  - RSMCP_walkthrough_A.mp4
+  - RSMCP_vertical_hlg_A.mov
+  - RSMCP_music_bed.wav
+needs:
+- resolve
+target:
+  seconds: 20
+  tolerance: 2
+  width: 1080
+  height: 1920
+  fps: 29.97
+call_budget: 60
+gates:
+- format
+- length
+- loudness
+- no_source_change
+- evidence_pack
+feature_budget:
+  motion: 3
+  music: true
+  transitions: 1
+  grade: true
+pacing:
+  cuts_per_10s:
+  - 4
+  - 12
+  max_static_hold_s: 2
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length
+notes: Cuts are checked against the beats in the manifest (within 1 frame).

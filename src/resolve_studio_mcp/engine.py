@@ -21,6 +21,7 @@ from .errors import NeedsConfirmation, ResolveError, need
 from .handles import HandleTable, is_remote_object, photo_albums, timelines, track_items, uid, walk_folders
 from .index import CapabilityIndex
 from .indexer import classify_risk
+from .journal import Journal
 from .mediatools import Jobs
 from .plans import PlanStop, Tokens
 from .safety import Safety, crash_guard
@@ -84,6 +85,7 @@ class Runtime:
         self.selftest = Seen(config.data_dir / "selftest.json")
         self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
         self.sessions = Sessions(config.data_dir / "sessions")
+        self.journal = Journal(config.data_dir)
         self.asking = False  # an approval window is open: no keys and no clicks
 
     @property
@@ -105,7 +107,16 @@ class Ctx:
     """One tool call, on the worker thread. Everything a tool needs from Resolve goes through here."""
 
     def __init__(
-        self, rt: Runtime, app: Any, *, write: bool = False, confirm: bool = False, plan: bool = False, pin: str = "", acknowledge: bool = False, session: Session | None = None
+        self,
+        rt: Runtime,
+        app: Any,
+        *,
+        write: bool = False,
+        confirm: bool = False,
+        plan: bool = False,
+        pin: str = "",
+        acknowledge: bool = False,
+        session: Session | None = None,
     ) -> None:
         self.rt, self.app, self.write, self.confirm, self.planning, self.acknowledge = rt, app, write, confirm, plan, acknowledge
         self.warnings: list[str] = []
@@ -129,7 +140,9 @@ class Ctx:
         self.pinned: Any = self._pin(pin) if pin else None
 
     # ------------------------------------------------------------------ the one call path
-    def api(self, target: Any, name: str, *args: Any, kind: str | None = None, allow_false: bool = False, approved: bool = False, temporary: bool = False) -> Any:
+    def api(
+        self, target: Any, name: str, *args: Any, kind: str | None = None, allow_false: bool = False, approved: bool = False, temporary: bool = False
+    ) -> Any:
         """Call Resolve. name is 'Class.Method' or 'ClassA|ClassB.Method' when several classes share the method.
 
         approved=True is for tools that already applied their own rule for a destructive method (for example saving
@@ -283,7 +296,9 @@ class Ctx:
         if self.session is not None and self.session.ops % self.session.every:  # in a work session only now and then
             self._ready = True
             return
-        self.snapshot, warning = self.rt.versions.take(self.pinned, "work session" if self.session else "before a change", *kinds, force=self.session is not None)
+        self.snapshot, warning = self.rt.versions.take(
+            self.pinned, "work session" if self.session else "before a change", *kinds, force=self.session is not None
+        )
         if warning:
             self.warnings.append(warning)
         self._ready = True

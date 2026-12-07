@@ -243,7 +243,12 @@ def test_fetch_writes_the_licence_list(box: Any, tmp_path: Path, monkeypatch: py
         monkeypatch, tmp_path, {"fetch": {"ok": True, "result": {"file": str(got), "title": "T", "author": "Ann", "page": "https://example.com/v"}}}
     )
     b = box(enable_network=True)
-    b.rt.stock["info:https://example.com/v"] = {"title": "T", "channel": "Ann", "license": "Creative Commons Attribution license (reuse allowed)", "webpage_url": "https://example.com/v"}
+    b.rt.stock["info:https://example.com/v"] = {
+        "title": "T",
+        "channel": "Ann",
+        "license": "Creative Commons Attribution license (reuse allowed)",
+        "webpage_url": "https://example.com/v",
+    }
     d = b.call("fetch_media", url="https://example.com/v")
     assert d["license"]["license"] == "cc-by" and d["license"]["sha256"]
     rows = b.call("stock", action="licenses")["files"]
@@ -468,8 +473,18 @@ def test_filler_times_come_from_the_sound() -> None:
 
 @NEEDS_FFMPEG
 def test_a_filler_can_be_cut_out_of_a_recording(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    make(tmp_path / "a.wav", "-f", "lavfi", "-i", "sine=frequency=300:duration=6,volume=enable='between(t,1,2)+between(t,2.4,4)+between(t,4.3,6)':volume=0")
-    words = [{"start": 0.1, "end": 1.0, "word": "so", "p": 1}, {"start": 3.2, "end": 3.2, "word": "um", "p": 1}, {"start": 4.0, "end": 4.3, "word": "then", "p": 1}]
+    make(
+        tmp_path / "a.wav",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=300:duration=6,volume=enable='between(t,1,2)+between(t,2.4,4)+between(t,4.3,6)':volume=0",
+    )
+    words = [
+        {"start": 0.1, "end": 1.0, "word": "so", "p": 1},
+        {"start": 3.2, "end": 3.2, "word": "um", "p": 1},
+        {"start": 4.0, "end": 4.3, "word": "then", "p": 1},
+    ]
     heard = {"language": "en", "seconds": 6.0, "segments": [{"start": 0, "end": 4, "text": "x", "words": words}], "srt": "x"}
     fake_worker(monkeypatch, tmp_path, {"transcribe": {"ok": True, "result": heard}})
     b, src = box(), str(tmp_path / "a.wav")
@@ -488,7 +503,15 @@ def test_parts_of_a_retime() -> None:
     assert len(ramp) == retime.STEPS and ramp[0]["speed"] == 1.1 and ramp[-1]["speed"] == 2.9 and ramp[-1]["end"] == 2
     assert retime.length(retime.expand([{"start": 0, "end": 2, "speed": 0.5}, {"at": 1, "hold": 1.5}], 4)) == 5.5
     assert retime.tempo(8) == "atempo=2.000000,atempo=2.000000,atempo=2.000000" and retime.tempo(0.25).count("atempo") == 2
-    for bad in ([], [{"start": 2, "end": 1}], [{"start": 0, "end": 9}], [{"speed": 0}], [{"speed": 99}], [{"at": 9, "hold": 1}], [{"speed": 1, "to_speed": 2, "reverse": True}]):
+    for bad in (
+        [],
+        [{"start": 2, "end": 1}],
+        [{"start": 0, "end": 9}],
+        [{"speed": 0}],
+        [{"speed": 99}],
+        [{"at": 9, "hold": 1}],
+        [{"speed": 1, "to_speed": 2, "reverse": True}],
+    ):
         with pytest.raises(ResolveError):
             retime.expand(bad, 4)
 
@@ -508,7 +531,7 @@ def test_retime_makes_exactly_the_frames(box: Any, tmp_path: Path, parts: list[d
     extra = ["-f", "lavfi", "-i", "sine=frequency=300:duration=4", "-shortest"] if sound else []
     src = make(tmp_path / "a.mov", "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=24:duration=4", *extra)
     before = src.read_bytes()
-    d = box().call("retime_media", source=str(src), parts=parts, wait_seconds=60)
+    d = box().call("retime_media", source=str(src), parts=parts, wait_seconds=45)
     assert d["finished"] and d["verify"] == "verified" and d["frames_made"] == d["frames_wanted"] == (frames or d["frames_wanted"]), d
     assert src.read_bytes() == before and Path(d["file"]).is_file()
 
@@ -522,13 +545,15 @@ def test_freeze_and_reverse_show_the_right_frames(box: Any, tmp_path: Path) -> N
 
     def light(path: str, n: int) -> float:
         out = tmp_path / "f.png"
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{n})", "-frames:v", "1", "-pix_fmt", "gray", str(out)], check=True)
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{n})", "-frames:v", "1", "-pix_fmt", "gray", str(out)], check=True
+        )
         return float(Image.open(out).getpixel((30, 18)))
 
     b = box()
-    frozen = b.call("retime_media", source=str(src), parts=[{"at": 1.0, "hold": 1}], wait_seconds=60)["file"]
+    frozen = b.call("retime_media", source=str(src), parts=[{"at": 1.0, "hold": 1}], wait_seconds=45)["file"]
     assert abs(light(frozen, 0) - light(frozen, 9)) < 2 and abs(light(frozen, 0) - light(str(src), 10)) < 12
-    back = b.call("retime_media", source=str(src), parts=[{"start": 0, "end": 2, "reverse": True}], wait_seconds=60)["file"]
+    back = b.call("retime_media", source=str(src), parts=[{"start": 0, "end": 2, "reverse": True}], wait_seconds=45)["file"]
     assert light(back, 1) > light(back, 10) > light(back, 18)
 
 
@@ -538,18 +563,44 @@ def test_master_audio_brings_a_file_to_its_target(box: Any, tmp_path: Path) -> N
     quiet, film = tmp_path / "quiet.wav", tmp_path / "film.mp4"
     tone = "sine=frequency=440:duration=4,volume=0.05"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", tone, str(quiet)], check=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=gray:s=320x240:d=4", "-f", "lavfi", "-i", tone, "-shortest", "-c:v", "libx264", "-c:a", "aac", str(film)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=gray:s=320x240:d=4",
+            "-f",
+            "lavfi",
+            "-i",
+            tone,
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-c:a",
+            "aac",
+            str(film),
+        ],
+        check=True,
+    )
     b = box()
-    r = b.call("master_audio", source=str(quiet), target_lufs=-14, true_peak=-1, wait_seconds=60)
+    r = b.call("master_audio", source=str(quiet), target_lufs=-14, true_peak=-1, wait_seconds=45)
     assert r["finished"] and r["verify"] == "verified" and abs(r["lufs"] + 14) <= 1 and r["true_peak"] <= -0.9 and r["before"]["lufs"] < -30
-    v = b.call("master_audio", source=str(film), wait_seconds=60)
+    v = b.call("master_audio", source=str(film), wait_seconds=45)
     assert v["verify"] == "verified" and v["file"].endswith(".mp4")
-    probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width", "-of", "csv=p=0", v["file"]], capture_output=True, text=True, check=True)
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width", "-of", "csv=p=0", v["file"]],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     assert probe.stdout.strip() == "h264,320"  # the picture is copied, not encoded again
     assert b.code("master_audio", source=str(tmp_path / "none.wav")) == "NOT_FOUND"
     # quiet speech with loud peaks (a phone clip: -24.9 LUFS, -2.9 dBTP): one gain cannot reach -14 under -1 dBTP, the limiter must work
     peaky = tmp_path / "peaky.wav"
     expr = r"0.03*sin(2*PI*440*t)+if(lt(mod(t\,1)\,0.002)\,0.7\,0)"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"aevalsrc={expr}:d=6:s=48000", str(peaky)], check=True)
-    p = b.call("master_audio", source=str(peaky), wait_seconds=60)
+    p = b.call("master_audio", source=str(peaky), wait_seconds=45)
     assert p["mode"].startswith("limited (dynamic)") and p["verify"] == "verified" and abs(p["lufs"] + 14) <= 1 and p["true_peak"] <= -0.9, p

@@ -69,7 +69,9 @@ def test_schemas_suit_every_ai_app(box: Any) -> None:
 def test_annotations_are_honest(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
     for t in tools_of(box()):
         a, s = t.annotations, specs[t.name]
-        assert a.destructiveHint == s.destructive and a.openWorldHint is False
+        catch_all = t.name in server.CATCH_ALL  # 2.2: tools that run any call/script/file/screen action are destructive and open-world
+        assert a.destructiveHint == (s.destructive or catch_all), t.name
+        assert a.openWorldHint == (catch_all or s.gate == "enable_network"), t.name
         assert a.readOnlyHint == (not s.write and t.name not in server.VIEW_TOOLS), t.name
         assert not s.destructive or "confirm_token" in t.inputSchema["properties"], f"{t.name} needs a token"
 
@@ -605,7 +607,9 @@ def test_tools_that_need_no_resolve_answer_while_it_is_closed(box: Any) -> None:
     b.app = None  # Resolve is closed
     r = b.call("routes")
     assert r["resolve_running"] is False and r["api"] == {"allowed": True, "needs_resolve": True, "open_now": False}
-    assert r["programs"]["needs_resolve"] is False and "ffmpeg" in r["programs"] and r["why"]["code"] in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
+    assert (
+        r["programs"]["needs_resolve"] is False and "ffmpeg" in r["programs"] and r["why"]["code"] in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
+    )
     assert all(w["needs_resolve"] and not w["possible"] for ways in r["operations"].values() for w in ways)
     assert b.call("list_projects", what="backups")["folder"]
     assert b.code("list_projects") in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")  # the projects themselves need Resolve
@@ -722,5 +726,29 @@ def test_tamil_subtitles_ask_for_the_extended_language_models(box: Any) -> None:
     assert "extendedLanguageSupport" not in [args for name, args in b.app.log if name == "Timeline.CreateSubtitlesFromAudio"][-1][0]
     b.app.broken["Timeline.CreateSubtitlesFromAudio"] = "refuse"
     hint = b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl())
-    hint = hint if hint.get("error") else b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"])
+    hint = (
+        hint
+        if hint.get("error")
+        else b.envelope(
+            "analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"]
+        )
+    )
     assert hint["error"]["code"] == "CALL_FAILED" and "extended_languages=true" in hint["error"]["fix"]
+
+
+def test_resolve_subtitles_that_loop_fail_the_caption_gate(box: Any) -> None:
+    """0.2 b: Resolve writes auto-subtitles straight onto the timeline; right after the job they are read back and graded."""
+    from resolve_studio_mcp import guards
+
+    from .fake_resolve import Item
+    from .test_guards import LOOPING_TAMIL
+
+    b = box()
+    tl = b.app.project.current
+    fps = float(tl.GetSettings().get("timelineFrameRate") or 24)
+    rows = [Item(b.app, r["text"], tl.GetStartFrame() + round(r["start"] * fps), max(1, round((r["end"] - r["start"]) * fps)), None, ("subtitle", 1))
+            for r in guards.parse_srt(LOOPING_TAMIL)]  # fmt: skip
+    tl.tracks["subtitle"] = [rows]
+    out = b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=1)
+    assert out["finished"] and out["caption_gate"]["passed"] is False and out["captions_usable"] is False
+    assert out["caption_gate"]["bad"] >= 2 and "manage_tracks" in out["next"]

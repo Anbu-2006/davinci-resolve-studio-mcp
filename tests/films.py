@@ -24,12 +24,42 @@ def shot(n: int, seconds: float = 2) -> str:
 def clean(path: Path, video: str = "", audio: str = "", size: str = "") -> Path:
     v = video or f"{shot(0)}[a];{shot(1)}[b];{shot(2)}[c];[a][b][c]concat=n=3:v=1:a=0[v]"
     a = audio or f"{SPEECH},atrim=duration={SECONDS},volume=10.3dB[s]"
-    ff("-filter_complex", f"{v};{a}", "-map", "[v]", "-map", "[s]", "-r", str(FPS), "-c:v", "libx264", "-g", "12", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", *(["-s", size] if size else []), str(path))
+    ff(
+        "-filter_complex",
+        f"{v};{a}",
+        "-map",
+        "[v]",
+        "-map",
+        "[s]",
+        "-r",
+        str(FPS),
+        "-c:v",
+        "libx264",
+        "-g",
+        "12",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "pcm_s16le",
+        *(["-s", size] if size else []),
+        str(path),
+    )
     return path
 
 
 def plan(path: str = "x.mov", **more: Any) -> dict[str, Any]:
-    clips = [{"id": f"c{n}", "source": "s1", "src_in": n * 50, "src_out": n * 50 + 50, "record": n * 50, "track": {"type": "video", "index": 1}, "reason": "r"} for n in range(3)]
+    clips = [
+        {
+            "id": f"c{n}",
+            "source": "s1",
+            "src_in": n * 50,
+            "src_out": n * 50 + 50,
+            "record": n * 50,
+            "track": {"type": "video", "index": 1},
+            "reason": "r",
+        }
+        for n in range(3)
+    ]
     return {
         "meta": {"plan_version": "1.0", "goal": "a test film", "video_type": "other"},
         "target": {"timeline_name": "T", "fps": FPS, "width": W, "height": H},

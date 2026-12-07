@@ -33,7 +33,15 @@ def test_brief_defaults_and_errors(tmp_path: Path) -> None:
     del tv["loudness"]
     assert briefs.full(tv)["loudness"]["lufs"] == -23
     assert briefs.validate(films.brief()) == []
-    for change in ({"target_seconds": 0}, {"deliverables": []}, {"video_type": "x"}, {"unknown": 1}, {"sources": ["C:/nothing.mov"]}, {"must_keep": ["a"], "must_cut": ["A"]}, {"limits": {"revise_passes": 9}}):
+    for change in (
+        {"target_seconds": 0},
+        {"deliverables": []},
+        {"video_type": "x"},
+        {"unknown": 1},
+        {"sources": ["C:/nothing.mov"]},
+        {"must_keep": ["a"], "must_cut": ["A"]},
+        {"limits": {"revise_passes": 9}},
+    ):
         assert [p for p in briefs.validate(films.brief(**change)) if p.level == "error"], change
     twice = films.brief()["deliverables"] * 2
     assert briefs.validate(films.brief(deliverables=twice))
@@ -43,7 +51,18 @@ def messages(plan: dict[str, Any], brief: dict[str, Any], talk: Any = None) -> s
     return " | ".join(p.message for p in briefs.fits(plan, brief, talk) if p.level == "error")
 
 
-TALK = {"s1": {"segments": [{"words": [{"word": w, "start": n * 0.5 + 0.05, "end": n * 0.5 + 0.45} for n, w in enumerate(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"])]}]}}
+TALK = {
+    "s1": {
+        "segments": [
+            {
+                "words": [
+                    {"word": w, "start": n * 0.5 + 0.05, "end": n * 0.5 + 0.45}
+                    for n, w in enumerate(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"])
+                ]
+            }
+        ]
+    }
+}
 
 
 def one_clip(a: int, b: int) -> dict[str, Any]:
@@ -105,7 +124,9 @@ def test_planned_words_follow_speed_and_place() -> None:
 
 def test_cuts_see_the_highest_track() -> None:
     p = one_clip(0, 100)
-    p["clips"].append({"id": "b", "source": "s1", "src_in": 0, "src_out": 30, "record": 40, "track": {"type": "video", "index": 2}, "media": "video", "reason": "r"})
+    p["clips"].append(
+        {"id": "b", "source": "s1", "src_in": 0, "src_out": 30, "record": 40, "track": {"type": "video", "index": 2}, "media": "video", "reason": "r"}
+    )
     assert briefs.cuts(p) == [40, 70]
 
 
@@ -134,10 +155,33 @@ def test_media_hash(tmp_path: Path) -> None:
 
 def test_patch() -> None:
     p = films.plan(titles=[{"id": "t", "template": "title_card", "text": "Hi", "start": 1, "duration": 9}])
-    out = jobstore.patch(p, [{"op": "set", "path": "clips/#c1/src_out", "value": 90}, {"op": "remove", "path": "titles/0"}, {"op": "add", "path": "clips", "value": {"id": "new"}}, {"op": "set", "path": "target/timeline_name", "value": "N"}, {"op": "add", "path": "clips/0", "value": {"id": "first"}}])
-    assert out["clips"][0]["id"] == "first" and out["clips"][2]["src_out"] == 90 and out["clips"][-1]["id"] == "new" and out["titles"] == [] and out["target"]["timeline_name"] == "N"
+    out = jobstore.patch(
+        p,
+        [
+            {"op": "set", "path": "clips/#c1/src_out", "value": 90},
+            {"op": "remove", "path": "titles/0"},
+            {"op": "add", "path": "clips", "value": {"id": "new"}},
+            {"op": "set", "path": "target/timeline_name", "value": "N"},
+            {"op": "add", "path": "clips/0", "value": {"id": "first"}},
+        ],
+    )
+    assert (
+        out["clips"][0]["id"] == "first"
+        and out["clips"][2]["src_out"] == 90
+        and out["clips"][-1]["id"] == "new"
+        and out["titles"] == []
+        and out["target"]["timeline_name"] == "N"
+    )
     assert p["clips"][1]["src_out"] == 100
-    for bad in ({"op": "set", "path": ""}, {"op": "x", "path": "clips"}, {"op": "set", "path": "clips/#no/x"}, {"op": "remove", "path": "clips/99"}, {"op": "set", "path": "no/x/y"}, {"op": "remove", "path": "no"}, {"op": "set", "path": "meta/goal/x"}):
+    for bad in (
+        {"op": "set", "path": ""},
+        {"op": "x", "path": "clips"},
+        {"op": "set", "path": "clips/#no/x"},
+        {"op": "remove", "path": "clips/99"},
+        {"op": "set", "path": "no/x/y"},
+        {"op": "remove", "path": "no"},
+        {"op": "set", "path": "meta/goal/x"},
+    ):
         with pytest.raises(ResolveError):
             jobstore.patch(p, [bad])
 
@@ -201,10 +245,20 @@ def test_the_whole_way(job: Any) -> None:
     end = b.do("render", deliverable="main")
     assert end["finished"] and end["verify"] == "verified" and Path(end["file"]).is_file(), end
     text = Path(end["report"]).read_text(encoding="utf-8")
-    for part in ("What the user approved", "in a window on the computer", "Three shots in a row.", "Versions", "Final file", "Sources and rights", "Ways used"):
+    for part in (
+        "What the user approved",
+        "in a window on the computer",
+        "Three shots in a row.",
+        "Versions",
+        "Final file",
+        "Sources and rights",
+        "Ways used",
+    ):
         assert part in text, part
     folder = Path(b.made["folder"])
-    assert {"brief.json", "state.json", "plan_v1.json", "qa_v1.json", "qa_final_main.json", "report.md", "renders"} <= {p.name for p in folder.iterdir()}
+    assert {"brief.json", "state.json", "plan_v1.json", "qa_v1.json", "qa_final_main.json", "report.md", "renders"} <= {
+        p.name for p in folder.iterdir()
+    }
 
 
 def test_checkpoints_cannot_be_skipped(job: Any) -> None:
@@ -250,7 +304,10 @@ def test_revise_until_it_passes(job: Any) -> None:
     assert b.do("apply")["verify"] == "verified"
     b.faults[:] = []
     assert b.do("qa")["verdict"] == "LOOK"
-    assert b.do("findings", findings=[{"problem": "name is wrong", "severity": "high", "timecode": "00:00:01.000"}], checklist=LOOKED)["verdict"] == "REVISE"
+    assert (
+        b.do("findings", findings=[{"problem": "name is wrong", "severity": "high", "timecode": "00:00:01.000"}], checklist=LOOKED)["verdict"]
+        == "REVISE"
+    )
     assert b.do("revise", changes=[{"op": "set", "path": "clips/#c0/reason", "value": "right"}])["plan_version"] == 3
     b.do("apply")
     b.do("qa")
@@ -281,9 +338,17 @@ def test_a_checked_point_that_is_wrong_is_a_finding(job: Any) -> None:
     b.do("qa")
     out = b.do("findings", checklist=[{"check": "Titles do not cover faces", "ok": False}])
     assert out["problems"][0]["what"] == "Titles do not cover faces" and out["problems"][0]["severity"] == "medium"
-    one = b.do("findings", checklist=[{"check": "Not too dark", "ok": False}], findings=[{"problem": "dark at the start", "severity": "low", "check": "Not too dark"}])
+    one = b.do(
+        "findings",
+        checklist=[{"check": "Not too dark", "ok": False}],
+        findings=[{"problem": "dark at the start", "severity": "low", "check": "Not too dark"}],
+    )
     assert len(one["problems"]) == 1  # the same problem counts once
-    for bad in ({"checklist": []}, {"checklist": LOOKED, "findings": [{"problem": "x"}]}, {"checklist": LOOKED, "findings": [{"problem": "x", "severity": "high", "timecode": "soon"}]}):
+    for bad in (
+        {"checklist": []},
+        {"checklist": LOOKED, "findings": [{"problem": "x"}]},
+        {"checklist": LOOKED, "findings": [{"problem": "x", "severity": "high", "timecode": "soon"}]},
+    ):
         assert b.code("edit_job", action="findings", job=b.job, **bad) == "BAD_ARGUMENTS", bad
 
 
@@ -327,7 +392,12 @@ def test_another_shape_gets_its_own_timeline(job: Any) -> None:
     plan = films.plan()
     assert loop.for_deliverable(plan, {"name": "m", "width": 640, "height": 360, "fps": 25}) is None
     tall = loop.for_deliverable(plan, {"name": "reel", "width": 1080, "height": 1920, "fps": 25})
-    assert tall and tall["target"]["width"] == 1080 and tall["clips"][0]["transform"]["Scaling"] == {"$const": "SCALE_FILL"} and "transform" not in plan["clips"][0]
+    assert (
+        tall
+        and tall["target"]["width"] == 1080
+        and tall["clips"][0]["transform"]["Scaling"] == {"$const": "SCALE_FILL"}
+        and "transform" not in plan["clips"][0]
+    )
     with pytest.raises(ResolveError, match="frame rate"):
         loop.for_deliverable(plan, {"name": "x", "width": 1080, "height": 1920, "fps": 30})
 
@@ -349,7 +419,7 @@ def test_analysis_is_kept_and_belongs_to_the_file(box: Any, tmp_path: Path) -> N
     f = films.clean(tmp_path / "clean.mov")
     made = b.call("brief", action="create", name="n", brief=films.brief(sources=[str(f)]))
     b.call("brief", action="approve", job=made["job"])
-    out = b.call("edit_job", action="analyze", job=made["job"], wait_seconds=60)
+    out = b.call("edit_job", action="analyze", job=made["job"], wait_seconds=45)
     assert out["finished"] and out["summary"][0]["scenes"] == 2 and out["not_possible"], out
     files = sorted(p.name for p in (Path(made["folder"]) / "analysis").glob("*_levels.json"))
     assert len(files) == 1
@@ -357,7 +427,7 @@ def test_analysis_is_kept_and_belongs_to_the_file(box: Any, tmp_path: Path) -> N
     assert [s["from"] for s in pic["shots"]] == [0.0, 2.0, 4.0]
     assert b.call("edit_job", action="shots", job=made["job"], shot_notes=[{"source": "s1", "second": 1.0, "what": "bars"}])["kept"] == 1
     films.clean(f, audio=f"{films.SPEECH},atrim=duration=6,volume=2dB[s]")  # the file changes: it is measured again
-    b.call("edit_job", action="analyze", job=made["job"], wait_seconds=60)
+    b.call("edit_job", action="analyze", job=made["job"], wait_seconds=45)
     assert len(list((Path(made["folder"]) / "analysis").glob("*_levels.json"))) == 2
 
 

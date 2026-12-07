@@ -19,6 +19,10 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("confirm_selftest", {"code": "", "size": "s"}),
     ("client_diag", {}),
     ("slow_echo", {"seconds": 1}),
+    ("diag_payload", {"kind": "text", "size": 2000}),
+    ("diag_payload", {"kind": "images", "size": 2}),
+    ("diag_payload", {"kind": "resource_link"}),
+    ("diag_payload", {"kind": "embedded_resource"}),
     ("guide", {}),
     ("guide", {"topic": "color"}),
     ("guide", {"topic": "quirks"}),
@@ -31,7 +35,10 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("export_execution_report", {"format": "json"}),
     ("activate_toolset", {"toolset": "vision"}),
     ("activate_toolset", {"profile": "motion"}),
-    *[("place_title", {"kind": k, "name": "Text+" if k == "fusion_title" else "Solid Color", "track": "new", "start": "10", "duration_frames": 20}) for k in ("fusion_title", "title", "fusion_composition", "generator", "fusion_generator")],
+    *[
+        ("place_title", {"kind": k, "name": "Text+" if k == "fusion_title" else "Solid Color", "track": "new", "start": "10", "duration_frames": 20})
+        for k in ("fusion_title", "title", "fusion_composition", "generator", "fusion_generator")
+    ],
     ("async_jobs", {"job": "transcribe"}),
     ("get_page", {}),
     ("open_page", {"page": "color"}),
@@ -587,6 +594,7 @@ IN_OTHER_FILES = {
     "look_library",
     "planar_track",
     "master_audio",
+    "check_guards",
 }
 
 
@@ -627,7 +635,22 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
 
 
 def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
-    others = "".join((Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("test_editplan.py", "test_media.py", "test_planparts.py", "test_external.py", "test_loop.py", "test_sessions.py", "test_motion.py", "test_eyes.py", "test_manual.py", "test_assets.py"))
+    others = "".join(
+        (Path(__file__).parent / f).read_text(encoding="utf-8")
+        for f in (
+            "test_editplan.py",
+            "test_media.py",
+            "test_planparts.py",
+            "test_external.py",
+            "test_loop.py",
+            "test_sessions.py",
+            "test_motion.py",
+            "test_eyes.py",
+            "test_manual.py",
+            "test_assets.py",
+            "test_guards.py",
+        )
+    )
     tried: dict[str, set[str]] = {}
     for name, args in CASES:
         tried.setdefault(name, set()).update(str(args[k]) for k in ("action", "op", "kind", "what", "job") if k in args)
@@ -912,7 +935,7 @@ def test_fusion_text_files() -> None:
     from resolve_studio_mcp.errors import ResolveError
 
     comp = '{ Version = "x }", Prefs = { Tools = { Not = Me { } } }, Tools = ordered() { MediaIn1 = MediaIn { A = "a } b", }, MediaOut1 = MediaOut { } }, Views = { } }'
-    macro = "{ Tools = ordered() { RS = Blur { Inputs = { S = Input { Value = 1, }, }, }, }, ActiveTool = \"RS\" }"
+    macro = '{ Tools = ordered() { RS = Blur { Inputs = { S = Input { Value = 1, }, }, }, }, ActiveTool = "RS" }'
     assert settingfile.names(comp) == ["MediaIn1", "MediaOut1"] and settingfile.names(macro) == ["RS"]
     whole, new = settingfile.merge(comp, macro)
     assert new == ["RS"] and settingfile.names(whole) == ["MediaIn1", "MediaOut1", "RS"] and whole.endswith("Views = { } }")
@@ -963,7 +986,21 @@ def test_fusion_call(box: Any) -> None:
     assert done["verify"] == "verified" and b.call("fusion_call", method="GetExpression", **on)["result"] == done["expression"], done
     assert b.call("fusion_call", method="SetExpression", args=[""], **on)["expression"] is None
     assert b.call("fusion_call", method="AddModifier", tool_name="Move", args=["Size", "Shake"], item=b.item())["added"] == ["Shake1"]
-    for bad in (":os.execute('calc')", "os.execute(1)", "app(1)", "comp.Execute(1)", "bmd.x(1)", "'a'", "a;b", "a[1]", "require(x)", "{1}", "x" * 500, "self.x", "Transform1.SaveSettings(1)"):
+    for bad in (
+        ":os.execute('calc')",
+        "os.execute(1)",
+        "app(1)",
+        "comp.Execute(1)",
+        "bmd.x(1)",
+        "'a'",
+        "a;b",
+        "a[1]",
+        "require(x)",
+        "{1}",
+        "x" * 500,
+        "self.x",
+        "Transform1.SaveSettings(1)",
+    ):
         assert b.code("fusion_call", method="SetExpression", args=[bad], **on) == "BAD_ARGUMENTS", bad
     for m in ("Execute", "RunScript", "SaveAs", "Export", "Delete", "DoAction", "SetPrefs", "__class__"):
         assert b.code("fusion_call", method=m, item=b.item()) == "FEATURE_DISABLED", m

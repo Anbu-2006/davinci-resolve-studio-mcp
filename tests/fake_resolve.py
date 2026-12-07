@@ -156,7 +156,11 @@ def frame_picture(opts: dict[str, Any], img: Image.Image | None = None) -> dict[
 def picture_of(tl: Timeline, frame: int, opts: dict[str, Any]) -> Image.Image:
     """A very simple picture of a timeline: a color per clip of the lowest track, then the titles above it."""
     edge = min(int(opts.get("maxDimension") or 320), 960)
-    w, h = (edge, edge * 9 // 16) if int(tl.settings.get("timelineResolutionWidth", 1920)) >= int(tl.settings.get("timelineResolutionHeight", 1080)) else (edge * 9 // 16, edge)
+    w, h = (
+        (edge, edge * 9 // 16)
+        if int(tl.settings.get("timelineResolutionWidth", 1920)) >= int(tl.settings.get("timelineResolutionHeight", 1080))
+        else (edge * 9 // 16, edge)
+    )
     img = Image.new("RGB", (w, h), (0, 0, 0))
     if isinstance(frame, list):  # thumbnails: the first one is enough
         frame = int(frame[0]) if frame else 0
@@ -676,7 +680,9 @@ class Timeline(Marked):
 
     def DuplicateTimeline(self, name: str) -> Timeline:
         t = Timeline(self.app_, name)
-        t.tracks["video"] = [[Item(self.app_, i.name, i.start, i.frames, i.clip, ("video", n)) for i in lane] for n, lane in enumerate(self.tracks["video"], 1)]
+        t.tracks["video"] = [
+            [Item(self.app_, i.name, i.start, i.frames, i.clip, ("video", n)) for i in lane] for n, lane in enumerate(self.tracks["video"], 1)
+        ]
         self.app_.project.timelines.append(t)
         self.app_.project.current = t
         return t
@@ -1205,7 +1211,10 @@ class App(Fake):
         self.log: list[tuple[str, tuple[Any, ...]]] = []
         self.broken: dict[str, Any] = {}
         self.missing: set[str] = set()
-        self.key_presets = {"H.264 Master": "", "Mine": NEWLINE.join(("editBladeRazor := Ctrl+B", "markFlagClearAll :=", "other := Ctrl+Alt+Shift+F12", "resolveQuit :=", ""))}
+        self.key_presets = {
+            "H.264 Master": "",
+            "Mine": NEWLINE.join(("editBladeRazor := Ctrl+B", "markFlagClearAll :=", "other := Ctrl+Alt+Shift+F12", "resolveQuit :=", "")),
+        }
         self.keys_now = "Mine"
         self.gallery_visible, self.render_steps, self.page, self.product = True, 3, "edit", product
         super().__init__(self, "Resolve")
@@ -1289,5 +1298,9 @@ class App(Fake):
         acts = {n: type("Action", (), {"ID": x, "Name": x})() for n, x in enumerate(names, 1)}
         manager = type("Manager", (), {"GetActions": lambda s: acts})()
         comp = lambda s: self.project.current.GetCurrentVideoItem().comps["Composition 1"]  # noqa: E731
-        fonts = type("FontManager", (), {"GetFontList": lambda s: {"Open Sans": {"Regular": "C:/Windows/Fonts/OpenSans.ttf"}}, "ScanDir": lambda s: True})()
-        return type("FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager, "FontManager": fonts, "FindReg": lambda s, x: x == "PerturbNumber"})()
+        fonts = type(
+            "FontManager", (), {"GetFontList": lambda s: {"Open Sans": {"Regular": "C:/Windows/Fonts/OpenSans.ttf"}}, "ScanDir": lambda s: True}
+        )()
+        return type(
+            "FusionApp", (), {"GetCurrentComp": comp, "ActionManager": manager, "FontManager": fonts, "FindReg": lambda s, x: x == "PerturbNumber"}
+        )()

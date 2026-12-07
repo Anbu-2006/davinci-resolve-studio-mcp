@@ -33,7 +33,12 @@ def quick(text: str, lines: int = 30) -> str:
 @tool("core")
 async def learn(
     a: AsyncCtx,
-    topic: Annotated[str, Field(description="'' = list of topics; e.g. motion-graphics, easing, fusion-basics, node-cookbook, recipe-a-pop-reveal, motion-rubric, shortform-vertical")] = "",
+    topic: Annotated[
+        str,
+        Field(
+            description="'' = list of topics; e.g. motion-graphics, easing, fusion-basics, node-cookbook, recipe-a-pop-reveal, motion-rubric, shortform-vertical"
+        ),
+    ] = "",
     level: Annotated[str, Field(description="quick = the start of the page; full = all of it")] = "quick",
 ) -> dict[str, Any]:
     """The training manual: how to do motion graphics, easing, Fusion graphs, recipes A to P, the review rubric and how to edit each kind of video, as
@@ -51,7 +56,12 @@ async def learn(
         import difflib
 
         near = difflib.get_close_matches(key, [k for k in pages if "/" not in k], 3, 0.5)
-        need(False, "NOT_FOUND", f"There is no topic '{topic}'.", f"Did you mean {', '.join(near)}?" if near else "Call learn without a topic for the list.")
+        need(
+            False,
+            "NOT_FOUND",
+            f"There is no topic '{topic}'.",
+            f"Did you mean {', '.join(near)}?" if near else "Call learn without a topic for the list.",
+        )
     full = level == "full"
     return {"topic": key, "level": "full" if full else "quick", "markdown": found if full else quick(str(found)), "lines": str(found).count("\n") + 1}
 
@@ -61,7 +71,10 @@ def run_recipe(
     c: Ctx,
     recipe: Annotated[str, Field(description="Letter or id, e.g. 'a' or 'a-pop-reveal'; learn topic='' lists them")],
     comp: Annotated[str, Field(description="Composition (fc:...) or clip (ti:...) handle")],
-    params: Annotated[dict[str, Any], Field(description="Changes to the recipe's defaults: start, duration, ease_name, amount, direction, delay, text, role, color, points")] = {},  # noqa: B006
+    params: Annotated[
+        dict[str, Any],
+        Field(description="Changes to the recipe's defaults: start, duration, ease_name, amount, direction, delay, text, role, color, points"),
+    ] = {},  # noqa: B006
     only_spec: Annotated[bool, Field(description="Only give the description, change nothing")] = False,
 ) -> dict[str, Any]:
     """Run a recipe of the manual (A to P: pop, fly-in, kinetic text, write-on, logo reveal, 3D logo, particles, trackers, route, captions, whip,

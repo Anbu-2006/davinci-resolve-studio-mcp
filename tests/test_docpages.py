@@ -62,7 +62,13 @@ def small_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Capability
     rows = [
         entry("effect:video/ofx/Resolve FX/Gaussian Blur", "Gaussian Blur"),
         entry("effect:video/x/Zorbifier", "Zorbifier"),
-        entry("fusion_input:Blur.XBlurSize", "XBlurSize", "fusion_input", page=["fusion"], params=[{"id": "XBlurSize", "type": "Number", "default": "1"}]),
+        entry(
+            "fusion_input:Blur.XBlurSize",
+            "XBlurSize",
+            "fusion_input",
+            page=["fusion"],
+            params=[{"id": "XBlurSize", "type": "Number", "default": "1"}],
+        ),
         entry("feature:m/1", "Sky Replacer", "feature", routes=[], no_route_reason="No script for it.", workaround="By hand.", page=["color"]),
     ]
     db.executemany("insert into entries values (?, ?, '', ?)", [(r["id"], r["kind"], json.dumps(r)) for r in rows])
@@ -98,7 +104,16 @@ def test_examples_make_sense_to_the_tool(name: str, box: Any) -> None:
     for e in NOTES[name]["examples"]:
         b = box(projects=["*"])
         text = json.dumps(e)
-        for mark, real in {"ti:1": b.item(), "ti:2": b.item(), "ti:3": b.item(), "mpi:1": "A.mov", "mpi:2": "B.mov", "mpi:3": "sound.wav", "tl:1": b.tl(), "fc:1": f"fc:{b.title()[3:]}:Composition 1"}.items():
+        for mark, real in {
+            "ti:1": b.item(),
+            "ti:2": b.item(),
+            "ti:3": b.item(),
+            "mpi:1": "A.mov",
+            "mpi:2": "B.mov",
+            "mpi:3": "sound.wav",
+            "tl:1": b.tl(),
+            "fc:1": f"fc:{b.title()[3:]}:Composition 1",
+        }.items():
             text = text.replace(f'"{mark}"', f'"{real}"')
         result = b.call(name, **json.loads(text))
         assert result.get("ok") or result["error"]["code"] not in ("BAD_ARGUMENTS", "INTERNAL"), (e, result["error"])
@@ -242,7 +257,18 @@ def test_instructions() -> None:
 
 
 def test_generic_executors_are_there(specs: dict[str, registry.ToolSpec]) -> None:
-    assert {"call", "batch", "fusion_call", "fusion_action", "clip_effects", "file_apply", "keyboard_command", "menu", "ui_screen", "external_render"} <= set(specs)
+    assert {
+        "call",
+        "batch",
+        "fusion_call",
+        "fusion_action",
+        "clip_effects",
+        "file_apply",
+        "keyboard_command",
+        "menu",
+        "ui_screen",
+        "external_render",
+    } <= set(specs)
 
 
 def test_live_status_is_from_the_report() -> None:

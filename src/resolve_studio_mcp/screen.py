@@ -58,7 +58,9 @@ NUMPAD = {"+": 0x6B, "-": 0x6D, "*": 0x6A, "/": 0x6F, ".": 0x6E, "ENTER": 0x0D}
 # Never chosen, whatever the caller says. Compared without case, dots and spaces at the end.
 NEVER = re.compile(r"^(quit|exit)\b|^delete (project|database|library)|^(reset|revert) .*(preferences|layout)|^uninstall", re.I)
 # Buttons and places that are never clicked by position.
-DANGER = re.compile(r"\b(quit|exit|delete|overwrite|replace|discard|don't save|do not save|erase|reset|remove all|format|uninstall|deactivate)\b", re.I)
+DANGER = re.compile(
+    r"\b(quit|exit|delete|overwrite|replace|discard|don't save|do not save|erase|reset|remove all|format|uninstall|deactivate)\b", re.I
+)
 KEY_LINE = re.compile(r"^(?P<id>[A-Za-z][\w.]*)\s*:=\s*(?P<keys>.*?)\s*$")
 
 
@@ -78,7 +80,12 @@ def parse(combo: str) -> tuple[list[int], int]:
         code = NUMPAD.get(key) or VK.get(f"NUMPAD{key}")
     else:
         code = VK.get(key)
-    need(code is not None and all(m in MODS for m in mods), "BAD_ARGUMENTS", f"'{combo}' is not a shortcut I can press.", "Use a form such as Ctrl+Shift+B.")
+    need(
+        code is not None and all(m in MODS for m in mods),
+        "BAD_ARGUMENTS",
+        f"'{combo}' is not a shortcut I can press.",
+        "Use a form such as Ctrl+Shift+B.",
+    )
     return [MODS[m] for m in mods], int(code or 0)
 
 
@@ -173,7 +180,15 @@ class Window:
             self.user.GetWindowRect(x, ctypes.byref(q))
             w, h = min(r.right, q.right) - max(r.left, q.left), min(r.bottom, q.bottom) - max(r.top, q.top)
             see_through = self.user.GetWindowLongW(x, -20) & 0x20  # WS_EX_TRANSPARENT: clicks and eyes go through
-            if self.user.IsWindowVisible(x) and not cloaked.value and not see_through and self._pid(x) != self.pid and w > 0 and h > 0 and w * h > area * 0.01:
+            if (
+                self.user.IsWindowVisible(x)
+                and not cloaked.value
+                and not see_through
+                and self._pid(x) != self.pid
+                and w > 0
+                and h > 0
+                and w * h > area * 0.01
+            ):
                 title = ctypes.create_unicode_buffer(120)
                 self.user.GetWindowTextW(x, title, 120)
                 found.append(title.value or "a window without a name")
@@ -248,7 +263,12 @@ class Window:
         bars = [b for b in self._wrap(self.handle).descendants(control_type="MenuBar") if b.element_info.class_name == "UiMainMenuBar"]
         need(bars, "NOT_FOUND", "The menu bar of Resolve was not found.")
         out = {i.window_text(): i for i in bars[0].children() if i.window_text()}
-        need({"File", "Edit", "View"} <= set(out), "NOT_SUPPORTED_IN_THIS_VERSION", "The menus are not in English.", "Set Resolve's language to English.")
+        need(
+            {"File", "Edit", "View"} <= set(out),
+            "NOT_SUPPORTED_IN_THIS_VERSION",
+            "The menus are not in English.",
+            "Set Resolve's language to English.",
+        )
         return out
 
     def new_popup(self, before: set[int], seconds: float) -> int | None:
@@ -351,7 +371,9 @@ class Window:
         return path
 
     def point(self, x: float, y: float) -> tuple[int, int]:
-        need(0.0 < x < 1.0 and 0.0 < y < 1.0, "BAD_ARGUMENTS", "x and y are parts of the window, from 0 to 1.", "Take them from ui_look or ui_locate.")
+        need(
+            0.0 < x < 1.0 and 0.0 < y < 1.0, "BAD_ARGUMENTS", "x and y are parts of the window, from 0 to 1.", "Take them from ui_look or ui_locate."
+        )
         left, top, w, h = self.rect()
         return int(left + x * w), int(top + y * h)
 
@@ -408,7 +430,13 @@ class Window:
         """Type plain text, letter by letter, in any language."""
 
         class KeyInput(ctypes.Structure):
-            _fields_ = [("vk", ctypes.c_ushort), ("scan", ctypes.c_ushort), ("flags", ctypes.c_ulong), ("time", ctypes.c_ulong), ("extra", ctypes.c_void_p)]
+            _fields_ = [
+                ("vk", ctypes.c_ushort),
+                ("scan", ctypes.c_ushort),
+                ("flags", ctypes.c_ulong),
+                ("time", ctypes.c_ulong),
+                ("extra", ctypes.c_void_p),
+            ]
 
         class Union(ctypes.Union):
             _fields_ = [("ki", KeyInput), ("pad", ctypes.c_byte * 32)]

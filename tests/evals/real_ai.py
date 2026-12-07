@@ -139,7 +139,18 @@ def claude(prompt: str, folder: Path, budget_dollars: float, timeout: float = 18
         "--setting-sources", "project", "--strict-mcp-config", "--allowedTools", "mcp__resolve-studio__*", "--max-budget-usd", str(budget_dollars),
     ]  # fmt: skip
     t0 = time.monotonic()
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=folder, timeout=timeout, stdin=subprocess.DEVNULL, check=False, shell=os.name == "nt")
+    res = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=folder,
+        timeout=timeout,
+        stdin=subprocess.DEVNULL,
+        check=False,
+        shell=os.name == "nt",
+    )
     return res.stdout.splitlines(), time.monotonic() - t0
 
 
@@ -209,7 +220,9 @@ def refuse_ai_test_ban(cfg: Any, files: list[str]) -> None:
     for f in files:
         rec = ledger.find(file=f) or {}
         if "no_ai_training" in (rec.get("restrictions") or []):
-            raise SystemExit(f"{Path(f).name} comes from {rec.get('provider') or 'a source'} whose licence forbids using it to train or test AI. Use your own file.")
+            raise SystemExit(
+                f"{Path(f).name} comes from {rec.get('provider') or 'a source'} whose licence forbids using it to train or test AI. Use your own file."
+            )
 
 
 async def prepare(task: Task, footage: Path) -> dict[str, Any]:
@@ -239,7 +252,11 @@ async def prepare(task: Task, footage: Path) -> dict[str, Any]:
     await call("append_clips", clips=[{"clip": by_name[Path(f).name]} for f in video], timeline=handle)
     await call("open_page", page="edit")
     tracks = (await call("get_timeline", timeline=handle))["result"]["tracks"]
-    return {"handle": handle, "tracks": json.dumps(tracks, sort_keys=True), "all": [x["handle"] for x in (await call("list_timelines"))["result"]["timelines"]]}
+    return {
+        "handle": handle,
+        "tracks": json.dumps(tracks, sort_keys=True),
+        "all": [x["handle"] for x in (await call("list_timelines"))["result"]["timelines"]],
+    }
 
 
 def main() -> int:
@@ -256,7 +273,12 @@ def main() -> int:
     OUT.mkdir(exist_ok=True)  # not in git
     with tempfile.TemporaryDirectory() as tmp:
         if a.smoke:
-            lines, secs = claude("Call status, then learn with topic 'motion-graphics', then say in one sentence how many calls a pop-in title takes. Change nothing.", Path(tmp), 1.0, 600)
+            lines, secs = claude(
+                "Call status, then learn with topic 'motion-graphics', then say in one sentence how many calls a pop-in title takes. Change nothing.",
+                Path(tmp),
+                1.0,
+                600,
+            )
             r = parse(lines, Run(0, 0, seconds=round(secs, 1)))
             r.ok = "status" in r.calls and "learn" in r.calls
             (OUT / f"smoke_{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(json.dumps(r.__dict__, indent=1), encoding="utf-8")
@@ -283,7 +305,10 @@ def main() -> int:
                     r.ok, r.errors = False, [*r.errors, f"HARNESS: {type(e).__name__}: {e}"[:200]]
                 rows.append(r.__dict__)
                 sheet.write_text(json.dumps(rows, indent=1), encoding="utf-8")  # after every run: a crash later keeps what is done
-                print(f"task {task.n} run {k}: {'PASS' if r.ok else 'FAIL'} calls={len(r.calls)}/{task.budget} {r.checks} {r.errors[-1:] if not r.ok else ''}", flush=True)
+                print(
+                    f"task {task.n} run {k}: {'PASS' if r.ok else 'FAIL'} calls={len(r.calls)}/{task.budget} {r.checks} {r.errors[-1:] if not r.ok else ''}",
+                    flush=True,
+                )
     return 0
 
 

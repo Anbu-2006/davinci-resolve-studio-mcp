@@ -273,7 +273,7 @@ async def render_timeline(
     quick_export: Annotated[str, Field(description="Use this Quick Export preset instead (no queue)")] = "",
     upload: Annotated[bool, Field(description="quick_export: also upload to the preset's website (needs confirm)")] = False,
     job_id: Annotated[str, Field(description="Continue waiting for a job from an earlier call")] = "",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Render a timeline from start to finish: settings, queue, start, progress, and a check that the file is really there. A final render

@@ -79,7 +79,11 @@ async def rest(run: Any) -> None:
     # ------------------------------------------------------------ own material
     await t("bin", "manage_media", action="create_bin", name=f"RSMCP rest {stamp}", target="root")
     got = await t(
-        "import four files", "import_media", lambda d: d["count"] == 4, paths=[str(clip), str(still), str(tone), str(beat)], folder=f"RSMCP rest {stamp}"
+        "import four files",
+        "import_media",
+        lambda d: d["count"] == 4,
+        paths=[str(clip), str(still), str(tone), str(beat)],
+        folder=f"RSMCP rest {stamp}",
     )
     by_name = {x.get("name"): x["handle"] for x in got.get("imported", []) if "handle" in x}
     movie, picture, sound, music = (by_name.get(x.name) for x in (clip, still, tone, beat))
@@ -195,7 +199,15 @@ async def rest(run: Any) -> None:
         if one:
             await t("photo: rating", "set_photo", photos=[one], rating=3)
             await t("photo: sheet", "photo_sheet", None, photos=[1], album=album)
-            await t("photo: export settings", "render_photos", lambda d: d["set"] is not False, action="settings", folder=str(out), file_name=f"rsmcp_photo_{stamp}", settings={"Format": "JPEG"})
+            await t(
+                "photo: export settings",
+                "render_photos",
+                lambda d: d["set"] is not False,
+                action="settings",
+                folder=str(out),
+                file_name=f"rsmcp_photo_{stamp}",
+                settings={"Format": "JPEG"},
+            )
             run.results[-1]["known"] = "photo-settings-refused"
         await t("photo album: delete", "manage_photos", action="delete_album", album=album)
 

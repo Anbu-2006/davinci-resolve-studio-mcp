@@ -19,7 +19,12 @@ async def network(run: Any) -> None:
 
     await t("start Resolve: says that it runs already", "start_resolve", lambda d: d["launched"] is False)
     refused("download: refused without the rights", "fetch_media", await run.call("fetch_media", url=CLIP), "LICENSE_BLOCKED")
-    refused("download: refused from this computer's own network", "fetch_media", await run.call("fetch_media", url="http://127.0.0.1/x.mp4", rights_confirmed=True), "BAD_ARGUMENTS")
+    refused(
+        "download: refused from this computer's own network",
+        "fetch_media",
+        await run.call("fetch_media", url="http://127.0.0.1/x.mp4", rights_confirmed=True),
+        "BAD_ARGUMENTS",
+    )
     d = await run.call("fetch_media", url=CLIP, rights_confirmed=True, license="cc-by", attribution=CREDIT, wait_seconds=45)
     for _ in range(10):
         if not (d.get("job_id") and d.get("finished") is False):

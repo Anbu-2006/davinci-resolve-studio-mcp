@@ -38,7 +38,15 @@ def comp_print(comp: Any) -> Any:
     return sorted(out, key=str)
 
 
-INPUTS = {"Merge": ("Background", "Foreground", "EffectMask"), "TextPlus": ("EffectMask",), "Background": ("EffectMask",), "MediaIn": (), "BezierSpline": (), "XYPath": (), "PolyPath": ()}
+INPUTS = {
+    "Merge": ("Background", "Foreground", "EffectMask"),
+    "TextPlus": ("EffectMask",),
+    "Background": ("EffectMask",),
+    "MediaIn": (),
+    "BezierSpline": (),
+    "XYPath": (),
+    "PolyPath": (),
+}
 
 
 @dataclass
@@ -61,6 +69,18 @@ class Session:
     def journal(self) -> Path:
         return self.folder / f"{self.id}.jsonl"
 
+    @property
+    def state_file(self) -> Path:
+        return self.folder / f"{self.id}.state.json"
+
+    def save(self) -> None:
+        """The whole session state on disk (2.3): a server restart or a new chat continues it with the same id."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        keep = {k: v for k, v in self.__dict__.items() if k != "folder"}
+        tmp = self.state_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(keep, default=str, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.state_file)
+
     def write(self, **row: Any) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
         with self.journal.open("a", encoding="utf-8") as f:
@@ -70,6 +90,7 @@ class Session:
         if not self.closed:
             self.closed = why
             self.write(event="end", why=why, ops=self.ops)
+            self.save()
 
     def usable(self) -> None:
         need(not self.closed, "SESSION_ENDED", f"This work session has ended: {self.closed}.")
@@ -87,7 +108,11 @@ class Session:
             self.broken("another project is open")
         key = uid(c.pinned) or ""
         if key not in self.timelines:
-            raise ResolveError("WRONG_TIMELINE", f"The work session does not cover the timeline '{c.pinned.GetName()}'.", "Use one of its timelines, or make this change with a dry run.")
+            raise ResolveError(
+                "WRONG_TIMELINE",
+                f"The work session does not cover the timeline '{c.pinned.GetName()}'.",
+                "Use one of its timelines, or make this change with a dry run.",
+            )
         now = json.dumps(fingerprint(c.pinned), default=str)
         if key in self.prints and self.prints[key] != now:
             self.broken(f"the timeline '{self.timelines[key]}' was changed from outside")
@@ -110,7 +135,16 @@ class Session:
             except Exception:  # noqa: BLE001 - its clip was taken back
                 self.comps.pop(handle, None)
         undo = result.get("undo") if isinstance(result, dict) else None
-        self.write(event="op", n=self.ops, tool=tool, args={k: str(v)[:400] for k, v in args.items()}, timeline=self.timelines[key], undo=undo, snapshot=snapshot)
+        self.write(
+            event="op",
+            n=self.ops,
+            tool=tool,
+            args={k: str(v)[:400] for k, v in args.items()},
+            timeline=self.timelines[key],
+            undo=undo,
+            snapshot=snapshot,
+        )
+        self.save()
 
     def report(self, c: Any) -> dict[str, Any]:
         from .handles import timelines
@@ -137,13 +171,31 @@ class Sessions:
             s.prints[k], s.start[k] = json.dumps(fingerprint(t), default=str), structure(t)
         self._all[s.id] = s
         s.write(event="begin", timelines=s.timelines, max_ops=s.max_ops, minutes=ttl_min)
+        s.save()
         return s
 
     def get(self, session_id: str) -> Session:
-        found = self._all.get(session_id)
+        found = self._all.get(session_id) or self.load(session_id)
         if found is None:
             raise ResolveError("SESSION_ENDED", f"There is no work session '{session_id}'.", "Start one with begin_work_session.")
         return found
+
+    def load(self, session_id: str) -> Session | None:
+        """A session of an earlier server run (or another chat), from its state file."""
+        if not re.fullmatch(r"ws-[0-9a-f]{12}", session_id):
+            return None
+        f = self.folder / f"{session_id}.state.json"
+        if not f.is_file():
+            return None
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+            data["allow"] = tuple(data.get("allow") or ("additive", "reversible"))
+            s = Session(folder=self.folder, **data)
+        except (OSError, ValueError, TypeError):
+            return None
+        s.write(event="resumed", ops=s.ops)
+        self._all[s.id] = s
+        return s
 
     def active(self) -> list[Session]:
         return [s for s in self._all.values() if not s.closed and time.time() < s.ends]

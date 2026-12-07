@@ -1,5 +1,53 @@
 # Changelog
-## 0.4.1 (in progress)
+## 0.5.0 (in progress)
+- Tool surface changed (1 tools: planar_track): planar_track waits at most 45 s (default 20) and says when tracking still runs; status gains metrics, protocol and second_instance
+- Tool surface changed (15 tools: analyze, analyze_media, analyze_timeline, audio_premix, edit_job, enhance_clips, external_render, master_audio, reframe_timeline, render_in_place, render_overlay, render_timeline, retime_media, review, watch_render): wait_seconds: at most 45, default 20 (R35: jobs wait <= 20 s, sync calls <= 45 s)
+- Tool surface changed (92 tools: add_modifier, analyze, analyze_media, analyze_timeline, animate, append_clips, apply_grade, arrange_items, asset_credits, audio_premix, batch, begin_work_session, brief, bulk_set, call, clip_effects, clip_zoom, clone_media, cloud_projects, color_groups, duplicate_tool, edit_audio, edit_fusion, edit_job, edit_markers ...): every changing tool takes idempotency_key (R35); call, batch, api_describe, export_execution_report, get_grade, set_grade and fusion_templates left the default toolset (<= 40); catch-alls are destructive and open-world; status describes facts only
+- **Three guards (build step 0.2)**, from what the user saw in 0.4.1: a 16:9 timeline for a Reel, uncut clips, looping subtitles.
+  - *Format:* a Reels/Shorts/TikTok timeline must be 1080x1920 (or the asked size); the frame rate must be the footage's unless the
+    brief's deliverable gives `fps_reason`; a clip with a rotation tag must not lie on its side; no black bars unless zoomed enough.
+  - *Captions:* a line fails when over 30% of its words repeat the line before, one word comes 3+ times in a row, it is read faster
+    than 20 characters per second, it needs more than 2 rows (or sits outside the safe zone), or its script is not the language's.
+    `plan_parts action=captions` refuses failing captions (new `language`); `analyze_timeline op=subtitles` grades Resolve's
+    subtitles right after the job (`caption_gate`, `captions_usable: false` and the way out when they fail).
+  - *Uncut:* a timeline more than 20% over the longest allowed length is not "done".
+  - `edit_job action=approve_final` runs the format and uncut guards on the live timeline; the plan check refuses a frame rate
+    that differs from the footage without `fps_reason`. New read-only tool `check_guards` (analysis toolset) runs all of them on
+    any timeline. New error code `GATE_FAILED` with the report (at most 8 problems or bad lines).
+- One-time `ruff format` of the code (100 files); CI checks the format from now on (the dispatch template is excluded: the
+  formatter's quotes broke its placeholders).
+- **Chat limit probes (0.3):** the extension setting `enable_diag_tools` ("Allow the test tools", off) turns on `slow_echo` (now up
+  to 300 s) and the new `diag_payload` (a long text past the server's own size cap, 1-4 pictures in one answer, a resource link, an
+  embedded resource). A turned-off test tool names that setting, not an environment variable (chat Claude cannot set one).
+  docs/PROBE_0.5.0.md holds the probe results.
+- **Test media factory (1.0):** `resolve_studio_mcp.testmedia` (also `python -m resolve_studio_mcp.testmedia <set> <folder>`) makes
+  seeded RSMCP_* media with ffmpeg and a manifest of the ground truth: colour bars with id and timecode; a room walkthrough with
+  KITCHEN/BEDROOM/... signs, pans, known cuts and a spoken line per room; a sideways 29.97 fps HEVC 10-bit HLG clip with a rotation
+  tag (like a phone); English speech with its transcript (Windows voices, local only); a click bed with a known BPM; a generated
+  "song" marked unlicensed_private; a looping and a clean Tamil caption file; the recipe of the known-bad timeline (four faults).
+  Tests check the manifest against ffprobe/ffmpeg measurements. The builder tests only with this (R33). A "long" set (13
+  walkthroughs) feeds the long-form brief.
+- **Evals (1.1-1.4):** 14 briefs on generated media (4 held out), a schema, and `evals/run.py`: a brief runs through the chat
+  simulator (or Claude Code headless) and the harness checks its gates itself (check_guards on the new timeline, loudness of the
+  renders, unchanged sources; later-phase gates are `not_checked`, never passed). `--server-src` runs another version's server
+  (the 0.4.1 baseline). The same briefs as `claude plugin eval` cases (always `--no-publish`).
+- **Production core (Phase 2, part 1):** stays on mcp 1.x (docs/adr/0001-mcp-sdk.md: 2026-07-28 clients already work).
+  Default toolset 39 tools; catch-alls destructive and open-world; `toolcheck` lint + `tools.lock.json` in CI. Every changing tool
+  takes `idempotency_key` (a retry answers again without acting twice; SQLite journal). Waits at most 45 s (default 20). Content
+  from projects and media is cleaned and labelled as data (`content_note`, R25). One picture per result, never next to
+  structuredContent. A second server on the same PC runs read-only and status says so; status shows per-tool metrics.
+  docs/SECURITY_OWASP.md: one row per OWASP MCP item with its control and test.
+- **Chat simulator (1.6):** `evals/chatsim/` - a proxy that shows Claude Code only what a chat sees (no instructions, resources,
+  prompts or alwaysLoad; the chat's client; a cut at 55 s; one picture), a headless runner with only this server and tool search,
+  and the smoke set.
+
+## 0.4.1 (2026-12-06)
+- **Closed early, on purpose.** 0.4.1 ends after Phase 4. The builder no longer edits videos. Moved to chat Claude (the Claude
+  desktop app and cloud chats linked to the PC, which edit the user's videos through this server): the rich42 Reel, its transcript
+  and its plan. What Phase 4 left in RSMCP_out/rich42 stays there, unchanged. Also not done in 0.4.1: the eval re-runs (moved to
+  v0.5.0) and the chat test in the desktop app and a cloud chat.
+- The tools an AI sees at the start (core and edit) are back under their size limit: the Phase 4 option `extended_languages` had
+  made them 18,025 tokens (limit 18,000); shorter wording for it and for `wait_seconds`, nothing else changed.
 - **Phase 0 (clean start, 2026-12-05).** MCP_TEST backed up and cleaned: 78 RSMCP timelines, 36 RSMCP folders and 3 copies of test
   footage deleted (list in RSMCP_out/cleanup_20261205.json); the user's own clips were kept. The old work session had already ended
   with its server process (sessions live in the server's memory).

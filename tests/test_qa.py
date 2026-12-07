@@ -39,7 +39,16 @@ def test_a_clean_film_passes_everything(film: Path) -> None:
 
 
 def test_format(film: Path) -> None:
-    want = {"name": "m", "width": 640, "height": 180, "fps": 30, "video_codec": "hevc", "pix_fmt": "yuv422p", "audio_rate": 44100, "audio_channels": 6}
+    want = {
+        "name": "m",
+        "width": 640,
+        "height": 180,
+        "fps": 30,
+        "video_codec": "hevc",
+        "pix_fmt": "yuv422p",
+        "audio_rate": 44100,
+        "audio_channels": 6,
+    }
     assert failed(check(film, deliverable=want)) >= {f"format {x}" for x in ("width", "fps", "codec", "pix_fmt", "audio rate", "audio channels")}
     assert "format width" not in check(film, deliverable=want, proxy=True)  # a test render is smaller on purpose
 
@@ -61,7 +70,9 @@ def test_loudness_and_peak(film: Path, tmp_path: Path) -> None:
     mute = tmp_path / "mute.mov"
     films.ff("-i", str(film), "-an", "-c:v", "copy", str(mute))
     assert "sound" in failed(check(mute))
-    assert "sound" not in failed(check(mute, brief=films.brief(deliverables=[{"name": "main", "width": 320, "height": 180, "fps": 25, "silent": True}])))
+    assert "sound" not in failed(
+        check(mute, brief=films.brief(deliverables=[{"name": "main", "width": 320, "height": 180, "fps": 25, "silent": True}]))
+    )
 
 
 def test_section_balance(tmp_path: Path) -> None:
@@ -136,7 +147,10 @@ def test_interlace(tmp_path: Path) -> None:
 
 
 def test_audio_pop(tmp_path: Path) -> None:
-    f = films.clean(tmp_path / "pop.mov", audio="sine=frequency=110:sample_rate=48000,atrim=duration=6,volume='if(between(t,2,2.001),12,2)':eval=frame,asetnsamples=48,volume=1[s]")
+    f = films.clean(
+        tmp_path / "pop.mov",
+        audio="sine=frequency=110:sample_rate=48000,atrim=duration=6,volume='if(between(t,2,2.001),12,2)':eval=frame,asetnsamples=48,volume=1[s]",
+    )
     raw = qa.sound(f)
     at = 2 * qa.RATE
     raw[at : at + 8] = type(raw)("h", [30000, -30000] * 4)  # a click exactly at the cut
@@ -147,7 +161,16 @@ def test_audio_pop(tmp_path: Path) -> None:
 
 
 # ------------------------------------------------------------------------------------ words
-TALK = {"segments": [{"words": [{"word": w, "start": n * 0.5 + 0.05, "end": n * 0.5 + 0.45} for n, w in enumerate(["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "today"])]}]}
+TALK = {
+    "segments": [
+        {
+            "words": [
+                {"word": w, "start": n * 0.5 + 0.05, "end": n * 0.5 + 0.45}
+                for n, w in enumerate(["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "today"])
+            ]
+        }
+    ]
+}
 
 
 def talk_plan() -> dict[str, Any]:
@@ -158,7 +181,11 @@ def talk_plan() -> dict[str, Any]:
 
 def words(heard: list[str] | None, shift: float = 0) -> list[dict[str, Any]]:
     wanted = briefs.planned_words(talk_plan(), {"s1": TALK})
-    data = None if heard is None else {"segments": [{"words": [{"word": w, "start": n * 0.5 + 0.05 + shift, "end": n * 0.5 + 0.45 + shift} for n, w in enumerate(heard)]}]}
+    data = (
+        None
+        if heard is None
+        else {"segments": [{"words": [{"word": w, "start": n * 0.5 + 0.05 + shift, "end": n * 0.5 + 0.45 + shift} for n, w in enumerate(heard)]}]}
+    )
     return qa.check_words(data, wanted, talk_plan(), qa.LIMITS, "no packages")
 
 
@@ -223,9 +250,13 @@ def test_stop_rules() -> None:
 
 def test_what_eyes_see_counts() -> None:
     rows = [qa.row("a", True)]
-    found = qa.problems(rows, [{"problem": "wrong name", "severity": "high", "timecode": "00:00:03.000"}, {"problem": "a bit dark", "severity": "low"}])
+    found = qa.problems(
+        rows, [{"problem": "wrong name", "severity": "high", "timecode": "00:00:03.000"}, {"problem": "a bit dark", "severity": "low"}]
+    )
     assert [p["what"] for p in found] == ["wrong name", "a bit dark"]
-    assert qa.decide([{"checks": rows, "problems": found, "eyes": True}], {"revise_passes": 3, "minutes": 60, "renders": 8}, 1, 1)["verdict"] == "REVISE"
+    assert (
+        qa.decide([{"checks": rows, "problems": found, "eyes": True}], {"revise_passes": 3, "minutes": 60, "renders": 8}, 1, 1)["verdict"] == "REVISE"
+    )
 
 
 def test_times() -> None:
@@ -242,7 +273,19 @@ def test_own_program(film: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
     levels = run({"do": "levels", "path": str(film), "has_video": True, "has_audio": True})
     assert levels["scenes"] == [2.0, 4.0] and abs(levels["seconds"] - 6) < 0.1
-    spec = {"do": "checks", "path": str(film), "plan": films.plan(), "brief": films.brief(), "deliverable": None, "proxy": True, "transcripts": {}, "heard": None, "heard_why": "", "boxes": None, "scenes": {}}
+    spec = {
+        "do": "checks",
+        "path": str(film),
+        "plan": films.plan(),
+        "brief": films.brief(),
+        "deliverable": None,
+        "proxy": True,
+        "transcripts": {},
+        "heard": None,
+        "heard_why": "",
+        "boxes": None,
+        "scenes": {},
+    }
     assert all(r["pass"] for r in run(spec)["checks"])
     bad = tmp_path / "bad.mov"
     bad.write_text("x")

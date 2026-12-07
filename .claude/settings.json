@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push *)", "PowerShell(git push *)",
+      "Bash(gh pr create *)", "PowerShell(gh pr create *)",
+      "Bash(gh release *)", "PowerShell(gh release *)",
+      "Bash(twine upload *)", "PowerShell(twine upload *)",
+      "Bash(uv publish *)", "PowerShell(uv publish *)",
+      "Bash(npm publish *)", "PowerShell(npm publish *)",
+      "Bash(mcp-publisher publish *)", "PowerShell(mcp-publisher publish *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-push.ps1"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

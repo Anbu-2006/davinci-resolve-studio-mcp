@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import guards
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..registry import tool
@@ -136,14 +137,21 @@ def plan_parts(
     height: int = 1080,
     target_width: int = 1080,
     target_height: int = 1920,
+    language: Annotated[str, Field(description="captions: language of the speech (ta, en ...) for the caption gate")] = "auto",
 ) -> dict[str, Any]:
     """Turn an analysis into pieces of an edit plan: cuts (clips without the pauses or filler words), captions (titles), beat_cuts (clips on
     the music), reframe (keyframes that keep a face in a vertical picture). Put the pieces into a plan and check it with edit_plan."""
     if action == "captions":
         titles = [{"template": template, "track": track, **x} for x in captions(read_rows(analysis_file), fps, words, chars)]
+        gate = guards.caption_gate(
+            [{"start": t["start"] / fps, "end": (t["start"] + t["duration"]) / fps, "text": t["text"]} for t in titles], language
+        )
+        if not gate["passed"]:
+            guards.refuse("The captions failed the caption gate", captions=gate)
         return {
             "titles": titles,
             "count": len(titles),
+            "caption_gate": {k: gate[k] for k in ("passed", "lines", "not_checked")},
             "note": "Check the spelling, then add them to the plan's titles. Subtitle files must not be placed by scripts: Resolve 21 crashes.",
         }
     p = Path(analysis_file).expanduser()

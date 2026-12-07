@@ -33,6 +33,7 @@ FIXES: dict[str, str] = {
     "RATE_LIMITED": "Wait the number of seconds given here, or use the files you already have.",
     "PROJECT_NOT_ALLOWED": "Add the project name to RESOLVE_STUDIO_MCP_PROJECTS and restart the server, or open an allowed project.",
     "NOT_APPROVED": "Change it as the user wants, and ask again.",
+    "GATE_FAILED": "Fix what the gate report lists, then try again.",
     "READONLY": "Remove RESOLVE_STUDIO_MCP_READONLY=1 and restart the server to allow changes.",
     "FEATURE_DISABLED": "Turn the feature on with its environment variable and restart the server.",
     "PATH_NOT_ALLOWED": "Use the server's output folder, or add the folder to RESOLVE_STUDIO_MCP_ALLOWED_DIRS.",
@@ -45,7 +46,16 @@ FIXES: dict[str, str] = {
 }
 
 
-RETRYABLE = {"RATE_LIMITED", "RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE", "RESOLVE_BUSY", "TIMEOUT", "UI_NOT_FOREGROUND", "PLAN_MISMATCH", "TOKEN_INVALID"}
+RETRYABLE = {
+    "RATE_LIMITED",
+    "RESOLVE_NOT_RUNNING",
+    "SCRIPTING_UNAVAILABLE",
+    "RESOLVE_BUSY",
+    "TIMEOUT",
+    "UI_NOT_FOREGROUND",
+    "PLAN_MISMATCH",
+    "TOKEN_INVALID",
+}
 # the request was stopped by a rule, not by a fault
 BLOCKED = {
     "SESSION_ENDED",

@@ -475,7 +475,7 @@ async def enhance_clips(
     mask_direction: Annotated[
         Literal["forward", "backward", "both"], Field(description="magic_mask: the user must first draw a stroke on the subject")
     ] = "both",
-    wait_seconds: Wait = 45,
+    wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Picture AI on timeline clips (Studio): stabilize, Smart Reframe, or Magic Mask. Smart Reframe needs the new timeline size first
     (reframe_timeline does all of it) and works on one clip at a time here."""

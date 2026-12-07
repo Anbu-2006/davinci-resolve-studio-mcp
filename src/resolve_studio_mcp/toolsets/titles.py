@@ -31,7 +31,12 @@ def moment(c: Ctx, tl: Any, text: str) -> int:
     if re.fullmatch(r"\d+", text.strip()):
         return int(text)
     fps, _ = rate(c, tl)
-    need(re.fullmatch(r"\d\d:\d\d:\d\d[:;]\d\d", text.strip()), "BAD_ARGUMENTS", f"'{text}' is no frame number and no timecode.", "Use 48 or 00:00:02:00.")
+    need(
+        re.fullmatch(r"\d\d:\d\d:\d\d[:;]\d\d", text.strip()),
+        "BAD_ARGUMENTS",
+        f"'{text}' is no frame number and no timecode.",
+        "Use 48 or 00:00:02:00.",
+    )
     at, first = frame_of(text.strip(), fps), frame_of(str(c.api(tl, "Timeline.GetStartTimecode")), fps)
     return at - first if at >= first else at
 
@@ -56,7 +61,12 @@ def insert_with_length(c: Ctx, tl: Any, kind: str, name: str, length: int) -> An
         code = timecode_of(end, fps, drop)
         c.api(tl, "Timeline.SetCurrentTimecode", code)
         now = str(c.api(tl, "Timeline.GetCurrentTimecode"))
-        need(now.replace(";", ":") == code.replace(";", ":"), "CALL_FAILED", f"The playhead did not move to the end of the timeline; it is at {now}.", "Nothing was inserted.")
+        need(
+            now.replace(";", ":") == code.replace(";", ":"),
+            "CALL_FAILED",
+            f"The playhead did not move to the end of the timeline; it is at {now}.",
+            "Nothing was inserted.",
+        )
         args = () if kind == "fusion_composition" else (name,)
         it = c.api(tl, INSERT[kind], *args, allow_false=True)
     finally:
@@ -88,7 +98,11 @@ def text_tool(comp: Any) -> Any:
 def fit(c: Ctx, tl: Any, comp: Any, at: int, empty: Any, box: list[float]) -> dict[str, Any]:
     """Change Size and Center until the letters fill the box (left, bottom, right, top from 0 to 1). Measured in the picture, because this
     Resolve has no measurements of fonts for scripts."""
-    need(len(box) == 4 and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1, "BAD_ARGUMENTS", "fit_box is [left, bottom, right, top], each from 0 to 1.")
+    need(
+        len(box) == 4 and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1,
+        "BAD_ARGUMENTS",
+        "fit_box is [left, bottom, right, top], each from 0 to 1.",
+    )
     t = need(text_tool(comp), "NOT_FOUND", "There is no Text+ to fit.")
     c.changing("fit the text into a box")
     got = None
@@ -121,11 +135,15 @@ def place_title(
     c: Ctx,
     kind: Literal["fusion_title", "title", "fusion_composition", "generator", "fusion_generator"] = "fusion_title",
     name: Annotated[str, Field(description="Name in the Effects Library. Text+ is the title to animate")] = "Text+",
-    track: Annotated[str, Field(description="Video track number such as '2'; 'free' = first free track above the clips; 'new' = a new track on top")] = "free",
+    track: Annotated[
+        str, Field(description="Video track number such as '2'; 'free' = first free track above the clips; 'new' = a new track on top")
+    ] = "free",
     start: Annotated[str, Field(description="Where it begins: frame from the start of the timeline ('48') or timecode ('00:00:02:00')")] = "0",
     duration_frames: Annotated[int, Field(ge=1, le=20000)] = 72,
     text: Annotated[str, Field(description="The words (Fusion titles)")] = "",
-    style: Annotated[dict[str, Any] | None, Field(description="Text+ inputs, e.g. {Size: 0.12, Font: 'Open Sans', Style: 'Bold', Center: [0.5, 0.2], Red1: 1}")] = None,
+    style: Annotated[
+        dict[str, Any] | None, Field(description="Text+ inputs, e.g. {Size: 0.12, Font: 'Open Sans', Style: 'Bold', Center: [0.5, 0.2], Red1: 1}")
+    ] = None,
     fit_box: Annotated[list[float] | None, Field(description="[left, bottom, right, top] from 0 to 1: make the text fill this box")] = None,
     proof: Annotated[bool, Field(description="Compare pictures before and after")] = True,
 ) -> dict[str, Any]:
@@ -141,8 +159,17 @@ def place_title(
     need(not (text or style or fit_box) or kind == "fusion_title", "BAD_ARGUMENTS", "text, style and fit_box only work with kind fusion_title.")
     if track.isdigit():
         check_track(c, tl, "video", int(track))
-        clash = [i.GetName() for i in c.api(tl, "Timeline.GetItemListInTrack", "video", int(track)) or [] if i.GetStart() < first + at + duration_frames and first + at < i.GetEnd()]
-        need(not clash, "BAD_ARGUMENTS", f"On V{track} there is already {clash[0] if clash else ''} at this place.", "Use track='free' or 'new', or another start.")
+        clash = [
+            i.GetName()
+            for i in c.api(tl, "Timeline.GetItemListInTrack", "video", int(track)) or []
+            if i.GetStart() < first + at + duration_frames and first + at < i.GetEnd()
+        ]
+        need(
+            not clash,
+            "BAD_ARGUMENTS",
+            f"On V{track} there is already {clash[0] if clash else ''} at this place.",
+            "Use track='free' or 'new', or another start.",
+        )
     c.changing(f"put {kind} '{name}' on the timeline", track=track, start_frame=at, frames=duration_frames, text=text)
     before, count = others(tl), int(c.api(tl, "Timeline.GetTrackCount", "video") or 0)
     look = sorted({max(0, at - 2), at + duration_frames // 2, at + duration_frames + 2}) if proof else []
@@ -191,6 +218,12 @@ def place_title(
         out["picture"] = {
             "difference_inside": inside,
             "difference_outside": outside,
-            "status": "unverifiable" if inside is None else "verified" if inside > frames.VISIBLE and all(d <= frames.SAME for d in known) else "mismatch" if kind == "fusion_title" else "unverifiable",
+            "status": "unverifiable"
+            if inside is None
+            else "verified"
+            if inside > frames.VISIBLE and all(d <= frames.SAME for d in known)
+            else "mismatch"
+            if kind == "fusion_title"
+            else "unverifiable",
         }
     return out

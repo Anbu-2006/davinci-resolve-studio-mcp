@@ -1,0 +1,55 @@
+id: b11_long_form
+title: 3-5 minute long-form piece
+kind: long_form
+held_out: false
+depth: standard
+platform: youtube
+message: 'Edit a 3 to 4 minute YouTube video from the long test set: chapters with titles, B-roll over the talking parts, music only
+  in the intro and outro, and chapter markers on the timeline.'
+media:
+  set: long
+needs:
+- resolve
+- voices
+target:
+  seconds: 210
+  tolerance: 30
+  width: 1920
+  height: 1080
+  fps: 29.97
+call_budget: 120
+gates:
+- format
+- uncut
+- length
+- loudness
+- no_source_change
+- evidence_pack
+feature_budget:
+  titles: 5
+  broll: 4
+  music: true
+  transitions: 3
+  grade: true
+pacing:
+  cuts_per_10s:
+  - 0.5
+  - 3
+  max_static_hold_s: 8
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length
+notes: The 'long' test media set is added to the factory before the baseline run.

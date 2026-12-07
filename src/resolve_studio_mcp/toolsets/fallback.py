@@ -96,7 +96,11 @@ def undo(c: Ctx, p: dict[str, Any]) -> Any:
     if now is None or versions.diff(goal, now):
         for _ in range(steps):  # not found: give every step back, so that no earlier work of the user is lost
             step(w, p, "Ctrl+Shift+Z")
-        raise ResolveError("CALL_FAILED", f"After {steps} undo steps the timeline was not as in the snapshot; they were done again.", "Use timeline_versions action=rollback.")
+        raise ResolveError(
+            "CALL_FAILED",
+            f"After {steps} undo steps the timeline was not as in the snapshot; they were done again.",
+            "Use timeline_versions action=rollback.",
+        )
     return {"steps": steps, "verify": "verified"}
 
 
@@ -206,10 +210,17 @@ def perform(
     ways, worked, deletes = OPERATIONS[operation]
     p = {"frame": frame, "items": items, "times": times, "tl": c.timeline(timeline)}
     open_ways = [w for w in ways if possible(c, w)]
-    need(open_ways, "FEATURE_DISABLED", f"'{operation}' needs keys or menus, which are turned off.", "Set RESOLVE_STUDIO_MCP_ENABLE_UI=1 and restart the server.")
+    need(
+        open_ways,
+        "FEATURE_DISABLED",
+        f"'{operation}' needs keys or menus, which are turned off.",
+        "Set RESOLVE_STUDIO_MCP_ENABLE_UI=1 and restart the server.",
+    )
     if operation == "undo" and snapshot:
         tl = p["tl"]
-        p["goal"] = need(c.rt.versions.load(uid(tl) or tl.GetName(), snapshot), "NOT_FOUND", f"There is no snapshot '{snapshot}'.", "Use timeline_versions.")[0]
+        p["goal"] = need(
+            c.rt.versions.load(uid(tl) or tl.GetName(), snapshot), "NOT_FOUND", f"There is no snapshot '{snapshot}'.", "Use timeline_versions."
+        )[0]
     if operation == "ripple_delete":
         need(items, "BAD_ARGUMENTS", "ripple_delete needs items.")
     if deletes or any(w.needs == "ui" for w in open_ways):
@@ -228,7 +239,12 @@ def perform(
             if rolled_back(c, p, before):
                 tried[-1]["rolled_back"] = "yes"
             elif versions.diff(before, versions.structure(p["tl"])):
-                raise ResolveError("CALL_FAILED", f"'{way.via}' failed halfway: {exc.message}", f"Go back with timeline_versions (snapshot {c.snapshot}).", tried=tried) from exc
+                raise ResolveError(
+                    "CALL_FAILED",
+                    f"'{way.via}' failed halfway: {exc.message}",
+                    f"Go back with timeline_versions (snapshot {c.snapshot}).",
+                    tried=tried,
+                ) from exc
             if exc.code not in NEXT:
                 raise
             continue
@@ -238,9 +254,20 @@ def perform(
             if changed and rolled_back(c, p, before):
                 tried[-1]["rolled_back"] = "yes"
             elif changed:
-                raise ResolveError("CALL_FAILED", f"'{way.via}' did something else than asked.", f"Go back with timeline_versions (snapshot {c.snapshot}).", tried=tried)
+                raise ResolveError(
+                    "CALL_FAILED",
+                    f"'{way.via}' did something else than asked.",
+                    f"Go back with timeline_versions (snapshot {c.snapshot}).",
+                    tried=tried,
+                )
             continue
         facts = result if isinstance(result, dict) else {}
         verify = "verified" if worked is not None else str(facts.get("verify", "unverifiable"))
-        return {"operation": operation, "via": way.via, "tried_before": tried, "verify": verify, "result": {k: v for k, v in facts.items() if k != "verify"}}
+        return {
+            "operation": operation,
+            "via": way.via,
+            "tried_before": tried,
+            "verify": verify,
+            "result": {k: v for k, v in facts.items() if k != "verify"},
+        }
     raise ResolveError("CALL_FAILED", f"No way to do '{operation}' worked.", "See what was tried, and ask the user to do it by hand.", tried=tried)

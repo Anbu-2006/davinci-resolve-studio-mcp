@@ -32,7 +32,12 @@ from .vision import Picture
 
 ProjectUse = Annotated[Literal["commercial", "personal"], Field(description="commercial: ads, sponsored or sold films (the safe default)")]
 ProviderName = Literal["pexels", "pixabay", "freesound", "coverr", "unsplash"]
-BADGE = {"ok": ((40, 160, 70), "OK"), "credit": ((220, 180, 30), "CREDIT"), "review": ((230, 110, 30), "REVIEW"), "blocked": ((190, 40, 40), "BLOCKED")}
+BADGE = {
+    "ok": ((40, 160, 70), "OK"),
+    "credit": ((220, 180, 30), "CREDIT"),
+    "review": ((230, 110, 30), "REVIEW"),
+    "blocked": ((190, 40, 40), "BLOCKED"),
+}
 # Measured on Resolve 21.2.0.6 (2026-12-04): SetMetadata keeps these keys; Copyright, Rights, Source, Credits, Distributor and Comment are refused.
 META_KEYS = ("Description", "Keywords", "Comments")
 
@@ -130,7 +135,11 @@ def has_alpha(info: dict[str, Any]) -> bool:
     for s in info.get("streams", []):
         if s.get("codec_type") == "video":
             fmt = str(s.get("pix_fmt", ""))
-            if "a" in fmt.replace("yuvj", "yuv").split("p")[0] or fmt in ("rgba", "argb", "bgra", "abgr", "ya8", "pal8") or (s.get("tags") or {}).get("alpha_mode") == "1":
+            if (
+                "a" in fmt.replace("yuvj", "yuv").split("p")[0]
+                or fmt in ("rgba", "argb", "bgra", "abgr", "ya8", "pal8")
+                or (s.get("tags") or {}).get("alpha_mode") == "1"
+            ):
                 return True
     return False
 
@@ -173,7 +182,29 @@ def normalise(src: Path, kind: str, fps: float | None) -> tuple[Path, dict[str, 
         out = src.with_name(src.stem + "_cfr.mp4")
         video = ["-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k"]
         decoder = []
-    res = run([ffmpeg(), "-y", "-v", "error", *decoder, "-i", str(src), "-map", "0:v:0", "-map", "0:a:0?", "-vf", f"fps={want}", "-fps_mode", "cfr", *video, "-ar", "48000", str(out)])
+    res = run(
+        [
+            ffmpeg(),
+            "-y",
+            "-v",
+            "error",
+            *decoder,
+            "-i",
+            str(src),
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0?",
+            "-vf",
+            f"fps={want}",
+            "-fps_mode",
+            "cfr",
+            *video,
+            "-ar",
+            "48000",
+            str(out),
+        ]
+    )
     need(res.returncode == 0 and out.is_file(), "CALL_FAILED", f"ffmpeg could not convert the video: {res.stderr[-300:]}", "Check the file.")
     return out, {"changed": True, "fps": want, "codec": "ProRes 4444 with alpha (.mov)" if alpha else "H.264 (.mp4)", "alpha": alpha}
 
@@ -287,7 +318,9 @@ async def asset_search(
             if len(names) == 1:
                 raise
             notes[p] = exc.message
-    hits = [h for group in zip(*[v[:12] + [None] * (12 - len(v[:12])) for v in found.values()], strict=True) for h in group if h][:12] if found else []
+    hits = (
+        [h for group in zip(*[v[:12] + [None] * (12 - len(v[:12])) for v in found.values()], strict=True) for h in group if h][:12] if found else []
+    )
     if not hits:
         raise ResolveError("NOT_FOUND", f"Nothing found for '{query}'.", "Try other words.", notes=notes)
     verdicts = [judge(draft(h), project_use) for h in hits]
@@ -310,7 +343,9 @@ async def asset_search(
 async def asset_preview(a: AsyncCtx, id: Annotated[str, Field(description="An id from asset_search, e.g. pexels:video:123")]) -> dict[str, Any]:
     """Look closer at one stock result before you import it: a strip of 4 frames of a video, the photo itself, or the waveform of a sound
     with a short preview file to listen to. Nothing goes into Resolve."""
-    h = need(a.rt.stock.get(id), "NOT_FOUND", f"'{id}' is not in a search of this session.", "Search first with asset_search, then use an id from it.")
+    h = need(
+        a.rt.stock.get(id), "NOT_FOUND", f"'{id}' is not in a search of this session.", "Search first with asset_search, then use an id from it."
+    )
     p = assets.PROVIDERS[h["provider"]]
     url = h.get("preview") or h.get("thumb") or ""
     folder = a.config.data_subdir("cache") / "previews"
@@ -319,14 +354,28 @@ async def asset_preview(a: AsyncCtx, id: Annotated[str, Field(description="An id
     if not dest.is_file():
         await asyncio.to_thread(assets.WEB.download, url, dest, p.hosts)
     v = judge(draft(h), "commercial")
-    facts = {"id": id, "title": h.get("title"), "author": h.get("author"), "license": h["license"], **v.as_dict(), "preview_file": str(dest), "page": h.get("page")}
+    facts = {
+        "id": id,
+        "title": h.get("title"),
+        "author": h.get("author"),
+        "license": h["license"],
+        **v.as_dict(),
+        "preview_file": str(dest),
+        "page": h.get("page"),
+    }
 
     def strip() -> Image.Image:
         if h["kind"] == "photo":
             with Image.open(dest) as img:
                 return fit(img, 1600, 900)
         if h["kind"] == "audio":
-            res = subprocess.run([ffmpeg(), "-v", "error", "-i", str(dest), "-ac", "1", "-ar", "2000", "-f", "s16le", "-"], capture_output=True, stdin=subprocess.DEVNULL, check=False, timeout=120)
+            res = subprocess.run(
+                [ffmpeg(), "-v", "error", "-i", str(dest), "-ac", "1", "-ar", "2000", "-f", "s16le", "-"],
+                capture_output=True,
+                stdin=subprocess.DEVNULL,
+                check=False,
+                timeout=120,
+            )
             n = len(res.stdout) // 2
             samples = [x / 32768 for x in struct.unpack(f"<{n}h", res.stdout[: n * 2])] if n else []
             return pictures.waveform(samples, 1600, 240, title=f"{h.get('title', '')[:60]} ({h.get('seconds') or '?'} s)")
@@ -359,20 +408,41 @@ async def asset_import(
     review) and writes the ledger. Unsplash photos need the user's own yes for each one."""
     ledger = Ledger(a.config)
     project = await a.run(lambda c: c.project_name())
-    project_use = "commercial" if "commercial" in (project_use, ledger.project_use(project)) and project in ledger.load().get("projects", {}) else project_use
+    project_use = (
+        "commercial" if "commercial" in (project_use, ledger.project_use(project)) and project in ledger.load().get("projects", {}) else project_use
+    )
     local = id.startswith("a_")
-    h = ledger.get(id) if local else need(a.rt.stock.get(id), "NOT_FOUND", f"'{id}' is not in a search of this session.", "Search first with asset_search.")
+    h = (
+        ledger.get(id)
+        if local
+        else need(a.rt.stock.get(id), "NOT_FOUND", f"'{id}' is not in a search of this session.", "Search first with asset_search.")
+    )
     kind = h["kind"] if not local else assets.kind_of(Path(h["file"]))
     record = {**draft(h), "proof_file": proof_file or h.get("proof_file")} if not local else {**h, "proof_file": proof_file or h.get("proof_file")}
     verdict = judge(record, project_use)
     need(verdict.level != "blocked", "LICENSE_BLOCKED", "; ".join(verdict.reasons), "Choose another file, or use it only in a personal film.")
     provider = h.get("provider") or "own"
     where = [p for p in bin.split("/") if p] if bin else ["AI Assets", kind, provider]
-    plan = {"file": h.get("title") or h.get("file"), "from": h.get("page") or h.get("source_url"), "license": h.get("license"), **verdict.as_dict(), "bin": "/".join(where)}
+    plan = {
+        "file": h.get("title") or h.get("file"),
+        "from": h.get("page") or h.get("source_url"),
+        "license": h.get("license"),
+        **verdict.as_dict(),
+        "bin": "/".join(where),
+    }
     await a.run(lambda c: c.changing("import a stock file into the media pool", **plan), write=True)
     if provider == "unsplash" and not local:
-        answer, words = await a.ask_person(f"Import this Unsplash photo into Resolve?\n\n{h.get('title')}\nby {h.get('author')}\n{h.get('page')}") if a.ask_person else ("cannot", "")
-        need(answer == "yes", "NOT_APPROVED", f"The user did not pick this photo ({words or answer}).", "Unsplash photos are imported only when the user picks each one.")
+        answer, words = (
+            await a.ask_person(f"Import this Unsplash photo into Resolve?\n\n{h.get('title')}\nby {h.get('author')}\n{h.get('page')}")
+            if a.ask_person
+            else ("cannot", "")
+        )
+        need(
+            answer == "yes",
+            "NOT_APPROVED",
+            f"The user did not pick this photo ({words or answer}).",
+            "Unsplash photos are imported only when the user picks each one.",
+        )
     if local:
         path, extra = Path(h["file"]), {"changed": False}
         need(path.is_file(), "NOT_FOUND", f"The file {path} is gone.")
@@ -382,7 +452,12 @@ async def asset_import(
         url, headers = h["original"], {}
         if provider == "unsplash" and h.get("download_location"):
             assets.Limits(a.config).take(provider)
-            got = await asyncio.to_thread(assets.WEB.get_json, h["download_location"], p.hosts, {"Authorization": f"Client-ID {assets.key_of(provider)}", "Accept-Version": "v1"})
+            got = await asyncio.to_thread(
+                assets.WEB.get_json,
+                h["download_location"],
+                p.hosts,
+                {"Authorization": f"Client-ID {assets.key_of(provider)}", "Accept-Version": "v1"},
+            )
             url = (got or {}).get("url") or url
         if provider == "freesound":
             if original:
@@ -442,14 +517,20 @@ async def asset_login(
     log in; they copy the code they see; finish with that code. The refresh token is kept in the Windows Credential Manager, never in a file."""
     login = assets.FreesoundLogin(a.config)
     if action == "start":
-        return {"open_this": login.start(), "then": "The user logs in and allows the app; Freesound shows a code. Call asset_login action='finish' code='...'."}
+        return {
+            "open_this": login.start(),
+            "then": "The user logs in and allows the app; Freesound shows a code. Call asset_login action='finish' code='...'.",
+        }
     if action == "finish":
         missing(code=code)
         return await asyncio.to_thread(login.finish, code)
     if action == "logout":
         login.logout()
         return {"logged_in": False}
-    return {"logged_in": bool(assets.Secrets(a.config).get("freesound_refresh")), "token_in_memory": assets.FreesoundLogin.access.get("until", 0) > time.time()}
+    return {
+        "logged_in": bool(assets.Secrets(a.config).get("freesound_refresh")),
+        "token_in_memory": assets.FreesoundLogin.access.get("until", 0) > time.time(),
+    }
 
 
 # ------------------------------------------------------------------------------------ delivery
@@ -460,7 +541,9 @@ def asset_credits(
     timeline: Annotated[str, Field(description="check, deliver: timeline handle (tl:...)")] = "",
     project_use: Annotated[Literal["", "commercial", "personal"], Field(description="Say how this project is used (kept for the project)")] = "",
     file: Annotated[str, Field(description="record: a file you already have (own footage, a client's logo, a song without rights)")] = "",
-    license: Annotated[str, Field(description="record: own, client, licensed, permission, unlicensed (rights not held: private test only), cc-by ...")] = "own",
+    license: Annotated[
+        str, Field(description="record: own, client, licensed, permission, unlicensed (rights not held: private test only), cc-by ...")
+    ] = "own",
     title: str = "",
     author: str = "",
     note: Annotated[str, Field(description="record: where it comes from, what was agreed")] = "",
@@ -477,17 +560,42 @@ def asset_credits(
         path = Path(file)
         need(path.is_file(), "NOT_FOUND", f"There is no file {file}.")
         need(license in assets.LICENSES, "BAD_ARGUMENTS", f"Unknown licence '{license}'.", f"Use one of: {', '.join(assets.LICENSES)}.")
-        rec = ledger.add(Ledger.record(file=str(path), kind=assets.kind_of(path), provider="user", license=license, title=title or path.stem[:80], author=author or None, note=note or None))
-        return {"recorded": {k: rec.get(k) for k in ("asset_id", "file", "license", "commercial_use", "credit_needed", "restrictions")}, "verdict_commercial": judge(rec, "commercial").as_dict(), "verdict_personal": judge(rec, "personal").as_dict()}
+        rec = ledger.add(
+            Ledger.record(
+                file=str(path),
+                kind=assets.kind_of(path),
+                provider="user",
+                license=license,
+                title=title or path.stem[:80],
+                author=author or None,
+                note=note or None,
+            )
+        )
+        return {
+            "recorded": {k: rec.get(k) for k in ("asset_id", "file", "license", "commercial_use", "credit_needed", "restrictions")},
+            "verdict_commercial": judge(rec, "commercial").as_dict(),
+            "verdict_personal": judge(rec, "personal").as_dict(),
+        }
     if action == "list":
-        rows = [{k: r.get(k) for k in ("asset_id", "kind", "file", "provider", "license", "author", "commercial_use", "credit_needed", "used_in")} for r in ledger.assets()]
+        rows = [
+            {k: r.get(k) for k in ("asset_id", "kind", "file", "provider", "license", "author", "commercial_use", "credit_needed", "used_in")}
+            for r in ledger.assets()
+        ]
         return {"ledger": str(ledger.path), "project_use": use, "assets": rows[-200:], "total": len(rows)}
     missing(timeline=timeline)
     tl = c.timeline(timeline)
     found = assets_on(c, tl)
-    rows = [{"asset_id": r["asset_id"], "file": Path(r.get("file") or "").name, "license": r.get("license"), **judge(r, use).as_dict()} for _, r in found]
+    rows = [
+        {"asset_id": r["asset_id"], "file": Path(r.get("file") or "").name, "license": r.get("license"), **judge(r, use).as_dict()} for _, r in found
+    ]
     blocked = [r for r in rows if r["verdict"] == "blocked"]
-    out: dict[str, Any] = {"timeline": c.ref(tl, "Timeline"), "project_use": use, "assets": rows, "blocked": blocked, "final_render_allowed": not blocked}
+    out: dict[str, Any] = {
+        "timeline": c.ref(tl, "Timeline"),
+        "project_use": use,
+        "assets": rows,
+        "blocked": blocked,
+        "final_render_allowed": not blocked,
+    }
     if action == "check":
         return out
     name = safe_name(str(c.api(tl, "Timeline.GetName")))
@@ -505,7 +613,11 @@ def asset_credits(
     ai = [r["asset_id"] for r in records if r.get("ai")]
     return {
         **out,
-        "files": {"credits": str(folder / "CREDITS.txt"), "report": str(folder / "licence_report.md"), "metadata_csv": str(csv) if exported else None},
+        "files": {
+            "credits": str(folder / "CREDITS.txt"),
+            "report": str(folder / "licence_report.md"),
+            "metadata_csv": str(csv) if exported else None,
+        },
         "credits_text": assets.credits_text(records),
         "ai_assets": ai,
         "remember": "Mark realistic AI-made content when you upload (YouTube, TikTok, Instagram and others ask for it)." if ai else None,
@@ -532,7 +644,12 @@ def font_names(path: Path) -> dict[str, Any]:
             raw = data[off + strings + at : off + strings + at + length]
             if nid in (1, 2, 4, 16, 17) and (pid == 3 and lang == 0x409 or pid == 1) and nid not in names:
                 names[nid] = raw.decode("utf-16-be" if pid == 3 else "latin-1", errors="replace")
-    return {"family": names.get(16) or names.get(1, ""), "style": names.get(17) or names.get(2, ""), "full": names.get(4, path.stem), "variable": "fvar" in tables}
+    return {
+        "family": names.get(16) or names.get(1, ""),
+        "style": names.get(17) or names.get(2, ""),
+        "full": names.get(4, path.stem),
+        "variable": "fvar" in tables,
+    }
 
 
 def user_font_folder() -> Path:
@@ -594,7 +711,9 @@ def google_font_files(config: Any, family: str, web: assets.Web) -> tuple[str, l
     for folder, lic in FONT_LICENSES.items():
         try:
             assets.Limits(config).take("github")
-            rows = web.get_json(f"https://api.github.com/repos/google/fonts/contents/{folder}/{slug}", GITHUB, {"Accept": "application/vnd.github+json"})
+            rows = web.get_json(
+                f"https://api.github.com/repos/google/fonts/contents/{folder}/{slug}", GITHUB, {"Accept": "application/vnd.github+json"}
+            )
         except ResolveError:
             continue
         if isinstance(rows, list):
@@ -607,7 +726,9 @@ async def install_font(
     a: AsyncCtx,
     family: Annotated[str, Field(description="A Google Fonts family, e.g. 'Archivo Black'")],
     action: Literal["install", "check", "uninstall"] = "install",
-    styles: Annotated[list[str], Field(description="install: file names to take, e.g. ['Regular', 'Bold']; empty = all static styles (8 at most)")] = [],  # noqa: B006
+    styles: Annotated[
+        list[str], Field(description="install: file names to take, e.g. ['Regular', 'Bold']; empty = all static styles (8 at most)")
+    ] = [],  # noqa: B006
 ) -> dict[str, Any]:
     """Install a free font from Google Fonts (google/fonts on GitHub) for this Windows user, so titles in Resolve can use it. The licence
     comes from the folder (OFL, Apache, UFL) and is saved with the font. Only static TTF files are taken. check: is it in Fusion's font
@@ -637,7 +758,9 @@ async def install_font(
         need(static, "NOT_FOUND", f"No file of '{family}' matches {styles}.")
     static = static[:8]
     licence_file = next((r for r in rows if r.get("name") in ("OFL.txt", "LICENSE.txt", "UFL.txt")), None)
-    await a.run(lambda c: c.ask("install a font for this Windows user", family=family, license=lic, files=[r["name"] for r in static], from_=page), write=True)
+    await a.run(
+        lambda c: c.ask("install a font for this Windows user", family=family, license=lic, files=[r["name"] for r in static], from_=page), write=True
+    )
     folder = a.config.data_subdir("fonts") / safe_name(family)
     snap = ""
     if licence_file:
@@ -728,7 +851,14 @@ def install_lut(
     same = dest.is_file() and assets.sha256(dest) == assets.sha256(src)
     rec = Ledger(c.rt.config).add(Ledger.record(file=str(dest), original=str(src), kind="lut", provider="own" if not url else parse.urlsplit(url).hostname, author=author,
                                                 source_url=source_url, license=license, title=facts.get("title") or src.stem, lut={**facts, "input_space": input_space, "output_space": output_space}))  # fmt: skip
-    return {**out, "checked": facts, "copy": {"status": "verified" if same else "mismatch"}, "asset_id": rec["asset_id"], "input_space": input_space or "not given", "output_space": output_space or "not given"}
+    return {
+        **out,
+        "checked": facts,
+        "copy": {"status": "verified" if same else "mismatch"},
+        "asset_id": rec["asset_id"],
+        "input_space": input_space or "not given",
+        "output_space": output_space or "not given",
+    }
 
 
 # ------------------------------------------------------------------------------------ generated media
@@ -756,11 +886,23 @@ async def generate_asset(
     v = judge({"license": "ai-generated", "ai": {"model_id": engine}}, project_use, region)
     need(v.level != "blocked", "LICENSE_BLOCKED", "; ".join(v.reasons), "Use another model: FLUX.1 schnell, Wan 2.2 or Kokoro are Apache-2.0.")
     need(prompt or source, "BAD_ARGUMENTS", "Give prompt (or source for lottie).")
-    need(engine in generators.ENGINES, "DEPENDENCY_MISSING", f"There is no runner for {m['name']} here.", "Use FLUX.1 schnell, Wan 2.2, ACE-Step or Kokoro.")
+    need(
+        engine in generators.ENGINES,
+        "DEPENDENCY_MISSING",
+        f"There is no runner for {m['name']} here.",
+        "Use FLUX.1 schnell, Wan 2.2, ACE-Step or Kokoro.",
+    )
     confirmed = False
     if v.level == "review":
-        answer, words = await a.ask_person(f"{m['name']}: {m.get('why')}\n\nMay it be used for this {project_use} project?") if a.ask_person else ("cannot", "")
-        need(answer == "yes", "NOT_APPROVED", f"The user did not confirm the licence of {m['name']} ({words or answer}).", "Use a model with a clear licence.")
+        answer, words = (
+            await a.ask_person(f"{m['name']}: {m.get('why')}\n\nMay it be used for this {project_use} project?") if a.ask_person else ("cannot", "")
+        )
+        need(
+            answer == "yes",
+            "NOT_APPROVED",
+            f"The user did not confirm the licence of {m['name']} ({words or answer}).",
+            "Use a model with a clear licence.",
+        )
         confirmed = True
     if engine == "lottie":
         src = Path(source).expanduser()

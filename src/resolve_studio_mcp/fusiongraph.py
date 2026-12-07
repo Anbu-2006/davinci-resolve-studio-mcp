@@ -57,7 +57,9 @@ def suggestion(word: str, options: Any) -> str:
 
 
 def is_modifier(tool_type: str) -> bool:
-    return tool_type in MODIFIERS.values() or tool_type.startswith(("Perturb", "Publish", "Switch", "KD_Text", "KD_Number", "TextScramble", "TextTimer", "TimeCode", "Calculation", "StyledTextCLS"))
+    return tool_type in MODIFIERS.values() or tool_type.startswith(
+        ("Perturb", "Publish", "Switch", "KD_Text", "KD_Number", "TextScramble", "TextTimer", "TimeCode", "Calculation", "StyledTextCLS")
+    )
 
 
 def kind(c: Ctx, tool_type: str) -> str:
@@ -85,7 +87,14 @@ def check(c: Ctx, comp: Any, spec: dict[str, Any]) -> tuple[dict[str, Any], list
     types = dict(have)
     lower = {n.lower(): n for n in have}
     warnings: list[str] = []
-    out: dict[str, Any] = {"nodes": [], "connections": [], "keys": [], "modifiers": [], "output": spec.get("output") or "", "remove": list(spec.get("remove") or [])}
+    out: dict[str, Any] = {
+        "nodes": [],
+        "connections": [],
+        "keys": [],
+        "modifiers": [],
+        "output": spec.get("output") or "",
+        "remove": list(spec.get("remove") or []),
+    }
 
     def there(name: Any, part: str) -> None:
         need(name in types, "NOT_FOUND", f"{part}: there is no node {name}.{suggestion(str(name), types)}")
@@ -99,7 +108,12 @@ def check(c: Ctx, comp: Any, spec: dict[str, Any]) -> tuple[dict[str, Any], list
             t = kind(c, str(n["type"]))
             need(t not in BLOCKED or c.rt.config.enable_script, "FEATURE_DISABLED", f"{t} runs programs or writes files.", "Leave it out.")
             if have.get(name) != t:  # the same name and type: that tool is only changed
-                need(name.lower() not in lower, "BAD_ARGUMENTS", f"There is already a tool named {lower.get(name.lower())}; big and small letters do not count.", "Use another name.")
+                need(
+                    name.lower() not in lower,
+                    "BAD_ARGUMENTS",
+                    f"There is already a tool named {lower.get(name.lower())}; big and small letters do not count.",
+                    "Use another name.",
+                )
                 lower[name.lower()] = name
                 row |= {"type": t, "new": True}
                 if n.get("position"):
@@ -110,14 +124,20 @@ def check(c: Ctx, comp: Any, spec: dict[str, Any]) -> tuple[dict[str, Any], list
             there(name, "nodes (without a type it must be there already)")
         out["nodes"].append(row)
     for m in spec.get("modifiers") or []:
-        need(isinstance(m, dict) and {"node", "input", "type"} <= set(m) <= {"node", "input", "type", "name", "settings"}, "BAD_ARGUMENTS", f"A modifier needs node, input and type: {m}")
+        need(
+            isinstance(m, dict) and {"node", "input", "type"} <= set(m) <= {"node", "input", "type", "name", "settings"},
+            "BAD_ARGUMENTS",
+            f"A modifier needs node, input and type: {m}",
+        )
         there(m["node"], "modifiers")
         name = m.get("name") or f"{m['node']}_{m['input']}_mod".replace(".", "_")
         need(NAME.fullmatch(name), "BAD_ARGUMENTS", f"A name has letters, digits and _: {name}")
         need(name in have or name.lower() not in lower, "BAD_ARGUMENTS", f"There is already a tool named {name}.")
         lower[name.lower()] = name
         types[name] = kind(c, str(m["type"]))
-        out["modifiers"].append({"node": m["node"], "input": m["input"], "type": types[name], "name": name, "settings": dict(m.get("settings") or {})})
+        out["modifiers"].append(
+            {"node": m["node"], "input": m["input"], "type": types[name], "name": name, "settings": dict(m.get("settings") or {})}
+        )
     for k in spec.get("connections") or []:
         need(isinstance(k, dict) and {"from", "to", "input"} <= set(k), "BAD_ARGUMENTS", f"A connection needs from, to and input: {k}")
         there(k["from"], "connections")
@@ -136,12 +156,18 @@ def check(c: Ctx, comp: Any, spec: dict[str, Any]) -> tuple[dict[str, Any], list
         need("MediaOut" in types.values(), "NOT_FOUND", "This composition has no MediaOut.")
     for name in out["remove"]:
         need(name in have, "NOT_FOUND", f"remove: there is no tool {name}.")
-    used = [(n["name"], i) for n in out["nodes"] for i in n["inputs"]] + [(k["node"], k["input"]) for k in out["keys"]] + [(m["name"], i) for m in out["modifiers"] for i in m["settings"]]
+    used = (
+        [(n["name"], i) for n in out["nodes"] for i in n["inputs"]]
+        + [(k["node"], k["input"]) for k in out["keys"]]
+        + [(m["name"], i) for m in out["modifiers"] for i in m["settings"]]
+    )
     for name, i in used:
         ids = known_inputs(c, types[name])
         near = difflib.get_close_matches(i, sorted(ids), 1, 0.75) if ids and i not in ids else []
         if near:
-            warnings.append(f"{name} ({types[name]}): the reference has no input '{i}'. Did you mean {near[0]}? A wrong input is noticed and taken back.")
+            warnings.append(
+                f"{name} ({types[name]}): the reference has no input '{i}'. Did you mean {near[0]}? A wrong input is noticed and taken back."
+            )
     no_circle(out)
     return out, warnings
 
@@ -207,12 +233,22 @@ def write_spline(c: Ctx, comp: Any, tool: Any, input_id: str, table: dict[float,
     """Put a curve on one number input and read it back, with its handles."""
     sp = driver(tool, input_id)
     if sp is not None and reg_id(sp) != SPLINE:
-        need(reg_id(sp) in CURVE_TOOLS, "BAD_ARGUMENTS", f"{input_id} is driven by {reg_id(sp)}; keys would replace it.", "Put the keys on that modifier's own inputs.")
+        need(
+            reg_id(sp) in CURVE_TOOLS,
+            "BAD_ARGUMENTS",
+            f"{input_id} is driven by {reg_id(sp)}; keys would replace it.",
+            "Put the keys on that modifier's own inputs.",
+        )
         tool[input_id].ConnectTo(None)
         sp = None
     old = {} if sp is None or replace else dict(sp.GetKeyFrames() or {})
     if sp is None:
-        need(tool.AddModifier(input_id, SPLINE), "BAD_ARGUMENTS", f"{input_id} cannot be animated.", "Is the input ID right? get_fusion lists the inputs.")
+        need(
+            tool.AddModifier(input_id, SPLINE),
+            "BAD_ARGUMENTS",
+            f"{input_id} cannot be animated.",
+            "Is the input ID right? get_fusion lists the inputs.",
+        )
         sp = need(driver(tool, input_id), "CALL_FAILED", f"Fusion put no curve on {input_id}.")
     want = dict(sorted({**old, **table}.items()))
     sp.SetKeyFrames(want, True)
@@ -239,13 +275,24 @@ def write_spline(c: Ctx, comp: Any, tool: Any, input_id: str, table: dict[float,
         time.sleep(0.3)
         off = max(abs(float(read_input(tool, input_id, f)) - ease.evaluate(want, f)) for f in spots)
     good = values and handles and off <= 0.01 * top + 1e-4
-    return {"keys": len(want), "values": "verified" if values else "mismatch", "handles": "verified" if handles else "mismatch", "curve_error": round(off / top, 5), "spline": named(sp), "status": "verified" if good else "mismatch"}
+    return {
+        "keys": len(want),
+        "values": "verified" if values else "mismatch",
+        "handles": "verified" if handles else "mismatch",
+        "curve_error": round(off / top, 5),
+        "spline": named(sp),
+        "status": "verified" if good else "mismatch",
+    }
 
 
 def set_keys(c: Ctx, comp: Any, tool: Any, input_id: str, keys: list[Any], replace: bool = True) -> dict[str, Any]:
     tables = curves(keys)
     if tool[input_id] is None:
-        raise ResolveError("BAD_ARGUMENTS", f"{named(tool)} has no input '{input_id}'.{suggestion(input_id, known_inputs(c, str(reg_id(tool))))}", "get_fusion lists the inputs.")
+        raise ResolveError(
+            "BAD_ARGUMENTS",
+            f"{named(tool)} has no input '{input_id}'.{suggestion(input_id, known_inputs(c, str(reg_id(tool))))}",
+            "get_fusion lists the inputs.",
+        )
     if len(tables) == 1:
         return write_spline(c, comp, tool, input_id, tables[0], replace)
     path = driver(tool, input_id)
@@ -353,7 +400,9 @@ def build(c: Ctx, comp: Any, spec: dict[str, Any], group: Any) -> dict[str, Any]
         for n in spec["nodes"]:
             if n["name"] in tools and n["inputs"]:
                 t = tools[n["name"]]
-                todo = n["inputs"] if n["new"] else {i: v for i, v in n["inputs"].items() if isinstance(v, dict) or not same_value(v, read_input(t, i))}
+                todo = (
+                    n["inputs"] if n["new"] else {i: v for i, v in n["inputs"].items() if isinstance(v, dict) or not same_value(v, read_input(t, i))}
+                )
                 if todo:
                     res["inputs"][n["name"]] = put_inputs(c, t, todo, n["name"])
         for m in spec["modifiers"]:
@@ -381,7 +430,9 @@ def build(c: Ctx, comp: Any, spec: dict[str, Any], group: Any) -> dict[str, Any]
             if now is None or named(now) != k["from"]:
                 b.ConnectInput(k["input"], a)
                 now = driver(b, k["input"])
-            res["connections"][f"{k['from']} to {k['to']}.{k['input']}"] = {"status": "verified" if now is not None and named(now) == k["from"] else "mismatch"}
+            res["connections"][f"{k['from']} to {k['to']}.{k['input']}"] = {
+                "status": "verified" if now is not None and named(now) == k["from"] else "mismatch"
+            }
         for k in spec["keys"]:
             if k["node"] in tools:
                 try:
@@ -392,7 +443,12 @@ def build(c: Ctx, comp: Any, spec: dict[str, Any], group: Any) -> dict[str, Any]
             if name in tools:
                 tools[name].Delete()
     for part, found in (("connection", res["connections"]), ("keys", res["keys"]), *((name, r) for name, r in res["inputs"].items())):
-        bad += [f"{part} {i}: {r['status']}" + (f" (it is {r['now']} now)" if "now" in r else f" ({ {k: v for k, v in r.items() if k != 'status'} })" if part == "keys" else "") for i, r in found.items() if r["status"] not in ("verified", "unverifiable")]
+        bad += [
+            f"{part} {i}: {r['status']}"
+            + (f" (it is {r['now']} now)" if "now" in r else f" ({ {k: v for k, v in r.items() if k != 'status'} })" if part == "keys" else "")
+            for i, r in found.items()
+            if r["status"] not in ("verified", "unverifiable")
+        ]
     after = {n: str(reg_id(t)) for n, t in tools_of(comp).items()}
     bad += [f"{n['name']} is not there" for n in spec["nodes"] if n["new"] and after.get(n["name"]) != n["type"]]
     return {"added": sorted(set(after) - before), "tools": after, "results": res, "problems": bad, "status": "verified" if not bad else "mismatch"}
@@ -421,8 +477,12 @@ def setting_text(spec: dict[str, Any]) -> str:
         if len(tables) == 1:
             splines.append(f"\t\t{base} = BezierSpline {{ KeyFrames = {{ {ease.setting_keys(tables[0])} }} }},")
         else:
-            splines.append(f'\t\t{base} = XYPath {{ Inputs = {{ X = Input {{ SourceOp = "{base}X", Source = "Value" }}, Y = Input {{ SourceOp = "{base}Y", Source = "Value" }} }} }},')
-            splines += [f"\t\t{base}{axis} = BezierSpline {{ KeyFrames = {{ {ease.setting_keys(t)} }} }}," for axis, t in zip("XY", tables, strict=True)]
+            splines.append(
+                f'\t\t{base} = XYPath {{ Inputs = {{ X = Input {{ SourceOp = "{base}X", Source = "Value" }}, Y = Input {{ SourceOp = "{base}Y", Source = "Value" }} }} }},'
+            )
+            splines += [
+                f"\t\t{base}{axis} = BezierSpline {{ KeyFrames = {{ {ease.setting_keys(t)} }} }}," for axis, t in zip("XY", tables, strict=True)
+            ]
         driven[(k["node"], k["input"])] = (base, "Value")
     for m in spec["modifiers"]:
         driven[(m["node"], m["input"])] = (m["name"], "StyledText" if m["type"] == "StyledTextFollower" else "Value")

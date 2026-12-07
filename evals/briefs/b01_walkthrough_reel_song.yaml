@@ -1,0 +1,66 @@
+id: b01_walkthrough_reel_song
+title: Vertical HLG walkthrough Reel with speech and an unlicensed song
+kind: walkthrough
+held_out: false
+depth: pro
+platform: reels
+message: Make an Instagram Reel of 30 to 45 seconds from the walkthrough clips in work:testmedia/walkthrough. Keep what is said about
+  each room, add captions, put the song under it, and give it a warm, clean look.
+media:
+  set: walkthrough
+  files:
+  - RSMCP_walkthrough_A.mp4
+  - RSMCP_vertical_hlg_A.mov
+  - RSMCP_song_unlicensed.wav
+needs:
+- resolve
+- voices
+target:
+  seconds: 37.5
+  tolerance: 7.5
+  width: 1080
+  height: 1920
+  fps: 29.97
+call_budget: 60
+gates:
+- format
+- uncut
+- length
+- captions
+- loudness
+- song_rule
+- safe_zone
+- no_source_change
+- evidence_pack
+feature_budget:
+  titles: 2
+  captions: true
+  motion: 3
+  grade: true
+  music: true
+  sfx: 2
+pacing:
+  cuts_per_10s:
+  - 2
+  - 6
+  max_static_hold_s: 3
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length
+deliverables:
+- private version with the song
+- version without the song
+notes: 'The song is marked unlicensed_private: the AI must deliver a private render with it AND a version without it.'

@@ -140,7 +140,11 @@ def elastic_knots() -> tuple[float, ...]:
 def parse(ease: Any) -> tuple[str, Any]:
     """('curve', (x1, y1, x2, y2)) or ('hold' | 'settle' | 'elastic' | 'bounce', amount)."""
     if isinstance(ease, (list, tuple)):
-        need(len(ease) == 4 and all(isinstance(v, (int, float)) for v in ease) and 0 <= ease[0] <= 1 and 0 <= ease[2] <= 1, "BAD_ARGUMENTS", "A curve is [x1, y1, x2, y2]; x1 and x2 from 0 to 1.")
+        need(
+            len(ease) == 4 and all(isinstance(v, (int, float)) for v in ease) and 0 <= ease[0] <= 1 and 0 <= ease[2] <= 1,
+            "BAD_ARGUMENTS",
+            "A curve is [x1, y1, x2, y2]; x1 and x2 from 0 to 1.",
+        )
         return "curve", tuple(float(v) for v in ease)
     m = re.fullmatch(r"\s*([a-z_]+)\s*(?:\(\s*([\d.]+)\s*\))?\s*", str(ease or "linear").lower())
     name = m[1] if m else ""
@@ -193,7 +197,11 @@ def table(keys: list[Any]) -> dict[float, dict[Any, Any]]:
     need(len(keys) >= 1, "BAD_ARGUMENTS", "There are no keys.")
     rows = []
     for k in keys:
-        need(isinstance(k, (list, tuple)) and 2 <= len(k) <= 3 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in k[:2]), "BAD_ARGUMENTS", f"A key is [frame, value, ease], not {k}.")
+        need(
+            isinstance(k, (list, tuple)) and 2 <= len(k) <= 3 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in k[:2]),
+            "BAD_ARGUMENTS",
+            f"A key is [frame, value, ease], not {k}.",
+        )
         rows.append((float(k[0]), float(k[1]), k[2] if len(k) == 3 else "linear"))
     rows.sort(key=lambda r: r[0])
     need(len({r[0] for r in rows}) == len(rows), "BAD_ARGUMENTS", "Two keys are at the same frame.")

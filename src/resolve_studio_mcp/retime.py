@@ -38,7 +38,12 @@ def expand(parts: list[dict[str, Any]], total: float) -> list[dict[str, Any]]:
         need(0 <= start < end <= total + 0.05, "BAD_ARGUMENTS", f"{where}: start and end must be inside the file ({total:.2f} s).")
         end = min(end, total)
         last = float(p.get("to_speed", speed))
-        need(0.05 <= speed <= 20 and 0.05 <= last <= 20, "BAD_ARGUMENTS", f"{where}: speeds must be 0.05 to 20.", "Use reverse: true to play backwards.")
+        need(
+            0.05 <= speed <= 20 and 0.05 <= last <= 20,
+            "BAD_ARGUMENTS",
+            f"{where}: speeds must be 0.05 to 20.",
+            "Use reverse: true to play backwards.",
+        )
         if last == speed:
             out.append({"start": start, "end": end, "speed": speed, "reverse": bool(p.get("reverse"))})
             continue
@@ -77,7 +82,11 @@ def command(src: Path, out: Path, parts: list[dict[str, Any]], info: dict[str, A
             v = f"trim=start={max(0.0, at - 0.5 / fps):.6f}:end={at + 0.5 / fps:.6f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={p['hold']:.6f},trim=duration={p['hold']:.6f}"
             a = f"aevalsrc=0:c=stereo:s=48000:d={p['hold']:.6f}[a{n}]"
         else:
-            v = f"trim=start={p['start']:.6f}:end={p['end']:.6f},setpts=PTS-STARTPTS" + (",reverse" if p["reverse"] else "") + f",setpts=PTS/{p['speed']:.6f}"
+            v = (
+                f"trim=start={p['start']:.6f}:end={p['end']:.6f},setpts=PTS-STARTPTS"
+                + (",reverse" if p["reverse"] else "")
+                + f",setpts=PTS/{p['speed']:.6f}"
+            )
             if smooth and p["speed"] < 0.95:
                 v += f",minterpolate=fps={rate}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir"
             back = ",areverse" if p["reverse"] else ""
@@ -92,13 +101,42 @@ def command(src: Path, out: Path, parts: list[dict[str, Any]], info: dict[str, A
     cmd = [program("ffmpeg"), "-y", "-v", "error", "-i", str(src), "-filter_complex", ";".join(chain), "-map", "[vo]"]
     if info["sound"]:
         cmd += ["-map", "[ac]", "-c:a", "pcm_s16le"]
-    cmd += ["-frames:v", str(frames), "-r", rate, "-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le", "-t", f"{frames / fps:.6f}", str(out)]
+    cmd += [
+        "-frames:v",
+        str(frames),
+        "-r",
+        rate,
+        "-c:v",
+        "prores_ks",
+        "-profile:v",
+        "3",
+        "-pix_fmt",
+        "yuv422p10le",
+        "-t",
+        f"{frames / fps:.6f}",
+        str(out),
+    ]
     return cmd, frames
 
 
 def check(out: Path, frames: int) -> dict[str, Any]:
     """Count the frames of the result."""
-    res = run([program("ffprobe"), "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", str(out)], 600)
+    res = run(
+        [
+            program("ffprobe"),
+            "-v",
+            "error",
+            "-count_frames",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_read_frames",
+            "-of",
+            "json",
+            str(out),
+        ],
+        600,
+    )
     streams = json.loads(res.stdout or "{}").get("streams") or [{}]
     got = int(streams[0].get("nb_read_frames") or 0)
     return {"frames_wanted": frames, "frames_made": got, "verify": "verified" if got == frames else "mismatch"}

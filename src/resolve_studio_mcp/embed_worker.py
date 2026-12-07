@@ -29,7 +29,11 @@ def main() -> None:
         for i in range(0, len(texts), 64):
             rows = tokens.encode_batch(texts[i : i + 64])
             ids = np.array([r.ids for r in rows], dtype="int64")
-            feed = {"input_ids": ids, "attention_mask": np.array([r.attention_mask for r in rows], dtype="int64"), "token_type_ids": np.zeros_like(ids)}
+            feed = {
+                "input_ids": ids,
+                "attention_mask": np.array([r.attention_mask for r in rows], dtype="int64"),
+                "token_type_ids": np.zeros_like(ids),
+            }
             parts.append(model.run(None, {k: v for k, v in feed.items() if k in inputs})[0][:, 0])
         e = np.concatenate(parts).astype("float32")
         return e / np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9)

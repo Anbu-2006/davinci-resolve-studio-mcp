@@ -21,7 +21,9 @@ def made(box: Any) -> Any:
     for kind in ("video", "audio"):
         tl.tracks[kind][0].clear()
     clip = b.app.project.pool.root.clips[0]
-    b.app.project.pool.AppendToTimeline([{"mediaPoolItem": clip, "startFrame": 20 + n * 60, "endFrame": 60 + n * 60, "recordFrame": S + n * 40} for n in range(3)])
+    b.app.project.pool.AppendToTimeline(
+        [{"mediaPoolItem": clip, "startFrame": 20 + n * 60, "endFrame": 60 + n * 60, "recordFrame": S + n * 40} for n in range(3)]
+    )
     b.app.log.clear()
     return b
 

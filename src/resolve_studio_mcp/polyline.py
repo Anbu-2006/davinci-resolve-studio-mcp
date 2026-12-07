@@ -88,7 +88,11 @@ def points_of(value: Any) -> list[list[float]]:
 def write_polyline(tool: Any, input_id: str, points: list[list[float]], closed: bool, folder: Path) -> dict[str, Any]:
     """Write the points into one input of a tool through its settings file, and read them back."""
     need(len(points) >= 2, "BAD_ARGUMENTS", "A shape needs at least 2 points.")
-    need(all(len(p) == 2 and all(-2.0 <= float(v) <= 2.0 for v in p) for p in points), "BAD_ARGUMENTS", "Points are [x, y] in Fusion's shape units (about -0.5 to 0.5).")
+    need(
+        all(len(p) == 2 and all(-2.0 <= float(v) <= 2.0 for v in p) for p in points),
+        "BAD_ARGUMENTS",
+        "Points are [x, y] in Fusion's shape units (about -0.5 to 0.5).",
+    )
     folder.mkdir(parents=True, exist_ok=True)
     name = str((tool.GetAttrs() or {}).get("TOOLS_Name"))
     tag = uuid.uuid4().hex[:8]

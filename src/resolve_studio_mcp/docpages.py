@@ -177,7 +177,9 @@ def catalog_page(e: dict[str, Any]) -> str:
         more = ", ".join(f"{k} {v}" for k, v in p.items() if k not in ("id", "name") and v not in ("", None, []))
         params.append(f"- `{p.get('id') or p.get('name')}`" + (f": {more}" if more else ""))
     lines += section("Parameters", *params[:80])
-    lines += section("Known problems", *[f"- {x}" for x in e["pitfalls"]], *problems([e["label"].split(".")[-1]] if e["kind"] == "api_method" else []))
+    lines += section(
+        "Known problems", *[f"- {x}" for x in e["pitfalls"]], *problems([e["label"].split(".")[-1]] if e["kind"] == "api_method" else [])
+    )
     lines += section("How to check", *dict.fromkeys(r["verifier"] for r in routes if r.get("verifier")))
     facts = [f"Page: {', '.join(e['page'])}." if e["page"] else "", "Only in Resolve Studio." if e["requirements"].get("studio_only") else ""]
     facts.append(f"Since Resolve {e['requirements']['min_version']}." if e["requirements"].get("min_version") else "")
@@ -192,7 +194,9 @@ def index_page(index: CapabilityIndex, kind: str, key: str) -> str | None:
         m = index.method(*key.split(".", 1))
         if m:
             text = f"# {key}\n{m.get('doc') or KIND_WORDS[kind]}\n\n_Auto-generated._\n\n"
-            return text + "\n".join([*section("How to call", f"`{m['signature']}`", f"Risk: {m['risk']}."), *section("Known problems", *problems([m["name"]]))])
+            return text + "\n".join(
+                [*section("How to call", f"`{m['signature']}`", f"Risk: {m['risk']}."), *section("Known problems", *problems([m["name"]]))]
+            )
     if kind == "fusion_tool" and key in index.fusion_tools:
         t, note = index.fusion_tools[key], notes("entries").get(f"fusion_tool:{key}", {})
         text = [f"# {t['name']}", note.get("what") or t.get("summary") or KIND_WORDS[kind], ""]
@@ -206,7 +210,9 @@ def index_page(index: CapabilityIndex, kind: str, key: str) -> str | None:
         if f:
             from .index import route_how
 
-            return "\n".join([f"# {f['feature']}", f"On the {f['page']} page.", "", *section("How to call", *(f"- {x}" for x in route_how(f["routes"])))])
+            return "\n".join(
+                [f"# {f['feature']}", f"On the {f['page']} page.", "", *section("How to call", *(f"- {x}" for x in route_how(f["routes"])))]
+            )
     return None
 
 

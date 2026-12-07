@@ -218,7 +218,11 @@ def presets(
     if action == "export":
         missing(file_path=file_path)
         own = kind == "render"
-        why = "Built-in render presets cannot be exported: load it, save it under a new name, and export that." if own else "Check the name and the path."
+        why = (
+            "Built-in render presets cannot be exported: load it, save it under a new name, and export that."
+            if own
+            else "Check the name and the path."
+        )
         need(c.api(owner, method, name, file_path, allow_false=True), "CALL_FAILED", f"Resolve did not export '{name}'.", why)
         # Resolve makes a folder of the path for render presets and puts the file into it (measured on 21.2.0.6)
         made = next((f for f in (Path(file_path) / f"{name}.xml", Path(file_path)) if f.is_file()), None)

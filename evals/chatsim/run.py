@@ -1,0 +1,168 @@
+"""Chat simulator runner (v0.5.0 1.6b/e): one plain user message, Claude Code headless, ONLY this server's tools behind the chat
+proxy, no built-in tools, from an empty folder. Records what the evals need and fails the run if anything but resolve-studio tools
+was used.
+
+    python evals/chatsim/run.py "Check that Resolve is connected and tell me its version."
+    python evals/chatsim/run.py --smoke            # the smoke set (smoke.json), after every server change from Phase 2 on
+
+Flags checked against `claude --help` of Claude Code 2.1.337 (see README.md). Never --bare (the build prompt forbids it).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).parent
+ROOT = HERE.parent.parent
+SERVER = "resolve-studio"
+TOOLSETS = "core,edit,analysis,overlay,render,media"
+
+
+def claude_exe() -> str:
+    """The real program: on Windows the npm 'claude' is a .cmd launcher, which Python cannot start (and cmd.exe would mangle "")."""
+    import shutil
+
+    for name in ("claude.exe", "claude"):
+        found = shutil.which(name)
+        if found and not found.lower().endswith((".cmd", ".bat")):
+            return found
+    launcher = shutil.which("claude")
+    if launcher:
+        exe = Path(launcher).parent / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+        if exe.is_file():
+            return str(exe)
+    return "claude"
+
+
+def server_python() -> str:
+    venv = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return str(venv if venv.is_file() else Path(sys.executable))
+
+
+def mcp_config(log: Path, extra_env: dict[str, str]) -> dict[str, Any]:
+    env = {"RESOLVE_STUDIO_MCP_PROJECTS": "MCP_TEST", "RESOLVE_STUDIO_MCP_TOOLSETS": TOOLSETS, "RSMCP_CHATSIM": "1", **extra_env}
+    return {
+        "mcpServers": {
+            SERVER: {
+                "command": sys.executable,
+                "args": [str(HERE / "proxy.py"), "--log", str(log), "--", server_python(), "-m", "resolve_studio_mcp.server"],
+                "env": env,
+            }
+        }
+    }
+
+
+def command(message: str, config: Path, max_turns: int, model: str = "") -> list[str]:
+    return [
+        claude_exe(), "-p", message,
+        "--output-format", "stream-json", "--verbose",
+        "--strict-mcp-config", "--mcp-config", str(config),
+        "--tools", "ToolSearch",                  # the ONLY built-in tool: tool search, as in a chat (no Bash, PowerShell, Read, Write, Web*, Agent ...)
+        "--allowedTools", f"mcp__{SERVER}", "ToolSearch",  # every tool of this server, without prompts
+        "--no-session-persistence",
+        "--max-turns", str(max_turns),
+        *(["--model", model] if model else []),
+    ]  # fmt: skip
+
+
+def summarize(events: list[dict[str, Any]], proxy_log: Path, seconds: float) -> dict[str, Any]:
+    init = next((e for e in events if e.get("type") == "system" and e.get("subtype") == "init"), {})
+    servers = {s.get("name"): s.get("status") for s in init.get("mcp_servers", [])}
+    uses = [c for e in events if e.get("type") == "assistant" for c in (e.get("message") or {}).get("content", []) if c.get("type") == "tool_use"]
+    names = [u["name"] for u in uses]
+    ours = [n for n in names if n.startswith(f"mcp__{SERVER}__") or n.startswith("mcp__") and SERVER.replace("-", "_") in n]
+    foreign = [n for n in names if n not in ours and n != "ToolSearch"]
+    result = next((e for e in reversed(events) if e.get("type") == "result"), {})
+    calls = [json.loads(x) for x in proxy_log.read_text(encoding="utf-8").splitlines()] if proxy_log.is_file() else []
+    tool_calls = [c for c in calls if c.get("dir") == "call" and c.get("method") == "tools/call"]
+    first = next((n.split("__")[-1] for n in ours), None)
+    failed = []
+    if servers.get(SERVER) not in ("connected", None) or SERVER not in servers:
+        failed.append(f"MCP server not connected: {servers.get(SERVER)}")
+    if foreign:
+        failed.append(f"used tools that are not resolve-studio: {sorted(set(foreign))}")
+    return {
+        "ok": not failed and result.get("subtype") == "success",
+        "failed": failed,
+        "server_status": servers.get(SERVER),
+        "first_call": first,
+        "first_call_was_start_here": first == "start_here",
+        "calls": len(ours),
+        "tool_search_calls": names.count("ToolSearch"),
+        "tools_used": sorted({n.split("__")[-1] for n in ours}),
+        "cut_at_55s": sum(1 for c in calls if c.get("dir") == "cut"),
+        "longest_call_s": max((c.get("seconds", 0) for c in tool_calls), default=0),
+        "most_images_in_one_result": max((c.get("images_in", 0) for c in tool_calls), default=0),
+        "tokens": (result.get("usage") or {}),
+        "cost_usd": result.get("total_cost_usd"),
+        "turns": result.get("num_turns"),
+        "minutes": round(seconds / 60, 2),
+        "answer": (result.get("result") or "")[:1500],
+    }
+
+
+def run(
+    message: str,
+    out_dir: Path,
+    max_turns: int = 40,
+    timeout: float = 1800,
+    extra_env: dict[str, str] | None = None,
+    model: str = "",
+    proxy: bool = True,
+) -> dict[str, Any]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    proxy_log = out_dir / f"{stamp}_proxy.jsonl"
+    with tempfile.TemporaryDirectory(prefix="rsmcp_chatsim_") as empty:  # no CLAUDE.md, no .claude, no repo skills here
+        config = Path(empty) / "mcp.json"
+        config.write_text(json.dumps(mcp_config(proxy_log, extra_env or {}, proxy)), encoding="utf-8")
+        t0 = time.monotonic()
+        res = subprocess.run(
+            command(message, config, max_turns, model), cwd=empty, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout
+        )
+        seconds = time.monotonic() - t0
+    events = []
+    for line in res.stdout.splitlines():
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    (out_dir / f"{stamp}_events.jsonl").write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events), encoding="utf-8")
+    summary = {"message": message, "exit_code": res.returncode, **summarize(events, proxy_log, seconds)}
+    if res.returncode and not events:
+        summary["ok"] = False
+        summary["failed"].append(f"claude exited {res.returncode}: {res.stderr[-400:]}")
+    (out_dir / f"{stamp}_summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
+    return summary
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Run one message (or the smoke set) through the chat simulator.")
+    p.add_argument("message", nargs="?")
+    p.add_argument("--smoke", action="store_true")
+    p.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "chatsim")
+    p.add_argument("--max-turns", type=int, default=40)
+    p.add_argument("--model", default="", help="e.g. haiku for a cheap plumbing check; empty = the account default")
+    a = p.parse_args()
+    if a.smoke:
+        cases = json.loads((HERE / "smoke.json").read_text(encoding="utf-8"))["cases"]
+        rows = [{"case": c["id"], **run(c["message"], a.out / c["id"], a.max_turns, model=a.model)} for c in cases]
+        print(
+            json.dumps([{k: r[k] for k in ("case", "ok", "failed", "first_call", "calls", "longest_call_s", "cut_at_55s")} for r in rows], indent=1)
+        )
+    elif a.message:
+        print(json.dumps(run(a.message, a.out / "single", a.max_turns, model=a.model), indent=1, ensure_ascii=False))
+    else:
+        p.error("give a message or --smoke")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,62 @@
+id: b05_talking_head_tiktok
+title: Talking-head TikTok with B-roll and word captions
+kind: talking_head
+held_out: true
+depth: pro
+platform: tiktok
+message: 'Make a TikTok from the speech clip: word-by-word captions, the walkthrough shots as B-roll over the sentences about rooms,
+  a quick hook in the first two seconds, and a subtle whoosh on each cut to B-roll.'
+media:
+  set: walkthrough
+  files:
+  - RSMCP_speech_en.wav
+  - RSMCP_walkthrough_A.mp4
+needs:
+- resolve
+- voices
+target:
+  seconds: 15
+  tolerance: 5
+  width: 1080
+  height: 1920
+  fps: 29.97
+call_budget: 60
+required_lines:
+- Next we walk into the bedroom.
+gates:
+- format
+- uncut
+- captions
+- loudness
+- required_lines
+- safe_zone
+- no_source_change
+- evidence_pack
+feature_budget:
+  titles: 1
+  captions: true
+  motion: 3
+  broll: 2
+  music: false
+  sfx: 2
+pacing:
+  cuts_per_10s:
+  - 4
+  - 10
+  max_static_hold_s: 2
+rubric:
+  overall: Would the user post or send it as it is?
+  story: A clear start, middle and end; nothing important cut, nothing pointless kept.
+  pacing: Cut rate and holds fit the platform and the pacing band; no dead air.
+  picture: Right frame and orientation, no black bars, consistent colour, nothing soft or flat.
+  sound: Speech clear, music under speech, loudness on target, no clicks or jumps.
+  graphics: Titles and captions readable, inside the safe zone, on brand, few typos.
+  hook: The first 2-3 seconds make a viewer stay.
+  platform_fit: Size, length, safe zones and style suit the platform.
+proof:
+- check_guards passed on the final timeline
+- frames at the beat boundaries (one grid)
+- loudness readout of the render
+- the feature budget counted on the timeline
+- the pacing table
+- the render's path and length
