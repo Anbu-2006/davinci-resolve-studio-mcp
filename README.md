@@ -209,8 +209,7 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_OUTPUT_DIR` | renders, exports, stills | Documents/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_ALLOWED_DIRS` | more folders to write to, separated by `;` | none |
 | `RESOLVE_STUDIO_MCP_ROOT_FOOTAGE` | your footage folders (read-only to the AI), separated by `;` | none |
-| `RESOLVE_STUDIO_MCP_ROOT_WORK` | the work root (proxies, transcripts, plans, test media) | `Documents
-esolve-studio-mcpwork` |
+| `RESOLVE_STUDIO_MCP_ROOT_WORK` | the work root (proxies, transcripts, plans, test media) | `Documents/resolve-studio-mcp/work` |
 | `RESOLVE_STUDIO_MCP_ROOT_DELIVERY` | a delivery folder (for example your OneDrive): copies only, never overwritten | none |
 | `RESOLVE_STUDIO_MCP_DATA_DIR` | backups, logs, index | %LOCALAPPDATA%/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_CALL_TIMEOUT` | seconds per call | 30 |
