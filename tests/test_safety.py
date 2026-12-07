@@ -393,3 +393,16 @@ def test_a_retry_with_the_same_idempotency_key_acts_only_once(box: Any) -> None:
     other = b.envelope("manage_timeline", action="create", name="RSMCP other", dry_run=False, confirm_token="x", idempotency_key="chat-7")
     assert other["error"]["code"] == "BAD_ARGUMENTS" and "already used" in other["error"]["message"]
     assert tl
+
+
+def test_resolve_dying_in_the_middle_of_a_change_never_kills_the_server(box: Any) -> None:
+    """2.3: Resolve crashes during a change: the call fails with a short error, nothing claims success, and the server answers on."""
+    b = box()
+    plan = b.envelope("manage_timeline", action="create", name="RSMCP crash test", dry_run=True)
+    token = plan.get("confirm_token") or plan.get("result", {}).get("confirm_token")
+    b.app.broken["MediaPool.CreateEmptyTimeline"] = RuntimeError("Resolve went away")
+    out = b.envelope("manage_timeline", action="create", name="RSMCP crash test", dry_run=False, confirm_token=token)
+    assert out["ok"] is False and out["status"] in ("failed", "blocked")
+    assert len(__import__("json").dumps(out["error"])) < 2000 and "Traceback" not in __import__("json").dumps(out)
+    b.app.broken.clear()
+    assert b.call("status")["connected"]  # the server is still there
