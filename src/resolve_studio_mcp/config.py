@@ -7,6 +7,7 @@ import platform
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 TOOLSETS = (
     "core",
@@ -24,6 +25,7 @@ TOOLSETS = (
     "overlay",
     "ui",
     "advanced",
+    "workbench",
 )
 DEFAULT_TOOLSETS = ("core", "edit")  # always there; the rest comes with activate_toolset
 PREFIX = "RESOLVE_STUDIO_MCP_"
@@ -95,6 +97,10 @@ class Config:
     call_timeout: float = 30.0
     output_dir: Path = field(default_factory=default_output_dir)
     allowed_dirs: list[Path] = field(default_factory=list)
+    # W.1 named roots, set only by the person (extension settings / environment): footage is read-only, delivery is copy-only.
+    footage_roots: list[Path] = field(default_factory=list)
+    work_root: Path | None = None
+    delivery_root: Path | None = None
     data_dir: Path = field(default_factory=default_data_dir)
     ui_rate_per_sec: float = 2.0
     token_ttl: float = 300.0
@@ -118,6 +124,9 @@ class Config:
             call_timeout=_float("CALL_TIMEOUT", 30.0),
             output_dir=Path(_env("OUTPUT_DIR")) if _env("OUTPUT_DIR") else default_output_dir(),
             allowed_dirs=[Path(p) for p in _list(_env("ALLOWED_DIRS"), os.pathsep)],
+            footage_roots=[Path(p) for p in _list(_env("ROOT_FOOTAGE"), os.pathsep)],
+            work_root=Path(_env("ROOT_WORK")) if _env("ROOT_WORK") else None,
+            delivery_root=Path(_env("ROOT_DELIVERY")) if _env("ROOT_DELIVERY") else None,
             data_dir=Path(_env("DATA_DIR")) if _env("DATA_DIR") else default_data_dir(),
             ui_rate_per_sec=_float("UI_RATE", 2.0),
         )
@@ -128,6 +137,20 @@ class Config:
     def write_roots(self) -> list[Path]:
         """Folders where the server may write files."""
         return [r.expanduser().resolve() for r in (self.output_dir, self.data_dir, Path(tempfile.gettempdir()), *self.allowed_dirs)]
+
+    def roots(self) -> Any:
+        """The named roots (W.1): footage (read-only), work, outputs, scratch, and delivery when set."""
+        from .paths import Root, Roots
+
+        work = (self.work_root or self.output_dir / "work").expanduser()
+        scratch = self.data_dir / "scratch"
+        for d in (work, self.output_dir, scratch):
+            d.mkdir(parents=True, exist_ok=True)
+        rows = [Root("footage", p.expanduser(), False) for p in self.footage_roots if p.expanduser().is_dir()]
+        rows += [Root("work", work, True), Root("outputs", self.output_dir, True), Root("scratch", scratch, True)]
+        if self.delivery_root and self.delivery_root.expanduser().is_dir():
+            rows.append(Root("delivery", self.delivery_root.expanduser(), True))
+        return Roots(rows)
 
     def subdir(self, name: str) -> Path:
         path = self.output_dir / name

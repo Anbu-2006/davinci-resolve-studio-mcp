@@ -30,6 +30,7 @@ from .sessions import Session, Sessions
 from .traps import Ledger
 from .validation import check_call
 from .versions import Store, fingerprint, structure
+from .worker import JobQueue
 
 log = logging.getLogger(__name__)
 UNTITLED = "Untitled Project"
@@ -86,6 +87,7 @@ class Runtime:
         self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
         self.sessions = Sessions(config.data_dir / "sessions")
         self.journal = Journal(config.data_dir)
+        self.jobq = JobQueue(config.data_dir / "worker")  # W.2: long jobs live in the detached worker
         self.asking = False  # an approval window is open: no keys and no clicks
 
     @property

@@ -39,7 +39,7 @@ def make(set_name: str = "walkthrough", out_dir: Path | str | None = None, seed:
     """Make every file of a set (short=True: tiny versions for tests). Returns the manifest, also written as manifest.json."""
     if set_name not in SETS:
         raise ValueError(f"Unknown set {set_name!r}; sets: {', '.join(SETS)}")
-    out = Path(out_dir or Path.home() / "Documents" / "resolve-studio-mcp" / "testmedia" / set_name)
+    out = Path(out_dir or Path.home() / "Documents" / "resolve-studio-mcp" / "work" / "testmedia" / set_name)  # = work:testmedia/<set>
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     files: list[dict[str, Any]] = []

@@ -60,6 +60,7 @@ The AI starts with about 40 tools and can load more when it needs them (`activat
 | `overlay` | on demand | transparent motion graphics rendered outside Resolve |
 | `ui` | on demand | menus, keys, mouse, jobs inside Resolve; off unless you allow it |
 | `advanced` | on demand | API lookup, presets, Extras, cloud, card copies |
+| `workbench` | on demand (loaded at the start in the desktop extension) | files in the named roots (footage read-only, work, outputs), the background job worker |
 
 [docs/API_COVERAGE.md](docs/API_COVERAGE.md) lists every Resolve API method and the tool that uses it.
 
@@ -207,6 +208,10 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_BLENDER` | blender.exe, if it is not in the usual place | none |
 | `RESOLVE_STUDIO_MCP_OUTPUT_DIR` | renders, exports, stills | Documents/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_ALLOWED_DIRS` | more folders to write to, separated by `;` | none |
+| `RESOLVE_STUDIO_MCP_ROOT_FOOTAGE` | your footage folders (read-only to the AI), separated by `;` | none |
+| `RESOLVE_STUDIO_MCP_ROOT_WORK` | the work root (proxies, transcripts, plans, test media) | `Documents
+esolve-studio-mcpwork` |
+| `RESOLVE_STUDIO_MCP_ROOT_DELIVERY` | a delivery folder (for example your OneDrive): copies only, never overwritten | none |
 | `RESOLVE_STUDIO_MCP_DATA_DIR` | backups, logs, index | %LOCALAPPDATA%/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_CALL_TIMEOUT` | seconds per call | 30 |
 | `RESOLVE_STUDIO_MCP_UI_RATE` | key presses per second | 2 |

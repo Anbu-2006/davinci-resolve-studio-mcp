@@ -1,5 +1,7 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: jobs): W.2 jobs tool (list, get, wait <= 20 s, log, cancel, retry, recent) for the detached job worker
+- Tool surface changed (2 tools: files, files_change): new workbench toolset (W.1): files (read-only) and files_change (copy, move, rename, mkdir, write_text, trash; no delete, no overwrite, footage read-only)
 - Tool surface changed (1 tools: planar_track): planar_track waits at most 45 s (default 20) and says when tracking still runs; status gains metrics, protocol and second_instance
 - Tool surface changed (15 tools: analyze, analyze_media, analyze_timeline, audio_premix, edit_job, enhance_clips, external_render, master_audio, reframe_timeline, render_in_place, render_overlay, render_timeline, retime_media, review, watch_render): wait_seconds: at most 45, default 20 (R35: jobs wait <= 20 s, sync calls <= 45 s)
 - Tool surface changed (92 tools: add_modifier, analyze, analyze_media, analyze_timeline, animate, append_clips, apply_grade, arrange_items, asset_credits, audio_premix, batch, begin_work_session, brief, bulk_set, call, clip_effects, clip_zoom, clone_media, cloud_projects, color_groups, duplicate_tool, edit_audio, edit_fusion, edit_job, edit_markers ...): every changing tool takes idempotency_key (R35); call, batch, api_describe, export_execution_report, get_grade, set_grade and fusion_templates left the default toolset (<= 40); catch-alls are destructive and open-world; status describes facts only
@@ -37,6 +39,13 @@
   from projects and media is cleaned and labelled as data (`content_note`, R25). One picture per result, never next to
   structuredContent. A second server on the same PC runs read-only and status says so; status shows per-tool metrics.
   docs/SECURITY_OWASP.md: one row per OWASP MCP item with its control and test.
+- **Workbench (Phase W, part 1):** named roots set only by the person (footage read-only, work, outputs, scratch, delivery) and ONE
+  path validator (paths.py) for every file tool: no UNC or device paths, no streams, no reserved names, no trailing dots, no escapes,
+  realpath(strict) + commonpath, never through links, junctions or hard links, never overwrite. New tools `files` (list, search,
+  tree, info, probe, read_text) and `files_change` (copy, move, rename, mkdir, write_text, trash; no delete). A detached job worker
+  (worker.py, docs/adr/0002-job-worker.md) owns long jobs: SQLite journal, scheduler with RAM/VRAM/disk admission, Windows Job
+  Objects, keep-awake, orphan recovery, no keys in a job's environment; the `jobs` tool lists, waits (<= 20 s), reads logs (secrets
+  hidden), cancels, retries, and says what already happened after a time-out (recent). Work sessions survive a restart.
 - **Chat simulator (1.6):** `evals/chatsim/` - a proxy that shows Claude Code only what a chat sees (no instructions, resources,
   prompts or alwaysLoad; the chat's client; a cut at 55 s; one picture), a headless runner with only this server and tool search,
   and the smoke set.
