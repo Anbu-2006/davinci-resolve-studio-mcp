@@ -36,5 +36,12 @@ the builder "continue". Newest items at the bottom of each section.
       Afterwards turn "Allow the test tools" off again.
 - [x] ~~mcp 2.x and the desktop app~~ - not needed: the build stays on mcp 1.x (docs/adr/0001-mcp-sdk.md).
 
-## Reviews
-(filled in at the end of each phase: /diff, /code-review high, /security-review)
+## Phase 2 (one sitting, about 30 minutes)
+- [ ] **Install the dev extension and run the chat smoke test:** follow docs/CHAT_SMOKE.md (install
+      `distesolve-studio-mcp-0.5.0-dev.mcpb`, fully quit and restart Claude Desktop, re-link the cloud chat, 6 prompts in a
+      desktop chat AND in a linked cloud chat). Do the chat probes a-g above in the same sitting ("Allow the test tools" on, then off).
+      Paste the answers into docs/CHAT_SMOKE.md or here.
+
+## Reviews (type these in Claude Code when you have time; I fix what they find)
+- [ ] Phase 2: `/diff`, then `/code-review high`
+- [ ] Phase 2: `/security-review` (if it fails with "ambiguous argument": `/code-review max` and ask for a security focus)
