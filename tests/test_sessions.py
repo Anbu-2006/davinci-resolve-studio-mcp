@@ -280,3 +280,17 @@ def test_an_unexpected_error_closes_the_undo_group(box: Any, monkeypatch: Any) -
     monkeypatch.setattr(comp, "AddTool", broken)
     out = one(b, "batch", s, ops=[{"tool": "edit_fusion", "args": {"op": "add_tool", "item": made["comp"], "tool_id": "Blur"}}], atomic=True)
     assert not out["ok"] and comp.group == []
+
+
+def test_a_work_session_survives_a_server_restart(box: Any) -> None:
+    """2.3: 0.4.1 lost a work session that lived only in the server's memory; now a new server continues it by its id."""
+    from resolve_studio_mcp.sessions import Sessions
+
+    b = box().yes()
+    s = b.call("begin_work_session", timelines=[b.tl()])
+    sid = s["session"]
+    fresh = Sessions(b.rt.sessions.folder)  # what a restarted server has: only the folder
+    again = fresh.get(sid)
+    assert again.id == sid and again.project and not again.closed
+    again.usable()
+    assert Sessions(b.rt.sessions.folder).load("ws-not-a-real-id") is None
