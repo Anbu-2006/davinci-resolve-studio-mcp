@@ -13,3 +13,13 @@ What the server could not do while editing the user's footage through its own to
 | 7 | 4 | Resolve's Tamil subtitles were poor: words repeated in loops, two lines were one syllable chain | Resolve's extended model on this speech | faster-whisper large-v3 with language ta (as the prompt allows); Resolve's version kept as resolve_tamil_subtitles_look_timeline.srt for the user to compare | done |
 | 8 | 4 | A large model download (3 GB) and a long transcription do not fit in one tool call | The analyze job belongs to the server process; a call waits at most about 9 minutes | Model downloaded on its own first; the server's own worker (media_worker.transcribe) ran as one long job | worked around (v0.5.0: a download step for models) |
 | 9 | 4 | Resolve closed without a crash file once (between two reads of the subtitles, 2026-12-06 06:3x) and was found closed again later | unknown | Restarted, MCP_TEST checked: settings, timeline and the 24 subtitles were all saved | logged |
+
+# Gap log of the v0.5.0 build (generated media only)
+
+| # | Phase | What | Why | Fix or next step | Status |
+|---|---|---|---|---|---|
+| 10 | 3 | The edit file's stable ids cannot be stored on timeline items | SetThirdPartyMetadata exists only on MediaPoolItem in DaVinciResolveScript.pyi, not on TimelineItem (R1) | The ids live in a small file per timeline in the server's data folder, keyed by TimelineItem.GetUniqueId; export falls back to c1, c2 ... when that file is missing (another PC) | done (test_editfile.py) |
+| 11 | 3 | Speed ramps in the edit file | Resolve's API has no retime curves (SetSpeed takes one constant speed) | validate says so and lists the ramp as a hand step | advice only |
+| 12 | 3 | An apply over 40 s of work | A sync call must stay under 45 s (R24/R35); Resolve calls run in the server process, not in the job worker | plan says too_long; apply refuses with the fix "apply in parts with scope=ids" instead of returning a job | open (a Resolve-side job runner is for Phase 4) |
+| 13 | 3 | The fake Resolve placed titles as if every timeline were 24 fps | A stand-in bug (the playhead timecode was read at 24 fps) | Fixed in tests/fake_resolve.py: the timeline's own frame rate | done |
+| 14 | 2.5 | The 2-hour soak said FAIL (memory +125%) | The fake Resolve kept every scratch timeline and its log; the server's own Python heap grew about 10 MB over 2 hours (tracemalloc) | scripts/soak.py drops the fake's scratch timelines; rerun 30 minutes | see docs/SOAK.md |

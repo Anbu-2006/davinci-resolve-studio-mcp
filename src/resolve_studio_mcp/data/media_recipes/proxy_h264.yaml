@@ -1,0 +1,11 @@
+id: proxy_h264
+title: H.264 proxy (540, 720 or 1080 lines) for review and smooth editing
+runner: ffmpeg
+class: cpu_heavy
+needs: {ram_mb: 1500, disk_mb: 2000}
+timeout_s: 7200
+params:
+  in: {type: path_in}
+  height: {type: enum, values: [540, 720, 1080], default: 720}
+  out: {type: path_out, default: "work:proxies/{stem}_proxy{height}.mp4", suffix: [.mp4]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -vf, "scale=-2:{height}", -c:v, libx264, -preset, veryfast, -crf, "23", -pix_fmt, yuv420p, -c:a, aac, -b:a, 160k, -movflags, +faststart, "{out}"]

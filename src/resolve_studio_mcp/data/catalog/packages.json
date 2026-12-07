@@ -1,0 +1,106 @@
+{
+ "about": "What the package manager may install (W.4). Read-only to the AI; every entry is pinned (versions + sha256) with its licence class (R27).",
+ "hosts": [
+  "files.pythonhosted.org",
+  "huggingface.co",
+  "cdn-lfs.huggingface.co",
+  "cdn-lfs-us-1.hf.co",
+  "cas-bridge.xethub.hf.co"
+ ],
+ "packages": {
+  "whisper_large_v3": {
+   "kind": "hf_model",
+   "title": "Whisper large-v3 for faster-whisper (speech to text, 99 languages)",
+   "repo": "Systran/faster-whisper-large-v3",
+   "commit": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+   "files": [
+    {
+     "path": "model.bin",
+     "size": 3087284237,
+     "sha256": "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1"
+    },
+    {
+     "path": "config.json",
+     "size": 2394,
+     "sha256": "a9306624f5ec14270a014b647e5c316b6e03a662c369758d1b90697a7b0655b9",
+     "git_oid": "75336feae814999bae6ccccdecf177639ffc6f9d"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 340,
+     "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+     "git_oid": "931c77a740890c46365c7ae0c9d350ba3cca908f"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 2480617,
+     "sha256": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca",
+     "git_oid": "3a5e2ba63acdcac9a19ba56cf9bd27f185bfff61"
+    },
+    {
+     "path": "vocabulary.json",
+     "size": 1068114,
+     "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+     "git_oid": "0adcd01e7c237205d593b707e66dd5d7bc785d2d"
+    }
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "class": "commercial_ok"
+   },
+   "download_mb": 2950,
+   "disk_mb": 2950,
+   "needs": {},
+   "post_check": "model_files",
+   "format_note": "model.bin is a CTranslate2 model (not pickle)"
+  },
+  "cuda12_libs": {
+   "kind": "pip_wheels",
+   "title": "NVIDIA cuBLAS 12 and cuDNN 9 for faster-whisper on the graphics card",
+   "target": "tools_venv",
+   "wheels": [
+    {
+     "name": "nvidia-cublas-cu12",
+     "version": "12.9.2.10",
+     "file": "nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl",
+     "size": 553162896,
+     "sha256": "623f43027d40d44ceadf0043f002bd25cf353e8f13ce90b9a87057019f560661",
+     "url": "https://files.pythonhosted.org/packages/20/e2/fc9a0e985249d873150276d5afb02e39a66817fedbf1a385724393e505ed/nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl"
+    },
+    {
+     "name": "nvidia-cudnn-cu12",
+     "version": "9.29.0.40",
+     "file": "nvidia_cudnn_cu12-9.29.0.40-py3-none-win_amd64.whl",
+     "size": 698319054,
+     "sha256": "69e3b98a4307d9981cdb9503e252a9c7d1d760ded838b5728db98b714ba97088",
+     "url": "https://files.pythonhosted.org/packages/3e/fe/ed733d2337cdde5af83f6520778c90d5fe6bd5e5cbca16e368e8392ae5f8/nvidia_cudnn_cu12-9.29.0.40-py3-none-win_amd64.whl"
+    }
+   ],
+   "licence": {
+    "spdx": "LicenseRef-NVIDIA-Proprietary",
+    "class": "commercial_ok",
+    "note": "Free to install and use on PCs with NVIDIA graphics cards; no reverse engineering; never redistributed (not in the repo or the .mcpb)."
+   },
+   "download_mb": 1194,
+   "disk_mb": 2600,
+   "needs": {
+    "gpu": "nvidia_cuda12"
+   },
+   "post_check": "cuda_devices"
+  },
+  "faster_whisper_env": {
+   "kind": "tools_env",
+   "title": "The tools Python: faster-whisper, CTranslate2, librosa, PySceneDetect, MediaPipe, yt-dlp, ONNX Runtime (69 packages, every one pinned with hashes)",
+   "licence": {
+    "spdx": "MIT AND BSD-3-Clause AND Apache-2.0 (and others in the lock)",
+    "class": "commercial_ok"
+   },
+   "download_mb": 2000,
+   "disk_mb": 4500,
+   "needs": {},
+   "post_check": "import_faster_whisper",
+   "lock": "tools_env.lock.txt",
+   "note": "uv installs with --require-hashes (every file checked against the lock); uv has no download-only step, so Windows Defender scans the installed folder right after the install."
+  }
+ }
+}

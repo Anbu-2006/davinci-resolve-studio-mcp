@@ -624,7 +624,8 @@ class Timeline(Marked):
     def _insert(self, name: str, frames: int = 48) -> Item:
         """On video track 1 at the playhead: cuts the clip there and pushes later clips back, as measured on 21.2.0.6."""
         h, m, s, f = (int(x) for x in self.tc.replace(";", ":").split(":"))
-        at = min(((h * 60 + m) * 60 + s) * 24 + f, self.GetEndFrame())
+        rate = round(float(self.settings.get("timelineFrameRate") or 24))  # the timeline's own rate (it was 24 for every timeline)
+        at = min(((h * 60 + m) * 60 + s) * rate + f, self.GetEndFrame())
         lane = self.tracks["video"][0]
         for i in list(lane):
             if i.start < at < i.start + i.frames:

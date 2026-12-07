@@ -246,6 +246,7 @@ def operations(plan: dict[str, Any]) -> list[dict[str, Any]]:
 class Built:
     timeline: Any
     steps: list[dict[str, Any]] = field(default_factory=list)
+    placed: dict[str, list[Any]] = field(default_factory=dict)  # plan id -> the timeline items made for it (the edit file keeps them)
 
     def note(self, what: str, target: str, status: str, detail: Any = None) -> None:
         self.steps.append(pick(step=what, target=target or None, status=status, detail=detail))
@@ -309,6 +310,12 @@ def build(c: Ctx, plan: dict[str, Any]) -> Built:
         b.note("setting", key, res["status"])
     if t.get("start_timecode"):
         b.note("start timecode", "", c.put(tl, "Timeline.SetStartTimecode", t["start_timecode"])["status"])
+    place(c, b, plan, tl)
+    return b
+
+
+def place(c: Ctx, b: Built, plan: dict[str, Any], tl: Any) -> None:
+    """Put the plan's tracks, clips, titles, grade, audio and markers on a timeline (a new one, or an edit file's own timeline)."""
     want: dict[str, int] = {}
     for lane in (
         [(x["type"], x["index"]) for x in plan.get("tracks", [])]
@@ -345,6 +352,7 @@ def build(c: Ctx, plan: dict[str, Any]) -> Built:
             b.note("clip", clip["id"], "silent_failure", "Resolve reported no error but the clip is not on the timeline.")
             continue
         placed[clip["id"]] = item
+        b.placed[clip["id"]] = [g for g in got if g is not None]  # the video part and its linked audio part
         shape(c, b, clip, item)
     reasons(c, b, plan, tl)
     titles(c, b, plan, tl, start)
@@ -371,7 +379,6 @@ def build(c: Ctx, plan: dict[str, Any]) -> Built:
         b.note(
             "captions", "", "unverifiable", "Not made here: plan_parts action=captions gives the titles for the plan; overlays are added as clips."
         )
-    return b
 
 
 def shape(c: Ctx, b: Built, clip: dict[str, Any], item: Any) -> None:
@@ -465,6 +472,7 @@ def titles(c: Ctx, b: Built, plan: dict[str, Any], tl: Any, start: int) -> None:
                 b.note("title length", label, "verified" if now == x["duration"] else "mismatch", {"wanted": x["duration"], "now": now})
             want = {"startFrame": absolute(start, x["start"]), "trackIndex": x.get("track", 1)}
             b.note("title position", label, c.put(item, "TimelineItem.SetPosition", want, getter_args=())["status"])
+            b.placed[label] = [item]
         except ResolveError as exc:
             b.note("title", label, "mismatch", exc.message)
 

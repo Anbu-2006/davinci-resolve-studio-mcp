@@ -105,3 +105,15 @@ def test_the_runner_fails_a_run_that_used_other_tools(tmp_path: Path) -> None:
     )
     good = run.summarize([e for e in events if e is not events[3]], log, 60)
     assert good["ok"]
+
+
+def test_the_mcp_config_has_both_modes_and_the_baseline_source(tmp_path: Path, monkeypatch) -> None:
+    rspec = importlib.util.spec_from_file_location("chatsim_run2", ROOT / "evals" / "chatsim" / "run.py")
+    run = importlib.util.module_from_spec(rspec)
+    rspec.loader.exec_module(run)  # type: ignore[union-attr]
+    via = run.mcp_config(tmp_path / "p.jsonl", {"X": "1"})["mcpServers"]["resolve-studio"]
+    assert "proxy.py" in via["args"][0] and via["env"]["RSMCP_CHATSIM"] == "1" and via["env"]["X"] == "1"
+    direct = run.mcp_config(tmp_path / "p.jsonl", {}, proxy=False)["mcpServers"]["resolve-studio"]
+    assert direct["args"] == ["-m", "resolve_studio_mcp.server"] and "RSMCP_CHATSIM" not in direct["env"]
+    monkeypatch.setenv("RSMCP_SERVER_SRC", str(tmp_path))
+    assert run.mcp_config(tmp_path / "p.jsonl", {})["mcpServers"]["resolve-studio"]["env"]["PYTHONPATH"] == str(tmp_path)

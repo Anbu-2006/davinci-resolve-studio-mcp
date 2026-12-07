@@ -1,0 +1,11 @@
+id: hdr_to_sdr_preview
+title: SDR preview of HDR footage (HLG or PQ) with tone mapping, for looking and sharing - not for the final grade
+runner: ffmpeg
+class: cpu_heavy
+needs: {ram_mb: 2000, disk_mb: 2000}
+timeout_s: 7200
+params:
+  in: {type: path_in}
+  height: {type: enum, values: [540, 720, 1080], default: 720}
+  out: {type: path_out, default: "work:previews/{stem}_sdr{height}.mp4", suffix: [.mp4]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -vf, "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,scale=-2:{height}", -c:v, libx264, -preset, veryfast, -crf, "21", -c:a, aac, "{out}"]

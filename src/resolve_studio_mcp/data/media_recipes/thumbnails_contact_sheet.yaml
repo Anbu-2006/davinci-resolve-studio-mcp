@@ -1,0 +1,13 @@
+id: thumbnails_contact_sheet
+title: One contact sheet image (a grid of frames, every N seconds)
+runner: ffmpeg
+class: io
+needs: {ram_mb: 500, disk_mb: 50}
+timeout_s: 1800
+params:
+  in: {type: path_in}
+  every_s: {type: int, min: 1, max: 600, default: 5}
+  columns: {type: int, min: 2, max: 8, default: 5}
+  rows: {type: int, min: 1, max: 8, default: 4}
+  out: {type: path_out, default: "work:previews/{stem}_sheet.jpg", suffix: [.jpg, .png]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -vf, "fps=1/{every_s},scale=320:-2,tile={columns}x{rows}", -frames:v, "1", "{out}"]

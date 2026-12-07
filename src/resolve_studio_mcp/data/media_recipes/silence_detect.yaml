@@ -1,0 +1,11 @@
+id: silence_detect
+title: Find silent parts of the sound (the times are in the job log)
+runner: ffmpeg
+class: io
+needs: {ram_mb: 300}
+timeout_s: 3600
+params:
+  in: {type: path_in}
+  noise_db: {type: int, min: -80, max: -10, default: -40}
+  min_s: {type: float, min: 0.1, max: 10, default: 0.6}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -af, "silencedetect=noise={noise_db}dB:d={min_s}", -f, "null", "-"]

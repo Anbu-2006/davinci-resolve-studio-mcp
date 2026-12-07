@@ -23,7 +23,7 @@ from typing import Any
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
 SERVER = "resolve-studio"
-TOOLSETS = "core,edit,analysis,overlay,render,media"
+TOOLSETS = "core,edit,analysis,overlay,render,media,workbench"
 
 
 def claude_exe() -> str:
@@ -47,17 +47,20 @@ def server_python() -> str:
     return str(venv if venv.is_file() else Path(sys.executable))
 
 
-def mcp_config(log: Path, extra_env: dict[str, str]) -> dict[str, Any]:
-    env = {"RESOLVE_STUDIO_MCP_PROJECTS": "MCP_TEST", "RESOLVE_STUDIO_MCP_TOOLSETS": TOOLSETS, "RSMCP_CHATSIM": "1", **extra_env}
-    return {
-        "mcpServers": {
-            SERVER: {
-                "command": sys.executable,
-                "args": [str(HERE / "proxy.py"), "--log", str(log), "--", server_python(), "-m", "resolve_studio_mcp.server"],
-                "env": env,
-            }
-        }
+def mcp_config(log: Path, extra_env: dict[str, str], proxy: bool = True) -> dict[str, Any]:
+    """proxy=False: Claude Code talks to the server directly (the secondary eval mode)."""
+    env = {
+        "RESOLVE_STUDIO_MCP_PROJECTS": "MCP_TEST",
+        "RESOLVE_STUDIO_MCP_TOOLSETS": TOOLSETS,
+        **({"RSMCP_CHATSIM": "1"} if proxy else {}),
+        **extra_env,
     }
+    if os.environ.get("RSMCP_SERVER_SRC"):  # another version's code (the 0.4.1 baseline): PYTHONPATH comes before the editable install
+        env["PYTHONPATH"] = os.environ["RSMCP_SERVER_SRC"]
+    if not proxy:
+        return {"mcpServers": {SERVER: {"command": server_python(), "args": ["-m", "resolve_studio_mcp.server"], "env": env}}}
+    args = [str(HERE / "proxy.py"), "--log", str(log), "--", server_python(), "-m", "resolve_studio_mcp.server"]
+    return {"mcpServers": {SERVER: {"command": sys.executable, "args": args, "env": env}}}
 
 
 def command(message: str, config: Path, max_turns: int, model: str = "") -> list[str]:
@@ -148,20 +151,35 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Run one message (or the smoke set) through the chat simulator.")
     p.add_argument("message", nargs="?")
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--walkthrough", action="store_true", help="W.10: generated test media in a temp work root, one plain chat message")
     p.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "chatsim")
     p.add_argument("--max-turns", type=int, default=40)
     p.add_argument("--model", default="", help="e.g. haiku for a cheap plumbing check; empty = the account default")
     a = p.parse_args()
     if a.smoke:
         cases = json.loads((HERE / "smoke.json").read_text(encoding="utf-8"))["cases"]
-        rows = [{"case": c["id"], **run(c["message"], a.out / c["id"], a.max_turns, model=a.model)} for c in cases]
+        smoke_env = {"RESOLVE_STUDIO_MCP_ENABLE_DIAG": "1"}  # s4 uses slow_echo (the setting "Allow the test tools")
+        rows = [{"case": c["id"], **run(c["message"], a.out / c["id"], a.max_turns, extra_env=smoke_env, model=a.model)} for c in cases]
         print(
             json.dumps([{k: r[k] for k in ("case", "ok", "failed", "first_call", "calls", "longest_call_s", "cut_at_55s")} for r in rows], indent=1)
         )
+    elif a.walkthrough:
+        import tempfile
+
+        from resolve_studio_mcp import testmedia
+
+        work = Path(tempfile.mkdtemp(prefix="RSMCP_chatsim_work_"))
+        testmedia.make("walkthrough", out_dir=work / "testmedia" / "walkthrough", short=True)
+        env = {"RESOLVE_STUDIO_MCP_ROOT_WORK": str(work)}
+        message = (
+            "Look at the video files in work:testmedia/walkthrough with the resolve-studio tools. Make a small proxy of each video, "
+            "then transcribe the one with speech. Tell me what you made, where it is, and anything I must do."
+        )
+        print(json.dumps(run(message, a.out / "walkthrough", a.max_turns, extra_env=env, model=a.model), indent=1, ensure_ascii=False))
     elif a.message:
         print(json.dumps(run(a.message, a.out / "single", a.max_turns, model=a.model), indent=1, ensure_ascii=False))
     else:
-        p.error("give a message or --smoke")
+        p.error("give a message, --smoke or --walkthrough")
 
 
 if __name__ == "__main__":

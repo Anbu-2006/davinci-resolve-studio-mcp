@@ -1,5 +1,27 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: edit_file): Phase 3: edit_file (the edit file: schema, validate, plan, apply only what changed, export, preview)
+- **Phase W, the workbench (W.3-W.9)**: typed media recipes (12 YAML manifests, ffmpeg pinned by sha256, `-n` never overwrites),
+  `transcribe` (a compute ladder by free VRAM; Tamil never gets a smaller model), the catalog-only package manager (hash pins,
+  quarantine, a Windows Defender scan, a ledger, adopting an existing model copy after a hash check, a hash-locked tools Python),
+  `deliver`, `workbench_status`, `stop_all` (the kill switch: read-only on every call, survives a restart, trips by itself after 5
+  refusals in 2 minutes or under 5 GB free disk), `audit`, the **approval broker** (bound to one action digest, single use, 5
+  minutes, never blocks: `WAITING_APPROVAL`, then the AI repeats the same call; channels: the PC window and a 6-digit code to the
+  person's ntfy topic; no approve action for the AI), staged `helpers` (allow-list scan, sha-locked, approved by the person),
+  `resolve_app` (start or restart Resolve, class 4). The old blocking approval windows (work sessions, briefs, imports, final
+  renders) now go through the broker. Standing permission `allow_renders` (with `max_render_minutes`) lets short renders pass
+  without a question; uploads are always asked. The chat simulator's scratch-only test approver exists only in the repo
+  (`evals/chatsim/approver.py`, `RSMCP_CHATSIM=1`) and never in the `.mcpb` (a test checks it).
+- Results with several pictures now send ONE composite picture (R35), with the count and order in the text.
+- The extension asks for the roots, the standing permissions and the approval channel (each setting has a safe default).
+- The soak test drops the fake's own scratch timelines, so it measures only the server's memory.
+- Tool surface changed (3 tools: approvals, helpers, resolve_app): W.3-W.9: media recipes, transcribe, packages, deliver, workbench_status, stop_all, audit, approvals broker, helpers, resolve_app, extension settings
+- Tool surface changed (3 tools: audit, stop_all, workbench_status): W.6 workbench_status, stop_all (kill switch, persists until the person re-arms it) and audit; every changing call is refused in read-only mode
+- Tool surface changed (2 tools: deliver, media_tool): W.5 deliver tool (report, still, contact sheet, review proxy job, checksum, copy to the delivery root, open/reveal with the person's approval); review_proxy recipe
+- Tool surface changed (1 tools: packages): W.4 packages tool: catalog-only installs (whisper large-v3, CUDA 12 libraries, faster-whisper) with the person's approval
+- Tool surface changed (2 tools: media_tool, transcribe): W.3 typed recipes: media_tool (11 shipped recipes) and transcribe (compute ladder by free VRAM) as worker jobs
+- Tool surface changed (1 tools: jobs): W.2 jobs tool (list, get, wait <= 20 s, log, cancel, retry, recent) for the detached job worker
+- Tool surface changed (2 tools: files, files_change): new workbench toolset (W.1): files (read-only) and files_change (copy, move, rename, mkdir, write_text, trash; no delete, no overwrite, footage read-only)
 - Tool surface changed (1 tools: planar_track): planar_track waits at most 45 s (default 20) and says when tracking still runs; status gains metrics, protocol and second_instance
 - Tool surface changed (15 tools: analyze, analyze_media, analyze_timeline, audio_premix, edit_job, enhance_clips, external_render, master_audio, reframe_timeline, render_in_place, render_overlay, render_timeline, retime_media, review, watch_render): wait_seconds: at most 45, default 20 (R35: jobs wait <= 20 s, sync calls <= 45 s)
 - Tool surface changed (92 tools: add_modifier, analyze, analyze_media, analyze_timeline, animate, append_clips, apply_grade, arrange_items, asset_credits, audio_premix, batch, begin_work_session, brief, bulk_set, call, clip_effects, clip_zoom, clone_media, cloud_projects, color_groups, duplicate_tool, edit_audio, edit_fusion, edit_job, edit_markers ...): every changing tool takes idempotency_key (R35); call, batch, api_describe, export_execution_report, get_grade, set_grade and fusion_templates left the default toolset (<= 40); catch-alls are destructive and open-world; status describes facts only
@@ -37,6 +59,13 @@
   from projects and media is cleaned and labelled as data (`content_note`, R25). One picture per result, never next to
   structuredContent. A second server on the same PC runs read-only and status says so; status shows per-tool metrics.
   docs/SECURITY_OWASP.md: one row per OWASP MCP item with its control and test.
+- **Workbench (Phase W, part 1):** named roots set only by the person (footage read-only, work, outputs, scratch, delivery) and ONE
+  path validator (paths.py) for every file tool: no UNC or device paths, no streams, no reserved names, no trailing dots, no escapes,
+  realpath(strict) + commonpath, never through links, junctions or hard links, never overwrite. New tools `files` (list, search,
+  tree, info, probe, read_text) and `files_change` (copy, move, rename, mkdir, write_text, trash; no delete). A detached job worker
+  (worker.py, docs/adr/0002-job-worker.md) owns long jobs: SQLite journal, scheduler with RAM/VRAM/disk admission, Windows Job
+  Objects, keep-awake, orphan recovery, no keys in a job's environment; the `jobs` tool lists, waits (<= 20 s), reads logs (secrets
+  hidden), cancels, retries, and says what already happened after a time-out (recent). Work sessions survive a restart.
 - **Chat simulator (1.6):** `evals/chatsim/` - a proxy that shows Claude Code only what a chat sees (no instructions, resources,
   prompts or alwaysLoad; the chat's client; a cut at 55 s; one picture), a headless runner with only this server and tool search,
   and the smoke set.

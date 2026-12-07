@@ -284,11 +284,28 @@ async def render_timeline(
         from .loop import decision
 
         await a.run(lambda c: licence_gate(c, c.timeline(timeline)))
-        await decision(a, "a final render", {"timeline": timeline, "preset": preset or quick_export or "current settings", "folder": folder or "the renders folder",
-                                             "file_name": file_name or "from the timeline", "upload": upload})  # fmt: skip
+        if not standing_render_ok(a, await a.run(lambda c: timeline_minutes(c, timeline)), upload):
+            await decision(a, "a final render", {"timeline": timeline, "preset": preset or quick_export or "current settings", "folder": folder or "the renders folder",
+                                                 "file_name": file_name or "from the timeline", "upload": upload})  # fmt: skip
     return await render_steps(
         a, timeline, preset, format, codec, folder, file_name, mark_in, mark_out, settings, quick_export, upload, job_id, wait_seconds, final=True
     )
+
+
+def timeline_minutes(c: Any, timeline: str) -> float:
+    tl = c.timeline(timeline)
+    fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24) or 24.0
+    return (int(c.api(tl, "Timeline.GetEndFrame")) - int(c.api(tl, "Timeline.GetStartFrame"))) / fps / 60
+
+
+def standing_render_ok(a: AsyncCtx, minutes: float, upload: bool) -> bool:
+    """Class 3 (W.7): with the person's standing permission allow_renders, a render up to max_render_minutes needs no question.
+    An upload is class 4 (network): it is asked every time."""
+    cfg = a.config
+    ok = cfg.allow_renders and not upload and minutes <= cfg.max_render_minutes
+    if ok:
+        a.rt.safety.audit(event="approval_standing", what="final render", minutes=round(minutes, 2), permission="allow_renders")
+    return bool(ok)
 
 
 async def render_steps(

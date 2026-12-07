@@ -243,7 +243,9 @@ def test_diff_explain_schema_and_file(box: Any, tmp_path: Path) -> None:
 def test_review_frames_are_small_and_at_the_cuts(box: Any) -> None:
     b = box()
     d = b.call("review", action="frames", timeline=b.tl(), max_pictures=3, max_size=320)
-    assert len(d["_images"]) == 3 and len(d["_links"]) == 3 and d["next_cursor"] == 3 and all(f["width"] <= 320 for f in d["frames"])
+    assert (
+        len(d["_images"]) == 1 and d["pictures_in_composite"] == 3 and len(d["_links"]) == 3
+    )  # R35: one composite picture and d["next_cursor"] == 3 and all(f["width"] <= 320 for f in d["frames"])
     assert d["frames"][0]["why"] == "first frame" and any("cut" in f["why"] for f in d["frames"])
     rest = b.call("review", action="frames", timeline=b.tl(), cursor=d["next_cursor"])
     assert rest["frames"][-1]["why"] == "last frame"

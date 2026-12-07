@@ -1,0 +1,10 @@
+id: beat_detect
+title: Find the beats (tempo and beat times) of a music file
+runner: worker
+action: beats
+class: cpu_heavy
+needs: {ram_mb: 1500}
+timeout_s: 3600
+params:
+  in: {type: path_in}
+  out: {type: path_out, default: "work:analysis/{stem}_beats.json", suffix: [.json]}

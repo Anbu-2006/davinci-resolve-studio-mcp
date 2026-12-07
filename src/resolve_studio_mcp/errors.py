@@ -34,6 +34,7 @@ FIXES: dict[str, str] = {
     "PROJECT_NOT_ALLOWED": "Add the project name to RESOLVE_STUDIO_MCP_PROJECTS and restart the server, or open an allowed project.",
     "NOT_APPROVED": "Change it as the user wants, and ask again.",
     "GATE_FAILED": "Fix what the gate report lists, then try again.",
+    "WAITING_APPROVAL": "Tell the person how to approve (the PC window or the code on their phone), then repeat exactly the same call.",
     "READONLY": "Remove RESOLVE_STUDIO_MCP_READONLY=1 and restart the server to allow changes.",
     "FEATURE_DISABLED": "Turn the feature on with its environment variable and restart the server.",
     "PATH_NOT_ALLOWED": "Use the server's output folder, or add the folder to RESOLVE_STUDIO_MCP_ALLOWED_DIRS.",

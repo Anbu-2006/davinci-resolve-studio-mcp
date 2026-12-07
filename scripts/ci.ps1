@@ -27,6 +27,15 @@ Invoke-Step 'pytest' { & $py -m pytest -q -x --no-header }
 Invoke-Step 'tool lint' { & $py -m resolve_studio_mcp.toolcheck lint }
 Invoke-Step 'tools.lock check' { & $py -m resolve_studio_mcp.toolcheck lock --check }
 
+# MCP Inspector (2.5): the real stdio server's tool list, strict (0 errors; 4 known warnings: call, fusion_call and set_keys take
+# any JSON value by design). Needs Node.js (npx); skipped with a note when it is missing.
+if (Get-Command npx -ErrorAction SilentlyContinue) {
+    $env:RESOLVE_STUDIO_MCP_TOOLSETS = 'all'; $env:RESOLVE_STUDIO_MCP_PROJECTS = 'MCP_TEST'
+    Invoke-Step 'inspector strict' { npx -y @modelcontextprotocol/inspector@2.18.0 --cli $py -m resolve_studio_mcp.server --method tools/list --strict --quiet | Out-Null }
+    Remove-Item Env:RESOLVE_STUDIO_MCP_TOOLSETS, Env:RESOLVE_STUDIO_MCP_PROJECTS -ErrorAction SilentlyContinue
+    Invoke-Step 'conformance' { & $py scripts\conformance.py }
+} else { Write-Output 'CI inspector strict and conformance: skipped (no npx)' }
+
 # Other Pythons (3.10 and 3.13 by default when -Pythons is not given and -Fast is off), through uv.
 if (-not $Fast) {
     $extra = if ($Pythons.Count) { $Pythons } else { @('3.10', '3.13') }

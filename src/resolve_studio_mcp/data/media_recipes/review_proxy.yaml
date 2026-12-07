@@ -1,0 +1,10 @@
+id: review_proxy
+title: A small 540p review copy with burned-in timecode and REVIEW, to watch on a phone
+runner: ffmpeg
+class: cpu_heavy
+needs: {ram_mb: 1000, disk_mb: 500}
+timeout_s: 3600
+params:
+  in: {type: path_in}
+  out: {type: path_out, default: "outputs:review/{stem}_review.mp4", suffix: [.mp4]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -vf, 'scale=-2:540,drawtext={font}text=''REVIEW %{{pts\:hms}}'':x=20:y=20:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.5', -c:v, libx264, -preset, veryfast, -crf, "26", -c:a, aac, -b:a, 128k, -movflags, +faststart, "{out}"]

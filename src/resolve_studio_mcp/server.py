@@ -39,7 +39,7 @@ from mcp.types import (
 )
 from pydantic import AnyUrl, ValidationError
 
-from . import __version__, approval, bootstrap, docpages, instance, knowledge, prompts, registry, search, untrusted, versions
+from . import __version__, bootstrap, docpages, instance, killswitch, knowledge, prompts, registry, search, untrusted, versions
 from .config import TOOLSETS, Config
 from .engine import Ctx, Runtime
 from .errors import BLOCKED, NeedsConfirmation, ResolveError, need
@@ -188,6 +188,26 @@ def concise(x: Any, limit: int = 20) -> Any:
     return x
 
 
+def composite(images: list[tuple[bytes, str]]) -> tuple[bytes, str]:
+    """Several pictures as one grid JPEG, long edge at most 1600 px (R35: clients keep only the first picture of a result)."""
+    import io
+    import math
+
+    from PIL import Image
+
+    pics = [Image.open(io.BytesIO(data)).convert("RGB") for data, _ in images]
+    cols = math.ceil(math.sqrt(len(pics)))
+    rows = math.ceil(len(pics) / cols)
+    cw, ch = max(p.width for p in pics), max(p.height for p in pics)
+    sheet = Image.new("RGB", (cols * cw, rows * ch), (16, 16, 16))
+    for n, p in enumerate(pics):
+        sheet.paste(p, ((n % cols) * cw, (n // cols) * ch))
+    sheet.thumbnail((1600, 1600))
+    buf = io.BytesIO()
+    sheet.save(buf, "JPEG", quality=85)
+    return buf.getvalue(), "image/jpeg"
+
+
 def answer(data: dict[str, Any], error: bool = False, structured: bool = False, uncapped: bool = False) -> CallToolResult:
     text = dump(data)
     if len(text) > MAX_TEXT and not uncapped:  # only diag_payload (off by default) may go past: it measures the client's own limit
@@ -318,32 +338,15 @@ class ResolveServer(FastMCP):
         return "no", f"{how}: {words}" if words else how
 
     async def ask_in_window(self, message: str) -> tuple[str, str]:
-        """For apps that cannot ask: a window on this computer. While it is open, no tool may press keys or click."""
+        """For apps that cannot ask (W.9): the approval broker. It shows the window on this computer in the background and sends
+        the code to the person's channel; the call never blocks: after about 2 s it answers WAITING_APPROVAL and the AI repeats the
+        SAME call once the person approved. While the window is open, no tool may press keys or click."""
         if self.rt.asking:
             return "no", "another question is still open"
-        self.rt.asking = True
-        answer, why = "cannot", ""
-
-        async def alive() -> None:
-            end = time.monotonic() + approval.SECONDS
-            while time.monotonic() < end:
-                await anyio.sleep(5)
-                try:
-                    await self.get_context().report_progress(
-                        approval.SECONDS - (end - time.monotonic()), approval.SECONDS, "Waiting for the person at the computer"
-                    )
-                except Exception:  # noqa: BLE001 - a client that cannot show progress
-                    log.debug("progress not delivered", exc_info=True)
-
-        try:
-            async with anyio.create_task_group() as tasks:
-                tasks.start_soon(alive)
-                answer, why = await anyio.to_thread.run_sync(self.rt.window, "resolve-studio asks for your approval", message[:6000])
-                tasks.cancel_scope.cancel()
-        finally:
-            self.rt.asking = False
-        self.rt.safety.audit(event="approval", where="window", answer=answer, why=why, question=message[:2000])
-        return answer, why
+        first = message.strip().splitlines()[0][:200] if message.strip() else "a question"
+        answer, how = await anyio.to_thread.run_sync(lambda: self.rt.broker.decide("ask_person", {"text": message[:6000]}, first, detail=message))
+        self.rt.safety.audit(event="approval", where="broker", answer=answer, why=how, question=message[:2000])
+        return answer, how
 
     def client(self) -> dict[str, Any]:
         """Facts about the AI app that is connected."""
@@ -370,6 +373,10 @@ class ResolveServer(FastMCP):
         signature, annotations = registry.signature_without_ctx(spec.fn, spec, acknowledge)
 
         async def call(**kwargs: Any) -> Any:
+            if spec.write and self.rt.config.readonly and spec.name != "stop_all":  # R20: a stop during the session blocks every change at once
+                stop = killswitch.stopped(self.rt.config.data_dir)
+                why = f"Everything was stopped ({stop.get('reason')})." if stop else "The server is in read-only mode."
+                return failure(ResolveError("READONLY", why, "The person re-arms it at the PC; until then only reading works."))
             key = str(kwargs.get("idempotency_key") or "")
             acting = spec.write and (spec.tokenless or kwargs.get("dry_run", True) is False or bool(kwargs.get("session")))
             if not (key and acting):
@@ -599,6 +606,7 @@ class ResolveServer(FastMCP):
             return failure(err, execution_id, **facts(), **more, calls_already_made=seen.get("partial", []))
         except ResolveError as exc:
             log.info("%s -> %s", spec.name, exc.code)
+            killswitch.note_refusal(rt, exc.code)  # 5 path refusals in 2 minutes stop everything
             extra = facts()
             trace("blocked" if exc.code in BLOCKED else "failed", None, extra.get("changes", []), exc.code)
             made = [x for c in ctxs for x in c.calls]
@@ -623,9 +631,12 @@ class ResolveServer(FastMCP):
             uncapped=spec.name == "diag_payload",
         )
         images = result.pictures if isinstance(result, Picture) else []
-        if len(images) > 1 and spec.name != "diag_payload":  # R35: one picture per result (a composite when more is needed)
-            log.warning("%s made %d pictures; only the first is sent", spec.name, len(images))
-            images = images[:1]
+        if len(images) > 1 and spec.name != "diag_payload":  # R35: ONE picture per result: several become one composite grid
+            images = [composite(images)]
+            out.content[0].text = (
+                out.content[0].text[:-1] + f', "pictures_in_composite": {len(result.pictures)}, "composite_order": "left to right, top to bottom"}}'
+            )
+
         if images:  # pictures get dropped next to structuredContent in some clients (R24)
             out.structuredContent = None
         for data_bytes, mime in reversed(images):

@@ -1,0 +1,11 @@
+id: normalize_vfr_to_cfr
+title: Constant frame rate copy of a phone or screen recording (variable frame rate makes sound drift in Resolve)
+runner: ffmpeg
+class: cpu_heavy
+needs: {ram_mb: 1500, disk_mb: 4000}
+timeout_s: 7200
+params:
+  in: {type: path_in}
+  fps: {type: enum, values: ["23.976", "24", "25", "29.97", "30", "50", "59.94", "60"], default: "29.97"}
+  out: {type: path_out, default: "work:proxies/{stem}_cfr.mp4", suffix: [.mp4, .mov]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -fps_mode, cfr, -r, "{fps}", -c:v, libx264, -preset, medium, -crf, "18", -pix_fmt, yuv420p, -c:a, aac, -b:a, 256k, "{out}"]
