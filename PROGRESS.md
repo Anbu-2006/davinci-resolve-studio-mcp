@@ -2,7 +2,7 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: 2 — Production core   Step: 2.1 (SDK decision)   Status: working (Phase 1 done except 1.5 baselines: need Resolve open)
+Phase: W — Workbench, chat path, approvals   Step: W.3 (typed recipes)   Status: working
 (Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
@@ -20,14 +20,14 @@ How the user wants the build run (2026-12-07, plan approved with changes):
   model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
   name (never file names, paths or footage). Anything else needs its own card.
 - Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
-Last green commit: 032af3b fix: briefs name only files the factory makes
+Last green commit: cec6496 (W.1-W.2 f603c8e)
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
 Next 3 actions:
-1. 2.1 SDK decision: docs/adr/0001-mcp-sdk.md (mcp 2.3.0 installs on 3.10-3.13; whether the desktop app accepts a 2.x server is a
-   user test) and the migration if it is taken.
-2. 2.2 tool surface (chat profile first, <= 40 default tools, short names, titles + annotations, tools.lock.json, idempotency_key),
-   2.3 reliability (jobs wait <= 20 s, SQLite journal, watchdog, logs), 2.4 OWASP table, 2.5 tests.
-3. When Resolve is open: 1.5 baselines (evals/README.md has the commands; --server-src .inventory/v041/src for 0.4.1).
+1. W.3 typed recipes: media_tool(recipe, params) + transcribe as jobs on the worker; YAML manifests hashed in tools.lock;
+   pinned exe; ffmpeg protocol_whitelist; whisper compute ladder by free VRAM.
+2. W.4 catalog-only package manager (packages: plan/install/verify/list/remove/gc), W.5 deliver, W.6 workbench_status/stop_all/
+   audit, W.7 approval broker (classes 0-5, PC window, code channel via ntfy, panel), W.8 helpers, W.9 terminal-only -> tools.
+3. Then Phase 3 (edit file). Baselines (1.5) and the 1-hour real soak wait for Resolve open.
 STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
 Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
 Crashes this phase: none.
@@ -72,7 +72,7 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
 - Windows 11 Home: no child session, no Windows Sandbox (those probes are "skipped: Home edition").
 - GitHub main = 6484005 (pushed from this PC, not by the builder); GitHub has no tags. docs/PUBLISH.md has the commands.
 
-## STOPPED HERE (usage limit, 2026-12-07) - uncommitted work in the tree, NOT yet green
+## Earlier stop (usage limit, 2026-12-07) - RESOLVED: both red tests fixed in dfde261
 - Done and tested, not committed: idempotency_key on every changing tool + SQLite journal (journal.py; test in test_safety.py
   passes); wait_seconds max 45 / default 20 (tests and live scripts adjusted); 7 tools out of the default toolset (39 now);
   catch-alls destructive + open-world; toolcheck.py (lint + tools.lock.json, wired into scripts/ci.ps1; lock --write --why writes
@@ -82,3 +82,10 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
 - Full suite on the state BEFORE untrusted.py: 1,700 passed, 1 failed: tests/test_server.py::test_annotations_are_honest (probably the new catch-all open-world hints; check that test first).
 - Next: fix that test, run the full suite, commit Phase 2.2/2.3 work; then docs/SECURITY_OWASP.md (2.4), the rest of 2.3
   (watchdog, single-writer lock, logs/metrics), 2.5 tests, the chat smoke; then Phase W.
+
+## Done since the last checkpoint (2026-12-07)
+- Phase 2: dfde261 (tool surface, idempotency, waits, content labelling, one writer, metrics, OWASP table), ae87c0b (sessions survive
+  a restart), 6471501 (Inspector strict 0 errors), 777d04f (conformance suite with baseline), 418d833 (soak script, crash test),
+  64bbd40 (CHAT_SMOKE.md, dev .mcpb). Full suite 1,702 passed at dfde261. Chat simulator smoke 6/6 (Haiku).
+- Phase W: f603c8e (paths.py + files/files_change, worker.py + jobs; ADR 0002).
+- Running: the 2-hour soak against the fake (writes docs/SOAK.md).
