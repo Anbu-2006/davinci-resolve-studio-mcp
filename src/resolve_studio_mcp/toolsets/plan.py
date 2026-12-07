@@ -230,3 +230,210 @@ async def review(
         }
 
     return await a.run(mark, write=True)
+
+
+# ------------------------------------------------------------------------------------ Phase 3: the edit file
+def _spec(c: Ctx, file: str, spec: dict[str, Any] | None) -> tuple[dict[str, Any], Path | None]:
+    from .. import editfile
+
+    if spec:
+        return spec, None
+    missing(file=file)
+    path = c.rt.config.roots().read(file) if ":" in file.split("/")[0] and not Path(file).is_absolute() else Path(file).expanduser()
+    need(path.is_file(), "NOT_FOUND", f"There is no file {file}.", "Write the edit file first (files_change action=write_text).")
+    try:
+        return editfile.parse(path.read_text(encoding="utf-8")), path.parent
+    except ValueError as exc:
+        raise ResolveError("BAD_ARGUMENTS", str(exc), "Correct the file and run action=validate again.") from exc
+
+
+def _media_paths(c: Ctx, spec: dict[str, Any]) -> dict[str, Any]:
+    """Media named with a root ('work:...', 'footage:...') become real paths; the roots' rules apply (footage is read-only)."""
+    out = json.loads(json.dumps(spec))
+    for m in (out.get("media") or {}).values():
+        p = str((m or {}).get("path") or "")
+        if p and ":" in p.split("/")[0] and not Path(p).is_absolute():
+            m["path"] = str(c.rt.config.roots().read(p))
+    return out
+
+
+@tool("core", write=True, tokenless=True, timeout=900)
+def edit_file(
+    c: Ctx,
+    action: Literal["schema", "validate", "plan", "apply", "export", "preview"],
+    file: Annotated[str, Field(description="The edit file (.yaml or .json), e.g. work:edits/reel.yaml")] = "",
+    spec: Annotated[dict[str, Any] | None, Field(description="Or the edit file's content as an object")] = None,
+    timeline: Annotated[
+        str, Field(description="plan/apply: the edit file's timeline from an earlier apply (empty = a new one); export, preview")
+    ] = "",
+    scope: Literal["changed", "all", "ids"] = "changed",
+    ids: Annotated[list[str], Field(description="scope=ids or preview: only these item ids")] = [],  # noqa: B006
+    kind: Literal["grid", "cuts", "audio"] = "grid",
+    format: Literal["yaml", "json"] = "yaml",
+    confirm_token: Annotated[str, Field(description="apply: from action=plan of exactly this file and timeline")] = "",
+) -> Any:
+    """The whole edit as one readable file (YAML/JSON, guide topic edit-file). validate: checks with the place of each problem. plan: the
+    operations against the timeline (only changed items), with a confirm_token. apply: makes them (a new timeline '<name> AI vN' the
+    first time; later only what changed). export: a live timeline as an edit file. preview: one picture of the items."""
+    from .. import editfile
+
+    if action == "schema":
+        return {"schema": editfile.schema(), "guide": "guide topic edit-file"}
+    if action == "export":
+        missing(timeline=timeline)
+        data = export_timeline(c, c.timeline(timeline))
+        return {"file": editfile.dump(data, format), "format": format, "items": len(data.get("clips", [])) + len(data.get("titles", []))}
+    if action == "preview":
+        missing(timeline=timeline)
+        tl = c.timeline(timeline)
+        if kind == "audio":
+            length = int(c.api(tl, "Timeline.GetEndFrame")) - int(c.api(tl, "Timeline.GetStartFrame"))
+            return {"next": {"tool": "audio_view", "args": {"target": f"0-{length}", "timeline": timeline}}}
+        side = editfile.read_sidecar(c.rt.config.data_dir, uid(tl) or "") or {}
+        items = {k: v for k, v in side.get("items", {}).items() if not ids or k in ids}
+        need(items, "NOT_FOUND", "This timeline has no items from an edit file (or not these ids).", "Use review action=frames for any timeline.")
+        if kind == "cuts":
+            frames = sorted({f for v in items.values() if v["kind"] == "clip" for f in (max(0, v["record"] - 2), v["record"] + 2)})
+        else:
+            frames = sorted({v["record"] + max(0, v["length"]) // 2 for v in items.values() if v["kind"] in ("clip", "title")})
+        need(frames, "NOT_FOUND", "No clips or titles to look at.")
+        return sheet_of(c, tl, "Timeline", frames[:36], 1280)
+    raw, base = _spec(c, file, spec)
+    data = _media_paths(c, raw)
+    comp, problems = editfile.validate(data, base)
+    errors = [p for p in problems if p.level == "error"]
+    shown = [p.to_dict() for p in problems][:40]
+    if action == "validate":
+        return {"valid": not errors, "problems": shown, "items": len(comp.items), "follow_up": comp.follow_up}
+    if errors:
+        raise ResolveError(
+            "BAD_ARGUMENTS", f"The edit file has {len(errors)} error(s): {errors[0].where}: {errors[0].message}",
+            "Correct them and run action=validate again.", problems=shown,
+        )  # fmt: skip
+    c.rt.safety.check_project(need(c.project_name(), "NO_PROJECT", "No project is open in Resolve."))
+    tl = c.timeline(timeline) if timeline else None
+    side = editfile.read_sidecar(c.rt.config.data_dir, uid(tl) or "") if tl is not None else None
+    if tl is not None:
+        need(side, "BAD_ARGUMENTS", f"'{tl.GetName()}' was not made from an edit file.",
+             "Leave timeline empty: apply makes a new timeline '<name> AI vN' (your timeline stays as it is).")  # fmt: skip
+    ops = editfile.diff(comp, side, scope if scope != "ids" else "changed", ids if scope == "ids" else None)
+    todo = [o for o in ops if o["op"] in ("add", "change", "remove")]
+    seconds = round(sum(o["seconds"] for o in todo) + (editfile.SECONDS["timeline"] if tl is None else 0), 1)
+    check = checksum("edit_file", data, c.project_name(), [uid(tl) if tl is not None else None, side.get("applied") if side else None, scope, ids])
+    if action == "plan":
+        return {
+            "operations": todo, "unchanged": sum(1 for o in ops if o["op"] == "keep"), "seconds": seconds,
+            "new_timeline": editplan.free_name(c, data["timeline"]["name"]) if tl is None else None,
+            "by_hand": [p.to_dict() for p in problems if "by hand" in (p.fix or "")] + comp.follow_up,
+            "too_long": seconds > editfile.SYNC_LIMIT_S,
+            "confirm_token": c.rt.tokens.issue(check, False) if todo else None,
+            "next": "Nothing to do." if not todo else (
+                "Show this to the user, then action=apply with this confirm_token." if seconds <= editfile.SYNC_LIMIT_S
+                else "Over 40 s: apply it in parts with scope=ids (about 40 items each)."),
+        }  # fmt: skip
+    need(confirm_token, "CONFIRMATION_REQUIRED", "apply needs the confirm_token of action=plan.", "Run action=plan first.")
+    c.rt.tokens.match(c.rt.tokens.take(confirm_token), check)
+    need(seconds <= editfile.SYNC_LIMIT_S, "BAD_ARGUMENTS", f"This apply would take about {seconds:.0f} s (over 40 s).",
+         "Apply it in parts: scope=ids with about 40 items each.")  # fmt: skip
+    c.rt.safety.check_readonly()
+    return apply_ops(c, comp, ops, tl, side)
+
+
+def apply_ops(c: Ctx, comp: Any, ops: list[dict[str, Any]], tl: Any, side: dict[str, Any] | None) -> dict[str, Any]:
+    from .. import editfile
+
+    wanted = {o["id"] for o in ops if o["op"] in ("add", "change")}
+    gone = {o["id"] for o in ops if o["op"] in ("change", "remove")}
+    items: dict[str, Any] = dict((side or {}).get("items", {}))
+    removed = 0
+    if tl is None:
+        built = editplan.build(c, editfile.sub_plan(comp, wanted))
+        tl = built.timeline
+    else:
+        c.use_timeline(tl)
+        by_uid = {uid(i): i for _, _, i in track_items(tl)}
+        doomed = [by_uid[u] for iid in gone for u in items.get(iid, {}).get("uids", []) if u in by_uid]
+        if doomed:
+            c.api(tl, "Timeline.DeleteClips", doomed, False, approved=True)  # only items this edit file made (the sidecar), on its own timeline
+            removed = len(doomed)
+        for iid in gone:
+            old = items.pop(iid, None)
+            if old and old["kind"] == "marker":
+                c.api(tl, "Timeline.DeleteMarkerAtFrame", int(old["record"]), allow_false=True, approved=True)  # markers count from 0
+        built = editplan.Built(tl)
+        editplan.place(c, built, editfile.sub_plan(comp, wanted), tl)
+    for iid in wanted:
+        it = comp.items[iid]
+        items[iid] = {**it, "uids": [uid(x) for x in built.placed.get(iid, [])]}
+    applied = time.strftime("%Y-%m-%d %H:%M:%S")
+    editfile.write_sidecar(c.rt.config.data_dir, uid(tl) or "", {"timeline": tl.GetName(), "applied": applied, "items": items})
+    differences, counts = editplan.compare(c, comp.plan, tl)
+    bad = [s for s in built.steps if s["status"] not in ("verified", "unverifiable")]
+    missing_items = [i for i in wanted if comp.items[i]["kind"] in ("clip", "title") and not items[i]["uids"]]
+    return {
+        "timeline": c.ref(tl, "Timeline"),
+        "added_or_changed": sorted(wanted), "removed_items": removed, "kept": sum(1 for o in ops if o["op"] == "keep"),
+        "differences": differences, "counts": counts, "steps_not_ok": bad[:40], "not_placed": missing_items,
+        "to_do": [s for s in built.steps if s["status"] == "unverifiable"] + comp.follow_up,
+        "verify": "verified" if not differences and not bad and not missing_items else "mismatch",
+        "next": "Look at it: edit_file action=preview timeline=<this timeline>.",
+    }  # fmt: skip
+
+
+def export_timeline(c: Ctx, tl: Any) -> dict[str, Any]:
+    """A live timeline as an edit file. Ids come from the edit file that made it, else c1, c2 ... in time order."""
+    from .. import editfile
+
+    s = c.api(tl, "Timeline.GetSettings") or {}
+    fps = float(s.get("timelineFrameRate") or 24)
+    start = int(c.api(tl, "Timeline.GetStartFrame"))
+    side = editfile.read_sidecar(c.rt.config.data_dir, uid(tl) or "") or {}
+    known = {u: iid for iid, v in side.get("items", {}).items() for u in v.get("uids", [])}
+    media: dict[str, Any] = {}
+    paths: dict[str, str] = {}
+    clips, titles = [], []
+    rows = sorted(track_items(tl), key=lambda r: (r[0] != "video", r[1], r[2].GetStart()))
+    video_spans = {
+        (n, int(i.GetStart()), int(i.GetEnd()), (i.GetMediaPoolItem() and uid(i.GetMediaPoolItem()))) for tt, n, i in rows if tt == "video"
+    }
+    counter = 0
+    for tt, n, it in rows:
+        mpi = it.GetMediaPoolItem()
+        a, b = int(it.GetStart()), int(it.GetEnd())
+        if tt == "audio" and mpi is not None and (n, a, b, uid(mpi)) in video_spans:
+            continue  # the sound of a video clip: it comes with it
+        iid = known.get(uid(it) or "")
+        if mpi is None:
+            if tt == "video":
+                counter += 1
+                known_part = side.get("items", {}).get(iid or "", {}).get("part") or {}
+                titles.append({"id": iid or f"t{counter}", "text": known_part.get("text", it.GetName()),
+                               "template": known_part.get("template", it.GetName()), "track": n,
+                               "at": editplan.relative(start, a), "dur": b - a})  # fmt: skip
+            continue
+        path = str(mpi.GetClipProperty("File Path") or "")
+        if path not in paths:
+            paths[path] = f"m{len(paths) + 1}"
+            media[paths[path]] = {"path": path} if path else {"mpi": f"mpi:{uid(mpi)}"}
+        counter += 1
+        src_in = int(c.api(it, "TimelineItem.GetSourceStartFrame"))
+        clips.append({"id": iid or f"c{counter}", "media": paths[path], "src": f"{src_in}-{src_in + (b - a)}",
+                      "track": f"{'V' if tt == 'video' else 'A'}{n}", "at": editplan.relative(start, a)})  # fmt: skip
+    marks = c.api(tl, "Timeline.GetMarkers") or {}
+    out: dict[str, Any] = {
+        "version": 1,
+        "timeline": {
+            "name": str(side.get("timeline") or tl.GetName()).split(" AI v")[0],
+            "width": int(s.get("timelineResolutionWidth") or 1920),
+            "height": int(s.get("timelineResolutionHeight") or 1080),
+            "fps": fps,
+        },  # fmt: skip
+        "media": media,
+        "clips": clips,
+    }
+    if titles:
+        out["titles"] = titles
+    if marks:
+        out["markers"] = [{"at": int(float(f)), "color": m.get("color", "Blue"), "name": m.get("name", ""), "note": m.get("note", "")}
+                          for f, m in sorted(marks.items(), key=lambda kv: float(kv[0]))]  # fmt: skip
+    return out

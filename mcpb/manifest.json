@@ -48,7 +48,17 @@
         "RESOLVE_STUDIO_MCP_COVERR_KEY": "${user_config.coverr_key}",
         "RESOLVE_STUDIO_MCP_UNSPLASH_KEY": "${user_config.unsplash_key}",
         "RESOLVE_STUDIO_MCP_UNSPLASH_OK": "${user_config.unsplash_on}",
-        "RESOLVE_STUDIO_MCP_FREESOUND_CLIENT_ID": "${user_config.freesound_client_id}"
+        "RESOLVE_STUDIO_MCP_FREESOUND_CLIENT_ID": "${user_config.freesound_client_id}",
+        "RESOLVE_STUDIO_MCP_ROOT_FOOTAGE": "${user_config.footage_folders}",
+        "RESOLVE_STUDIO_MCP_ROOT_WORK": "${user_config.work_folder}",
+        "RESOLVE_STUDIO_MCP_ROOT_DELIVERY": "${user_config.delivery_folder}",
+        "RESOLVE_STUDIO_MCP_APPROVAL_NTFY_TOPIC": "${user_config.approval_ntfy_topic}",
+        "RESOLVE_STUDIO_MCP_ALLOW_REAL_PROJECT_EDITS": "${user_config.allow_real_project_edits}",
+        "RESOLVE_STUDIO_MCP_ALLOW_RENDERS": "${user_config.allow_renders}",
+        "RESOLVE_STUDIO_MCP_MAX_RENDER_MINUTES": "${user_config.max_render_minutes}",
+        "RESOLVE_STUDIO_MCP_AUTO_APPROVE_DATA_ASSETS": "${user_config.auto_approve_data_assets}",
+        "RESOLVE_STUDIO_MCP_CALL_TIMEOUT": "${user_config.call_timeout}",
+        "RESOLVE_STUDIO_MCP_ALLOW_LAUNCH": "${user_config.allow_launch}"
       }
     }
   },
@@ -207,6 +217,80 @@
       "type": "boolean",
       "title": "Look only",
       "description": "Switch off everything that changes something.",
+      "default": false,
+      "required": false
+    },
+    "footage_folders": {
+      "type": "directory",
+      "title": "Your footage folders (read-only to the AI)",
+      "description": "The AI may read and copy from these, never change or delete anything in them.",
+      "multiple": true,
+      "required": false,
+      "default": []
+    },
+    "work_folder": {
+      "type": "directory",
+      "title": "Work folder",
+      "description": "Proxies, transcripts, plans and test media. Empty = Documents/resolve-studio-mcp/work.",
+      "required": false,
+      "default": ""
+    },
+    "delivery_folder": {
+      "type": "directory",
+      "title": "Delivery folder (for example your OneDrive)",
+      "description": "Finished files are copied here, never overwritten, so you can open them on your phone.",
+      "required": false,
+      "default": ""
+    },
+    "approval_ntfy_topic": {
+      "type": "string",
+      "title": "Approval codes to your phone (ntfy topic)",
+      "description": "A long random private topic name on ntfy.sh. Only a 6-digit code and a short action name are sent, never file names or footage. Empty = approve in the window on the PC.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "allow_real_project_edits": {
+      "type": "boolean",
+      "title": "Allow edits in your own projects without asking each session",
+      "description": "Off = one approval per work session. A .drp backup and a timeline copy are always made first.",
+      "default": false,
+      "required": false
+    },
+    "allow_renders": {
+      "type": "boolean",
+      "title": "Allow renders without asking",
+      "description": "Off = one approval per render. Renders never overwrite files.",
+      "default": false,
+      "required": false
+    },
+    "max_render_minutes": {
+      "type": "number",
+      "title": "Longest render allowed without asking (minutes)",
+      "default": 10,
+      "min": 1,
+      "max": 600,
+      "required": false
+    },
+    "auto_approve_data_assets": {
+      "type": "boolean",
+      "title": "Install data-only assets (LUTs, fonts, templates) from the catalog without asking",
+      "description": "Never code: plugins, programs and models always ask.",
+      "default": false,
+      "required": false
+    },
+    "call_timeout": {
+      "type": "number",
+      "title": "Seconds one Resolve call may take",
+      "default": 30,
+      "min": 5,
+      "max": 45,
+      "required": false
+    },
+    "allow_launch": {
+      "type": "boolean",
+      "title": "Let the AI start DaVinci Resolve",
+      "description": "Starting Resolve brings its window to the front.",
       "default": false,
       "required": false
     }

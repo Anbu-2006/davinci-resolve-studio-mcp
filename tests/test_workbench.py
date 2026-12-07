@@ -102,3 +102,31 @@ def test_jobs_tool_lists_waits_logs_cancels_and_retries(box: Any) -> None:
     assert "already happened" in b.call("jobs", action="recent")["note"]
     assert b.code("jobs", action="wait", job=ok, seconds=21) == "BAD_ARGUMENTS"  # never more than 20 s
     q.cancel(again["job"]["id"])
+
+
+@pytest.mark.skipif(__import__("shutil").which("ffmpeg") is None, reason="needs ffmpeg")
+def test_deliver_reports_pictures_copies_and_asks_before_opening(box: Any, tmp_path: Path) -> None:
+    """W.5 on generated media: a short report, ONE picture per answer, a verified copy to the delivery folder; open asks the person."""
+    from resolve_studio_mcp import testmedia
+
+    testmedia.make("bars", tmp_path / "out" / "renders", short=True)
+    (tmp_path / "out" / "renders" / "RSMCP_bars_A.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nhi\n", encoding="utf-8")
+    (tmp_path / "drive").mkdir()
+    b = box(delivery_root=tmp_path / "drive")
+    rep = b.call("deliver", action="report", file="outputs:renders/RSMCP_bars_A.mp4")
+    assert 1.5 < rep["seconds"] < 2.5 and rep["subtitles"] == ["RSMCP_bars_A.srt"] and len(rep["sha256"]) == 64
+    assert len(json.dumps(rep)) < 2000
+    for action in ("still", "contact_sheet"):
+        raw = b.raw("deliver", action=action, file="outputs:renders/RSMCP_bars_A.mp4", at_s=1)
+        assert [c.type for c in raw.content].count("image") == 1
+    copy = b.call("deliver", action="copy_to", file="outputs:renders/RSMCP_bars_A.mp4", to="delivery:Reels")
+    assert copy["verify"] == "verified" and (tmp_path / "drive" / "Reels" / "RSMCP_bars_A.mp4").is_file()
+    assert (tmp_path / "drive" / "Reels" / "RSMCP_bars_A.srt").is_file()
+    again = b.call("deliver", action="copy_to", file="outputs:renders/RSMCP_bars_A.mp4", to="delivery:Reels")
+    assert again["copied_to"].endswith("RSMCP_bars_A (2).mp4")  # never overwritten
+    assert b.call("deliver", action="checksum", file="outputs:renders/RSMCP_bars_A.mp4")["sha256"] == rep["sha256"]
+    assert b.code("deliver", action="open", file="outputs:renders/RSMCP_bars_A.mp4") == "WAITING_APPROVAL"  # the person approves first
+    assert b.code("deliver", action="reveal", file="outputs:renders/RSMCP_bars_A.mp4") == "WAITING_APPROVAL"
+    plan = b.envelope("deliver", action="proxy", file="outputs:renders/RSMCP_bars_A.mp4")
+    assert plan.get("confirm_token") or (plan.get("result") or {}).get("confirm_token")
+    assert b.code("deliver", action="copy_to", file="outputs:renders/RSMCP_bars_A.mp4", to="work:x") == "BAD_ARGUMENTS"

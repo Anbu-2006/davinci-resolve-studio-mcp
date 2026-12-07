@@ -1,0 +1,11 @@
+id: extract_audio_wav48k
+title: The sound of a clip as a 48 kHz WAV (24 bit)
+runner: ffmpeg
+class: io
+needs: {ram_mb: 300, disk_mb: 1000}
+timeout_s: 3600
+params:
+  in: {type: path_in}
+  channels: {type: enum, values: [1, 2], default: 2}
+  out: {type: path_out, default: "work:audio/{stem}_48k.wav", suffix: [.wav]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -vn, -ac, "{channels}", -ar, "48000", -c:a, pcm_s24le, "{out}"]

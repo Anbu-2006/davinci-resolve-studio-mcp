@@ -1,5 +1,25 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: edit_file): Phase 3: edit_file (the edit file: schema, validate, plan, apply only what changed, export, preview)
+- **Phase W, the workbench (W.3-W.9)**: typed media recipes (12 YAML manifests, ffmpeg pinned by sha256, `-n` never overwrites),
+  `transcribe` (a compute ladder by free VRAM; Tamil never gets a smaller model), the catalog-only package manager (hash pins,
+  quarantine, a Windows Defender scan, a ledger, adopting an existing model copy after a hash check, a hash-locked tools Python),
+  `deliver`, `workbench_status`, `stop_all` (the kill switch: read-only on every call, survives a restart, trips by itself after 5
+  refusals in 2 minutes or under 5 GB free disk), `audit`, the **approval broker** (bound to one action digest, single use, 5
+  minutes, never blocks: `WAITING_APPROVAL`, then the AI repeats the same call; channels: the PC window and a 6-digit code to the
+  person's ntfy topic; no approve action for the AI), staged `helpers` (allow-list scan, sha-locked, approved by the person),
+  `resolve_app` (start or restart Resolve, class 4). The old blocking approval windows (work sessions, briefs, imports, final
+  renders) now go through the broker. Standing permission `allow_renders` (with `max_render_minutes`) lets short renders pass
+  without a question; uploads are always asked. The chat simulator's scratch-only test approver exists only in the repo
+  (`evals/chatsim/approver.py`, `RSMCP_CHATSIM=1`) and never in the `.mcpb` (a test checks it).
+- Results with several pictures now send ONE composite picture (R35), with the count and order in the text.
+- The extension asks for the roots, the standing permissions and the approval channel (each setting has a safe default).
+- The soak test drops the fake's own scratch timelines, so it measures only the server's memory.
+- Tool surface changed (3 tools: approvals, helpers, resolve_app): W.3-W.9: media recipes, transcribe, packages, deliver, workbench_status, stop_all, audit, approvals broker, helpers, resolve_app, extension settings
+- Tool surface changed (3 tools: audit, stop_all, workbench_status): W.6 workbench_status, stop_all (kill switch, persists until the person re-arms it) and audit; every changing call is refused in read-only mode
+- Tool surface changed (2 tools: deliver, media_tool): W.5 deliver tool (report, still, contact sheet, review proxy job, checksum, copy to the delivery root, open/reveal with the person's approval); review_proxy recipe
+- Tool surface changed (1 tools: packages): W.4 packages tool: catalog-only installs (whisper large-v3, CUDA 12 libraries, faster-whisper) with the person's approval
+- Tool surface changed (2 tools: media_tool, transcribe): W.3 typed recipes: media_tool (11 shipped recipes) and transcribe (compute ladder by free VRAM) as worker jobs
 - Tool surface changed (1 tools: jobs): W.2 jobs tool (list, get, wait <= 20 s, log, cancel, retry, recent) for the detached job worker
 - Tool surface changed (2 tools: files, files_change): new workbench toolset (W.1): files (read-only) and files_change (copy, move, rename, mkdir, write_text, trash; no delete, no overwrite, footage read-only)
 - Tool surface changed (1 tools: planar_track): planar_track waits at most 45 s (default 20) and says when tracking still runs; status gains metrics, protocol and second_instance

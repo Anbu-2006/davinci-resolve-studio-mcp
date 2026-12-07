@@ -18,7 +18,7 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Topic :: Multimedia :: Video :: Non-Linear Editor",
 ]
-dependencies = ["mcp>=1.30,<2", "pillow>=10", "jsonschema>=4.20"]
+dependencies = ["mcp>=1.30,<2", "pillow>=10", "jsonschema>=4.20", "pyyaml>=6,<7"]  # pyyaml: recipe manifests (W.3)
 
 [project.optional-dependencies]
 ui = ["pywinauto>=0.6.8; sys_platform == 'win32'"]

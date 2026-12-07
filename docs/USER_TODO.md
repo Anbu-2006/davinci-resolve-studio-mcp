@@ -6,7 +6,7 @@ the builder "continue". Newest items at the bottom of each section.
 ## Commands only you can type
 - [ ] `/mcp` - turn off for this project: claude-artifacts, claude.ai Claude Docs, claude.ai Canva, claude.ai GoDaddy (from /doctor).
 - [ ] `/mcp` - check that `resolve-studio` shows "Connected" and note the tool count (it was registered before 0.5.0; nothing to add).
-- [ ] `/usage` at the start of each phase (the builder asks; reply with the 5-hour % and weekly %).
+- [x] ~~`/usage` at each phase~~ - not needed (you said: do not ask, just continue).
 
 ## Resolve
 - [ ] **Open DaVinci Resolve Studio with the project MCP_TEST** when it suits you (the builder must not start it: its window would
@@ -38,10 +38,32 @@ the builder "continue". Newest items at the bottom of each section.
 
 ## Phase 2 (one sitting, about 30 minutes)
 - [ ] **Install the dev extension and run the chat smoke test:** follow docs/CHAT_SMOKE.md (install
-      `distesolve-studio-mcp-0.5.0-dev.mcpb`, fully quit and restart Claude Desktop, re-link the cloud chat, 6 prompts in a
+      `dist/resolve-studio-mcp-0.5.0-dev.mcpb`, fully quit and restart Claude Desktop, re-link the cloud chat, 6 prompts in a
       desktop chat AND in a linked cloud chat). Do the chat probes a-g above in the same sitting ("Allow the test tools" on, then off).
       Paste the answers into docs/CHAT_SMOKE.md or here.
+
+## Phase W (one sitting at the PC, then one from the phone; about 30 minutes)
+- [ ] **Install the new dev extension:** the builder rebuilds `dist/resolve-studio-mcp-0.5.0-dev.mcpb` at the end of Phase W
+      (the date in docs/CHAT_SMOKE.md tells you it is the new one). Double-click it, fully quit Claude Desktop (tray icon > Quit),
+      start it again, re-link the cloud chat to the PC.
+- [ ] **Settings** (Claude Desktop > Settings > Extensions > resolve-studio):
+      - Footage folders: the folder(s) with your camera files (they stay read-only for the AI).
+      - Work folder and Delivery folder: leave empty for the defaults (~/Documents/RSMCP_work and ~/Documents/RSMCP_out/delivery),
+        or pick your own.
+      - Approval code topic (ntfy): a long random name, for example `rsmcp-` followed by 24 random letters and digits. Keep it
+        private: anyone who knows it can read the codes. Install the free **ntfy** app on your phone and subscribe to that topic.
+      - Leave "Allow renders" and "Allow real project edits" OFF for the first test.
+- [ ] **Phone test:** in a cloud chat LINKED to the PC (on your phone), paste:
+      a) "Use resolve-studio workbench_status and tell me what it needs from me."
+      b) "Use resolve-studio files_change to make the folder scratch:phone_test (dry run first, then do it)."
+      c) "Use resolve-studio deliver action=reveal on scratch:phone_test." -> it answers WAITING_APPROVAL; a code arrives in ntfy.
+         Type the code into the chat. Then say "repeat the same call". Explorer opens on the PC.
+      d) The same as c), but approve in the window on the PC instead of the code.
+      Write here what happened for each (worked / what went wrong).
 
 ## Reviews (type these in Claude Code when you have time; I fix what they find)
 - [ ] Phase 2: `/diff`, then `/code-review high`
 - [ ] Phase 2: `/security-review` (if it fails with "ambiguous argument": `/code-review max` and ask for a security focus)
+- [ ] Phase W: `/security-review` (focus: paths.py and files_change W.1, mediarecipes.py W.3, packages.py W.4, approvals.py W.7,
+      helpers.py W.8)
+- [ ] Phase W: `/code-review high`

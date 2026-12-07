@@ -23,7 +23,7 @@ from typing import Any
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
 SERVER = "resolve-studio"
-TOOLSETS = "core,edit,analysis,overlay,render,media"
+TOOLSETS = "core,edit,analysis,overlay,render,media,workbench"
 
 
 def claude_exe() -> str:
@@ -151,6 +151,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Run one message (or the smoke set) through the chat simulator.")
     p.add_argument("message", nargs="?")
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--walkthrough", action="store_true", help="W.10: generated test media in a temp work root, one plain chat message")
     p.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "chatsim")
     p.add_argument("--max-turns", type=int, default=40)
     p.add_argument("--model", default="", help="e.g. haiku for a cheap plumbing check; empty = the account default")
@@ -162,10 +163,23 @@ def main() -> None:
         print(
             json.dumps([{k: r[k] for k in ("case", "ok", "failed", "first_call", "calls", "longest_call_s", "cut_at_55s")} for r in rows], indent=1)
         )
+    elif a.walkthrough:
+        import tempfile
+
+        from resolve_studio_mcp import testmedia
+
+        work = Path(tempfile.mkdtemp(prefix="RSMCP_chatsim_work_"))
+        testmedia.make("walkthrough", out_dir=work / "testmedia" / "walkthrough", short=True)
+        env = {"RESOLVE_STUDIO_MCP_ROOT_WORK": str(work)}
+        message = (
+            "Look at the video files in work:testmedia/walkthrough with the resolve-studio tools. Make a small proxy of each video, "
+            "then transcribe the one with speech. Tell me what you made, where it is, and anything I must do."
+        )
+        print(json.dumps(run(message, a.out / "walkthrough", a.max_turns, extra_env=env, model=a.model), indent=1, ensure_ascii=False))
     elif a.message:
         print(json.dumps(run(a.message, a.out / "single", a.max_turns, model=a.model), indent=1, ensure_ascii=False))
     else:
-        p.error("give a message or --smoke")
+        p.error("give a message, --smoke or --walkthrough")
 
 
 if __name__ == "__main__":

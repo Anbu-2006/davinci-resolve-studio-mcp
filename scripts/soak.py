@@ -53,8 +53,11 @@ def handles() -> int:
 
 
 def main() -> int:
+    import logging
+
     import tests.conftest as cf
 
+    logging.disable(logging.INFO)  # one line per Resolve call would fill gigabytes over two hours
     p = argparse.ArgumentParser()
     p.add_argument("--minutes", type=float, default=120)
     p.add_argument("--out", type=Path, default=ROOT / "docs" / "SOAK.md")
@@ -77,6 +80,8 @@ def main() -> int:
                 bad.append(f"create: {(r.get('error') or {}).get('code')}")
         if n % 200 == 0:
             b.app.log.clear()  # the fake's own record of calls grows forever; it is not the server's memory
+            proj = b.app.project  # the fake keeps every scratch timeline; drop them so only the SERVER's memory is measured
+            proj.timelines[:] = [t for t in proj.timelines if not t.GetName().startswith("RSMCP soak")] or proj.timelines[:1]
             logs = sum(f.stat().st_size for f in (tmp / "data").rglob("*") if f.is_file()) / 2**20
             samples.append((round((time.time() - t0) / 60, 1), round(memory_mb(), 1), handles(), round(logs, 2), len(b.rt.traces)))
         n += 1

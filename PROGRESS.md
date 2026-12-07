@@ -2,7 +2,7 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: W — Workbench, chat path, approvals   Step: W.3 (typed recipes)   Status: working
+Phase: W — Workbench, chat path, approvals   Step: W.10 (checks) and the Phase W STOP items   Status: working
 (Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
@@ -23,11 +23,11 @@ How the user wants the build run (2026-12-07, plan approved with changes):
 Last green commit: cec6496 (W.1-W.2 f603c8e)
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
 Next 3 actions:
-1. W.3 typed recipes: media_tool(recipe, params) + transcribe as jobs on the worker; YAML manifests hashed in tools.lock;
-   pinned exe; ffmpeg protocol_whitelist; whisper compute ladder by free VRAM.
-2. W.4 catalog-only package manager (packages: plan/install/verify/list/remove/gc), W.5 deliver, W.6 workbench_status/stop_all/
-   audit, W.7 approval broker (classes 0-5, PC window, code channel via ntfy, panel), W.8 helpers, W.9 terminal-only -> tools.
-3. Then Phase 3 (edit file). Baselines (1.5) and the 1-hour real soak wait for Resolve open.
+1. Commit W.3-W.9 when the full suite is green (log: .inventory/pytest_w9.log). Read the 30-minute soak (.inventory/soak30.md):
+   the 2-hour soak said FAIL only because the fake Resolve kept every scratch timeline (fixed in scripts/soak.py); 0 failed calls.
+2. W.10 checks: a faked 3 GB resumable download after a server kill; the chat-simulator walkthrough with test media; then
+   rebuild the dev .mcpb and the Phase W items in docs/USER_TODO.md (install, settings, ntfy, phone test, reviews).
+3. Phase 3 (the edit file). Baselines (1.5) and the 1-hour real soak wait for Resolve open.
 STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
 Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
 Crashes this phase: none.
@@ -56,7 +56,7 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 - [~] Phase 1: [x] 1.0 test media (754e6d2) [x] 1.1 briefs (a20c830) [x] 1.6 chat simulator (b18ab3a, 1e11a16) [x] 1.2-1.4 harness,
       judging, plugin eval cases (522079b, 032af3b) [ ] 1.5 baselines (Resolve open) [ ] 1.6c Skill variant (H.6) [ ] 1.6d test approver (W.7). Was: (generated media), 1.2-1.4 harness + judging, 1.6 chat simulator, 1.5 baselines; STOP
 - [ ] Phase 2: SDK, tool surface (chat profile), reliability + journal, OWASP, tests, chat smoke; STOP
-- [ ] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
+- [~] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
       staged helpers, terminal-only features as tools; STOP (phone test)
 - [ ] Phase 3 edit file  [ ] Phase 4 live eyes (STOP)  [ ] Phase 5 understanding (STOP before models)  [ ] Phase 6 planner + gates
 - [ ] Phase 7 curriculum + tutorials (STOP: network)  [ ] Phase H hand-over kit (STOP: certification + ablation)
@@ -88,4 +88,12 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
   a restart), 6471501 (Inspector strict 0 errors), 777d04f (conformance suite with baseline), 418d833 (soak script, crash test),
   64bbd40 (CHAT_SMOKE.md, dev .mcpb). Full suite 1,702 passed at dfde261. Chat simulator smoke 6/6 (Haiku).
 - Phase W: f603c8e (paths.py + files/files_change, worker.py + jobs; ADR 0002).
-- Running: the 2-hour soak against the fake (writes docs/SOAK.md).
+- W.3-W.9 (in the commit after 4b6a81d): media recipes, transcribe, packages, deliver, workbench_status, stop_all, audit, the
+  approval broker (the old blocking windows now go through it, never block: WAITING_APPROVAL then the same call), helpers,
+  resolve_app, standing permission allow_renders, the chat simulator's scratch-only test approver (repo only, never in the .mcpb),
+  one composite picture per result, the extension settings.
+- The user (2026-12-07, corrected): never check or touch the licence/ownership of DaVinci Resolve Studio itself. Every other
+  licence check stays (R27 classes, the avoid-list CI check, NVIDIA terms, LICENSING.md/NOTICE in 13.6). The NVIDIA one-line
+  summary was shown to the user on 2026-12-07; the CUDA wheels still install only through `packages` with the person's approval.
+- Not done on purpose: class 1 work sessions (MCP_TEST) still ask once (stricter than "never asks"); class 2 real-project
+  sessions still need the project in session_projects (allow_real_project_edits is in the settings but not used yet: Phase 3).

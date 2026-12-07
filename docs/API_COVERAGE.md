@@ -6,16 +6,16 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | | Count |
 |---|---|
 | Methods in the API file | 530 |
-| Covered by a tool | 524 |
-| Not covered | 6 |
+| Covered by a tool | 525 |
+| Not covered | 5 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 157 |
+| Tools | 168 |
 
-## Resolve (44 of 50)
+## Resolve (45 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | add_modifier, analyze, analyze_media and 114 more | safe | <=20.x |
+| GetProjectManager | covered | add_modifier, analyze, analyze_media and 116 more | safe | <=20.x |
 | GetMediaStorage | covered | asset_import, batch, browse_storage and 6 more | safe | <=20.x |
 | Fusion | covered | add_modifier, animate, bulk_set and 15 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -40,7 +40,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteLayoutPreset | covered | presets | destructive | <=20.x |
 | SaveLayoutPreset | covered | presets | write | <=20.x |
 | ImportLayoutPreset | covered | presets | write | <=20.x |
-| Quit | not covered | left out on purpose: the AI must not close Resolve | destructive | <=20.x |
+| Quit | covered | resolve_app | destructive | <=20.x |
 | ImportRenderPreset | covered | presets | write | <=20.x |
 | ExportRenderPreset | covered | presets | export | <=20.x |
 | GetBurnInPresetList | covered | presets | safe | <=20.x |
@@ -73,8 +73,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | LoadProject | covered | project_manager | destructive | <=20.x |
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
-| SaveProject | covered | project_manager | write | <=20.x |
-| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 112 more | safe | <=20.x |
+| SaveProject | covered | project_manager, resolve_app | write | <=20.x |
+| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 113 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -103,7 +103,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
 | GetMediaPool | covered | add_modifier, analyze, analyze_media and 59 more | safe | <=20.x |
-| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 77 more | safe | <=20.x |
+| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 78 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, begin_work_session, edit_job and 5 more | nav | <=20.x |
 | GetTimelineCount | covered | list_timelines | safe | <=20.x |
 | GetTimelineByIndex | covered | list_timelines | safe | <=20.x |
@@ -224,7 +224,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | AddMarker | covered | edit_markers | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
 | ExportFrame | covered | compare, cut_review, edit_job and 6 more | safe | 21.1.2 |
-| ExportThumbnails | covered | contact_sheet, edit_job, review | safe | 21.2 |
+| ExportThumbnails | covered | contact_sheet, edit_file, edit_job and 1 more | safe | 21.2 |
 | DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
 | GetMarkers | covered | edit_markers, get_clip, get_markers | safe | <=20.x |
@@ -269,8 +269,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
 | SetIsEnabled | covered | add_modifier, animate, asset_import and 32 more | write | 21.1.2 |
-| GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 13 more | safe | <=20.x |
-| GetEndFrame | covered | check_guards, cut_review, edit_job and 7 more | safe | <=20.x |
+| GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 15 more | safe | <=20.x |
+| GetEndFrame | covered | check_guards, cut_review, edit_file and 9 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 16 more | safe | <=20.x |
 | GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 15 more | safe | <=20.x |
 | GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
@@ -279,15 +279,15 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentVideoItem | covered | add_modifier, analyze_timeline, animate and 46 more | safe | <=20.x |
 | AddMarker | covered | edit_job, edit_markers, review | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
-| DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
+| DeleteMarkerAtFrame | covered | edit_file, edit_markers | destructive | <=20.x |
 | DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
-| GetMarkers | covered | edit_job, edit_markers, find and 3 more | safe | <=20.x |
+| GetMarkers | covered | edit_file, edit_job, edit_markers and 4 more | safe | <=20.x |
 | GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
 | UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |
 | GetMarkerCustomData | covered | edit_markers | safe | <=20.x |
 | GetCurrentClipThumbnailImage | covered | clip_thumbnail | safe | <=20.x |
 | ExportFrame | covered | compare, cut_review, edit_job and 6 more | safe | 21.1.2 |
-| ExportThumbnails | covered | contact_sheet, edit_job, review | safe | 21.2 |
+| ExportThumbnails | covered | contact_sheet, edit_file, edit_job and 1 more | safe | 21.2 |
 | AddTrack | covered | fusion_templates, insert_element, manage_tracks and 2 more | write | <=20.x |
 | DeleteTrack | covered | manage_tracks, place_title | destructive | <=20.x |
 | GetTrackSubType | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
@@ -295,7 +295,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetIsTrackEnabled | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
 | SetTrackLock | covered | manage_tracks | write | <=20.x |
 | GetIsTrackLocked | covered | analyze_timeline, edit_audio, get_audio and 5 more | safe | <=20.x |
-| DeleteClips | covered | arrange_items, place_title, timeline_edit | destructive | <=20.x |
+| DeleteClips | covered | arrange_items, edit_file, place_title and 1 more | destructive | <=20.x |
 | DeleteGaps | covered | arrange_items | destructive | 21.1.2 |
 | SetClipsLinked | covered | arrange_items, timeline_edit | write | <=20.x |
 | MoveItems | covered | arrange_items, timeline_edit | write | 21.1.2 |
@@ -310,7 +310,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateCompoundClip | covered | arrange_items | write | <=20.x |
 | CreateFusionClip | covered | arrange_items | write | <=20.x |
 | Export | covered | interchange | export | 21.1 |
-| GetSettings | covered | analyze_timeline, append_clips, check_guards and 16 more | safe | <=20.x |
+| GetSettings | covered | analyze_timeline, append_clips, check_guards and 18 more | safe | <=20.x |
 | SetSettings | covered | manage_timeline, reframe_timeline, set_project_settings | write | 21.2 |
 | GetStartTimecode | covered | append_clips, compare, cut_review and 10 more | safe | <=20.x |
 | SetStartTimecode | covered | manage_timeline | write | <=20.x |
@@ -346,7 +346,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetName | covered | set_item | write | 20.2 |
 | GetStart | covered | analyze_timeline, arrange_items, check_guards and 15 more | safe | <=20.x |
 | GetEnd | covered | analyze_timeline, arrange_items, check_guards and 13 more | safe | <=20.x |
-| GetSourceStartFrame | covered | audio_view, cut_review, get_item and 1 more | safe | <=20.x |
+| GetSourceStartFrame | covered | audio_view, cut_review, edit_file and 2 more | safe | <=20.x |
 | GetSourceEndFrame | covered | get_item | safe | <=20.x |
 | GetSourceStartTime | covered | get_item | safe | <=20.x |
 | GetSourceEndTime | covered | get_item | safe | <=20.x |
@@ -369,7 +369,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteMarkerAtFrame | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerByCustomData | covered | edit_markers | destructive | <=20.x |
 | ExportFrame | covered | compare, cut_review, edit_job and 6 more | safe | 21.1.2 |
-| ExportThumbnails | covered | contact_sheet, edit_job, review | safe | 21.2 |
+| ExportThumbnails | covered | contact_sheet, edit_file, edit_job and 1 more | safe | 21.2 |
 | GetMarkers | covered | edit_markers, get_markers | safe | <=20.x |
 | GetMarkerByCustomData | covered | get_markers | safe | <=20.x |
 | UpdateMarkerCustomData | covered | edit_markers | write | <=20.x |

@@ -1,0 +1,10 @@
+id: scene_detect
+title: Find the cuts (scene changes) in a clip
+runner: worker
+action: scenes
+class: cpu_heavy
+needs: {ram_mb: 1500}
+timeout_s: 3600
+params:
+  in: {type: path_in}
+  out: {type: path_out, default: "work:analysis/{stem}_scenes.json", suffix: [.json]}

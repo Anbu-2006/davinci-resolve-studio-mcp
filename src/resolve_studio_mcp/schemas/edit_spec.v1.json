@@ -1,0 +1,374 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://resolve-studio-mcp/schemas/edit_spec.v1.json",
+ "title": "resolve-studio edit file, version 1",
+ "type": "object",
+ "required": [
+  "version",
+  "timeline",
+  "media",
+  "clips"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "goal": {
+   "type": "string"
+  },
+  "video_type": {
+   "enum": [
+    "shortform",
+    "talking_head",
+    "longform",
+    "motion_graphics",
+    "music_video",
+    "ad",
+    "tutorial",
+    "cinematic",
+    "other"
+   ]
+  },
+  "commercial": {
+   "type": "boolean"
+  },
+  "timeline": {
+   "type": "object",
+   "required": [
+    "name",
+    "width",
+    "height",
+    "fps"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 16,
+     "maximum": 16384
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 16,
+     "maximum": 16384
+    },
+    "fps": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 120
+    },
+    "color": {
+     "type": "string"
+    },
+    "safe": {
+     "enum": [
+      "reels",
+      "shorts",
+      "tiktok",
+      "youtube",
+      "none"
+     ]
+    },
+    "start_timecode": {
+     "type": "string",
+     "pattern": "^\\d{2}:\\d{2}:\\d{2}[:;]\\d{2}$"
+    }
+   }
+  },
+  "media": {
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "mpi": {
+      "type": "string",
+      "pattern": "^mpi:"
+     },
+     "fps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "licence": {
+      "type": "string"
+     },
+     "license": {
+      "type": "string"
+     },
+     "attribution": {
+      "type": "string"
+     },
+     "source_url": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "tracks": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "video": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "audio": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "clips": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "media",
+     "src"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][\\w-]*$"
+     },
+     "media": {
+      "type": "string"
+     },
+     "src": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "track": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer",
+        "minimum": 1
+       }
+      ]
+     },
+     "at": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "after": {
+      "type": "string"
+     },
+     "speed": {
+      "oneOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 100
+       },
+       {
+        "type": "object"
+       }
+      ]
+     },
+     "audio": {
+      "type": "boolean"
+     },
+     "fades": {
+      "type": "object"
+     },
+     "transform": {
+      "type": "object"
+     },
+     "zoom": {
+      "type": "object"
+     },
+     "effects": {
+      "type": "array"
+     },
+     "transition_in": {
+      "type": "object"
+     },
+     "transition_out": {
+      "type": "object"
+     },
+     "reason": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "titles": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "text"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][\\w-]*$"
+     },
+     "text": {
+      "type": "string"
+     },
+     "template": {
+      "type": "string"
+     },
+     "preset": {
+      "type": "string"
+     },
+     "style": {
+      "type": "string"
+     },
+     "track": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer",
+        "minimum": 1
+       }
+      ]
+     },
+     "at": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "dur": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "params": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "markers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "at"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "at": {
+      "oneOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string",
+        "minLength": 1
+       }
+      ]
+     },
+     "color": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "grade": {
+   "type": "object"
+  },
+  "audio": {
+   "type": "object"
+  },
+  "captions": {
+   "type": "object"
+  },
+  "callouts": {
+   "type": "array"
+  },
+  "broll": {
+   "type": "array"
+  },
+  "beats": {
+   "type": "array"
+  },
+  "deliver": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "preset": {
+      "type": "string"
+     },
+     "private": {
+      "type": "boolean"
+     },
+     "mute": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

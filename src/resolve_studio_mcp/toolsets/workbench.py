@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 from fnmatch import fnmatch
 from pathlib import Path
@@ -36,7 +37,7 @@ def step(c: Ctx, what: str, **details: Any) -> None:
     """Before a file change: never in read-only mode, and a dry run stops here (no Resolve project needed for files)."""
     c.rt.safety.check_readonly()
     if c.planning:
-        raise PlanStop(what, **details)
+        raise PlanStop(what, **{("requested_" + k if k == "action" else k): v for k, v in details.items()})  # 'action' is PlanStop's own name
 
 
 def entry(p: Path, base: Path) -> dict[str, Any]:
@@ -268,3 +269,484 @@ async def jobs(
         return {"job": q.cancel(job), "verify": "verified" if q.get(job)["state"] in ("cancelled", "running") else "mismatch"}
     new = q.retry(job)
     return {"job": q.get(new), "retry_of": job}
+
+
+# ------------------------------------------------------------------------------------ W.3 typed recipes
+from .. import mediarecipes  # noqa: E402
+from .. import worker as worker_mod  # noqa: E402
+
+RecipeId = Literal[tuple(mediarecipes.load())]  # type: ignore[valid-type]
+
+
+@tool("workbench", write=True, offline=True)
+def media_tool(
+    c: Ctx,
+    recipe: RecipeId,
+    params: Annotated[
+        dict[str, Any], Field(description="The recipe's parameters, e.g. {in: 'footage:A001.MOV', height: 720}; paths are root:relative")
+    ] = {},  # noqa: B006
+) -> dict[str, Any]:
+    """Run a shipped media recipe as a background job: proxies (H.264, ProRes, DNxHR), constant frame rate copies, 48 kHz WAV,
+    HDR-to-SDR previews, contact sheets, silence, scene and beat detection, two-pass loudness. Returns a job id at once."""
+    recipe_ = mediarecipes.load()[recipe]
+    mediarecipes.check(recipe_, params, c.rt.config.roots())  # wrong parameters fail in the dry run already
+    step(c, f"media_tool {recipe}", params=params, runs="in the background worker")
+    return mediarecipes.submit(recipe, params, c.rt.config, c.rt.jobq, created_by="media_tool")
+
+
+TAMIL = ("ta", "tamil")
+
+
+def ladder(vram_mb: int | None, language: str, quality: str) -> dict[str, Any]:
+    """Whisper by free graphics memory: large-v3 float16 -> large-v3 int8_float16 -> medium on the GPU -> the processor (large-v3).
+    Tamil never drops to a smaller model by itself: it goes to the processor with large-v3 instead."""
+    lang = language.lower()
+    if quality == "fast":
+        return {
+            "model": "small",
+            "device": "cuda" if (vram_mb or 0) >= 1500 else "cpu",
+            "compute_type": "int8",
+            "needs": {"cls": "cpu_heavy", "ram_mb": 1500},
+        }
+    v = vram_mb or 0
+    if v >= 5000:
+        return {"model": "large-v3", "device": "cuda", "compute_type": "float16", "needs": {"cls": "gpu_heavy", "vram_mb": 4500, "ram_mb": 3000}}
+    if v >= 3000:
+        return {"model": "large-v3", "device": "cuda", "compute_type": "int8_float16", "needs": {"cls": "gpu_heavy", "vram_mb": 2600, "ram_mb": 3000}}
+    if v >= 2000 and lang not in TAMIL:
+        return {"model": "medium", "device": "cuda", "compute_type": "float16", "needs": {"cls": "gpu_heavy", "vram_mb": 1800, "ram_mb": 2500}}
+    return {"model": "large-v3", "device": "cpu", "compute_type": "int8", "needs": {"cls": "cpu_heavy", "ram_mb": 5000}}
+
+
+@tool("workbench", write=True, offline=True)
+def transcribe(
+    c: Ctx,
+    input: Annotated[str, Field(description="root:relative path of a video or sound file")],
+    language: Annotated[str, Field(description="Language code (en, ta, hi ...) or auto")] = "auto",
+    quality: Literal["auto", "fast"] = "auto",
+) -> dict[str, Any]:
+    """Speech to text with timed words (faster-whisper, on this PC) as a background job: writes JSON and SRT next to each other in
+    work:transcripts. Picks the model by free graphics memory. Tamil and other non-English results need proofreading by the person."""
+    roots = c.rt.config.roots()
+    src = roots.read(input)
+    need(src.is_file(), "BAD_ARGUMENTS", "input must be a file.")
+    choice = ladder(worker_mod.free_vram_mb(), language, quality)
+    mediarecipes.make_folders("work:transcripts", roots)
+    out, _ = roots.write(f"work:transcripts/{src.stem[:60]}_{language}.json", overwrite=True)
+    out = paths.free_name(out)
+    step(c, "transcribe", input=input, language=language, model=choice["model"], device=choice["device"])
+    args = {"in": str(src), "out": str(out), "out_dir": str(out.parent), "model": choice["model"], "language": None if language == "auto" else language,
+            "device": choice["device"], "compute_type": choice["compute_type"], "allow_download": False, "action": "transcribe"}  # fmt: skip
+    file = c.rt.config.data_dir / "worker" / "args" / f"transcribe-{out.stem}.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(args), encoding="utf-8")
+    argv = [mediarecipes.sys.executable, "-I", "-m", "resolve_studio_mcp.recipe_helpers", "worker", str(file)]
+    job = c.rt.jobq.submit(
+        "transcribe", argv, choice["needs"], "transcribe", {"input": input, "language": language, **choice}, [str(out)], "", "transcribe"
+    )
+    out_row = {"job": c.rt.jobq.get(job), "model": choice["model"], "device": choice["device"], "next": f"jobs action=wait job={job}"}
+    if language.lower() not in ("en", "english", "auto"):
+        out_row["note"] = "Needs proofreading by the person: speech recognition makes mistakes, more in this language."
+    return out_row
+
+
+# ------------------------------------------------------------------------------------ W.4 packages and models (catalog only)
+from .. import packages as pkgs  # noqa: E402
+
+PackageId = Literal[tuple(pkgs.catalog()["packages"])]  # type: ignore[valid-type]
+
+
+async def require_approval(a: AsyncCtx, tool: str, args: dict[str, Any], what: str, show: dict[str, Any]) -> None:
+    """Class 4 (change the PC): a dry run stops here; for real, the broker passes only an approval the person gave for exactly this
+    call (PC window or the code on their phone) and otherwise answers WAITING_APPROVAL at once (W.7, never blocking)."""
+    await a.run(lambda c: step(c, f"ask the person: {what}", **show), write=True)
+    a.rt.broker.require(tool, args, what)
+
+
+@tool("workbench", write=True, offline=True, timeout=180)
+async def packages(
+    a: AsyncCtx,
+    action: Literal["list", "plan", "install", "verify", "remove", "gc"],
+    package: Annotated[str, Field(description="A catalog id from action=list")] = "",
+) -> dict[str, Any]:
+    """Programs and AI models from the shipped catalog only (whisper model, CUDA libraries for the graphics card, faster-whisper):
+    list them, plan an install (sizes, licence, disk), install after the person's approval as a background job, verify, remove."""
+    cfg = a.config
+    if action == "list":
+        rows = [
+            {"id": pid, "title": e["title"], "licence": e["licence"]["spdx"], **pkgs.status(pid, cfg.data_dir)}
+            for pid, e in pkgs.catalog()["packages"].items()
+        ]
+        return {"packages": rows, "note": "Only these can be installed; nothing outside the catalog, nothing the AI types."}
+    if action == "gc":
+        q = cfg.data_dir / "quarantine"
+        size = sum(f.stat().st_size for f in q.rglob("*") if f.is_file()) if q.is_dir() else 0
+        await a.run(lambda c: step(c, "empty the quarantine", mb=round(size / 2**20)), write=True)
+        shutil.rmtree(q, ignore_errors=True)
+        return {"freed_mb": round(size / 2**20), "verify": "verified" if not q.exists() else "mismatch"}
+    need(package, "BAD_ARGUMENTS", f"{action} needs package.", "See action=list.")
+    if action == "plan":
+        return {
+            "plan": pkgs.plan(package, cfg.data_dir, cfg.enable_network),
+            "next": f"packages action=install package={package} (the person approves)",
+        }
+    if action == "verify":
+        st = pkgs.status(package, cfg.data_dir)
+        e = pkgs.entry(package)
+        if e["kind"] == "hf_model" and st["installed"]:
+            path = Path(st["ledger"]["path"])
+            await asyncio.to_thread(pkgs.check_model_files, path, e)
+            return {"package": package, "verify": "verified", "path": str(path)}
+        return {"package": package, "installed": st["installed"], "verify": "unverifiable" if not st["installed"] else "verified"}
+    e = pkgs.entry(package)
+    if action == "remove":
+        st = pkgs.status(package, cfg.data_dir)
+        need(st["installed"], "BAD_ARGUMENTS", f"{package} is not installed.")
+        adopted = st["ledger"].get("event") == "adopted"
+        await require_approval(a, "packages", {"action": "remove", "package": package}, f"Remove {e['title']}", {"package": package, "path": st["ledger"].get("path") or st["ledger"].get("target"),
+                                                       "note": "Your own copy stays where it is; only the ledger entry goes." if adopted else "The installed files are deleted."})  # fmt: skip
+        if not adopted and st["ledger"].get("path"):
+            shutil.rmtree(st["ledger"]["path"], ignore_errors=True)
+        pkgs.write_ledger(cfg.data_dir, id=package, event="removed")
+        return {"package": package, "removed": True, "verify": "verified" if not pkgs.status(package, cfg.data_dir)["installed"] else "mismatch"}
+    # install
+    p = pkgs.plan(package, cfg.data_dir, cfg.enable_network)
+    need(p["enough_disk"], "BAD_ARGUMENTS", f"Not enough disk: {p['free_disk_mb']} MB free, {p['disk_mb']} MB x 1.2 needed.")
+    from ..mediatools import tools_python
+
+    try:  # checked BEFORE asking, so an approval is never used up by a call that cannot run
+        python = tools_python(cfg)
+    except ResolveError:
+        need(
+            e["kind"] in ("hf_model", "tools_env"),
+            "DEPENDENCY_MISSING",
+            "The tools Python is not installed yet.",
+            "Install faster_whisper_env first.",
+        )
+        python = ""
+    await require_approval(a, "packages", {"action": "install", "package": package}, f"Install {e['title']}", p)
+    args = {"id": package, "data_dir": str(cfg.data_dir), "tools_python": python}
+    file = cfg.data_dir / "worker" / "args" / f"install-{package}-{int(time.time())}.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(args), encoding="utf-8")
+    argv = [sys.executable, "-I", "-m", "resolve_studio_mcp.packages", "install", str(file)]
+    job = a.rt.jobq.submit("install", argv, {"cls": "io", "disk_mb": p["disk_mb"]}, "packages.install", {"package": package}, [], "", "packages")
+    return {"job": a.rt.jobq.get(job), "next": f"jobs action=wait job={job}"}
+
+
+# ------------------------------------------------------------------------------------ W.5 delivery
+OPENABLE = (".mp4", ".mov", ".mxf", ".wav", ".srt", ".png", ".jpg")
+
+
+def frame_jpeg(src: Path, at: float | None, sheet: tuple[int, int, float] | None) -> bytes:
+    """One JPEG, at most 1600 px: a frame at a time, or a contact sheet (columns, rows, every seconds)."""
+    from .. import mediacheck
+
+    ff = mediacheck.program("ffmpeg")
+    if sheet:
+        cols, rows, every = sheet
+        vf = f"fps=1/{every},scale=320:-2,tile={cols}x{rows}"
+        args = ["-i", str(src), "-vf", vf, "-frames:v", "1"]
+    else:
+        args = ["-ss", f"{at or 0:.3f}", "-i", str(src), "-vf", "scale='min(1600,iw)':-2", "-frames:v", "1"]
+    res = mediacheck.subprocess.run([ff, "-v", "error", "-protocol_whitelist", "file,pipe", *args, "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "3", "-"],
+                                    capture_output=True, timeout=40)  # fmt: skip
+    need(res.returncode == 0 and res.stdout, "CALL_FAILED", "ffmpeg made no picture.", "Check the time and the file.")
+    return res.stdout
+
+
+@tool("workbench", write=True, offline=True, timeout=60)
+async def deliver(
+    a: AsyncCtx,
+    action: Literal["report", "still", "contact_sheet", "proxy", "checksum", "copy_to", "reveal", "open"],
+    file: Annotated[str, Field(description="root:relative path of a render or file, e.g. outputs:Reel/2026-12-07/reel_v01.mp4")],
+    at_s: Annotated[float, Field(ge=0, description="still: the time in seconds")] = 0,
+    target_lufs: Annotated[float, Field(ge=-30, le=-9)] = -14,
+    to: Annotated[str, Field(description="copy_to: a folder in the delivery root, e.g. delivery:Reels")] = "delivery:",
+) -> Any:
+    """After a render: a short report (length, loudness vs target, black, silence, subtitles next to it, sha256), one still or one
+    contact sheet picture, a 540p review copy (a job), a checksum, a copy to the delivery folder (OneDrive ...), or show it on the PC."""
+    from ..toolsets.vision import Picture
+
+    roots = a.config.roots()
+    src = roots.read(file)
+    need(src.is_file(), "BAD_ARGUMENTS", "file must be a file.")
+    if action == "report":
+        from .. import mediacheck
+
+        m = await asyncio.to_thread(mediacheck.measure, src)
+        digest = await asyncio.to_thread(pkgs.sha256, src)
+        subs = sorted(p.name for p in src.parent.glob(src.stem + "*.srt"))
+        loud_ok = m["lufs"] is not None and abs(m["lufs"] - target_lufs) <= 1.0 and (m["true_peak"] or 0) <= -0.9
+        return {"file": file, "seconds": m["seconds"], "lufs": m["lufs"], "true_peak": m["true_peak"], "loudness_ok": loud_ok, "target_lufs": target_lufs,
+                "black": m["black"][:5], "silence": m["silence"][:5], "subtitles": subs, "sha256": digest}  # fmt: skip
+    if action in ("still", "contact_sheet"):
+        data = await asyncio.to_thread(
+            frame_jpeg, src, at_s if action == "still" else None, (5, 4, max(1.0, 1.0)) if action == "contact_sheet" else None
+        )
+        return Picture(data, "image/jpeg", file=file, what=f"{action} of {src.name}" + (f" at {at_s:g} s" if action == "still" else ""))
+    if action == "checksum":
+        return {"file": file, "sha256": await asyncio.to_thread(pkgs.sha256, src)}
+    if action == "proxy":
+        await a.run(lambda c: step(c, "deliver proxy", file=file), write=True)
+        return mediarecipes.submit("review_proxy", {"in": file}, a.config, a.rt.jobq, created_by="deliver")
+    if action == "copy_to":
+        need(
+            to.startswith("delivery:"),
+            "BAD_ARGUMENTS",
+            "copy_to copies into the delivery root only.",
+            "Set the delivery folder in the extension settings.",
+        )
+        rel = to.split(":", 1)[1].strip("/")
+        if rel:
+            mediarecipes.make_folders(to.rstrip("/"), roots)
+        target, _ = roots.write(f"delivery:{rel + '/' if rel else ''}{src.name}", overwrite=True)
+        target = paths.free_name(target)
+        await a.run(lambda c: step(c, "deliver copy_to", file=file, to=str(target)), write=True)
+        tmp = target.with_name(target.name + ".tmp")
+        await asyncio.to_thread(shutil.copy2, src, tmp)
+        os.replace(tmp, target)
+        for side in src.parent.glob(src.stem + "*.srt"):
+            shutil.copy2(side, paths.free_name(target.with_name(side.name)))
+        same = await asyncio.to_thread(pkgs.sha256, target) == await asyncio.to_thread(pkgs.sha256, src)
+        with (a.config.data_dir / "deliveries.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "file": file, "copy": str(target)}) + "\n")
+        return {"copied_to": str(target), "verify": "verified" if same else "mismatch"}
+    # reveal / open act on the person's screen: class 4, the person approves each time
+    need(src.suffix.lower() in OPENABLE, "BAD_ARGUMENTS", f"Only these open: {', '.join(OPENABLE)}.")
+    await require_approval(
+        a, "deliver", {"action": action, "file": file}, f"{'Show' if action == 'reveal' else 'Open'} {src.name} on this PC", {"file": file}
+    )
+    if action == "reveal":
+        subprocess_run(["explorer", f"/select,{src}"])
+    else:
+        os.startfile(str(src))  # type: ignore[attr-defined]  # Windows only; the file type's own player
+    return {"file": file, "done": action}
+
+
+def subprocess_run(argv: list[str]) -> None:
+    import subprocess
+
+    subprocess.Popen(argv, close_fds=True)
+
+
+# ------------------------------------------------------------------------------------ W.6 status, kill switch, audit
+from .. import __version__, killswitch  # noqa: E402
+
+
+def gpu_facts() -> dict[str, Any]:
+    import subprocess as sp
+
+    smi = shutil.which("nvidia-smi")
+    if not smi:
+        return {"gpu": None}
+    try:
+        out = sp.run([smi, "--query-gpu=name,driver_version,memory.total,memory.free", "--format=csv,noheader,nounits"], capture_output=True,
+                     text=True, timeout=8, creationflags=worker_mod.NO_WINDOW if os.name == "nt" else 0).stdout.split(",")  # fmt: skip
+        return {"gpu": out[0].strip(), "driver": out[1].strip(), "vram_total_mb": int(out[2]), "vram_free_mb": int(out[3])}
+    except (OSError, ValueError, IndexError, sp.TimeoutExpired):
+        return {"gpu": "unknown"}
+
+
+@tool("workbench", offline=True, timeout=30)
+async def workbench_status(a: AsyncCtx, detail: Literal["brief", "full"] = "brief") -> dict[str, Any]:
+    """One look at everything the chat needs: server and client, Resolve running or not, graphics card and free memory, free disk per
+    root, jobs, the kill switch, installed models, what can be done now, what needs the person at the PC, and one next step."""
+    from ..connection import resolve_process_running
+
+    cfg, rt = a.config, a.rt
+    stop = killswitch.stopped(cfg.data_dir)
+    roots = cfg.roots()
+    disks = {}
+    for r in roots.describe():
+        try:
+            disks[r["root"]] = round(shutil.disk_usage(r["path"]).free / 2**30, 1)
+        except OSError:
+            disks[r["root"]] = None
+    jobs_now = rt.jobq.list(50)
+    active = [j for j in jobs_now if j["state"] in ("queued", "waiting_resources", "running")]
+    resolve_on = await asyncio.to_thread(resolve_process_running)
+    gpu = await asyncio.to_thread(gpu_facts)
+    needs_user = []
+    if stop:
+        needs_user.append(
+            f"Everything is stopped ({stop.get('reason')}). Re-arm at the PC: python -m resolve_studio_mcp.killswitch resume, then restart Claude Desktop."
+        )
+    if not resolve_on:
+        needs_user.append("Open DaVinci Resolve Studio on the PC (with the allowed project) for anything inside Resolve.")
+    if not any(r["root"] == "footage" for r in roots.describe()):
+        needs_user.append("Set the footage folders in Claude Desktop > Settings > Extensions > resolve-studio (they stay read-only).")
+    out: dict[str, Any] = {
+        "server": f"resolve-studio-mcp {__version__}",
+        "client": a.client.get("key"),
+        "protocol": a.client.get("protocol"),
+        "linked_or_desktop_chat": str(a.client.get("name", "")).startswith("local-agent-mode"),
+        "read_only": cfg.readonly,
+        "kill_switch": stop or "armed (not stopped)",
+        "resolve_running": resolve_on,
+        **gpu,
+        "free_ram_mb": worker_mod.free_ram_mb(),
+        "free_disk_gb": disks,
+        "jobs": {"active": len(active), "waiting_for_resources": [j["id"] for j in active if j["state"] == "waiting_resources"]},
+        "pending_approvals": 0,
+        "can_do_now": ["files", "media_tool", "transcribe", "deliver"] + (["edit in Resolve"] if resolve_on and not cfg.readonly else []),
+        "needs_user": needs_user,
+        "next": needs_user[0] if needs_user else "Ready: start with the job the person asked for.",
+    }
+    if detail == "full":
+        out["roots"] = roots.describe()
+        out["toolsets"] = list(cfg.toolsets)
+        out["packages"] = [pkgs.status(pid, cfg.data_dir) for pid in pkgs.catalog()["packages"]]
+        pins = cfg.data_dir / "pinned_programs.json"
+        out["pinned_programs"] = (
+            {Path(k).name: v["sha256"][:12] for k, v in json.loads(pins.read_text(encoding="utf-8")).items()} if pins.is_file() else {}
+        )
+        out["network"] = "on" if cfg.enable_network else "off"
+        out["worker_running"] = rt.jobq.worker_alive()
+        out["re_pin"] = "A program that changed on purpose: delete its line in pinned_programs.json in the data folder, at the PC."
+    killswitch.check_disk(rt)
+    return out
+
+
+@tool("workbench", write=True, tokenless=True, offline=True)
+def stop_all(c: Ctx, reason: Annotated[str, Field(max_length=300, description="Why, in a few words")] = "") -> dict[str, Any]:
+    """Stop everything now (the kill switch): cancel every job, end every work session, void every confirm_token, and switch the
+    server to read-only. No approval needed. Only the person re-arms it, at the PC."""
+    return killswitch.trip(c.rt, reason or "stop_all called", "the AI") | {
+        "next": "Tell the person what happened. They re-arm it at the PC: python -m resolve_studio_mcp.killswitch resume, then restart Claude Desktop."
+    }
+
+
+@tool("workbench", offline=True)
+def audit(c: Ctx, action: Literal["recent"] = "recent", limit: Annotated[int, Field(ge=1, le=100)] = 30) -> dict[str, Any]:
+    """The audit log, read-only: approvals, stops and other recorded events, newest first. The AI cannot write or delete it."""
+    f = c.rt.safety.audit_path
+    rows = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()[-limit:] if x.strip()] if f.is_file() else []
+    clean = [{k: (SECRET.sub("[hidden]", v) if isinstance(v, str) else v) for k, v in r.items()} for r in reversed(rows)]
+    return {"records": clean, "file": str(f)}
+
+
+# ------------------------------------------------------------------------------------ W.7 approvals (no 'approve' action for the AI)
+@tool("workbench", write=True, tokenless=True, offline=True)
+def approvals(
+    c: Ctx,
+    action: Literal["list", "status", "request", "confirm_code"],
+    request: Annotated[str, Field(description="An approval request id, like ap-1a2b3c4d")] = "",
+    code: Annotated[str, Field(max_length=12, description="confirm_code: the 6 digits the person read from their phone and typed here")] = "",
+    tool_name: Annotated[str, Field(description="request: the tool that needs approval")] = "",
+    tool_args: Annotated[dict[str, Any], Field(description="request: exactly the arguments of that call")] = {},  # noqa: B006
+) -> dict[str, Any]:
+    """Approvals by the person for actions that change the PC (installs, opening files on screen ...): see them, open one ahead of
+    the call, or pass on the code the person typed. Only the person approves: in the window on the PC or with the code."""
+    broker = c.rt.broker
+    if action == "list":
+        return {"requests": broker.list()}
+    if action == "status":
+        need(request, "BAD_ARGUMENTS", "status needs request.")
+        return {"request": broker.status(request)}
+    if action == "confirm_code":
+        need(request and code, "BAD_ARGUMENTS", "confirm_code needs request and code.")
+        r = broker.confirm_code(request, code)
+        return {"request": r, "next": "Repeat exactly the same call as before; it runs now." if r["state"] == "approved" else "Ask the person."}
+    need(tool_name, "BAD_ARGUMENTS", "request needs tool_name and tool_args.")
+    try:
+        broker.require(tool_name, tool_args, f"Run {tool_name}")
+    except ResolveError as e:
+        if e.code == "WAITING_APPROVAL":
+            return {"request": e.extra["request"], "next": e.fix}
+        raise
+    return {"note": "An approval for exactly this call already existed; it was used up by this check. Request again before the call."}
+
+
+# ------------------------------------------------------------------------------------ W.8 staged helpers
+from .. import helpers as helper_mod  # noqa: E402
+
+
+@tool("workbench", write=True, tokenless=True, offline=True, timeout=40)
+async def helpers(
+    a: AsyncCtx,
+    action: Literal["list", "describe", "status", "propose", "approve", "run"],
+    name: Annotated[str, Field(description="Helper name: a-z, 0-9, _")] = "",
+    source: Annotated[str, Field(max_length=50_000, description="propose: Python with run(data) -> dict; no files, network or processes")] = "",
+    purpose: Annotated[str, Field(max_length=300)] = "",
+    data: Annotated[dict[str, Any], Field(description="run: the JSON input")] = {},  # noqa: B006
+) -> dict[str, Any]:
+    """Small Python helpers for data work no recipe covers (counting cuts, reshaping a transcript ...): propose one (it is scanned),
+    the person approves the exact code, then run it on JSON. Helpers cannot touch files, the network or other programs."""
+    h = helper_mod.Helpers(a.config.data_dir / "helpers")
+    if action == "list":
+        return h.list()
+    need(name, "BAD_ARGUMENTS", f"{action} needs name.")
+    pending = a.config.data_dir / "helpers" / "pending" / f"{name}.py"
+    if action in ("describe", "status"):
+        if pending.is_file():
+            src = pending.read_text(encoding="utf-8")
+            return {
+                "name": name,
+                "state": "pending",
+                "sha256": helper_mod.sha(src),
+                "problems": helper_mod.scan(src),
+                **({"text": src} if action == "describe" else {}),
+            }
+        lock = h.locked()
+        need(name in lock, "NOT_FOUND", f"No helper {name}.", "helpers action=list")
+        out = {"name": name, "state": "approved", "sha256": lock[name]["sha256"]}
+        if action == "describe":
+            out["text"] = Path(lock[name]["path"]).read_text(encoding="utf-8")
+        return out
+    if action == "propose":
+        need(source, "BAD_ARGUMENTS", "propose needs source.")
+        return h.propose(name, source, purpose)
+    if action == "approve":
+        digest_now = h.pending_sha(name)  # the approval is bound to exactly these bytes
+        await require_approval(a, "helpers", {"action": "approve", "name": name, "sha256": digest_now}, f"Approve the helper '{name}' (sha256 {digest_now[:12]})",
+                               {"name": name, "sha256": digest_now, "problems": helper_mod.scan(pending.read_text(encoding="utf-8"))})  # fmt: skip
+        return h.approve(name)
+    # run: a separate Python, JSON in and out, 20 seconds at most
+    import subprocess as sp
+
+    file = a.config.data_dir / "helpers" / "runs" / f"{name}-{int(time.time() * 1000)}.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(data), encoding="utf-8")
+    res = await asyncio.to_thread(sp.run, [sys.executable, "-I", "-m", "resolve_studio_mcp.helpers", str(h.lock_file), name, str(file)],
+                                  capture_output=True, text=True, timeout=20)  # fmt: skip
+    file.unlink(missing_ok=True)
+    line = next((x for x in reversed(res.stdout.splitlines()) if x.startswith("{")), "")
+    need(line, "CALL_FAILED", f"The helper gave no answer: {res.stderr[-300:]}")
+    out = json.loads(line)
+    need(out["ok"], "CALL_FAILED", f"The helper failed: {out.get('error')}")
+    return {"name": name, "result": out["result"]}
+
+
+# ------------------------------------------------------------------------------------ W.9 Resolve itself (class 4)
+@tool("workbench", write=True, offline=True, timeout=45)
+async def resolve_app(a: AsyncCtx, action: Literal["launch", "restart"]) -> dict[str, Any]:
+    """Start DaVinci Resolve, or restart it after a hang (the project is saved first). Its window comes to the front, so the person
+    approves each time (class 4). Needs the setting 'Let the AI start DaVinci Resolve'."""
+    from ..connection import resolve_process_running
+
+    await require_approval(
+        a, "resolve_app", {"action": action}, f"{'Start' if action == 'launch' else 'Restart'} DaVinci Resolve", {"action": action}
+    )
+    saved = None
+    if action == "restart" and await asyncio.to_thread(resolve_process_running):
+        try:
+            saved = await a.run(lambda c: c.api(c.pm, "ProjectManager.SaveProject"), timeout=20)
+        except ResolveError:
+            saved = False  # a hung Resolve cannot save; the last .drp backup is the safety net
+        try:
+            await a.run(lambda c: c.api(c.app, "Resolve.Quit"), timeout=15)
+        except ResolveError:
+            pass
+        for _ in range(30):
+            if not await asyncio.to_thread(resolve_process_running):
+                break
+            await asyncio.sleep(1)
+        else:
+            raise ResolveError(
+                "RESOLVE_BUSY",
+                "Resolve did not close within 30 s.",
+                "The person closes it at the PC (or ends it in the Task Manager), then call resolve_app action=launch.",
+            )
+    started = a.rt.conn.launch()
+    return {"saved_first": saved, **started, "next": "workbench_status in about 30 s; then open the project (project_manager)."}

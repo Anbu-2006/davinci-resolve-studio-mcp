@@ -211,6 +211,11 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ROOT_FOOTAGE` | your footage folders (read-only to the AI), separated by `;` | none |
 | `RESOLVE_STUDIO_MCP_ROOT_WORK` | the work root (proxies, transcripts, plans, test media) | `Documents/resolve-studio-mcp/work` |
 | `RESOLVE_STUDIO_MCP_ROOT_DELIVERY` | a delivery folder (for example your OneDrive): copies only, never overwritten | none |
+| `RESOLVE_STUDIO_MCP_APPROVAL_NTFY_TOPIC` | your private ntfy.sh topic: approval codes reach your phone (only a 6-digit code and a short action name are sent) | none (approve in the window on the PC) |
+| `RESOLVE_STUDIO_MCP_ALLOW_REAL_PROJECT_EDITS` | `1` = edits in your own projects without asking each work session (a .drp backup and a timeline copy are always made first) | off |
+| `RESOLVE_STUDIO_MCP_ALLOW_RENDERS` | `1` = renders without asking (never overwriting) | off |
+| `RESOLVE_STUDIO_MCP_MAX_RENDER_MINUTES` | the longest render allowed without asking | 10 |
+| `RESOLVE_STUDIO_MCP_AUTO_APPROVE_DATA_ASSETS` | `1` = data-only catalog assets (LUTs, fonts, templates) install without asking; code always asks | off |
 | `RESOLVE_STUDIO_MCP_DATA_DIR` | backups, logs, index | %LOCALAPPDATA%/resolve-studio-mcp |
 | `RESOLVE_STUDIO_MCP_CALL_TIMEOUT` | seconds per call | 30 |
 | `RESOLVE_STUDIO_MCP_UI_RATE` | key presses per second | 2 |
@@ -236,6 +241,7 @@ Every error has a code, a message and a one-sentence fix.
 | `BAD_ARGUMENTS` | Correct the arguments |
 | `UNKNOWN_TOOL` | Load the toolset with `activate_toolset` |
 | `NOT_APPROVED` | The user said no. Change it as they want, and ask again |
+| `WAITING_APPROVAL` | The person must approve first (the window on the PC, or the 6-digit code on their phone); then repeat the same call |
 | `GATE_FAILED` | A guard stopped it: fix what its report lists (bad caption lines, size, frame rate, an uncut timeline) |
 | `CONFIRMATION_REQUIRED` | Show the plan, then repeat with dry_run=false and the token |
 | `TOKEN_INVALID` | The token was used or is too old: make a new plan |

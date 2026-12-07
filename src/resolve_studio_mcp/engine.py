@@ -8,12 +8,15 @@ arguments fit; then it makes the session backup if this is the first change, cal
 from __future__ import annotations
 
 import logging
+import os
 import time
 from collections import deque
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from . import approval, serialize
+from .approvals import Broker
 from .config import Config
 from .connection import AppFactory, Connection
 from .embed import Meaning
@@ -65,6 +68,24 @@ def same(expected: Any, actual: Any) -> bool:
     return e == a
 
 
+def chatsim_approver() -> Callable[[str, dict[str, Any]], bool] | None:
+    """The chat simulator's scratch-only test approver: only with RSMCP_CHATSIM=1 AND in a repo checkout (evals/ is not in the .mcpb)."""
+    if os.environ.get("RSMCP_CHATSIM") != "1":
+        return None
+    f = Path(__file__).resolve().parents[2] / "evals" / "chatsim" / "approver.py"
+    if not f.is_file():
+        return None
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("rsmcp_chatsim_approver", f)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    log.warning("RSMCP_CHATSIM=1: the scratch-only test approver is on")
+    return mod.decide  # type: ignore[no-any-return]
+
+
 class Runtime:
     def __init__(self, config: Config, index: CapabilityIndex | None = None, app_factory: AppFactory | None = None) -> None:
         self.config = config
@@ -87,8 +108,26 @@ class Runtime:
         self.window: Callable[[str, str], tuple[str, str]] = approval.ask  # asks the person, if the app cannot
         self.sessions = Sessions(config.data_dir / "sessions")
         self.journal = Journal(config.data_dir)
+        self.refusals: list[float] = []
+        # W.7: approvals the AI cannot produce; the PC window is the same window as for work sessions (looked up at call time)
+        self.broker = Broker(
+            notify_target=config.approval_ntfy_topic,
+            window=self._ask_window,
+            audit=self.safety.audit,
+            test_approver=chatsim_approver(),
+        )
+        if (config.data_dir / "STOPPED").is_file():  # R20: the kill switch survives a restart until the person re-arms it
+            config.readonly = True
         self.jobq = JobQueue(config.data_dir / "worker")  # W.2: long jobs live in the detached worker
         self.asking = False  # an approval window is open: no keys and no clicks
+
+    def _ask_window(self, title: str, text: str) -> tuple[str, str]:
+        """The broker's PC window (in a background thread): while it is open, no tool presses keys or clicks."""
+        self.asking = True
+        try:
+            return self.window(title, text)
+        finally:
+            self.asking = False
 
     @property
     def index(self) -> CapabilityIndex:

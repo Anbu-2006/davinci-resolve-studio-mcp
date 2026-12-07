@@ -18,7 +18,7 @@ from resolve_studio_mcp import knowledge, registry, server
 ROOT = Path(__file__).parents[1]
 SKILLS = ROOT / "src/resolve_studio_mcp/data/skills"
 NAMES = {
-    "resolve-studio", "edit-plan", "review-qa", "shortform-vertical", "talking-head-podcast", "longform-youtube", "motion-graphics", "music-video",
+    "resolve-studio", "edit-plan", "edit-file", "review-qa", "shortform-vertical", "talking-head-podcast", "longform-youtube", "motion-graphics", "music-video",
     "ads-product", "tutorial-screen", "color-grade", "audio-mix", "captions", "deliver", "ingest-rights",
 }  # fmt: skip
 

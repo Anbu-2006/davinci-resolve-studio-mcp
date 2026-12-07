@@ -1,0 +1,12 @@
+id: loudnorm_2pass
+title: A copy of a file at a loudness target (two passes, true-peak ceiling; the picture is copied)
+runner: helper
+action: loudnorm
+class: cpu_heavy
+needs: {ram_mb: 800, disk_mb: 2000}
+timeout_s: 7200
+params:
+  in: {type: path_in}
+  lufs: {type: float, min: -30, max: -9, default: -14}
+  true_peak: {type: float, min: -6, max: -0.5, default: -1}
+  out: {type: path_out, default: "work:audio/{stem}_{lufs}LUFS{ext}", suffix: [.mp4, .mov, .wav, .m4a]}

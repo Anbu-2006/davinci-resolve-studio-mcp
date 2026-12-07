@@ -1,0 +1,10 @@
+id: prores_proxy
+title: ProRes 422 Proxy (.mov) for editing heavy or long-GOP footage
+runner: ffmpeg
+class: cpu_heavy
+needs: {ram_mb: 1500, disk_mb: 8000}
+timeout_s: 7200
+params:
+  in: {type: path_in}
+  out: {type: path_out, default: "work:proxies/{stem}_prores_proxy.mov", suffix: [.mov]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -c:v, prores_ks, -profile:v, "0", -c:a, pcm_s16le, "{out}"]
