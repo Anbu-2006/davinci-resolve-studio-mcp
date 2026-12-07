@@ -6,6 +6,7 @@ object is gone, the object is found again by its unique id, even after the serve
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from collections.abc import Iterator
 from typing import Any
 
@@ -67,8 +68,19 @@ def uid(obj: Any) -> str | None:
 
 
 class HandleTable:
+    """Handle -> Resolve object, as a speed-up only (a miss finds the object again by its unique id). Bounded: the oldest entries
+    go first, so a long session does not keep every object it ever listed (the 30-minute soak grew 47 % before this, GAP 26)."""
+
+    LIMIT = 4096
+
     def __init__(self) -> None:
-        self._cache: dict[str, Any] = {}
+        self._cache: OrderedDict[str, Any] = OrderedDict()
+
+    def _keep(self, handle: str, obj: Any) -> None:
+        self._cache[handle] = obj
+        self._cache.move_to_end(handle)
+        while len(self._cache) > self.LIMIT:
+            self._cache.popitem(last=False)
 
     def clear(self) -> None:
         self._cache.clear()
@@ -78,7 +90,7 @@ class HandleTable:
         if u is None or kind not in PREFIX:
             return None
         handle = f"{PREFIX[kind]}:{u}"
-        self._cache[handle] = obj
+        self._keep(handle, obj)
         return handle
 
     @staticmethod
@@ -92,12 +104,13 @@ class HandleTable:
         wanted = handle.split(":", 1)[1]
         obj = self._cache.get(handle)
         if obj is not None and uid(obj) == wanted:
+            self._cache.move_to_end(handle)
             return obj
         obj = find_by_uid(project, kind, wanted)
         if obj is None:
             self._cache.pop(handle, None)
             raise ResolveError("HANDLE_STALE", f"{kind} '{handle}' is not in the open project.")
-        self._cache[handle] = obj
+        self._keep(handle, obj)
         return obj
 
 

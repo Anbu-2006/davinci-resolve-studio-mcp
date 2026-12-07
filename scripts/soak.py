@@ -7,12 +7,14 @@ Pass: no failed call that should succeed, memory and handles flat (growth under 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import ctypes
 import os
 import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -64,6 +66,14 @@ def main() -> int:
     a = p.parse_args()
     tmp = Path(tempfile.mkdtemp(prefix="rsmcp_soak_"))
     b = cf.Box(tmp, cf.CapabilityIndex({}))
+    # ONE event loop for the whole run, like the real server: a new loop per call (asyncio.run) opens a loopback socket pair on
+    # Windows each time, and tens of thousands of them use up the local ports until accept() waits forever (seen 2026-12-07).
+    runner = asyncio.Runner()
+
+    def raw(tool: str, /, **args: Any) -> Any:
+        return runner.run(b.server.call_tool(tool, args))
+
+    b.raw = raw  # type: ignore[method-assign]
     end, n, bad, samples, t0 = time.time() + a.minutes * 60, 0, [], [], time.time()
     calls = [("status", {}), ("get_timeline", {}), ("list_timelines", {}), ("find", {"kind": "clips", "query": "a"}),
              ("get_project_settings", {}), ("check_guards", {"timeline": "current", "platform": "reels"})]  # fmt: skip
@@ -86,6 +96,7 @@ def main() -> int:
             samples.append((round((time.time() - t0) / 60, 1), round(memory_mb(), 1), handles(), round(logs, 2), len(b.rt.traces)))
         n += 1
     b.rt.conn.shutdown()
+    runner.close()
     first = next((s for s in samples if s[0] >= min(10, a.minutes / 4)), samples[0])
     last = samples[-1]
     grow_mem, grow_h = (last[1] - first[1]) / max(1, first[1]), (last[2] - first[2]) / max(1, first[2])

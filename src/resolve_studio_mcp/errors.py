@@ -42,6 +42,7 @@ FIXES: dict[str, str] = {
     "CALL_FAILED": "Check the arguments and the state of Resolve, then try again.",
     "KNOWN_CRASH": "Do this step by hand in Resolve, because this call is known to crash it.",
     "UI_NOT_FOREGROUND": "Bring the Resolve window to the front and try again.",
+    "WINDOW_MINIMISED": "Ask the person to restore Resolve's window (it may stay behind other windows), then look again.",
     "INDEX_MISSING": "Install DaVinci Resolve Studio 21.1 or newer and run resolve-studio-mcp-setup.",
     "INTERNAL": "Report this with the log file named by the status tool.",
 }
@@ -54,6 +55,7 @@ RETRYABLE = {
     "RESOLVE_BUSY",
     "TIMEOUT",
     "UI_NOT_FOREGROUND",
+    "WINDOW_MINIMISED",
     "PLAN_MISMATCH",
     "TOKEN_INVALID",
 }

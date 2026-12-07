@@ -2,7 +2,7 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: W — Workbench, chat path, approvals   Step: W.10 (checks) and the Phase W STOP items   Status: working
+Phase: 6 — Planner + gates   Step: 6 built offline (plan_edit, quality_gate, budgets, pacing, evidence-only done)   Status: working (full CI pending: it was stopped by Claude Code for low memory)
 (Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
@@ -20,16 +20,15 @@ How the user wants the build run (2026-12-07, plan approved with changes):
   model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
   name (never file names, paths or footage). Anything else needs its own card.
 - Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
-Last green commit: cec6496 (W.1-W.2 f603c8e)
+Last green commit: fe53b2b (W.3-W.9 + Phase 3 core). Phase 4 + Phase 5 (no models) wait for a green full CI, then one commit each.
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
-Next 3 actions:
-1. Commit W.3-W.9 when the full suite is green (log: .inventory/pytest_w9.log). Read the 30-minute soak (.inventory/soak30.md):
-   the 2-hour soak said FAIL only because the fake Resolve kept every scratch timeline (fixed in scripts/soak.py); 0 failed calls.
-2. W.10 checks: a faked 3 GB resumable download after a server kill; the chat-simulator walkthrough with test media; then
-   rebuild the dev .mcpb and the Phase W items in docs/USER_TODO.md (install, settings, ntfy, phone test, reviews).
-3. Phase 3 (the edit file). Baselines (1.5) and the 1-hour real soak wait for Resolve open.
-STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
-Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
+Next 3 actions (PAUSED 2026-12-07 by the user to use the laptop; on "continue" start here):
+1. Run the full CI (scripts\ci.ps1, log .inventory\ci_p456.log; nothing else heavy beside it). Targeted run already green
+   (1,051 tests). When CI GREEN: commit Phase 4, Phase 5 and Phase 6 locally (three commits).
+2. Rerun the 30-minute soak after GAP 26 (handle table bounded) and replace docs/SOAK.md.
+3. Phase W leftovers (chatsim walkthrough, dev .mcpb), then Phase 7 (curriculum + tutorials; STOP: network).
+STOP waiting for me: Phase 5 model cards + diarization/cloud_watch questions (not blocking: building on). User actions queue: docs/USER_TODO.md.
+Open gaps (GAP_LOG ids): 1-9 are 0.4.1 history; 12, 15, 16, 17 (Phase 4); 21-24 (Phase 5: models, dossier, Tamil font).
 Crashes this phase: none.
 Usage at phase start (/usage): Phase 0 2026-12-07: 5-hour 70%, week 60%. Phase 1 2026-12-07: 5-hour above 80% (user).
 Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push proof"`, PowerShell `Write-Output "git -C . push proof"`:
@@ -58,7 +57,7 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 - [ ] Phase 2: SDK, tool surface (chat profile), reliability + journal, OWASP, tests, chat smoke; STOP
 - [~] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
       staged helpers, terminal-only features as tools; STOP (phone test)
-- [ ] Phase 3 edit file  [ ] Phase 4 live eyes (STOP)  [ ] Phase 5 understanding (STOP before models)  [ ] Phase 6 planner + gates
+- [x] Phase 3 edit file (live test queued)  [x] Phase 4 live eyes (offline + agent view focus check; STOP queued: 10-minute use)  [~] Phase 5 understanding (built without models; STOP: cards queued)  [x] Phase 6 planner + gates (offline; tests in test_planner.py)
 - [ ] Phase 7 curriculum + tutorials (STOP: network)  [ ] Phase H hand-over kit (STOP: certification + ablation)
 - [ ] Phase 8 feature cards  [ ] Phase 9 outside tools (STOPs per install)  [ ] Phase 10 background hands (STOP)  [ ] Phase 11 coverage
 - [ ] Phase 12 hand-over readiness in the chat simulator (STOP)  [ ] Phase 13 package, HANDOVER.md, final hand-over STOP

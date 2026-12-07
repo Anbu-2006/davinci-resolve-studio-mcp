@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from . import approval, serialize
-from .approvals import Broker
+from .approvals import TTL_S, Broker
 from .config import Config
 from .connection import AppFactory, Connection
 from .embed import Meaning
@@ -113,13 +113,22 @@ class Runtime:
         self.broker = Broker(
             notify_target=config.approval_ntfy_topic,
             window=self._ask_window,
-            audit=self.safety.audit,
+            audit=self._approval_event,
             test_approver=chatsim_approver(),
         )
         if (config.data_dir / "STOPPED").is_file():  # R20: the kill switch survives a restart until the person re-arms it
             config.readonly = True
         self.jobq = JobQueue(config.data_dir / "worker")  # W.2: long jobs live in the detached worker
         self.asking = False  # an approval window is open: no keys and no clicks
+
+    def _approval_event(self, **event: Any) -> None:
+        """Audit every approval step; and while one waits for the person, the agent view's frame turns blue (Phase 4.4)."""
+        self.safety.audit(**event)
+        from . import agentview
+
+        if agentview.read_state(self.config.data_dir).get("run"):
+            waiting = [r.created + TTL_S for r in list(self.broker.requests.values()) if r.state == "waiting" and not r.expired()]
+            agentview.write_state(self.config.data_dir, waiting_until=max(waiting, default=0.0))
 
     def _ask_window(self, title: str, text: str) -> tuple[str, str]:
         """The broker's PC window (in a background thread): while it is open, no tool presses keys or clicks."""

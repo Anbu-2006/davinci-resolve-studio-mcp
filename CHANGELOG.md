@@ -1,6 +1,39 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (2 tools: plan_edit, quality_gate): Phase 6: plan_edit (any depth, per-beat template, storyboard, first edit file) and quality_gate (one gate table, budget counted on the timeline, pacing band, evidence-only done)
+- Tool surface changed (2 tools: critique_edit, understand_footage): 5.6 style profiles: understand_footage action=style; critique_edit style_profile
+- Tool surface changed (1 tools: critique_edit): Phase 5.9 critique_edit: output-blind rubric, hard checks, craft scores with evidence, weakest moments, verdict
+- Tool surface changed (1 tools: understand_footage): Phase 5.1 understand_footage: footage as text (shot records, cached by file hash) as a worker job
+- Tool surface changed (2 tools: agent_view, resolve_app): Phase 4.4 agent view for the person; resolve_app action=restore (no focus)
+- Tool surface changed (4 tools: live_eyes, screen_now, watch, what_changed): Phase 4 live eyes: background pictures of Resolve's window (screen_now, what_changed, live_eyes, watch)
 - Tool surface changed (1 tools: edit_file): Phase 3: edit_file (the edit file: schema, validate, plan, apply only what changed, export, preview)
+- **Phase 6, the planner and the gates**: `plan_edit` (quick, standard, pro, agency) turns a footage report into story beats with
+  the full per-beat template (shots and durations, cut type, on-screen text checked against the safe area, motion, SFX, music
+  action, grade, caption state; "none" only with a reason; Murch trade-offs named), every effect with why, route and check, a
+  storyboard picture and a first edit file. `quality_gate`: one gate table with evidence ids (format, captions with Tamil
+  proofreading, length, plan implemented, beat template, motion, cuts, safe areas, loudness, licence, the depth's feature budget
+  COUNTED ON THE TIMELINE, pacing band from a reference or the genre playbook, the critic with at least one real revision);
+  "done" only with the full evidence pack. Data: `platform_specs.yaml`, `playbooks/budgets.yaml`, `playbooks/pacing.yaml` (bands
+  marked "proposal"). Each edit-file apply is kept in a short history.
+- The handle table is bounded (4,096 entries): long sessions no longer keep every object they listed (found by the soak).
+- The audit log is written under a lock (threads could mix two lines), and `audit` skips a damaged line instead of failing.
+- **Phase 5 (no new models yet)**: `understand_footage` (a worker job: facts, rotation, HDR, shots with source timecodes,
+  black/frozen/silent parts, loudness, exposure and sharpness per keyframe, contact sheets, shot records `shot_record.v1`,
+  scenes, a report of a few KB; cached by file hash), `critique_edit` (an output-blind rubric saved with its hash; hard checks:
+  format and black bars, length, captions, a checked render; craft scores with evidence: pacing, hook, titles, motion, grade,
+  sound; the three weakest moments; "done" only with every hard check passed and a checked render), and the licence avoid-list
+  check (`python -m resolve_studio_mcp.licencecheck`, also a CI test). Model-based understanding waits for the dependency cards
+  (docs/plans/DEPENDENCY_CARDS_5.md).
+- **Phase 4, live eyes**: `screen_now`, `what_changed`, `live_eyes` (start, stop, events as text, one strip picture) and `watch`
+  (steps the playhead, one timed grid with a motion summary, the playhead put back). Pictures of Resolve's OWN window, taken in
+  the background with PrintWindow: Resolve is never brought to the front, no key, no click, the cursor never moves. A minimised
+  window answers `WINDOW_MINIMISED`; `resolve_app action=restore` brings it back without the focus (the person approves). A
+  black capture is reported, never guessed. All of them are off until the setting "Allow pictures of Resolve's window". The
+  picture's file path is in the text. `agent_view`: a small click-through window for the person (never takes the focus) with
+  Resolve's picture, the AI's cursor and a frame (amber = working, blue = waiting for the person).
+- **Phase 3, the edit file**: `edit_file` (YAML or JSON -> edit plan; validate with line numbers, plan, apply only what changed,
+  export round trip, one preview picture); stable ids in a small file per timeline; the unlicensed-song rule (private renders
+  plus a version without it).
 - **Phase W, the workbench (W.3-W.9)**: typed media recipes (12 YAML manifests, ffmpeg pinned by sha256, `-n` never overwrites),
   `transcribe` (a compute ladder by free VRAM; Tamil never gets a smaller model), the catalog-only package manager (hash pins,
   quarantine, a Windows Defender scan, a ledger, adopting an existing model copy after a hash check, a hash-locked tools Python),

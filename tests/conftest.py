@@ -147,6 +147,7 @@ def no_real_screen(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
 
     FakeWindow.open_dialog, FakeWindow.in_front, FakeWindow.log, FakeWindow.on_choose = "", True, [], None
     monkeypatch.setattr(screen, "Window", FakeWindow)
+    monkeypatch.setattr("resolve_studio_mcp.wincap.capture", FakeWindow.picture)  # never a picture of this computer's screen
     monkeypatch.setattr("resolve_studio_mcp.dispatch.scripts_folder", lambda: tmp_path / "ResolveScripts")
     return FakeWindow
 

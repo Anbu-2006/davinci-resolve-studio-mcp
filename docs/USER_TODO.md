@@ -61,9 +61,38 @@ the builder "continue". Newest items at the bottom of each section.
       d) The same as c), but approve in the window on the PC instead of the code.
       Write here what happened for each (worked / what went wrong).
 
+## Phase 3 (needs Resolve open with MCP_TEST; about 10 minutes)
+- [ ] In a chat linked to the PC: "Use resolve-studio edit_file action=validate with the example from guide('edit-file'), then plan
+      and apply it." Then change 3 lines (a title's text, one clip's source range, a marker name) and say "plan and apply again":
+      only those 3 items should change. Then "edit_file action=export" and compare. Write here what happened.
+
+## Phase 4 STOP: live eyes (about 15 minutes; Resolve open with MCP_TEST)
+- [ ] In the extension settings turn on **"Allow pictures of Resolve's window"** (enable_ui_look). Restart Claude Desktop.
+- [ ] Say: "Use resolve-studio agent_view action=show." A small window appears in a corner: Resolve's picture, amber frame.
+      Clicks go through it. Then: "live_eyes action=start".
+- [ ] **Use your PC normally for 10 minutes** (Notepad, browser, anything) with Resolve behind your windows, while the chat asks
+      now and then: "live_eyes action=events seconds=10", "screen_now panel=timeline", "watch the first 2 seconds of the timeline
+      (watch)". The rule: your typing is never interrupted, the focus never jumps to Resolve, your cursor never moves.
+- [ ] Minimise Resolve once: screen_now must answer WINDOW_MINIMISED; then "resolve_app action=restore": approve in the window;
+      Resolve comes back BEHIND your windows (not to the front).
+- [ ] Write here: did anything steal the focus? did the pictures show Resolve correctly (not black)? are the panel crops in the
+      right place on your layout (viewer, timeline, inspector)? Any note.
+- Builder's check already done on this PC: `python scripts/agentview_check.py` (view found, 0 focus steals in 90 samples, cursor
+  never moved).
+
+## Phase 5 STOP: models for understanding footage (answer when you can; I keep building meanwhile)
+Read `docs/plans/DEPENDENCY_CARDS_5.md` (one page). Then write your answers here:
+- [ ] **A. Core set** (about 4.6 GB: PyTorch CUDA, Florence-2-large, SigLIP, MiniLM, PySceneDetect, silero-vad, beat_this):
+      OK / not OK. Each install still asks you in the approval window.
+- [ ] **B. Optional**: which ones, if any (Qwen3-VL-2B for "what happens in a shot", WhisperX, Demucs, RF-DETR, SAM 2,
+      MediaPipe, PANNs/CLAP, aesthetic predictor).
+- [ ] **Diarization** (who speaks when; needs your Hugging Face token and accepting pyannote's terms): yes / no.
+- [ ] **cloud_watch** (a second opinion from Gemini on a low-res proxy; needs your PAID Gemini key; footage leaves the PC): yes / no.
+
 ## Reviews (type these in Claude Code when you have time; I fix what they find)
 - [ ] Phase 2: `/diff`, then `/code-review high`
 - [ ] Phase 2: `/security-review` (if it fails with "ambiguous argument": `/code-review max` and ask for a security focus)
 - [ ] Phase W: `/security-review` (focus: paths.py and files_change W.1, mediarecipes.py W.3, packages.py W.4, approvals.py W.7,
       helpers.py W.8)
 - [ ] Phase W: `/code-review high`
+- [ ] Phase 3-4: `/security-review` (focus: editfile.py and edit_file paths, wincap.py, agentview.py, resolve_app restore)

@@ -366,7 +366,9 @@ def apply_ops(c: Ctx, comp: Any, ops: list[dict[str, Any]], tl: Any, side: dict[
         it = comp.items[iid]
         items[iid] = {**it, "uids": [uid(x) for x in built.placed.get(iid, [])]}
     applied = time.strftime("%Y-%m-%d %H:%M:%S")
-    editfile.write_sidecar(c.rt.config.data_dir, uid(tl) or "", {"timeline": tl.GetName(), "applied": applied, "items": items})
+    history = [*(side or {}).get("history", []), {"applied": applied, "ops": {o["id"]: o["op"] for o in ops if o["op"] in ("add", "change", "remove")},
+               "clips_changed": any(o["kind"] == "clip" for o in ops if o["op"] in ("add", "change", "remove"))}][-50:]  # fmt: skip
+    editfile.write_sidecar(c.rt.config.data_dir, uid(tl) or "", {"timeline": tl.GetName(), "applied": applied, "items": items, "history": history})
     differences, counts = editplan.compare(c, comp.plan, tl)
     bad = [s for s in built.steps if s["status"] not in ("verified", "unverifiable")]
     missing_items = [i for i in wanted if comp.items[i]["kind"] in ("clip", "title") and not items[i]["uids"]]

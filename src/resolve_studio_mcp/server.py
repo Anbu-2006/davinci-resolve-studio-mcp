@@ -683,6 +683,8 @@ class ResolveServer(FastMCP):
                 "enable_diag": "ENABLE_DIAG",
             }[spec.gate]
             more = " In Claude chat you can use computer_screenshot or computer_zoom on Resolve's window instead." if name == "ui_look" else ""
+            if spec.gate == "enable_ui_look" and name != "ui_look":
+                more = " In the Claude desktop app: Settings > Extensions > resolve-studio > 'Allow pictures of Resolve's window' (enable_ui_look)."
             if spec.gate == "enable_diag":  # chat Claude cannot set an environment variable: name the extension setting first (R34)
                 more = " In the Claude desktop app: Settings > Extensions > resolve-studio > 'Allow the test tools' (enable_diag_tools)."
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.{more}")

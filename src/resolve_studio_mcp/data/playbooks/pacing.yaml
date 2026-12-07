@@ -1,0 +1,13 @@
+# Pacing bands per genre (v0.5.0 6.5). "proposal" until measured from 10-20 good reference videos per genre (Phase 7.3).
+# A reference style_profile wins (its cut rate +-15 %). A static hold longer than max_static_hold_s must carry motion.
+status: proposal
+genres:
+  shortform: {cuts_per_minute: [15, 45], max_static_hold_s: 3.0}
+  ad: {cuts_per_minute: [15, 45], max_static_hold_s: 3.0}
+  music_video: {cuts_per_minute: [20, 60], max_static_hold_s: 4.0}
+  motion_graphics: {cuts_per_minute: [8, 40], max_static_hold_s: 5.0}
+  talking_head: {cuts_per_minute: [4, 15], max_static_hold_s: 8.0}
+  tutorial: {cuts_per_minute: [3, 12], max_static_hold_s: 10.0}
+  longform: {cuts_per_minute: [3, 15], max_static_hold_s: 10.0}
+  cinematic: {cuts_per_minute: [4, 20], max_static_hold_s: 8.0}
+  other: {cuts_per_minute: [4, 40], max_static_hold_s: 6.0}

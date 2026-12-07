@@ -837,6 +837,16 @@ class FakeWindow:
     in_front = True
     log: list[Any] = []  # noqa: RUF012
     on_choose: Any = None
+    handle = 1
+
+    @staticmethod
+    def picture(handle: int) -> Any:
+        """A made-up picture of Resolve's window (grey panels), for the screen tools."""
+        from PIL import Image, ImageDraw
+
+        img = Image.new("RGB", (1600, 900), (40, 40, 40))
+        ImageDraw.Draw(img).rectangle((0, 504, 1600, 873), fill=(60, 60, 80))
+        return img
 
     def to_front(self) -> None:
         from resolve_studio_mcp.errors import need

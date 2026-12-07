@@ -621,9 +621,20 @@ def stop_all(c: Ctx, reason: Annotated[str, Field(max_length=300, description="W
 def audit(c: Ctx, action: Literal["recent"] = "recent", limit: Annotated[int, Field(ge=1, le=100)] = 30) -> dict[str, Any]:
     """The audit log, read-only: approvals, stops and other recorded events, newest first. The AI cannot write or delete it."""
     f = c.rt.safety.audit_path
-    rows = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()[-limit:] if x.strip()] if f.is_file() else []
+    rows: list[dict[str, Any]] = []
+    damaged = 0
+    for x in f.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:] if f.is_file() else []:
+        if not x.strip():
+            continue
+        try:
+            r = json.loads(x)
+        except ValueError:
+            damaged += 1  # a line cut by a crash or a full disk: counted, never a reason to fail
+            continue
+        if isinstance(r, dict):
+            rows.append(r)
     clean = [{k: (SECRET.sub("[hidden]", v) if isinstance(v, str) else v) for k, v in r.items()} for r in reversed(rows)]
-    return {"records": clean, "file": str(f)}
+    return {"records": clean, "file": str(f), **({"damaged_lines": damaged} if damaged else {})}
 
 
 # ------------------------------------------------------------------------------------ W.7 approvals (no 'approve' action for the AI)
@@ -719,15 +730,33 @@ async def helpers(
 
 
 # ------------------------------------------------------------------------------------ W.9 Resolve itself (class 4)
+def _restore_window() -> dict[str, Any]:
+    from .. import screen, wincap
+
+    handle = screen.Window().handle
+    if not wincap.restore_quietly(handle):
+        return {"restored": False, "verify": "verified", "note": "Resolve's window was not minimised."}
+    for _ in range(20):
+        time.sleep(0.1)
+        if not wincap.minimised(handle):
+            return {"restored": True, "verify": "verified", "focus_taken": False, "next": "screen_now"}
+    return {"restored": False, "verify": "mismatch", "note": "The window is still minimised.", "next": "Ask the person to restore it."}
+
+
 @tool("workbench", write=True, offline=True, timeout=45)
-async def resolve_app(a: AsyncCtx, action: Literal["launch", "restart"]) -> dict[str, Any]:
-    """Start DaVinci Resolve, or restart it after a hang (the project is saved first). Its window comes to the front, so the person
-    approves each time (class 4). Needs the setting 'Let the AI start DaVinci Resolve'."""
+async def resolve_app(a: AsyncCtx, action: Literal["launch", "restart", "restore"]) -> dict[str, Any]:
+    """Start DaVinci Resolve, restart it after a hang (the project is saved first), or restore its minimised window WITHOUT bringing
+    it to the front (for the screen tools). The person approves each time (class 4). launch needs 'Let the AI start DaVinci Resolve'."""
     from ..connection import resolve_process_running
 
-    await require_approval(
-        a, "resolve_app", {"action": action}, f"{'Start' if action == 'launch' else 'Restart'} DaVinci Resolve", {"action": action}
-    )
+    verb = {
+        "launch": "Start DaVinci Resolve",
+        "restart": "Restart DaVinci Resolve",
+        "restore": "Restore Resolve's minimised window (not to the front)",
+    }
+    await require_approval(a, "resolve_app", {"action": action}, verb[action], {"action": action})
+    if action == "restore":
+        return await asyncio.to_thread(_restore_window)
     saved = None
     if action == "restart" and await asyncio.to_thread(resolve_process_running):
         try:
@@ -750,3 +779,124 @@ async def resolve_app(a: AsyncCtx, action: Literal["launch", "restart"]) -> dict
             )
     started = a.rt.conn.launch()
     return {"saved_first": saved, **started, "next": "workbench_status in about 30 s; then open the project (project_manager)."}
+
+
+# ------------------------------------------------------------------------------------ Phase 5.1 understand footage
+@tool("workbench", write=True, offline=True)
+def understand_footage(
+    c: Ctx,
+    action: Literal["start", "style", "status", "report"],
+    folder: Annotated[str, Field(description="start, style: root:relative folder or file (footage:..., work:...)")] = "",
+    name: Annotated[str, Field(max_length=60, description="The report's name (a folder in work:footage_reports)")] = "footage",
+    job: Annotated[str, Field(description="status: the job id from start")] = "",
+    max_files: Annotated[int, Field(ge=1, le=500)] = 100,
+) -> dict[str, Any]:
+    """Read footage as TEXT first: a background job writes, per file, the facts (fps, size, rotation, HDR), shots with source
+    timecodes, black/frozen/silent parts, loudness, exposure and sharpness, keyframes, a contact sheet, and the words of an existing
+    transcript; cached by file hash (a clip is analysed once). style: the same for a REFERENCE video plus its style numbers (cuts per
+    minute, shot lengths, hook vs body, colour, loudness) in <clip>_style_profile.json, for critique_edit style_profile. report: the
+    short Markdown report (a few KB). Sources are never changed."""
+    from .. import footage
+
+    roots = c.rt.config.roots()
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)[:60] or "footage"
+    if action == "report":
+        try:
+            md = roots.read(f"work:footage_reports/{safe}").joinpath("footage_report.md")
+        except ResolveError:
+            md = Path("-")
+        need(md.is_file(), "NOT_FOUND", f"There is no report '{safe}' yet.", "understand_footage action=start, then action=status.")
+        text = md.read_text(encoding="utf-8")
+        return {"report": text[:24000], "cut": len(text) > 24000, "file": str(md), "json": str(md.with_name("footage.json")),
+                "next": "Look at a contact sheet with deliver action=still, or a shot's keyframe path from footage.json."}  # fmt: skip
+    if action == "status":
+        need(job, "BAD_ARGUMENTS", "status needs job.", "Use the job id that action=start gave.")
+        row = c.rt.jobq.get(job)
+        return {"job": row, "next": "understand_footage action=report" if row["state"] == "succeeded" else f"jobs action=wait job={job}"}
+    need(folder, "BAD_ARGUMENTS", f"{action} needs folder.", "Give a root:relative folder, e.g. footage:trip or work:testmedia.")
+    src = roots.read(folder)
+    files = [src] if src.is_file() else sorted(p for p in src.rglob("*") if p.is_file() and p.suffix.lower() in footage.VIDEO + footage.AUDIO)
+    need(files, "NOT_FOUND", f"No video or sound files in {folder}.", f"Files it reads: {', '.join(footage.VIDEO + footage.AUDIO)}.")
+    files = files[:max_files]
+    mediarecipes.make_folders(f"work:footage_reports/{safe}", roots)
+    out = roots.read(f"work:footage_reports/{safe}")
+    transcripts = None
+    try:
+        transcripts = roots.read("work:transcripts")
+    except ResolveError:
+        pass
+    store = c.rt.config.data_dir / "pinned_programs.json"
+    step(c, "understand footage", folder=folder, files=len(files), report=f"work:footage_reports/{safe}")
+    args = {"files": [str(f) for f in files], "out_dir": str(out), "cache_dir": str(c.rt.config.data_subdir("footage_cache")),
+            "ffmpeg": mediarecipes.program("ffmpeg", store), "ffprobe": mediarecipes.program("ffprobe", store),
+            "transcripts": str(transcripts) if transcripts else "", "style": action == "style"}  # fmt: skip
+    file = c.rt.config.data_dir / "worker" / "args" / f"footage-{safe}-{int(time.time())}.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(args), encoding="utf-8")
+    argv = [sys.executable, "-I", "-m", "resolve_studio_mcp.footage", str(file)]
+    job_id = c.rt.jobq.submit("footage", argv, {"cls": "cpu_heavy", "ram_mb": 800}, "understand_footage", {"folder": folder, "files": len(files)},
+                              [str(out / "footage_report.md")], "", "understand_footage")  # fmt: skip
+    return {"job": c.rt.jobq.get(job_id), "files": len(files), "report": f"work:footage_reports/{safe}/footage_report.md",
+            "next": f"jobs action=wait job={job_id}, then understand_footage action=report name={safe}"}  # fmt: skip
+
+
+# ------------------------------------------------------------------------------------ Phase 6.1-6.3 the planner
+@tool("workbench", write=True, offline=True)
+def plan_edit(
+    c: Ctx,
+    footage: Annotated[str, Field(description="The report name from understand_footage (work:footage_reports/<name>)")],
+    goal: Annotated[str, Field(min_length=5, max_length=500, description="What the video must do, in the user's words")],
+    depth: Literal["quick", "standard", "pro", "agency"] = "standard",
+    platform: Literal["", "reels", "shorts", "tiktok"] = "reels",
+    target_seconds: Annotated[float, Field(ge=0, le=3600)] = 30,
+    video_type: Literal[
+        "shortform", "talking_head", "longform", "motion_graphics", "music_video", "ad", "tutorial", "cinematic", "other"
+    ] = "shortform",
+    hook: Annotated[str, Field(max_length=60, description="The hook text; empty = from the goal")] = "",
+    style_profile: Annotated[str, Field(description="A reference's style profile (root:relative) whose cut rate the plan copies")] = "",
+    name: Annotated[str, Field(max_length=40)] = "plan",
+) -> Any:
+    """Plan an edit at any depth (quick, standard, pro, agency) from a footage report: story beats with the full per-beat template
+    (shots, cut, text, motion, sfx, music, grade, captions), every effect with why and how it is checked, risks, and a FIRST EDIT
+    FILE that edit_file can validate and apply. Writes EDIT_PLAN.md and edits/<name>.yaml in the work folder. One picture: the
+    storyboard (one frame per beat, the planned text on it)."""
+    from .. import editfile, planner
+    from .vision import Picture
+
+    roots = c.rt.config.roots()
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)[:40] or "plan"
+    report_file = roots.read(f"work:footage_reports/{re.sub(r'[^A-Za-z0-9_-]', '_', footage)[:60]}").joinpath("footage.json")
+    need(report_file.is_file(), "NOT_FOUND", f"There is no footage report '{footage}'.", "understand_footage action=start, then wait for the job.")
+    report = planner.load_report(report_file)
+    style = None
+    if style_profile:
+        style = json.loads(roots.read(style_profile).read_text(encoding="utf-8"))
+    brief = {"goal": goal, "video_type": video_type, **({"hook": hook} if hook else {})}
+    try:
+        plan = planner.make_plan(brief, report, depth, platform, target_seconds, safe, style)
+    except ValueError as e:
+        raise ResolveError("BAD_ARGUMENTS", str(e), "Give a footage report with at least one video file.") from e
+    beat_problems = planner.check_beats(plan["beats"], plan["spec"]["timeline"]["height"] > plan["spec"]["timeline"]["width"], platform or "vertical")
+    _, problems = editfile.validate(plan["spec"])
+    errors = [p.to_dict() for p in problems if p.level == "error"]
+    if beat_problems or errors:
+        raise ResolveError(
+            "GATE_FAILED",
+            f"The plan did not pass its own checks: {(beat_problems or errors)[0]}",
+            "Report this: plan_edit should never write a broken plan.",
+        )
+    mediarecipes.make_folders("work:edits", roots)
+    step(c, "write the plan", plan=f"work:edits/{safe}_EDIT_PLAN.md", edit_file=f"work:edits/{safe}.yaml", depth=depth)
+    folder = roots.read("work:edits")
+    (folder / f"{safe}_EDIT_PLAN.md").write_text(planner.plan_md(safe, depth, platform, plan, brief), encoding="utf-8")
+    (folder / f"{safe}.yaml").write_text(editfile.dump(plan["spec"]), encoding="utf-8")
+    board = planner.storyboard(plan, report, folder / f"{safe}_storyboard.jpg")
+    facts = {**planner.summary(plan, depth), "plan": f"work:edits/{safe}_EDIT_PLAN.md", "edit_file": f"work:edits/{safe}.yaml",
+             "warnings": [p.to_dict() for p in problems if p.level != "error"][:5],
+             "next": f"Show the plan card to the person; then edit_file action=plan file=work:edits/{safe}.yaml"}  # fmt: skip
+    if board is None:
+        return facts
+    data = board.read_bytes()
+    pic = Picture(data, "image/jpeg", file=str(board), **facts)
+    pic.links.append(str(board))
+    return pic

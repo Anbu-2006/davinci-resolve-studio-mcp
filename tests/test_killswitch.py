@@ -56,3 +56,22 @@ def test_resolve_app_asks_the_person_first(box: Any) -> None:
     assert b.code("resolve_app", action="launch") == "WAITING_APPROVAL"  # its window comes to the front: class 4
     plan = b.envelope("resolve_app", action="restart")  # both actions are tried: launch and restart
     assert plan.get("confirm_token") or (plan.get("result") or {}).get("confirm_token")
+
+
+def test_the_audit_log_survives_a_damaged_line_and_parallel_writers(box: Any) -> None:
+    import threading
+
+    b = box()
+    f = b.rt.safety.audit_path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text('{"event": "ok"}\n{"event": "cut in the mid\n', encoding="utf-8")
+    out = b.call("audit")
+    assert out["ok"] and out["damaged_lines"] == 1 and out["records"][0]["event"] == "ok"
+    f.write_text("", encoding="utf-8")
+    writers = [threading.Thread(target=lambda n=n: [b.rt.safety.audit(event="w", n=n, pad="x" * 400) for _ in range(50)]) for n in range(8)]
+    for t in writers:
+        t.start()
+    for t in writers:
+        t.join()
+    got = b.call("audit", limit=40)
+    assert "damaged_lines" not in got and len(got["records"]) == 40  # 400 lines written at once, none mixed

@@ -261,6 +261,7 @@ Every error has a code, a message and a one-sentence fix.
 | `CALL_FAILED` | Check the arguments and the state of Resolve |
 | `KNOWN_CRASH` | Do this step by hand |
 | `UI_NOT_FOREGROUND` | Bring Resolve to the front |
+| `WINDOW_MINIMISED` | Restore Resolve's window; it may stay behind others |
 | `INDEX_MISSING` | Install Resolve Studio 21.1 or newer |
 | `INTERNAL` | Report it with the log file |
 

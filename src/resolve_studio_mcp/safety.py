@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,7 @@ OUTPUT_ARG = {
 PATH_KEYS = {"TargetDir", "filePath", "exportPath", "path", "outputPath", "folderPath", "OutputFolder", "FileName"}
 # Text inputs of Fusion tools that run code when the comp renders or is edited.
 SCRIPT_INPUTS = re.compile(r"(Script|Execute|Command)")
+AUDIT_LOCK = threading.Lock()  # one lock for every Safety: the audit file is shared
 
 
 class Safety:
@@ -71,10 +73,13 @@ class Safety:
         return found
 
     def audit(self, **record: Any) -> None:
+        """One JSON line per record, under a lock: approval and job threads write at the same time, and lines must never mix."""
+        line = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **record}, default=str, ensure_ascii=False) + "\n"
         try:
-            self.audit_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.audit_path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), **record}, default=str, ensure_ascii=False) + "\n")
+            with AUDIT_LOCK:
+                self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+                with open(self.audit_path, "a", encoding="utf-8") as fh:
+                    fh.write(line)
         except OSError:
             pass
 

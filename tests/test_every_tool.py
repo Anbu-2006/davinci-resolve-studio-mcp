@@ -544,6 +544,15 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "plan_edit",
+    "quality_gate",
+    "critique_edit",
+    "understand_footage",
+    "agent_view",
+    "screen_now",
+    "what_changed",
+    "live_eyes",
+    "watch",
     "edit_file",
     "resolve_app",
     "asset_search",
@@ -670,6 +679,11 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
             "test_approvals.py",
             "test_helpers.py",
             "test_editfile.py",
+            "test_wincap.py",
+            "test_agentview.py",
+            "test_footage.py",
+            "test_critique.py",
+            "test_planner.py",
         )
     )
     tried: dict[str, set[str]] = {}

@@ -1,0 +1,12 @@
+# Safe areas for text and faces (v0.5.0 6.6), in pixels at 1080x1920. Platforms change their buttons: update with the date and source.
+about: "Pixels kept free at each edge of a 1080x1920 frame. 'vertical' is the union of the platforms below, safe on all of them."
+date: 2026-12-07
+safe_areas:
+  vertical: {top: 269, bottom: 672, left: 120, right: 120, source: "union of Meta's Reels ads 14/35/6 % and TikTok's 240/660/120 template"}
+  reels: {top: 269, bottom: 672, left: 65, right: 65, source: "Meta Reels ads: 14 % top, 35 % bottom, 6 % sides"}
+  tiktok: {top: 240, bottom: 660, left: 120, right: 120, source: "TikTok template 240/660/120"}
+  shorts: {top: 380, bottom: 672, left: 48, right: 192, source: "the user's list for version 0.4.0"}
+loudness:
+  lufs: -14
+  true_peak: -1
+  note: "A common convention for social video, not an official platform number; confirm per platform."
