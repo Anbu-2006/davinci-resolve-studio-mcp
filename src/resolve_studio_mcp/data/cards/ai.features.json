@@ -1,0 +1,63 @@
+{
+ "id": "ai.features",
+ "title": "AI features (New Features Guide)",
+ "page": "ai",
+ "edition": "studio",
+ "aliases": [
+  "ai features (new features guide)",
+  "intellisearch",
+  "speech",
+  "ai tools named in the 21 guide"
+ ],
+ "what": "IntelliSearch, speech, AI tools named in the 21 guide",
+ "when": "as listed",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "analyze_media, analyze_timeline, enhance_clips, edit_audio, generate_speech",
+   "tools": [
+    "analyze_media",
+    "analyze_timeline",
+    "enhance_clips",
+    "edit_audio",
+    "generate_speech"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "analyze_media(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "fallback",
+   "call": "person",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "per feature, in ai_feature entries",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, AI features (New Features Guide) on the ai page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

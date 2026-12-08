@@ -1,0 +1,78 @@
+{
+ "id": "fairlight.limiter",
+ "title": "Limiter and loudness target",
+ "page": "fairlight",
+ "edition": "studio",
+ "aliases": [
+  "limiter",
+  "loudness target",
+  "peak",
+  "true-peak limiting",
+  "loudness to a target"
+ ],
+ "what": "Peak and true-peak limiting; loudness to a target",
+ "when": "-14 LUFS, -1 dBTP deliveries",
+ "routes": [
+  {
+   "rung": "outside_tool",
+   "kind_041": "outside",
+   "call": "master_audio (ffmpeg loudnorm, two passes, true-peak ceiling, picture copied)",
+   "tools": [
+    "master_audio"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "snapshot",
+   "approval": "none",
+   "verify": "file_diff",
+   "success_rate": 1.0,
+   "example": "master_audio(...)"
+  },
+  {
+   "rung": "api",
+   "kind_041": "fallback",
+   "call": "edit_audio action=normalize; clip_effects (Fairlight FX Limiter)",
+   "tools": [
+    "edit_audio",
+    "clip_effects"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": "edit_audio(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "render presets do not store a normalize setting (Phase 2)",
+ "unknown": "render presets do not store a normalize setting (Phase 2)",
+ "ladder_override": "kept the order proven live in 0.4.1 (the default ladder would try a route that failed or needs more there first)",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Limiter and loudness target on the fairlight page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_outside"
+ }
+}

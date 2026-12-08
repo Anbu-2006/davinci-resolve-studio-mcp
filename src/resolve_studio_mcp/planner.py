@@ -419,3 +419,51 @@ def load_report(path: Path) -> dict[str, Any]:
 
 def spread(shots: list[float]) -> float:
     return round(statistics.pstdev(shots), 2) if len(shots) > 1 else 0.0
+
+
+def stale_specs(today: str | None = None, days: int = 90) -> list[str]:
+    """Platform facts older than `days` (7.4): re-check their source, then update verified_on."""
+    import datetime as dt
+
+    now = dt.date.fromisoformat(today) if today else dt.date.today()
+    specs = data("platform_specs.yaml")
+    out = []
+    for group in ("safe_areas", "facts"):
+        for key, row in (specs.get(group) or {}).items():
+            when = row.get("verified_on")
+            when = when if isinstance(when, dt.date) else dt.date.fromisoformat(str(when)) if when else None
+            if when is None or (now - when).days > days:
+                out.append(f"{group}.{key}: verified_on {when or 'missing'}")
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ playbooks (7.3)
+def playbooks() -> dict[str, dict[str, Any]]:
+    folder = resources.files("resolve_studio_mcp").joinpath("data/playbooks")
+    out = {}
+    for f in folder.iterdir():
+        if f.name.endswith(".yaml") and f.name not in ("budgets.yaml", "pacing.yaml"):
+            d = yaml.safe_load(f.read_text(encoding="utf-8"))
+            out[d["id"]] = d
+    return out
+
+
+def playbook_md(pid: str) -> str:
+    """The reference page of a playbook, made from its YAML (one source)."""
+    p = playbooks()[pid]
+    t = p["targets"]
+    rows = [f"# Playbook: {p['title']}", "", f"Status: **{p['status']}** (numbers until measured from good references). Video type: {p['video_type']}.", "",
+            "## Targets", "", *[f"- {k.replace('_', ' ')}: {v}" for k, v in t.items()], "", "## Beat template", "",
+            "| beat | at | shots | cut | text | motion | sfx | music | grade | captions |", "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    for b in p["beats"]:
+        rows.append(
+            "| " + " | ".join(str(b.get(k, "")) for k in ("id", "at", "shots", "cut", "text", "motion", "sfx", "music", "grade", "captions")) + " |"
+        )
+    ex = p.get("example") or {}
+    rows += ["", "## Worked example", "", f"- Input: {ex.get('input', '')}", f"- Plan: {ex.get('plan', '')}", f"- Timeline: {ex.get('timeline', '')}", "",
+             "## Pitfalls", "", *[f"- {x}" for x in p.get("pitfalls", [])], ""]  # fmt: skip
+    return "\n".join(rows)
+
+
+def training_index() -> dict[str, Any]:
+    return data("training_index.yaml")

@@ -75,3 +75,25 @@ def test_the_audit_log_survives_a_damaged_line_and_parallel_writers(box: Any) ->
         t.join()
     got = b.call("audit", limit=40)
     assert "damaged_lines" not in got and len(got["records"]) == 40  # 400 lines written at once, none mixed
+
+
+def test_the_journal_keeps_one_connection_and_a_small_log(tmp_path: Any) -> None:
+    from resolve_studio_mcp.journal import Journal
+
+    j = Journal(tmp_path)
+    for n in range(450):
+        j.keep(f"k{n}", "manage_timeline", {"n": n}, "x" * 2000, False)
+        assert j.reply(f"k{n}", "manage_timeline", {"n": n}) is not None
+    wal = tmp_path / "journal.sqlite3-wal"
+    assert j._conn is not None and (not wal.exists() or wal.stat().st_size < 1_500_000)  # checkpointed every 200 writes
+    j.close()
+
+
+def test_the_audit_file_rotates(box: Any, monkeypatch: Any) -> None:
+    from resolve_studio_mcp import safety
+
+    monkeypatch.setattr(safety, "AUDIT_MAX", 2000)
+    b = box()
+    for n in range(40):
+        b.rt.safety.audit(event="x", n=n, pad="y" * 100)
+    assert b.rt.safety.audit_path.stat().st_size < 4000 and b.rt.safety.audit_path.with_name("audit.1.jsonl").is_file()

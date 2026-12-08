@@ -1,0 +1,40 @@
+{
+ "id": "project.live",
+ "title": "Resolve Live",
+ "page": "project",
+ "edition": "studio",
+ "aliases": [
+  "resolve live",
+  "grading a live camera feed on set"
+ ],
+ "what": "Grading a live camera feed on set",
+ "when": "on-set grading",
+ "routes": [
+  {
+   "rung": "hand_off",
+   "kind_041": "person",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": false,
+ "chat_why": "No background route: this step needs the person at the PC.",
+ "why_not_higher": "needs a live camera feed",
+ "unknown": "needs a live camera feed",
+ "ladder_override": "",
+ "hand_off_text": "This step needs you at the PC: in Resolve, Resolve Live on the project page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "person_only"
+ }
+}

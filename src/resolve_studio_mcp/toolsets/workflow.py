@@ -230,7 +230,7 @@ async def activate_toolset(
     toolset: Annotated[
         str,
         Field(
-            description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced"
+            description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced, acquire"
         ),
     ] = "",
     toolsets: Annotated[list[str], Field(description="Several names")] = [],  # noqa: B006
@@ -241,7 +241,8 @@ async def activate_toolset(
 ) -> dict[str, Any]:
     """Load more tools, as many groups as you need in ONE call: profile motion (titles, Fusion, animation, looking), edit, color, audio, deliver
     or all; or the names of toolsets: media (bins, clip details, tracks, settings), color, fusion, fairlight, render, vision (pictures), photo,
-    interchange (AAF, XML, OTIO), analysis (speech, silence, scenes, beats, loudness), ingest (download, stock), overlay (graphics), ui, advanced."""
+    interchange (AAF, XML, OTIO), analysis (speech, silence, scenes, beats, loudness), ingest (download, stock), overlay (graphics), ui, advanced,
+    acquire (catalog, quarantine, outside installs)."""
     names = [n.strip().lower() for n in [*toolset.split(","), *toolsets, *PROFILES.get(profile, ())] if n.strip()]
     if "all" in names:
         names = list(TOOLSETS)

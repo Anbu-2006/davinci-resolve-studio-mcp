@@ -1,0 +1,19 @@
+id: interior_walkthrough
+title: Interior walkthrough Reel (home, room, real-estate tour)
+status: proposal  # numbers until style profiles of 10-20 good references are measured
+video_type: shortform
+targets: {length_s: [20, 45], cuts_per_minute: [20, 40], max_static_hold_s: 3.0, caption_preset: Clean, titles: [2, 8], sfx_per_10s: [1, 3], grade_steps: [white balance per room, shot match, one warm clean look]}
+beats:
+  - {id: hook, at: "0-3 s", shots: "the best reveal shot", cut: hard, text: "hook title of 6 words or fewer, upper third, inside the safe area", motion: "slow push-in (recipe n)", sfx: "whoosh or riser", music: "hit, or the first spoken line", grade: "look", captions: "on if speech"}
+  - {id: rooms, at: "body", shots: "room by room in walking order, 1-3 shots per room", cut: "J-cuts across shots; speed ramps through corridors (a hand step)", text: "lower-third room labels, at most 2 per shot", motion: "punch-ins on long holds", sfx: "whoosh on room changes", music: "duck under speech", grade: "white balance per room, then match", captions: "on if speech"}
+  - {id: hero, at: "about 2/3", shots: "the hero room, slower, with detail cutaways", cut: "match or hard", text: "none: let the room speak", motion: "slow push-in", sfx: "ambience bed", music: "swell", grade: match, captions: "on if speech"}
+  - {id: end, at: "last 3-4 s", shots: "before/after or a wide hero shot", cut: hard, text: "end card 1.5-2.5 s with the handle", motion: "none: the end card holds", sfx: hit, music: hit, grade: match, captions: "off: the end card carries it"}
+sound: {loudness_lufs: -14, true_peak_db: -1, beds: [soft ambience under everything], ducking: "music under speech"}
+example:
+  input: "6 phone clips of a flat (bathroom, kitchen, living room), a music bed, goal: 'show the flat in 30 s'"
+  plan: "hook: living-room reveal + 'Your next home in 30 s'; rooms: bathroom 2 shots, kitchen 2 shots; hero: living room; end card"
+  timeline: "1080x1920 at the footage frame rate, 14 clips, 3 titles, captions off (no speech), music ducked, -14 LUFS"
+pitfalls:
+  - "A 16:9 timeline for phone footage (pillarbox): set 1080x1920 first (check_guards)."
+  - "One long uncut walk: cut room by room (critique_edit flags uncut)."
+  - "Captions from noisy speech recognition: they must pass the caption gate."

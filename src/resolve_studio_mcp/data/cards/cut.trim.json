@@ -1,0 +1,58 @@
+{
+ "id": "cut.trim",
+ "title": "Trimming in the cut page",
+ "page": "cut",
+ "edition": "studio",
+ "aliases": [
+  "trimming in the cut page",
+  "trim with the dual timeline"
+ ],
+ "what": "Trim with the dual timeline",
+ "when": "fast trims",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "timeline_edit, set_item",
+   "tools": [
+    "timeline_edit",
+    "set_item"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "timeline_edit(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "-",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Trimming in the cut page on the cut page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

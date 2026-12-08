@@ -143,3 +143,44 @@ def test_a_plan_with_a_missing_beat_field_fails_the_gate(box: Any, report: dict[
     g = {r["gate"]: r for r in out["gates"]}
     assert g["beat template"]["pass"] is False and ".sfx" in g["beat template"]["evidence"][0]
     assert g["plan implemented"]["pass"] is False  # this timeline was not made from the file
+
+
+def test_every_platform_fact_has_a_source_and_a_date() -> None:
+    specs = planner.data("platform_specs.yaml")
+    for group in ("safe_areas", "facts"):
+        for key, row in specs[group].items():
+            assert row.get("verified_on") and ("source_url" in row) and (row.get("source") or row.get("note")), f"{group}.{key}"
+            assert (
+                row["source_url"]
+                or "house rule" in str(row.get("source", "")) + str(row.get("note", ""))
+                or "user's list" in str(row.get("source", ""))
+            ), key
+    assert planner.stale_specs("2026-12-08") == []
+    assert len(planner.stale_specs("2027-06-01")) == sum(len(specs[g]) for g in ("safe_areas", "facts"))  # older than 90 days: flagged
+    assert specs["facts"]["shorts_max_seconds"]["value"] == 180  # not the 60 s some skill packs still say
+
+
+def test_playbooks_are_complete_and_agree_with_the_pacing_bands(box: Any) -> None:
+    books = planner.playbooks()
+    assert {"interior_walkthrough", "shortform", "talking_head", "music_video", "ad", "tutorial", "longform", "cinematic", "motion_graphics"} <= set(
+        books
+    )
+    bands = planner.data("playbooks/pacing.yaml")["genres"]
+    for pid, p in books.items():
+        assert p["status"] == "proposal" and p["example"] and p["pitfalls"], pid
+        for b in p["beats"]:
+            assert all(b.get(f) for f in planner.FIELDS), (pid, b["id"])  # the per-beat template, every field
+        lo, hi = p["targets"]["cuts_per_minute"]
+        glo, ghi = bands[p["video_type"]]["cuts_per_minute"]
+        assert glo <= lo <= hi <= ghi, pid  # inside its genre band
+    page = box().call("learn", topic="playbook-interior-walkthrough")["markdown"]
+    assert "## Beat template" in page and "J-cuts" in page and "end card 1.5-2.5 s" in page
+
+
+def test_the_training_index_holds_links_only(box: Any) -> None:
+    idx = planner.training_index()
+    assert idx["page"].startswith("https://www.blackmagicdesign.com/") and len(idx["books"]) >= 5
+    raw = (Path(planner.__file__).parent / "data" / "training_index.yaml").read_text(encoding="utf-8")
+    assert ".pdf" not in raw.lower() and len(raw) < 4000  # never the books themselves
+    out = box().call("learn", topic="training")
+    assert out["page"] == idx["page"] and "yourself" in out["note"]

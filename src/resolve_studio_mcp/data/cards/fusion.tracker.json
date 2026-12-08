@@ -1,0 +1,74 @@
+{
+ "id": "fusion.tracker",
+ "title": "Tracker",
+ "page": "fusion",
+ "edition": "studio",
+ "aliases": [
+  "tracker",
+  "point tracking",
+  "stabilizing",
+  "match moving"
+ ],
+ "what": "Point tracking, stabilizing, match moving",
+ "when": "labels that follow a drawer",
+ "routes": [
+  {
+   "rung": "burst_pointer",
+   "kind_041": "ui",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": true,
+   "needs_focus": true,
+   "risk": "snapshot",
+   "approval": "per_action",
+   "verify": "region_diff",
+   "success_rate": null,
+   "example": ""
+  },
+  {
+   "rung": "api",
+   "kind_041": "fallback",
+   "call": "planar_track for flat surfaces",
+   "tools": [
+    "planar_track"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": "planar_track(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "the point Tracker's TrackForward button does nothing from a script (Phase 2)",
+ "unknown": "the point Tracker's TrackForward button does nothing from a script (Phase 2)",
+ "ladder_override": "kept the order proven live in 0.4.1 (the default ladder would try a route that failed or needs more there first)",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Tracker on the fusion page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "ui_only"
+ }
+}

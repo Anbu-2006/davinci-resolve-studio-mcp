@@ -1,0 +1,58 @@
+{
+ "id": "edit.adjustment_clip",
+ "title": "Adjustment clip",
+ "page": "edit",
+ "edition": "studio",
+ "aliases": [
+  "adjustment clip",
+  "effects",
+  "grade on everything below"
+ ],
+ "what": "Effects and grade on everything below",
+ "when": "one look over many clips",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "place_title kind=generator (Adjustment Clip)",
+   "tools": [
+    "place_title"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "place_title(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "grade and effects on it: as for any clip",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Adjustment clip on the edit page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

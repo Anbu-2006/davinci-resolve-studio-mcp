@@ -1,0 +1,62 @@
+{
+ "id": "project.camera_raw",
+ "title": "Camera raw settings",
+ "page": "project",
+ "edition": "studio",
+ "aliases": [
+  "camera raw settings",
+  "decode settings for braw",
+  "r3d",
+  "arri",
+  "sony",
+  "other raw"
+ ],
+ "what": "Decode settings for BRAW, R3D, ARRI, Sony and other raw",
+ "when": "raw footage from cinema cameras",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "set_clip (clip properties), set_project_settings",
+   "tools": [
+    "set_clip",
+    "set_project_settings"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": "set_clip(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "fallback",
+   "call": "person",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "which raw keys answer per camera",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Camera raw settings on the project page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "not_tested"
+ }
+}

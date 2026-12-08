@@ -1,0 +1,13 @@
+id: shortform
+title: Vertical short (Reel, TikTok, Short)
+status: proposal
+video_type: shortform
+targets: {length_s: [15, 60], cuts_per_minute: [15, 45], max_static_hold_s: 3.0, caption_preset: Bold, titles: [1, 6], sfx_per_10s: [1, 4], grade_steps: [white balance, shot match, one look]}
+beats:
+  - {id: hook, at: "0-3 s", shots: "the strongest moment", cut: hard, text: "the promise in 6 words or fewer", motion: "punch-in or kinetic type", sfx: riser, music: hit, grade: look, captions: on}
+  - {id: build, at: "body", shots: "1-2 s each", cut: "jump with punch-in, J/L on speech", text: "key words only", motion: "a visual change every beat", sfx: "whoosh on transitions", music: duck, grade: match, captions: on}
+  - {id: payoff, at: "last 20 %", shots: "the result", cut: match, text: "the answer", motion: "slow push-in", sfx: hit, music: swell, grade: match, captions: on}
+  - {id: end, at: "last 2 s", shots: "end card", cut: hard, text: "call to action", motion: "none: the card holds", sfx: "none: clean end", music: hit, grade: match, captions: "off: the card carries it"}
+sound: {loudness_lufs: -14, true_peak_db: -1}
+example: {input: "a 2-minute talking clip, goal: '3 tips in 30 s'", plan: "hook tip 1 claim; 3 beats of 8 s; end card", timeline: "1080x1920, 18 cuts, captions Bold, -14 LUFS"}
+pitfalls: ["Text under the platform buttons (bottom 35 %).", "Music louder than speech."]

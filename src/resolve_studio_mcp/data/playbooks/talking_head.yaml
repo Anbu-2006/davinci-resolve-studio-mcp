@@ -1,0 +1,12 @@
+id: talking_head
+title: Talking head, podcast, interview
+status: proposal
+video_type: talking_head
+targets: {length_s: [60, 1800], cuts_per_minute: [4, 15], max_static_hold_s: 8.0, caption_preset: Clean, titles: [1, 10], sfx_per_10s: [0, 1], grade_steps: [skin tone, shot match]}
+beats:
+  - {id: hook, at: "0-10 s", shots: "the best quote", cut: hard, text: "speaker name lower third", motion: "punch-in on the key word", sfx: "none: speech carries it", music: "duck", grade: match, captions: on}
+  - {id: body, at: "body", shots: "A/B cameras or punch-ins every 5-10 s", cut: "J/L cuts on sentences, cut on words not mid-word", text: "chapter titles", motion: "punch-ins 115-120 %", sfx: "none: speech", music: "none: speech only, or a low bed", grade: match, captions: on}
+  - {id: end, at: "last 10 s", shots: "the closing line", cut: hard, text: "end card", motion: "none: hold", sfx: "none", music: swell, grade: match, captions: on}
+sound: {loudness_lufs: -14, true_peak_db: -1, beds: [room tone under cuts]}
+example: {input: "a 20-minute interview", plan: "cold open quote; chapters every 3-5 min; punch-ins on emphasis", timeline: "16:9, 120 cuts, captions Clean"}
+pitfalls: ["Jump cuts without a punch-in look like errors.", "Cutting mid-word (critique_edit counts cuts mid-word)."]

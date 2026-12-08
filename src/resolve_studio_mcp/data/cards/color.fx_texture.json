@@ -1,0 +1,77 @@
+{
+ "id": "color.fx_texture",
+ "title": "ResolveFX texture",
+ "page": "color",
+ "edition": "studio",
+ "aliases": [
+  "resolvefx texture",
+  "analog damage",
+  "noise",
+  "jpeg damage"
+ ],
+ "what": "Analog damage, noise, JPEG damage",
+ "when": "retro looks",
+ "routes": [
+  {
+   "rung": "fusion_script",
+   "kind_041": "fusion",
+   "call": "edit_fusion op=add_tool",
+   "tools": [
+    "edit_fusion",
+    "add_tool"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "frame_diff",
+   "success_rate": 1.0,
+   "example": "edit_fusion(...)"
+  },
+  {
+   "rung": "api",
+   "kind_041": "fallback",
+   "call": "api: clip_effects",
+   "tools": [
+    "clip_effects"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": "clip_effects(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "no scripting call reaches it (R1: the API file)",
+ "unknown": "-",
+ "ladder_override": "kept the order proven live in 0.4.1 (the default ladder would try a route that failed or needs more there first)",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, ResolveFX texture on the color page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_fusion"
+ }
+}

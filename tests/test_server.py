@@ -36,7 +36,7 @@ def test_default_list_is_short_and_toolsets_work(box: Any, specs: dict[str, regi
     assert len(names) < 50 and "export_current_frame" not in names and {"status", "guide", "project_manager", "render_timeline"} <= names
     assert b.code("export_current_frame") == "UNKNOWN_TOOL" and "vision" in b.call("export_current_frame")["error"]["fix"]
     assert {t.name for t in tools_of(box(toolsets=("core",)))} < names
-    full = {t.name for t in tools_of(box(toolsets=TOOLSETS, allow_launch=True, enable_network=True))}
+    full = {t.name for t in tools_of(box(toolsets=TOOLSETS, allow_launch=True, enable_network=True, background_ui=True, background_ui_proven=True))}
     assert full == set(specs)
 
 

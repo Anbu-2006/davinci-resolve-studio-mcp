@@ -8,6 +8,7 @@ Prints one JSON object. It imports nothing from this package, so it also works w
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -233,7 +234,61 @@ def normalise(src: Path, a: dict[str, Any]) -> Path:
     return out
 
 
-ACTIONS = {"transcribe": transcribe, "scenes": scenes, "beats": beats, "faces": faces, "fetch": fetch, "info": info}
+def search(a: dict[str, Any]) -> dict[str, Any]:
+    """Tutorial search by metadata only (yt-dlp 'ytsearchN:'): nothing is downloaded."""
+    ytdlp = need("yt_dlp", "yt-dlp")
+    n = max(1, min(10, int(a.get("max", 10))))
+    options = {"extract_flat": True, "skip_download": True, "quiet": True, "no_warnings": True, "noprogress": True, "logtostderr": True}
+    with ytdlp.YoutubeDL(options) as y:
+        got = y.extract_info(f"ytsearch{n}:{a['query']}", download=False)
+    rows = []
+    for e in (got or {}).get("entries") or []:
+        rows.append({"title": e.get("title"), "channel": e.get("channel") or e.get("uploader"), "seconds": e.get("duration"),
+                     "date": e.get("upload_date"), "link": e.get("url") if str(e.get("url", "")).startswith("http") else f"https://www.youtube.com/watch?v={e.get('id')}",
+                     "captions": None})  # fmt: skip
+    return {"results": rows}
+
+
+def captions(a: dict[str, Any]) -> dict[str, Any]:
+    """The captions of one video as text lines (official first, else automatic). Files are deleted after reading (analysis only)."""
+    ytdlp = need("yt_dlp", "yt-dlp")
+    folder = Path(a["folder"])
+    folder.mkdir(parents=True, exist_ok=True)
+    lang = a.get("language") or "en"
+    options = {"skip_download": True, "writesubtitles": True, "writeautomaticsub": True, "subtitleslangs": [lang], "subtitlesformat": "vtt",
+               "outtmpl": str(folder / "%(id)s.%(ext)s"), "noplaylist": True, "quiet": True, "no_warnings": True, "noprogress": True, "logtostderr": True}  # fmt: skip
+    with ytdlp.YoutubeDL(options) as y:
+        got = y.extract_info(a["url"], download=True)
+    files = sorted(folder.glob(f"{got.get('id')}*.vtt"))
+    lines: list[str] = []
+    for f in files[:1]:
+        for row in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            row = re.sub(r"<[^>]+>", "", row).strip()
+            if (
+                row
+                and "-->" not in row
+                and not row.startswith(("WEBVTT", "Kind:", "Language:"))
+                and not row.isdigit()
+                and (not lines or lines[-1] != row)
+            ):
+                lines.append(row)
+    for f in folder.glob(f"{got.get('id')}*"):
+        f.unlink(missing_ok=True)  # analysis only: nothing of the tutorial is kept
+    official = bool((got.get("subtitles") or {}).get(lang))
+    return {"title": got.get("title"), "channel": got.get("channel") or got.get("uploader"), "link": got.get("webpage_url"),
+            "seconds": got.get("duration"), "captions": "official" if official else ("automatic" if lines else "none"), "lines": lines[:1500]}  # fmt: skip
+
+
+ACTIONS = {
+    "transcribe": transcribe,
+    "scenes": scenes,
+    "beats": beats,
+    "faces": faces,
+    "fetch": fetch,
+    "info": info,
+    "search": search,
+    "captions": captions,
+}
 
 
 def main(argv: list[str]) -> int:

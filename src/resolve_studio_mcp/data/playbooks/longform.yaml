@@ -1,0 +1,12 @@
+id: longform
+title: Long YouTube video
+status: proposal
+video_type: longform
+targets: {length_s: [300, 3600], cuts_per_minute: [3, 15], max_static_hold_s: 10.0, caption_preset: Clean, titles: [3, 20], sfx_per_10s: [0, 2], grade_steps: [shot match, look]}
+beats:
+  - {id: cold_open, at: "0-30 s", shots: "the most interesting moment", cut: hard, text: "the question", motion: "punch-in", sfx: riser, music: hit, grade: look, captions: on}
+  - {id: chapters, at: "body", shots: "A-roll with B-roll every 10-20 s", cut: "J/L cuts", text: "chapter titles", motion: "B-roll moves", sfx: "transitions between chapters", music: duck, grade: match, captions: on}
+  - {id: outro, at: "last 20 s", shots: "summary", cut: hard, text: "end screen", motion: "none: end screen", sfx: "none", music: swell, grade: match, captions: on}
+sound: {loudness_lufs: -14, true_peak_db: -1}
+example: {input: "1 hour of footage", plan: "a 12-minute story in 5 chapters", timeline: "16:9, chapters as markers"}
+pitfalls: ["No B-roll for long talking stretches."]

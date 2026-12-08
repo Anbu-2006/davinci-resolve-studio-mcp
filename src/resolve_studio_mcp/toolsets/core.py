@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import __version__, docpages, knowledge, motion_intent
+from .. import __version__, cards, docpages, knowledge, motion_intent
 from ..connection import resolve_process_running
 from ..engine import UNTITLED, Ctx
 from ..errors import ResolveError, need
@@ -28,6 +28,7 @@ RULES = (
 )
 START = (
     "New here? learn topic='motion-graphics' (or learn without a topic for all pages): the manual of this server.",
+    "Editor's contract (12 lines, each with its check): learn topic='contract'.",
     "Animation in 6 calls: status, begin_work_session, place_title, animate, preview_animation, end_work_session.",
     "Recipes A to P: run_recipe recipe='a' comp='fc:...'.",
 )
@@ -74,6 +75,10 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         "network": cfg.enable_network,
         "keyboard": cfg.enable_ui,
         "look_at_window": cfg.enable_ui_look,
+        "background_ui": cfg.background_ui,
+        "background_ui_actions_proven": cfg.background_ui_proven,
+        "foreground_burst": cfg.foreground_burst,
+        "midi": cfg.midi,
     }
     if os.environ.get("RESOLVE_STUDIO_MCP_SECOND_INSTANCE") is not None:  # 2.3, MCP09
         out["second_instance"] = (
@@ -138,6 +143,28 @@ async def capabilities(
         found = index.browse(query, kinds, page, route, status)
     else:
         found = index.search(query, max(limit, 8) + 1)
+    if not kinds or "feature" in kinds:
+        route_rung = {"api": "api", "fusion_script": "fusion", "fusion_button": "fusion", "fusion_action": "fusion",
+                      "file": "file", "outside_tool": "outside", "burst_key": "keyboard", "burst_pointer": "uia",
+                      "uia_bg": "uia", "post_bg": "uia", "vision_bg": "vision", "hand_off": "none"}  # fmt: skip
+        extra = []
+        card_limit = max(limit, 8) if query.strip() else 1000
+        for card in cards.search(query, limit=card_limit):
+            if page and card["page"] != page:
+                continue
+            rung = card["routes"][0]["rung"]
+            if route and route_rung.get(rung, "tool") != route:
+                continue
+            if status and status not in card["last_live"]["result"]:
+                continue
+            extra.append(
+                {
+                    "type": "feature", "id": f"card:{card['id']}", "what": card["title"], "page": card["page"],
+                    "call": card["routes"][0]["call"] if card["routes"][0]["call"] != "-" else card["hand_off_text"],
+                    "live_result": card["last_live"]["result"], "chat_ok": card["chat_ok"],
+                }
+            )  # fmt: skip
+        found = [*extra, *found] if not query.strip() and "feature" in kinds else [*found, *extra]
     total, hits = len(found), found[cursor : cursor + limit]
     best = next((r for r in hits if r["type"] == "task"), None)
     out: dict[str, Any] = {"query": query}
@@ -151,14 +178,16 @@ async def capabilities(
         from .. import live_reach
 
         for row in out["results"]:
-            name = (
-                (row.get("tool") or (row.get("id", "")[5:] if str(row.get("id", "")).startswith("tool:") else None))
-                if isinstance(row, dict)
-                else None
-            )
+            if not isinstance(row, dict):
+                continue
+            if row.get("type") == "feature":
+                card = live_reach.for_feature(str(row.get("what") or row.get("feature") or row.get("id") or ""))
+                if card:
+                    row["feature_card"] = card  # the card is the source: rung, chat use and the words for a person
+            name = row.get("tool") or (row.get("id", "")[5:] if str(row.get("id", "")).startswith("tool:") else None)
             seen = live_reach.live(name)
             if seen:
-                row["coverage"] = seen  # the coverage matrix of 0.4.1: reached with proof, ui_only, person_only, broken or not_tested
+                row["coverage"] = seen  # reached with proof, ui_only, person_only, broken or not_tested
     if best is not None and best["possible"] != "yes":
         out["note"] = f"'{best['task']}' is {'only partly' if best['possible'] == 'partly' else 'not'} possible by script: {best['how']}"
     shown = min(limit, 5) if detail == "full" else limit
@@ -399,3 +428,33 @@ def call_metrics(traces: list[dict[str, Any]], top: int = 10) -> dict[str, Any]:
         rows.append({"tool": name, "calls": len(ts), "p50_ms": ms[len(ms) // 2], "p95_ms": ms[min(len(ms) - 1, int(len(ms) * 0.95))],
                      "failed": len(failed), "last_error": failed[-1].get("code") if failed else None})  # fmt: skip
     return {"calls": len(traces), "busiest": rows}
+
+
+# ------------------------------------------------------------------------------------ H.1 start here
+@tool("core", offline=True, timeout=10)
+async def start_here(a: AsyncCtx) -> dict[str, Any]:
+    """Start here: rules, map and next step. The rules, the chat limits, a map of the toolsets, this server's certification level,
+    what is remembered about the person, open jobs and approvals, and exactly ONE next call. Call it first in every chat."""
+    from .. import certify, memory, starthere
+
+    cfg, rt = a.config, a.rt
+    rt.__dict__["started_here"] = True  # half of this chat's preflight (H.4)
+    state: dict[str, Any] = {"stopped": (cfg.data_dir / "STOPPED").is_file() or cfg.readonly}
+    state["approvals_waiting"] = sum(1 for r in rt.broker.list() if r.get("state") == "waiting")
+    try:
+        state["jobs_running"] = [j["id"] for j in rt.jobq.list(20) if j["state"] in ("queued", "waiting_resources", "running")]
+    except Exception:  # noqa: BLE001 - no job store yet
+        state["jobs_running"] = []
+    state["connected"] = bool(resolve_process_running())
+    project = ""
+    if state["connected"]:
+        try:
+            project = await a.run(lambda c: c.project_name(), timeout=5) or ""
+        except ResolveError:
+            state["connected"] = False
+    state["certified"] = certify.level(cfg.data_dir, __version__)
+    state["memory"] = memory.summary(cfg.data_dir, project)
+    state["needs_you"] = (["the kill switch is on: the person re-arms it at the PC"] if state["stopped"] else []) + (
+        [f"{state['approvals_waiting']} approval(s) wait for the person"] if state["approvals_waiting"] else []
+    )
+    return starthere.build(state)

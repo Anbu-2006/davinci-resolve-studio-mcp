@@ -126,7 +126,7 @@ def moments(c: Ctx, tl: Any) -> list[dict[str, Any]]:
     return [{"frame": f, "why": w} for f, w in sorted(out.items()) if 0 <= f < end]
 
 
-@tool("core", write=True)
+@tool("analysis", write=True)
 async def review(
     a: AsyncCtx,
     action: Literal["frames", "contact_sheet", "proxy_render", "checks", "checklist", "report"],

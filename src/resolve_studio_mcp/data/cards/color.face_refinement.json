@@ -1,0 +1,57 @@
+{
+ "id": "color.face_refinement",
+ "title": "Face refinement",
+ "page": "color",
+ "edition": "studio",
+ "aliases": [
+  "face refinement",
+  "skin",
+  "eyes",
+  "lips retouch on a tracked face"
+ ],
+ "what": "Skin, eyes, lips retouch on a tracked face",
+ "when": "interviews, beauty",
+ "routes": [
+  {
+   "rung": "burst_pointer",
+   "kind_041": "ui",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": true,
+   "needs_focus": true,
+   "risk": "snapshot",
+   "approval": "per_action",
+   "verify": "region_diff",
+   "success_rate": null,
+   "example": ""
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": false,
+ "chat_why": "No background route: this step needs the person at the PC.",
+ "why_not_higher": "not in Resolve's effect list for clips nor a Fusion node in 21.2.0.6: a Color page node only",
+ "unknown": "not in Resolve's effect list for clips nor a Fusion node in 21.2.0.6: a Color page node only",
+ "ladder_override": "",
+ "hand_off_text": "This step needs you at the PC: in Resolve, Face refinement on the color page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "ui_only"
+ }
+}

@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "resolve-studio-mcp",
   "display_name": "DaVinci Resolve Studio",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio from Claude, with plans and backups.",
   "long_description": "Needs DaVinci Resolve **Studio** 21 on this computer, with Preferences > System > General > External scripting using = **Local**. The first start downloads Python packages and needs internet once. Independent project, not made by Blackmagic Design.",
   "author": {
@@ -36,6 +36,7 @@
         "RESOLVE_STUDIO_MCP_ENABLE_NETWORK": "${user_config.enable_network}",
         "RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK": "${user_config.enable_ui_look}",
         "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui_actions}",
+        "RESOLVE_STUDIO_MCP_BACKGROUND_UI": "${user_config.background_ui}",
         "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "${user_config.enable_script}",
         "RESOLVE_STUDIO_MCP_ENABLE_DIAG": "${user_config.enable_diag_tools}",
         "RESOLVE_STUDIO_MCP_CLIENT_GATE": "${user_config.client_gate}",
@@ -58,7 +59,8 @@
         "RESOLVE_STUDIO_MCP_MAX_RENDER_MINUTES": "${user_config.max_render_minutes}",
         "RESOLVE_STUDIO_MCP_AUTO_APPROVE_DATA_ASSETS": "${user_config.auto_approve_data_assets}",
         "RESOLVE_STUDIO_MCP_CALL_TIMEOUT": "${user_config.call_timeout}",
-        "RESOLVE_STUDIO_MCP_ALLOW_LAUNCH": "${user_config.allow_launch}"
+        "RESOLVE_STUDIO_MCP_ALLOW_LAUNCH": "${user_config.allow_launch}",
+        "RESOLVE_STUDIO_MCP_REQUIRE_CERTIFICATION": "${user_config.require_certification}"
       }
     }
   },
@@ -127,6 +129,13 @@
       "type": "boolean",
       "title": "Allow keys and clicks",
       "description": "Last resort for things without script access. Windows only.",
+      "default": false,
+      "required": false
+    },
+    "background_ui": {
+      "type": "boolean",
+      "title": "Allow reading Resolve's UI in the background",
+      "description": "Read the Windows UI Automation tree and OCR one panel of Resolve's own window, and click a named control through a background message. No real cursor movement; every click asks you first. UIA invoke/toggle/value and typing stay locked until separately proven.",
       "default": false,
       "required": false
     },
@@ -292,6 +301,13 @@
       "title": "Let the AI start DaVinci Resolve",
       "description": "Starting Resolve brings its window to the front.",
       "default": false,
+      "required": false
+    },
+    "require_certification": {
+      "type": "boolean",
+      "title": "Ask for the AI's certification before it works on your projects",
+      "description": "On: a chat must pass the course preflight, and this server version must be certified to level 2, before work sessions on projects other than MCP_TEST. Off: no such check.",
+      "default": true,
       "required": false
     }
   }

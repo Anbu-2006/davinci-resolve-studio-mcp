@@ -1,0 +1,12 @@
+id: tutorial
+title: Tutorial or screen recording
+status: proposal
+video_type: tutorial
+targets: {length_s: [60, 1200], cuts_per_minute: [3, 12], max_static_hold_s: 10.0, caption_preset: Clean, titles: [2, 12], sfx_per_10s: [0, 1], grade_steps: ["none: screen"]}
+beats:
+  - {id: hook, at: "0-10 s", shots: "the result first", cut: hard, text: "what you will make", motion: "zoom to the result", sfx: "none: voice", music: duck, grade: "match", captions: on}
+  - {id: steps, at: "body", shots: "screen with zooms on the area that changes", cut: "cut dead air and waiting", text: "step numbers", motion: "zoom and pan to the cursor area", sfx: "none: voice", music: "none: voice only", grade: match, captions: on}
+  - {id: recap, at: "end", shots: "the result again", cut: hard, text: "the steps in a list", motion: "none: a still list", sfx: "none", music: swell, grade: match, captions: on}
+sound: {loudness_lufs: -14, true_peak_db: -1}
+example: {input: "a 25-minute screen recording", plan: "cut waiting; zooms on every click area; chapters", timeline: "16:9, 8 minutes"}
+pitfalls: ["Unreadable small text: zoom in.", "Long silent waits."]

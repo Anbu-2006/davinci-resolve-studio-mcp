@@ -1,0 +1,71 @@
+{
+ "id": "project.menus",
+ "title": "Menu commands",
+ "page": "project",
+ "edition": "studio",
+ "aliases": [
+  "menu commands"
+ ],
+ "what": "Every command in the menus of every page",
+ "when": "the commands that have no other way in",
+ "routes": [
+  {
+   "rung": "burst_pointer",
+   "kind_041": "ui",
+   "call": "menu (Windows UI Automation, foreground)",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": true,
+   "needs_focus": true,
+   "risk": "snapshot",
+   "approval": "per_action",
+   "verify": "region_diff",
+   "success_rate": null,
+   "example": ""
+  },
+  {
+   "rung": "burst_key",
+   "kind_041": "fallback",
+   "call": "keyboard_command",
+   "tools": [
+    "keyboard_command"
+   ],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": true,
+   "risk": "snapshot",
+   "approval": "per_action",
+   "verify": "region_diff",
+   "success_rate": null,
+   "example": "keyboard_command(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": false,
+ "chat_why": "No background route: this step needs the person at the PC.",
+ "why_not_higher": "menus without a key need the window in front",
+ "unknown": "menus without a key need the window in front",
+ "ladder_override": "kept the order proven live in 0.4.1 (the default ladder would try a route that failed or needs more there first)",
+ "hand_off_text": "This step needs you at the PC: in Resolve, Menu commands on the project page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "ui_only"
+ }
+}

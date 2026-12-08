@@ -23,6 +23,25 @@ def manual() -> dict[str, str]:
     return out
 
 
+def handover_pages() -> dict[str, str]:
+    """How to approach any edit, the chat limits, approvals and troubleshooting (H.2)."""
+    from importlib import resources
+
+    folder = resources.files("resolve_studio_mcp").joinpath("data/handover")
+    return {f.name.removesuffix(".md"): f.read_text(encoding="utf-8") for f in folder.iterdir() if f.name.endswith(".md")}
+
+
+def resolve_page(name: str) -> str:
+    """Resolve basics per page (media, cut, edit, fusion, color, fairlight, deliver ...)."""
+    from importlib import resources
+
+    f = resources.files("resolve_studio_mcp").joinpath(f"data/pages/{name}.md")
+    need(
+        f.is_file(), "NOT_FOUND", f"There is no page '{name}'.", "Pages: media, cut, edit, fusion, color, fairlight, deliver, photo, ai, interchange."
+    )
+    return f.read_text(encoding="utf-8")
+
+
 def quick(text: str, lines: int = 30) -> str:
     """The start of a page, up to its first sections: enough to decide whether to read all of it."""
     body = text.split("---", 2)[-1] if text.startswith("---") else text
@@ -39,7 +58,7 @@ async def learn(
             description="'' = list of topics; e.g. motion-graphics, easing, fusion-basics, node-cookbook, recipe-a-pop-reveal, motion-rubric, shortform-vertical"
         ),
     ] = "",
-    level: Annotated[str, Field(description="quick = the start of the page; full = all of it")] = "quick",
+    level: Annotated[str, Field(description="1 (or quick) = a focused card; 2 (or full) = the whole page; 3 = the API detail")] = "1",
 ) -> dict[str, Any]:
     """The training manual: how to do motion graphics, easing, Fusion graphs, recipes A to P, the review rubric and how to edit each kind of video, as
     text. For AI apps without skills it is the same knowledge. Works without Resolve."""
@@ -47,10 +66,52 @@ async def learn(
     if not topic.strip():
         return {
             "topics": sorted(k for k in pages if "/" not in k),
-            "start_here": ["motion-graphics", "easing", "fusion-basics", "node-cookbook", "motion-rubric", "resolve-studio"],
+            "start_here": [
+                "approach",
+                "contract",
+                "chat-limits",
+                "approvals",
+                "troubleshooting",
+                "playbooks",
+                "motion-graphics",
+                "easing",
+                "fusion-basics",
+                "node-cookbook",
+                "motion-rubric",
+                "resolve-studio",
+            ],
             "recipes": [f"recipe-{r['id']}: {r['name']}" for r in motion_recipes.RECIPES],
         }
     key = topic.strip().lower().removesuffix(".md")
+    lvl = {"quick": "1", "full": "2"}.get(level.strip().lower(), level.strip())
+    need(lvl in ("1", "2", "3"), "BAD_ARGUMENTS", f"level is 1, 2 or 3 (or quick, full), not '{level}'.")
+    if lvl == "3":
+        return {"topic": key, "level": "3", "next": {"tool": "guide", "args": {"topic": topic}},
+                "note": "Level 3 is the API detail: guide(topic) with a page, a feature or 'Class.Method'."}  # fmt: skip
+    extra = handover_pages()
+    if key.startswith("page-") or key in extra:
+        text = extra.get(key) or resolve_page(key.removeprefix("page-"))
+        more = {"next": f"learn topic='{key}' level=2"} if lvl == "1" and len(text.splitlines()) > 60 else {}
+        return {"topic": key, "level": lvl, "markdown": text if lvl == "2" else quick(text, 60), "lines": len(text.splitlines()), **more}
+    if key in ("playbooks", "playbook") or key.startswith("playbook-"):
+        from .. import planner
+
+        books = planner.playbooks()
+        pid = key.removeprefix("playbook-").replace("-", "_")
+        if pid in books:
+            page = planner.playbook_md(pid)
+            return {"topic": key, "level": "full", "markdown": page, "lines": len(page.splitlines())}
+        return {"topic": "playbooks", "playbooks": {k: v["title"] for k, v in sorted(books.items())}, "next": "learn topic='playbook-<id>'"}
+    if key in ("training", "training-index", "blackmagic-training"):
+        from .. import planner
+
+        idx = planner.training_index()
+        return {"topic": "training", "page": idx["page"], "books": idx["books"], "rules": idx["rules"],
+                "note": "Links only: download the books from Blackmagic's page yourself."}  # fmt: skip
+    if key in ("contract", "editors-contract", "editor-contract"):
+        from .. import contract
+
+        return {"topic": "contract", "level": "full", "markdown": contract.markdown(), "lines": len(contract.CONTRACT)}
     found = pages.get(key) or pages.get(f"recipe-{key}") or next((v for k, v in pages.items() if k.startswith(f"recipe-{key}")), None)
     if found is None:
         import difflib
@@ -62,7 +123,7 @@ async def learn(
             f"There is no topic '{topic}'.",
             f"Did you mean {', '.join(near)}?" if near else "Call learn without a topic for the list.",
         )
-    full = level == "full"
+    full = lvl == "2"
     return {"topic": key, "level": "full" if full else "quick", "markdown": found if full else quick(str(found)), "lines": str(found).count("\n") + 1}
 
 

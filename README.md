@@ -39,6 +39,17 @@ The install flags ask first, make a backup of your settings, and keep all other 
 **Claude desktop extension:** build it with `python scripts/build_mcpb.py`, or download it from the CI run, and double-click it.
 It shows up under Settings > Extensions.
 
+### Using it from a Claude chat
+- Use a chat **linked** to this PC (desktop app, or claude.ai with the extension connected); an unlinked chat cannot see this
+  computer.
+- Keep the PC awake, Claude Desktop open and Resolve Studio open with a project.
+- Turn on code execution for the Skill; upload the Skill zip once in claude.ai > Customize > Skills.
+- Approvals come from you: the window on the PC, or a 6-digit code on your phone (ntfy topic in the settings). The AI never
+  approves itself and never types a code.
+- After an MCP or Desktop update: fully quit Claude Desktop, relaunch, re-link the chat.
+- Start with `start_here`; get certified on MCP_TEST, then hand it your footage. The full story is
+  [docs/HANDOVER.md](docs/HANDOVER.md).
+
 ## Toolsets
 The AI starts with about 40 tools and can load more when it needs them (`activate_toolset`). To load more from the start, set
 `RESOLVE_STUDIO_MCP_TOOLSETS`, for example `core,edit,vision,render`, or `all`.
@@ -58,9 +69,10 @@ The AI starts with about 40 tools and can load more when it needs them (`activat
 | `analysis` | on demand | speech to text, pauses, scenes, beats, loudness, faces (extra programs needed) |
 | `ingest` | on demand | stock media with licences, fonts, LUTs, AI generators, downloads you have the rights for, credits |
 | `overlay` | on demand | transparent motion graphics rendered outside Resolve |
-| `ui` | on demand | menus, keys, mouse, jobs inside Resolve; off unless you allow it |
+| `ui` | on demand | menus, keys, mouse, jobs inside Resolve, plus read-only background UIA tree and Windows OCR; off unless you allow it |
 | `advanced` | on demand | API lookup, presets, Extras, cloud, card copies |
 | `workbench` | on demand (loaded at the start in the desktop extension) | files in the named roots (footage read-only, work, outputs), the background job worker |
+| `acquire` | on demand | catalog lookup, pinned quarantine, archive/file/signature/Defender checks, data-asset install and exact uninstall |
 
 [docs/API_COVERAGE.md](docs/API_COVERAGE.md) lists every Resolve API method and the tool that uses it.
 
@@ -151,7 +163,11 @@ Details: [COVERAGE](docs/COVERAGE.md), [LIVE_TEST_REPORT](docs/LIVE_TEST_REPORT.
 <!-- end -->
 
 `capabilities` finds the right tool, effect, command or setting, and `guide` opens its help page.
-`routes` shows which ways are open on your computer. `perform` tries them in order: API, keys, menus. A way that fails halfway is undone first.
+Every Resolve feature has a card in `data/cards`: 173 cards, each with its routes in ladder order, why a better route is not there,
+the last live result, whether chat can do it, and words for a person at the PC or on a phone. `routes` shows the ladder and one
+card; `perform_read` plans a feature's climb and `perform_write` does it; a way that fails halfway is undone first. The cards are
+the source for `feature_routes.json`, and capabilities, guide/learn and routes read the same cards; CI fails if they disagree.
+`docs/COVERAGE_CARDS.md` is the per-feature, per-rung matrix (P/F/-/H) generated from the cards.
 
 How often the search finds the right tool, and how thirty editing jobs went: [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md).
 
@@ -193,6 +209,10 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ALLOW_LAUNCH` | `1` offers `start_resolve` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK` | `1` offers `ui_look`, pictures of Resolve's window, without keys and clicks | off |
+| `RESOLVE_STUDIO_MCP_BACKGROUND_UI` | `1` offers `ui_read` (UIA tree and Windows OCR of a panel) and named-control `ui_act_write action=click`, without focus or cursor movement. UIA patterns and typing stay locked until separately proven | off |
+| `RESOLVE_STUDIO_MCP_BACKGROUND_UI_PROVEN` | internal only: `1` also enables UIA invoke/toggle/value and typed background input. Left off in the extension until a controlled focus probe passes | off |
+| `RESOLVE_STUDIO_MCP_FOREGROUND_BURST` | internal only: reserved for the future approved foreground burst route. Not built; nothing is offered | off |
+| `RESOLVE_STUDIO_MCP_MIDI` | `1` permits the future MIDI Mackie route. This PC has no MIDI loopback, so nothing uses it yet | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_DIAG` | `1` offers `slow_echo`, a test of how long your app waits | off |
 | `RESOLVE_STUDIO_MCP_CLIENT_GATE` | `1`: Claude Code asks you before every final render, work session, install, script, UI action and deletion (`anthropic/requiresUserInteraction`) | off |
 | `RESOLVE_STUDIO_MCP_FUSION_BOXES` | `1`: safe_zone, audit_motion and preview_animation measure a title's box with a Fusion render. That render crashed Resolve 21.2 once a title was a lower third on a 9:16 timeline; save first | off |
@@ -278,7 +298,9 @@ python scripts/live_tasks.py                          # thirty editing jobs
 They refuse to run in any other project. The first one writes `LIVE_TEST_REPORT.md`. Leave the computer alone while `--screen` runs.
 
 ## For developers
-`pip install -e .[dev]`, then `pytest` and `ruff check .`. No Resolve needed. See [AGENTS.md](AGENTS.md) and [docs/DESIGN.md](docs/DESIGN.md).
+`pip install -e .[dev]`, then `pytest` and `ruff check .`. No Resolve needed. For the Phase 10 background UI/OCR/MIDI stack use
+`uv pip install --require-hashes -r requirements-ui.lock` (the approved versions are in `docs/plans/DEPENDENCY_CARDS_10.md`). See
+[AGENTS.md](AGENTS.md) and [docs/DESIGN.md](docs/DESIGN.md).
 
 Licences of everything that is used: [LICENSING.md](LICENSING.md).
 

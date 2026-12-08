@@ -9,13 +9,13 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 525 |
 | Not covered | 5 |
 | Not supported (old methods no longer in the API file) | 20 |
-| Tools | 177 |
+| Tools | 194 |
 
 ## Resolve (45 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | add_modifier, analyze, analyze_media and 120 more | safe | <=20.x |
+| GetProjectManager | covered | add_modifier, analyze, analyze_media and 125 more | safe | <=20.x |
 | GetMediaStorage | covered | asset_import, batch, browse_storage and 6 more | safe | <=20.x |
 | Fusion | covered | add_modifier, animate, bulk_set and 15 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -23,10 +23,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | OpenPage | covered | apply_grade, arrange_items, grade_library and 8 more | nav | <=20.x |
-| GetCurrentPage | covered | apply_grade, arrange_items, capabilities and 17 more | safe | <=20.x |
+| GetCurrentPage | covered | apply_grade, arrange_items, capabilities and 18 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
-| GetVersionString | covered | capabilities, routes, state_snapshot and 1 more | safe | <=20.x |
+| GetVersionString | covered | capabilities, routes, state_snapshot and 2 more | safe | <=20.x |
 | GetProductName | covered | capabilities, status | safe | <=20.x |
 | IsStudio | covered | resolve_system | safe | <=20.x |
 | GetExtrasPackages | covered | extras_packages | safe | 21.2 |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager, resolve_app | write | <=20.x |
-| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 117 more | safe | <=20.x |
+| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 122 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -102,11 +102,11 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | add_modifier, analyze, analyze_media and 59 more | safe | <=20.x |
-| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 82 more | safe | <=20.x |
+| GetMediaPool | covered | add_modifier, analyze, analyze_media and 60 more | safe | <=20.x |
+| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 84 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, begin_work_session, edit_job and 5 more | nav | <=20.x |
-| GetTimelineCount | covered | list_timelines, quality_gate | safe | <=20.x |
-| GetTimelineByIndex | covered | list_timelines, quality_gate | safe | <=20.x |
+| GetTimelineCount | covered | certify, course, list_timelines and 1 more | safe | <=20.x |
+| GetTimelineByIndex | covered | certify, course, list_timelines and 1 more | safe | <=20.x |
 | GetPhotoAlbumCount | covered | get_photos | safe | <=20.x |
 | GetPhotoAlbumByIndex | covered | get_photos | safe | <=20.x |
 | GetCurrentPhotoAlbum | covered | color_groups, get_photos, manage_photos and 1 more | safe | <=20.x |
@@ -130,7 +130,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetQuickExportEnabledForRenderPreset | covered | presets | write | 21.1 |
 | StartRendering | covered | edit_job, render_jobs, render_timeline and 2 more | write | <=20.x |
 | StopRendering | covered | render_jobs | nav | <=20.x |
-| IsRenderingInProgress | covered | edit_job, get_render_info, keyboard_command and 10 more | safe | <=20.x |
+| IsRenderingInProgress | covered | edit_job, get_render_info, keyboard_command and 12 more | safe | <=20.x |
 | AddRenderJob | covered | edit_job, render_jobs, render_timeline and 2 more | write | <=20.x |
 | DeleteRenderJob | covered | edit_job, render_jobs, render_timeline and 2 more | destructive | <=20.x |
 | DeleteAllRenderJobs | covered | render_jobs | destructive | <=20.x |
@@ -183,7 +183,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | AppendToTimeline | covered | append_clips, render_in_place, timeline_edit | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, begin_work_session, manage_timeline | write | <=20.x |
 | ImportTimelineFromFile | covered | interchange, timeline_versions | write | <=20.x |
-| DeleteTimelines | covered | manage_timeline | destructive | <=20.x |
+| DeleteTimelines | covered | course, manage_timeline | destructive | <=20.x |
 | CreateEmptyPhotoAlbum | covered | manage_photos | write | <=20.x |
 | CreatePhotoAlbumFromPhotos | covered | manage_photos | write | <=20.x |
 | DeletePhotoAlbums | covered | manage_photos | destructive | <=20.x |
@@ -265,10 +265,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetName | covered | asset_credits, quality_gate | safe | <=20.x |
+| GetName | covered | asset_credits, certify, course and 1 more | safe | <=20.x |
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
-| SetIsEnabled | covered | add_modifier, animate, asset_import and 33 more | write | 21.1.2 |
+| SetIsEnabled | covered | add_modifier, animate, asset_import and 37 more | write | 21.1.2 |
 | GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 18 more | safe | <=20.x |
 | GetEndFrame | covered | check_guards, critique_edit, cut_review and 11 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 18 more | safe | <=20.x |

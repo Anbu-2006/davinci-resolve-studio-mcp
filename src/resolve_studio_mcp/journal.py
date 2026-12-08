@@ -28,18 +28,37 @@ class Journal:
         folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / "journal.sqlite3"
         self.lock = threading.Lock()
+        self._conn: sqlite3.Connection | None = None
+        self._writes = 0
+        self._pruned = 0.0
         with self._db() as db:
             db.execute("CREATE TABLE IF NOT EXISTS replies (key TEXT PRIMARY KEY, tool TEXT, args TEXT, at REAL, answer TEXT, error INTEGER)")
 
     def _db(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self.path, timeout=10)
-        db.execute("PRAGMA journal_mode=WAL")  # every change is on disk at once (Windows may kill the server 300 ms after stdin closes)
-        return db
+        """ONE connection for the server's life (used under self.lock): a new connection per call left the write-ahead log growing
+        (the soak, GAP 34). `with db:` commits each change at once (Windows may kill the server 300 ms after stdin closes)."""
+        if self._conn is None:
+            self._conn = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
+            self._conn.execute("PRAGMA journal_mode=WAL")
+        return self._conn
+
+    def _tidy(self, db: sqlite3.Connection) -> None:
+        self._writes += 1
+        if self._writes % 200 == 0:
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # keep the log file small
+
+    def close(self) -> None:
+        with self.lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
 
     def reply(self, key: str, tool: str, args: dict[str, Any]) -> tuple[str, bool] | str | None:
         """(answer text, error) when this key already acted with these arguments; 'other' when it acted on something else; else None."""
         with self.lock, self._db() as db:
-            db.execute("DELETE FROM replies WHERE at < ?", (time.time() - KEEP_SECONDS,))
+            if time.time() - self._pruned > 60:
+                db.execute("DELETE FROM replies WHERE at < ?", (time.time() - KEEP_SECONDS,))
+                self._pruned = time.time()
             row = db.execute("SELECT tool, args, answer, error FROM replies WHERE key = ?", (key,)).fetchone()
         if row is None:
             return None
@@ -52,6 +71,8 @@ class Journal:
             db.execute(
                 "INSERT OR REPLACE INTO replies VALUES (?, ?, ?, ?, ?, ?)", (key, tool, args_hash(tool, args), time.time(), answer, int(error))
             )
+        with self.lock:
+            self._tidy(self._db())
 
     def recent(self, limit: int = 20) -> list[dict[str, Any]]:
         with self.lock, self._db() as db:

@@ -68,7 +68,7 @@ async def confirm_selftest(
     }
 
 
-@tool("core")
+@tool("advanced")
 async def client_diag(a: AsyncCtx) -> dict[str, Any]:
     """Facts about the AI app: its name, the protocol version, and whether it can ask the person (elicitation), share folders (roots) or let
     the server ask the AI (sampling). Also the result of the eye test. Works without Resolve."""

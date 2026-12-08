@@ -1,0 +1,66 @@
+# Allow-listed places the acquire pipeline may download from (Phase 9.1). An item that names any other URL is a suggestion for the
+# person, never a download. Trust tiers: first_party | curated | community | blocked. Community items always need the person's click;
+# blocked sources can never be fetched.
+about: Every source here is either Blackmagic's own service or a curated public package place. Adding one is a staged patch.
+sources:
+  - id: blackmagic_extras
+    title: Blackmagic Extras Download Manager (through Resolve's own native tools)
+    host: blackmagicdesign.com
+    kind: native_extras
+    trust: first_party
+    note: Resolve downloads and manages these itself after the person's approval.
+  - id: github
+    title: GitHub releases and source of curated repositories
+    hosts: [github.com, objects.githubusercontent.com, release-assets.githubusercontent.com]
+    trust: curated
+  - id: github_release_assets
+    title: GitHub's release file delivery
+    host: release-assets.githubusercontent.com
+    trust: curated
+  - id: github_raw
+    title: GitHub raw files used by pinned Google Fonts and catalog manifests
+    host: raw.githubusercontent.com
+    trust: curated
+  - id: google_fonts
+    title: Google Fonts on GitHub
+    host: raw.githubusercontent.com
+    path_prefix: /google/fonts/
+    trust: curated
+  - id: reactor
+    title: WeSuckLess Reactor on GitLab, at a pinned commit
+    host: gitlab.com
+    path_prefix: /WeSuckLess/Reactor/
+    trust: curated
+  - id: huggingface
+    title: Hugging Face model files whose model card carries a licence
+    host: huggingface.co
+    trust: curated
+  - id: huggingface_cdn
+    title: Hugging Face file delivery
+    host: cdn-lfs.huggingface.co
+    trust: curated
+  - id: huggingface_cdn_us
+    title: Hugging Face file delivery (US)
+    host: cdn-lfs-us-1.hf.co
+    trust: curated
+  - id: huggingface_bridge
+    title: Hugging Face file delivery (Xet bridge)
+    host: cas-bridge.xethub.hf.co
+    trust: curated
+  - id: pypi
+    title: PyPI files through uv, every file pinned by hash
+    host: files.pythonhosted.org
+    trust: curated
+  - id: pypi_index
+    title: PyPI project pages used only to read metadata
+    host: pypi.org
+    trust: curated
+  - id: winget
+    title: winget manifests for portable programs
+    host: github.com
+    path_prefix: /microsoft/winget-pkgs/
+    trust: curated
+  - id: image_urls
+    title: Pexels, Pixabay and Freesound file delivery (already in the server's media tools)
+    hosts: [images.pexels.com, videos.pexels.com, pixabay.com, freesound.org]
+    trust: curated

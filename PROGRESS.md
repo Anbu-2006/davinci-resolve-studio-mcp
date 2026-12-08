@@ -2,8 +2,14 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: 6 — Planner + gates   Step: 6 built offline (plan_edit, quality_gate, budgets, pacing, evidence-only done)   Status: working (full CI pending: it was stopped by Claude Code for low memory)
-(Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
+Phase: 13 — Package and hand-over   Step: version 0.5.0; HANDOVER.md, README chat section, chatsim README in the plugin;
+`dist/resolve-studio-mcp-0.5.0.mcpb` and `dist/resolve-studio-editor-skill.zip` built; STOP queued (user installs the build,
+final full CI, built-extension smoke, local commit/tag, final hand-over)   Status: working
+(Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md; Phases 3-6 committed in fe53b2b/a986a32,
+Phases 7, H, 8 and 9 are in the working tree until the user agrees to run the full CI again. Phase 8 is offline complete: 173 cards,
+149 chat-capable, 24 need the PC, 40 still need full route proof. Live 2026-12-08 (docs/LIVE_PHASE8.md): Resolve started on the
+person's instruction, all 173 perform_read plans answered live, blade/close-gaps/ripple perform_write routes verified on generated
+media, markers returned the honest hand-off; the rich42 timeline was not edited.)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
 - Work on alone. Everything that needs the user goes into docs/USER_TODO.md (exact steps); keep building what does not depend on it.
@@ -20,16 +26,37 @@ How the user wants the build run (2026-12-07, plan approved with changes):
   model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
   name (never file names, paths or footage). Anything else needs its own card.
 - Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
-Last green commit: fe53b2b (W.3-W.9 + Phase 3 core). Phase 4 + Phase 5 (no models) wait for a green full CI, then one commit each.
+Last green commit: fe53b2b (W.3-W.9 + Phase 3 core), a986a32 (Phases 4-6). Full CI GREEN on 2026-12-09 after Phases 7-H-13:
+2,033 passed on Python 3.12; 2,031 passed + 2 skipped on 3.10 and 3.13; ruff, tool lint/lock, inspector strict and conformance
+all green. The v0.5.0 local commit and tag follow in the same step. Nothing was pushed.
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
-Next 3 actions (PAUSED 2026-12-07 by the user to use the laptop; on "continue" start here):
-1. Run the full CI (scripts\ci.ps1, log .inventory\ci_p456.log; nothing else heavy beside it). Targeted run already green
-   (1,051 tests). When CI GREEN: commit Phase 4, Phase 5 and Phase 6 locally (three commits).
-2. Rerun the 30-minute soak after GAP 26 (handle table bounded) and replace docs/SOAK.md.
-3. Phase W leftovers (chatsim walkthrough, dev .mcpb), then Phase 7 (curriculum + tutorials; STOP: network).
-STOP waiting for me: Phase 5 model cards + diarization/cloud_watch questions (not blocking: building on). User actions queue: docs/USER_TODO.md.
-Open gaps (GAP_LOG ids): 1-9 are 0.4.1 history; 12, 15, 16, 17 (Phase 4); 21-24 (Phase 5: models, dossier, Tamil font).
-Crashes this phase: none.
+Next 3 actions:
+1. DONE 2026-12-09: the final full CI is GREEN (above). The local v0.5.0 commit and tag are made now; nothing is pushed or published.
+2. The person installs `dist/resolve-studio-mcp-0.5.0.mcpb` and uploads `dist/resolve-studio-editor-skill.zip` (docs/USER_TODO.md),
+   then runs stage B from docs/CHAT_ACCEPTANCE_TEST.md in a real linked chat.
+3. Remaining live work stays queued honestly: Phase 5 model cards, Phase 7 techniques, Phase H certification/ablation, Phase 8
+   40-card proof + chat walk, Phase 9 pinned items, Phase 11 forced-rung/nightly runs, Phase 12 simulator runs. See docs/USER_TODO.md
+   and docs/GAP_LOG.md.
+3. Phase 10 packages A/B/C were installed with `requirements-ui.lock` after the person's approval. UIA tree/find/OCR reads are
+   live-proven. A controlled idle probe proved a named-control PostMessage click on DIM (0→1→0) with focus, cursor and input
+   unchanged; a UIA toggle on the same control changed the foreground, so UIA invoke/toggle/value and key/text remain locked.
+   MIDI has no loopback; foreground burst and teach mode are not built. Phase 11.1 (card coverage document + CI) is built;
+   acceptance 11 (100 % live, 0 false ok over 3 nights) is not met and needs the live sessions below. Phase 12.1 (L3-L5
+   certification tasks) and phase 12.5 (docs/CHAT_ACCEPTANCE_TEST.md) are built offline; 12.1-12.4 live runs wait for Resolve
+   and the person.
+STOP waiting for me: Phase 5 model cards + diarization/cloud_watch; Phase 7 network + Resolve for 15 techniques; Phase H live
+certification + ablation; Phase 8 live card checks + the chat-simulator card walk; Phase 9 real catalog items, live installs, EICAR
+and admin/UAC; Phase 10 UIA-pattern safety, MIDI loopback and foreground-burst decision; Phase 12 live simulator runs, K-Z (O and Q
+with the person) and stage B after hand-over. User actions queue: docs/USER_TODO.md.
+Open gaps (GAP_LOG ids): 1-9 are 0.4.1 history; 12, 15, 16, 17 (Phase 4); 21-24 (Phase 5: models, dossier, Tamil font);
+30, 31 (Phase 7 live); 35, 37 (Phase H live); 38-40 (Phase 8: 40 cards without live proof, three executable card operations,
+chat-simulator card walk not run); 41-44 (Phase 9: no pinned external data item yet, data-only installs, no admin helper, no live
+install/EICAR/chat run); 45 (media.clone live refusal); 46-49 (Phase 10: UIA patterns unsafe, key/text refused, foreground
+burst/teach not built, no MIDI loopback, no Tamil OCR); 50-52 (Phase 11: forced-rung runs, nightly harness + scheduled task, and
+acceptance 11 not met).
+Crashes this phase: none. Resolve 21.2.0.6 was started on the person's instruction on 2026-12-08 and remains open on MCP_TEST.
+Read-only UIA/OCR kept the foreground, cursor and last-input unchanged after the DPI measurement fix. One unproven UIA action
+changed the foreground and did not change the page; background actions are now locked.
 Usage at phase start (/usage): Phase 0 2026-12-07: 5-hour 70%, week 60%. Phase 1 2026-12-07: 5-hour above 80% (user).
 Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push proof"`, PowerShell `Write-Output "git -C . push proof"`:
   "Blocked by project rule R29"); field names checked on code.claude.com/docs/en/hooks for Claude Code 2.1.337 (args, onFailure).
@@ -58,9 +85,18 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 - [~] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
       staged helpers, terminal-only features as tools; STOP (phone test)
 - [x] Phase 3 edit file (live test queued)  [x] Phase 4 live eyes (offline + agent view focus check; STOP queued: 10-minute use)  [~] Phase 5 understanding (built without models; STOP: cards queued)  [x] Phase 6 planner + gates (offline; tests in test_planner.py)
-- [ ] Phase 7 curriculum + tutorials (STOP: network)  [ ] Phase H hand-over kit (STOP: certification + ablation)
-- [ ] Phase 8 feature cards  [ ] Phase 9 outside tools (STOPs per install)  [ ] Phase 10 background hands (STOP)  [ ] Phase 11 coverage
-- [ ] Phase 12 hand-over readiness in the chat simulator (STOP)  [ ] Phase 13 package, HANDOVER.md, final hand-over STOP
+- [~] Phase 7 curriculum + tutorials (offline built; STOP: network + Resolve for 15 techniques)  [~] Phase H hand-over kit (offline built; STOP: live certification + ablation)
+- [~] Phase 8 feature cards (offline built: 173 cards, chat_ok, phone hand-off, generated routes, perform_read/perform_write,
+      capabilities/guide/routes card answers, 159 gap queries at 30 % held out, card schema + report, CI checks; STOP: 40 live cards
+      and the chat-simulator walk)  [~] Phase 9 outside tools (offline pipeline + acquire toolset; STOPs: real pinned items, live
+      install/uninstall, EICAR, admin/UAC)  [~] Phase 10 background hands (approved A/B/C packages installed; UIA tree/find/OCR
+      live-proven; named PostMessage click live-proven; UIA patterns and key/text locked; MIDI has no loopback; foreground
+      burst/teach not built)  [~] Phase 11 coverage (11.1 card coverage document + CI built; 11.2 forced-rung runs and 11.3
+      nightly harness + scheduled task are live/user-gated; acceptance 11 not met)  [~] Phase 12 hand-over readiness (L3-L5 tasks and
+      CHAT_ACCEPTANCE_TEST.md built; live simulator runs and stage B are user/Resolve-gated)
+- [~] Phase 13 package (version 0.5.0, HANDOVER.md, README chat section, chatsim README in the plugin; .mcpb + Skill zip built;
+      built-extension smoke, full CI and local tag remain)
+- [ ] Phase 12 live simulator runs (STOP)  [ ] Phase 13 built-extension smoke, full CI, local tag and the final hand-over STOP
 
 Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md, then this file):
 - Built-in commands are typed by the user: write "Please type: <command>" and wait. Skills (/superpowers:..., /anthropic-skills:...)

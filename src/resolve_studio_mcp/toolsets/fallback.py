@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import dispatch, external, indexer, versions
+from .. import cards, dispatch, external, indexer, versions
 from ..connection import Absent
 from ..engine import Ctx
 from ..errors import NeedsConfirmation, ResolveError, need
@@ -157,9 +157,9 @@ def possible(c: Ctx, way: Way) -> bool:
 
 
 @tool("edit", offline=True)
-def routes(c: Ctx) -> dict[str, Any]:
-    """Which ways to work are open: scripts, keys and menus, jobs inside Resolve, and outside programs; and the operations of the tool
-    perform with their ways in order. Also answers while Resolve is closed: every route is listed, with needs_resolve. Changes nothing."""
+def routes(c: Ctx, feature: str = "") -> dict[str, Any]:
+    """Which ways to work are open: scripts, keys and menus, jobs inside Resolve, and outside programs; and the cards' ladder. Also
+    answers while Resolve is closed: every route is listed, with needs_resolve. Changes nothing."""
     cfg = c.rt.config
     running = bool(c.app)
     presets = list(c.api(c.app, "Resolve.GetKeyboardPresetList") or []) if running else []
@@ -187,47 +187,56 @@ def routes(c: Ctx) -> dict[str, Any]:
             n: [{"via": w.via, "possible": possible(c, w) and running, "allowed": possible(c, w), "needs_resolve": True} for w in ways]
             for n, (ways, _, _) in OPERATIONS.items()
         },
+        "feature_cards": {**cards.summary(), "acceptance_gaps": len(cards.acceptance_gaps())},
     }
+    if feature.strip():
+        out["feature_card"] = cards.climb(cards.find(feature), background_only=False)
     if not running:
         out["note"] = "Resolve is closed: every route above that needs Resolve opens when DaVinci Resolve Studio runs with a project."
         out["why"] = c.app.error.to_dict() if isinstance(c.app, Absent) else None
     return out
 
 
-@tool("edit", destructive=True, timeout=180)
-def perform(
-    c: Ctx,
-    operation: Literal["split", "close_gaps", "ripple_delete", "marks_to_marker", "undo"],
-    frame: Annotated[int, Field(ge=0, description="split: frame from the start of the timeline")] = 0,
-    items: Annotated[ItemRefs, Field(description="ripple_delete: the clips")] = [],  # noqa: B006
-    times: Annotated[int, Field(ge=1, le=20, description="undo: steps")] = 1,
-    snapshot: Annotated[str, Field(description="undo: go back until the timeline is as in this snapshot (from timeline_versions)")] = "",
-    timeline: TimelineRef = "current",
-    confirm: Confirm = False,
-) -> dict[str, Any]:
-    """Do an operation in the best way that works now: scripts first, then keys, then menus. The answer names the way that was used and why
-    others were not. A way that fails halfway is undone (if keys are on) before the next one; if that is not possible, it stops and names the snapshot."""
-    ways, worked, deletes = OPERATIONS[operation]
-    p = {"frame": frame, "items": items, "times": times, "tl": c.timeline(timeline)}
-    open_ways = [w for w in ways if possible(c, w)]
+LegacyOperation = Literal["split", "close_gaps", "ripple_delete", "marks_to_marker", "undo"]
+Rung = Literal[
+    "api", "fusion_script", "fusion_button", "fusion_action", "file", "outside_tool", "inside_bridge",
+    "midi", "uia_bg", "post_bg", "vision_bg", "burst_key", "burst_pointer", "hand_off",
+]  # fmt: skip
+CARD_OPERATIONS = {"edit.blade": "split", "edit.gaps": "close_gaps", "edit.ripple": "ripple_delete"}
+VIA_RUNG = {"api": "api", "burst_key": "keyboard", "burst_pointer": "menu"}
+
+
+def _run_operation(c: Ctx, operation: str, p: dict[str, Any], allowed: set[str] | None = None) -> dict[str, Any]:
+    """The climb of one operation; allowed limits the ways the feature card says may be tried."""
+    ways, worked, deletes = OPERATIONS[operation]  # type: ignore[index]
+    open_ways = [w for w in ways if possible(c, w) and (allowed is None or w.via in allowed)]
+    skipped = [w for w in ways if not possible(c, w) or (allowed is not None and w.via not in allowed)]
     need(
         open_ways,
         "FEATURE_DISABLED",
-        f"'{operation}' needs keys or menus, which are turned off.",
-        "Set RESOLVE_STUDIO_MCP_ENABLE_UI=1 and restart the server.",
+        f"'{operation}' needs a way that is turned off or above the asked rung.",
+        "Use a higher max_rung, allow the window in front, or give the step to the person.",
     )
-    if operation == "undo" and snapshot:
+    if operation == "undo" and p.get("snapshot"):
         tl = p["tl"]
         p["goal"] = need(
-            c.rt.versions.load(uid(tl) or tl.GetName(), snapshot), "NOT_FOUND", f"There is no snapshot '{snapshot}'.", "Use timeline_versions."
+            c.rt.versions.load(uid(tl) or tl.GetName(), p["snapshot"]),
+            "NOT_FOUND",
+            f"There is no snapshot '{p['snapshot']}'.",
+            "Use timeline_versions.",
         )[0]
     if operation == "ripple_delete":
-        need(items, "BAD_ARGUMENTS", "ripple_delete needs items.")
+        need(p.get("items"), "BAD_ARGUMENTS", "ripple_delete needs items.")
     if deletes or any(w.needs == "ui" for w in open_ways):
-        c.ask(f"do '{operation}', if needed with Resolve's keys or menus", ways=[w.via for w in open_ways], frame=frame, items=items)
+        c.ask(
+            f"do '{operation}', if needed with Resolve's keys or menus",
+            ways=[w.via for w in open_ways],
+            frame=p.get("frame", 0),
+            items=p.get("items", []),
+        )
     if c.planning:
         c.changing(operation, ways=[w.via for w in open_ways])
-    tried: list[dict[str, str]] = [{"via": w.via, "result": "turned off"} for w in ways if not possible(c, w)]
+    tried: list[dict[str, str]] = [{"via": w.via, "result": "turned off" if not possible(c, w) else "above the asked rung"} for w in skipped]
     for way in open_ways:
         before = versions.structure(p["tl"])
         try:
@@ -270,4 +279,99 @@ def perform(
             "verify": verify,
             "result": {k: v for k, v in facts.items() if k != "verify"},
         }
-    raise ResolveError("CALL_FAILED", f"No way to do '{operation}' worked.", "See what was tried, and ask the user to do it by hand.", tried=tried)
+    raise ResolveError(
+        "CALL_FAILED",
+        f"No way to do '{operation}' worked.",
+        "See what was tried, and ask the user to do it by hand.",
+        tried=tried,
+    )
+
+
+@tool("advanced", destructive=True, timeout=180)
+def perform(
+    c: Ctx,
+    operation: LegacyOperation,
+    frame: Annotated[int, Field(ge=0, description="split: frame from the start of the timeline")] = 0,
+    items: Annotated[ItemRefs, Field(description="ripple_delete: the clips")] = [],  # noqa: B006
+    times: Annotated[int, Field(ge=1, le=20, description="undo: steps")] = 1,
+    snapshot: Annotated[str, Field(description="undo: go back until the timeline is as in this snapshot (from timeline_versions)")] = "",
+    timeline: TimelineRef = "current",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Do one of the old 0.4 operations in the best way that works now: scripts first, then keys, then menus. New work uses
+    perform_write with a feature card; this name stays for existing clients."""
+    p = {"frame": frame, "items": items, "times": times, "snapshot": snapshot, "tl": c.timeline(timeline)}
+    return _run_operation(c, operation, p)
+
+
+def _card_arguments(args: dict[str, Any], timeline: str) -> dict[str, Any]:
+    unknown = sorted(set(args) - {"frame", "items", "times", "snapshot"})
+    need(not unknown, "BAD_ARGUMENTS", f"Unknown perform arguments: {', '.join(unknown)}.", "Use frame, items, times or snapshot.")
+    frame, times = args.get("frame", 0), args.get("times", 1)
+    items = args.get("items", [])
+    need(isinstance(frame, int) and not isinstance(frame, bool) and frame >= 0, "BAD_ARGUMENTS", "frame must be a whole number from 0.")
+    need(isinstance(times, int) and not isinstance(times, bool) and 1 <= times <= 20, "BAD_ARGUMENTS", "times must be 1 to 20.")
+    need(isinstance(items, list) and all(isinstance(x, str) for x in items), "BAD_ARGUMENTS", "items must be a list of clip handles.")
+    snapshot = args.get("snapshot", "")
+    need(isinstance(snapshot, str), "BAD_ARGUMENTS", "snapshot must be a name from timeline_versions.")
+    return {"frame": frame, "items": items, "times": times, "snapshot": snapshot, "tl": timeline}
+
+
+@tool("edit", offline=True)
+def perform_read(
+    c: Ctx,
+    feature: Annotated[str, Field(description="A feature id, title or an editor's word, e.g. edit.blade or 'delete gaps'")],
+    max_rung: Rung = "burst_pointer",
+    background_only: Annotated[bool, Field(description="Do not include routes that need the window in front")] = True,
+) -> dict[str, Any]:
+    """Plan how a feature can be reached, without changing anything: routes in ladder order, skipped routes and why. Works with Resolve
+    closed. Nothing about the card's plan changes until perform_write is called."""
+    card = cards.find(feature)
+    plan = cards.climb(card, max_rung=max_rung, background_only=background_only)
+    plan["operation"] = CARD_OPERATIONS.get(card["id"], "")
+    plan["next"] = f"perform_write(feature='{card['id']}', ...)" if plan["operation"] and plan["tries"] else plan["hand_off"]
+    return plan
+
+
+@tool("edit", destructive=True, timeout=180)
+def perform_write(
+    c: Ctx,
+    feature: Annotated[str, Field(description="A feature id, title or an editor's word")],
+    args: Annotated[dict[str, Any], Field(description="The operation's values: frame, items, times or snapshot")] = {},  # noqa: B006
+    max_rung: Rung = "burst_pointer",
+    background_only: Annotated[bool, Field(description="Try background routes only; if none, give the step to the person")] = True,
+    timeline: TimelineRef = "current",
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Do a feature along its card's routes, with a read-back. A failed step is undone or named with a snapshot. A card with no open
+    executable route comes back as a question for the person at the PC."""
+    card = cards.find(feature)
+    plan = cards.climb(card, max_rung=max_rung, background_only=background_only)
+    operation = CARD_OPERATIONS.get(card["id"], "")
+    if not operation or not plan["tries"]:
+        return {
+            "feature": card["id"],
+            "done": False,
+            "needs_person": True,
+            "chat_ok": card["chat_ok"],
+            "why": "No executable route is open within the asked rung."
+            if operation
+            else "This feature has no executable operation in the server yet.",
+            "hand_off": card["hand_off_text"],
+            "plan": plan,
+        }
+    allowed = {VIA_RUNG[r["rung"]] for r in plan["tries"] if r["rung"] in VIA_RUNG}
+    if not allowed:
+        return {
+            "feature": card["id"],
+            "done": False,
+            "needs_person": True,
+            "chat_ok": card["chat_ok"],
+            "why": "The open routes are not implemented by perform_write; do the card's hand-off step.",
+            "hand_off": card["hand_off_text"],
+            "plan": plan,
+        }
+    p = _card_arguments(args, timeline)
+    p["tl"] = c.timeline(timeline)
+    result = _run_operation(c, operation, p, allowed=allowed)
+    return {"feature": card["id"], "done": True, "chat_ok": card["chat_ok"], "hand_off": card["hand_off_text"], **result}

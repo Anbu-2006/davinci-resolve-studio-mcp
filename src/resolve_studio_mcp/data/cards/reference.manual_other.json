@@ -1,0 +1,58 @@
+{
+ "id": "reference.manual_other",
+ "title": "Manual parts that explain, not do",
+ "page": "reference",
+ "edition": "studio",
+ "aliases": [
+  "manual parts that explain",
+  "not do",
+  "interface tours",
+  "theory",
+  "reference lists"
+ ],
+ "what": "Interface tours, theory, reference lists",
+ "when": "learning",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "info",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "-",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Manual parts that explain, not do on the reference page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "not_tested"
+ }
+}

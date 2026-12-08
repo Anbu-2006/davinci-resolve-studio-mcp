@@ -79,6 +79,36 @@ BLOCKED = {
 }
 
 
+# H.7: errors that teach. The one next call for a code (a more precise one in the error itself wins), and the page to read.
+NEXT: dict[str, tuple[str, dict[str, Any]]] = {
+    "RESOLVE_NOT_RUNNING": ("status", {}),
+    "NO_PROJECT": ("project_manager", {"action": "list"}),
+    "NO_TIMELINE": ("state_snapshot", {}),
+    "TIMELINE_REQUIRED": ("state_snapshot", {}),
+    "HANDLE_STALE": ("state_snapshot", {}),
+    "AMBIGUOUS": ("state_snapshot", {}),
+    "UNKNOWN_TOOL": ("activate_toolset", {}),
+    "WAITING_APPROVAL": ("approvals", {"action": "list"}),
+    "TIMEOUT": ("jobs", {"action": "recent"}),
+    "RESOLVE_BUSY": ("workbench_status", {}),
+    "READONLY": ("workbench_status", {}),
+    "DEPENDENCY_MISSING": ("packages", {"action": "list"}),
+    "WINDOW_MINIMISED": ("resolve_app", {"action": "restore"}),
+    "TOKEN_INVALID": ("capabilities", {}),
+    "NOT_SUPPORTED_IN_THIS_VERSION": ("capabilities", {}),
+    "FEATURE_DISABLED": ("handover", {"action": "checklist"}),
+}
+LEARN: dict[str, str] = {
+    "WAITING_APPROVAL": "approvals",
+    "NOT_APPROVED": "approvals",
+    "CONFIRMATION_REQUIRED": "chat-limits",
+    "TOKEN_INVALID": "chat-limits",
+    "PLAN_MISMATCH": "chat-limits",
+    "TIMEOUT": "chat-limits",
+    "GATE_FAILED": "approach",
+}
+
+
 class ResolveError(Exception):
     def __init__(self, code: str, message: str, fix: str = "", **extra: Any) -> None:
         super().__init__(message)
@@ -87,7 +117,14 @@ class ResolveError(Exception):
         self.extra = extra
 
     def to_dict(self) -> dict[str, Any]:
-        return {"code": self.code, "message": self.message, "fix": self.fix, "retryable": self.retryable, **self.extra}
+        """The old fields (code, message, fix, retryable) and the teaching ones (H.7): what, next {tool, args}, learn, did_you_mean."""
+        out: dict[str, Any] = {"code": self.code, "message": self.message[:900], "fix": self.fix[:600], "retryable": self.retryable}
+        out["what"] = out["message"]
+        nxt = NEXT.get(self.code)
+        if nxt:
+            out["next"] = {"tool": nxt[0], "args": dict(nxt[1])}
+        out["learn"] = LEARN.get(self.code, "troubleshooting")
+        return {**out, **self.extra}
 
 
 class NeedsConfirmation(ResolveError):

@@ -1,0 +1,12 @@
+id: cinematic
+title: Cinematic short or mood film
+status: proposal
+video_type: cinematic
+targets: {length_s: [30, 600], cuts_per_minute: [4, 20], max_static_hold_s: 8.0, caption_preset: "none", titles: [1, 4], sfx_per_10s: [1, 3], grade_steps: [white balance, shot match, strong look]}
+beats:
+  - {id: open, at: "0-10 s", shots: "establishing", cut: "slow dissolve or hard", text: "title", motion: "slow push or drift", sfx: ambience, music: swell, grade: look, captions: "off: no speech"}
+  - {id: story, at: "body", shots: "wide-medium-close progressions", cut: "match cuts, cut on action", text: "none: images tell it", motion: "camera moves", sfx: "layered ambience and spot effects", music: "swell and duck with the story", grade: match, captions: "off: no speech"}
+  - {id: close, at: "end", shots: "the final image", cut: "fade", text: "credits", motion: "none: a held final image", sfx: ambience, music: hit, grade: look, captions: "off: no speech"}
+sound: {loudness_lufs: -16, true_peak_db: -1}
+example: {input: "travel footage", plan: "3 acts, one look", timeline: "2.39:1 inside 16:9"}
+pitfalls: ["Crossing the 180-degree line (house rule: keep screen direction)."]

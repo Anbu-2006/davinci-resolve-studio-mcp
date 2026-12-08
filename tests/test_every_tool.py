@@ -261,6 +261,17 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("perform", {"operation": "close_gaps", "confirm": True}),
     ("perform", {"operation": "ripple_delete", "items": [I], "confirm": True}),
     ("perform", {"operation": "undo", "confirm": True}),
+    ("perform_read", {"feature": "edit.blade"}),
+    ("perform_write", {"feature": "edit.blade", "args": {"frame": 10}, "confirm": True}),
+    ("acquire_find", {}),
+    ("acquire_find", {"query": "model", "trust": "curated"}),
+    ("acquire_status", {"action": "list"}),
+    ("acquire_status", {"action": "item", "item": "package.whisper_large_v3"}),
+    ("acquire_status", {"action": "ledger"}),
+    ("acquire_status", {"action": "quarantine"}),
+    ("acquire_fetch", {"item": "package.whisper_large_v3"}),
+    ("acquire_install", {"item": "package.whisper_large_v3", "confirm": True}),
+    ("acquire_uninstall", {"item": "package.whisper_large_v3", "confirm": True}),
     ("gather_clips", {"where": {"Type": "Audio"}, "target": "Day 1"}),
     ("clip_effects", {"action": "available", "query": "glow"}),
     ("clip_effects", {"action": "add", "effect": "glow.id", "item": I}),
@@ -544,11 +555,21 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "course",
+    "certify",
+    "handover",
+    "start_here",
+    "memory",
+    "tutorial_search",
+    "tutorial_read",
+    "techniques",
     "plan_edit",
     "quality_gate",
     "critique_edit",
     "understand_footage",
     "agent_view",
+    "ui_read",
+    "ui_act_write",
     "screen_now",
     "what_changed",
     "live_eyes",
@@ -642,7 +663,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
         (tmp_path / f).write_text("x")
     monkeypatch.setattr(color, "lut_folder", lambda: tmp_path / "LUT")
     monkeypatch.setattr(fusion, "template_folder", lambda: tmp_path / "Templates")
-    b = box(projects=["*"])
+    b = box(projects=["*"], enable_network=name.startswith("acquire_"))
     if name == "render_timeline":
         b.yes()  # a final render needs the person's yes
     if name in ("fusion_tools", "api_describe", "call", "batch") and not index.available:
@@ -684,6 +705,9 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
             "test_footage.py",
             "test_critique.py",
             "test_planner.py",
+            "test_tutorials.py",
+            "test_handover.py",
+            "test_background.py",
         )
     )
     tried: dict[str, set[str]] = {}

@@ -1,0 +1,63 @@
+{
+ "id": "color.nodes",
+ "title": "Node editing",
+ "page": "color",
+ "edition": "studio",
+ "aliases": [
+  "node editing",
+  "serial",
+  "parallel",
+  "layer nodes",
+  "keys",
+  "mattes",
+  "channel splitting"
+ ],
+ "what": "Serial, parallel, layer nodes, keys, mattes, channel splitting",
+ "when": "structured grades",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "set_grade (node on/off, label, color, LUT), get_grade",
+   "tools": [
+    "set_grade",
+    "get_grade"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "set_grade(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "adding nodes has no API",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Node editing on the color page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

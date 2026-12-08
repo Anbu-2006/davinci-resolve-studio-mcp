@@ -158,13 +158,16 @@ def box(tmp_path: Path, index: CapabilityIndex) -> Any:
 
     def make(app: App | None = None, **cfg: Any) -> Box:
         while len(made) > 3:  # tests that make a server per case: close the old ones, or hundreds of threads stay open
-            made.pop(0).rt.conn.shutdown()
+            old = made.pop(0)
+            old.rt.conn.shutdown()
+            old.rt.journal.close()
         made.append(Box(tmp_path, index, app, **cfg))
         return made[-1]
 
     yield make
     for b in made:
         b.rt.conn.shutdown()
+        b.rt.journal.close()
 
 
 @pytest.fixture(scope="session")

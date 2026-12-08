@@ -1,0 +1,59 @@
+{
+ "id": "edit.copy_attributes",
+ "title": "Paste attributes",
+ "page": "edit",
+ "edition": "studio",
+ "aliases": [
+  "paste attributes",
+  "copy video",
+  "audio settings from one clip to others"
+ ],
+ "what": "Copy video and audio settings from one clip to others",
+ "when": "matching many clips",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "arrange_items / timeline_edit (CopyAttributes)",
+   "tools": [
+    "arrange_items",
+    "timeline_edit"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "arrange_items(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "fusionEffects does not copy a clip's own Fusion composition (Phase 2)",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Paste attributes on the edit page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

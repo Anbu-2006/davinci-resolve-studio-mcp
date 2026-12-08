@@ -16,6 +16,7 @@ from functools import cache, lru_cache
 from importlib import resources
 from typing import Any
 
+from . import cards
 from .index import CapabilityIndex, best_route, route_how
 
 
@@ -154,17 +155,35 @@ def lookup(index: CapabilityIndex | None, topic: str) -> dict[str, Any]:
         feat = index.feature(t)
         if feat:
             routes = sorted(feat["routes"])
+            card = cards.exact(feat["feature"])
             return {
                 "topic": feat["feature"],
                 "feature": feat,
+                "feature_card": card,
                 "best_route": best_route(routes),
                 "how": route_how(feat["routes"]),
                 "quirks": quirks_for(feat["feature"]),
             }
+        card = cards.exact(t)
+        if card:
+            return _card_answer(card)
         hits = index.search(t, limit=10)
         if hits:
             return {"topic": t, "not_exact": True, "closest": hits}
+    card = cards.exact(t)
+    if card:
+        return _card_answer(card)
     return {"topic": t, "not_found": True, "available": overview(index)}
+
+
+def _card_answer(card: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "topic": card["id"],
+        "source": "feature card",
+        "feature_card": card,
+        "chat": {"ok": card["chat_ok"], "why": card["chat_why"], "hand_off": card["hand_off_text"]},
+        "quirks": quirks_for(card["id"]),
+    }
 
 
 def _method_card(index: CapabilityIndex, m: dict[str, Any]) -> dict[str, Any]:

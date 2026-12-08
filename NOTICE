@@ -8,3 +8,5 @@ legionsound/open-fusion-mcp (MIT). No code from these projects is included.
 The log-to-Rec.709 tables are calculated from the curves that Sony, Panasonic, ARRI, Canon and Blackmagic Design publish.
 Started as separate programs, if you install them: FFmpeg, HyperFrames (HeyGen), Blender, Manim, and the packages in LICENSING.md.
 Downloaded by the setup, after asking: the model bge-small-en-v1.5 (BAAI, MIT; ONNX version by Xenova).
+Libraries installed for Phase 10 background hands: pywinauto (BSD-3-Clause), comtypes (MIT), pywin32 (PSF-2.0), six (MIT),
+the pywinrt/Windows WinRT projections (MIT, Microsoft and David Lechner), mido (MIT) and python-rtmidi (MIT).
