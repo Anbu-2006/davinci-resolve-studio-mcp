@@ -35,8 +35,9 @@ subagent. Commit after every green task (local only). After server code changes 
 - R28 footage leaves the PC only through cloud_watch with the user's paid key and allow_cloud_upload=true, logged.
 - R31 keep PROGRESS.md current after every task; stop cleanly near the usage limits. R32 research and reverse engineering only within R12.
 - R33 builder scope: never edit, transcribe, plan or render the user's videos; no rich42 work; test only with generated media
-  (resolve_studio_mcp/testmedia) or short RSMCP_ clips made here. R34 chat Claude is the first client: whatever needs a terminal
-  must also be a tool or an extension setting. R35 chat limits: sync calls <= 20 s target, 45 s hard; jobs wait <= 20 s;
+  (resolve_studio_mcp/testmedia) or short RSMCP_ clips made here. At the user's request, read-only opening and project/folder/media
+  name/metadata access may target any Resolve project; this does not authorize footage-content inspection or changes. Imports and other
+  mutations need separate authorization and the user's click. R34 chat Claude is the first client: whatever needs a terminal must also be a tool or an extension setting. R35 chat limits: sync calls <= 20 s target, 45 s hard; jobs wait <= 20 s;
   idempotency_key on every change; one image, 1600 px default. R36 knowledge only through tools (start_here, learn, course ...).
   R37 approvals the model cannot produce, bound to one action digest, single use, <= 5 min. R38 no shell for the AI: typed,
   allow-listed recipes only. R39 the build ends with docs/HANDOVER.md and the hand-over STOP.

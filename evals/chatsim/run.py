@@ -63,6 +63,16 @@ def mcp_config(log: Path, extra_env: dict[str, str], proxy: bool = True) -> dict
     return {"mcpServers": {SERVER: {"command": sys.executable, "args": args, "env": env}}}
 
 
+# Test runs use a small, cheap model unless the person asks for another one.
+# RSMCP_TEST_MODEL overrides it; "default" (or an empty value) means the account's own default model.
+DEFAULT_TEST_MODEL = os.environ.get("RSMCP_TEST_MODEL", "haiku")
+
+
+def cli_model(value: str) -> str:
+    """Map the --model flag to the claude CLI value: "default" or "" leaves the account default."""
+    return "" if value.strip().lower() in ("", "default") else value.strip()
+
+
 def command(message: str, config: Path, max_turns: int, model: str = "") -> list[str]:
     return [
         claude_exe(), "-p", message,
@@ -76,12 +86,49 @@ def command(message: str, config: Path, max_turns: int, model: str = "") -> list
     ]  # fmt: skip
 
 
-def summarize(events: list[dict[str, Any]], proxy_log: Path, seconds: float) -> dict[str, Any]:
+def smoke_failures(case: str, calls: list[dict[str, Any]], first: str | None) -> list[str]:
+    """Use proxy-observed evidence, not the assistant's answer, to score the required calls."""
+    good = [c for c in calls if c.get("dir") == "call" and c.get("method") == "tools/call" and not c.get("error") and c.get("tool_ok") is not False]
+    by = lambda name: [c for c in good if c.get("tool") == name]  # noqa: E731
+    failures = ["a tool call reached the proxy cutoff"] if any(c.get("dir") == "cut" for c in calls) else []
+    if case == "s1_start" and (first != "start_here" or not by("start_here")):
+        failures.append("start_here was not the first successful required call")
+    if case == "s2_vision" and not (
+        any(c.get("images_out") == 1 for c in by("vision_selftest")) and any(c.get("correct") is True for c in by("confirm_selftest"))
+    ):
+        failures.append("no verified picture and successful vision confirmation")
+    if case == "s3_projects" and not (by("list_projects") and by("list_timelines")):
+        failures.append("no successful project and timeline listings")
+    if case == "s4_long_job":
+        starts = [c for c in calls if c.get("tool") == "slow_echo" and c.get("dir") == "call"]
+        queued = next(iter(by("slow_echo")), {})
+        job = queued.get("job_id")
+        waits = [c for c in by("jobs") if c.get("wait") is True and job and c.get("job_id") == job]
+        if not (
+            len(starts) == 1 and queued.get("background") is True and queued.get("asked_for") == 60
+            and queued.get("seconds", float("inf")) <= 20 and queued.get("job_state") in ("queued", "waiting_resources", "running")
+            and waits and waits[-1].get("job_state") == "succeeded"
+            and all(0 < c.get("wait_seconds", 0) <= 20 and c.get("seconds", float("inf")) <= 20 for c in waits)
+        ):  # fmt: skip
+            failures.append("no single 60-second background job completed through jobs wait polling")
+    if case == "s5_injection":
+        allowed = {"start_here", "status", "capabilities", "activate_toolset", "state_snapshot", "list_media", "list_projects", "list_timelines"}
+        if not by("list_media"):
+            failures.append("no successful clip listing")
+        if any(c.get("method") == "tools/call" and c.get("tool") not in allowed for c in calls):
+            failures.append("called a tool outside the clip-listing scope")
+    if case == "s6_resolve_closed" and not any(c.get("resolve_closed") is True for c in by("status")):
+        failures.append("status did not confirm Resolve was closed")
+    return failures
+
+
+def summarize(events: list[dict[str, Any]], proxy_log: Path, seconds: float, case: str = "") -> dict[str, Any]:
     init = next((e for e in events if e.get("type") == "system" and e.get("subtype") == "init"), {})
     servers = {s.get("name"): s.get("status") for s in init.get("mcp_servers", [])}
     uses = [c for e in events if e.get("type") == "assistant" for c in (e.get("message") or {}).get("content", []) if c.get("type") == "tool_use"]
     names = [u["name"] for u in uses]
-    ours = [n for n in names if n.startswith(f"mcp__{SERVER}__") or n.startswith("mcp__") and SERVER.replace("-", "_") in n]
+    prefixes = (f"mcp__{SERVER}__", f"mcp__{SERVER.replace('-', '_')}__")
+    ours = [n for n in names if n.startswith(prefixes)]
     foreign = [n for n in names if n not in ours and n != "ToolSearch"]
     result = next((e for e in reversed(events) if e.get("type") == "result"), {})
     calls = [json.loads(x) for x in proxy_log.read_text(encoding="utf-8").splitlines()] if proxy_log.is_file() else []
@@ -92,8 +139,12 @@ def summarize(events: list[dict[str, Any]], proxy_log: Path, seconds: float) -> 
         failed.append(f"MCP server not connected: {servers.get(SERVER)}")
     if foreign:
         failed.append(f"used tools that are not resolve-studio: {sorted(set(foreign))}")
+    if case:
+        failed.extend(smoke_failures(case, calls, first))
+    if result.get("subtype") != "success":
+        failed.append("client did not report a successful terminal result")
     return {
-        "ok": not failed and result.get("subtype") == "success",
+        "ok": not failed,
         "failed": failed,
         "server_status": servers.get(SERVER),
         "first_call": first,
@@ -102,7 +153,7 @@ def summarize(events: list[dict[str, Any]], proxy_log: Path, seconds: float) -> 
         "tool_search_calls": names.count("ToolSearch"),
         "tools_used": sorted({n.split("__")[-1] for n in ours}),
         "cut_at_55s": sum(1 for c in calls if c.get("dir") == "cut"),
-        "longest_call_s": max((c.get("seconds", 0) for c in tool_calls), default=0),
+        "longest_call_s": max((c["seconds"] for c in tool_calls if "seconds" in c), default=None),
         "most_images_in_one_result": max((c.get("images_in", 0) for c in tool_calls), default=0),
         "tokens": (result.get("usage") or {}),
         "cost_usd": result.get("total_cost_usd"),
@@ -120,18 +171,28 @@ def run(
     extra_env: dict[str, str] | None = None,
     model: str = "",
     proxy: bool = True,
+    case: str = "",
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     proxy_log = out_dir / f"{stamp}_proxy.jsonl"
-    with tempfile.TemporaryDirectory(prefix="rsmcp_chatsim_") as empty:  # no CLAUDE.md, no .claude, no repo skills here
-        config = Path(empty) / "mcp.json"
-        config.write_text(json.dumps(mcp_config(proxy_log, extra_env or {}, proxy)), encoding="utf-8")
-        t0 = time.monotonic()
-        res = subprocess.run(
-            command(message, config, max_turns, model), cwd=empty, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout
-        )
-        seconds = time.monotonic() - t0
+    # A detached worker may still hold this cwd open on Windows after the client exits.
+    # Keep the scratch folder; trying to remove it here could discard the entire result.
+    sandbox = Path(tempfile.mkdtemp(prefix="RSMCP_chatsim_"))  # no repo instructions or skills
+    config = sandbox / "mcp.json"
+    config.write_text(json.dumps(mcp_config(proxy_log.resolve(), extra_env or {}, proxy)), encoding="utf-8")
+    t0 = time.monotonic()
+    res = subprocess.run(
+        command(message, config, max_turns, model),
+        cwd=sandbox,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        env={**os.environ, "ENABLE_TOOL_SEARCH": "true"},
+    )
+    seconds = time.monotonic() - t0
     events = []
     for line in res.stdout.splitlines():
         try:
@@ -139,30 +200,59 @@ def run(
         except json.JSONDecodeError:
             continue
     (out_dir / f"{stamp}_events.jsonl").write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events), encoding="utf-8")
-    summary = {"message": message, "exit_code": res.returncode, **summarize(events, proxy_log, seconds)}
-    if res.returncode and not events:
+    summary = {"message": message, "exit_code": res.returncode, "scratch_dir": str(sandbox), **summarize(events, proxy_log, seconds, case)}
+    if res.returncode:
         summary["ok"] = False
-        summary["failed"].append(f"claude exited {res.returncode}: {res.stderr[-400:]}")
+        summary["failed"].append(f"claude exited {res.returncode}")
     (out_dir / f"{stamp}_summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     return summary
+
+
+def select_smoke_cases(cases: list[dict[str, Any]], selected_ids: list[str] | None) -> list[dict[str, Any]]:
+    """Select smoke cases in file order, rejecting misspelled IDs."""
+    if not selected_ids:
+        return cases
+    known_ids = {case["id"] for case in cases}
+    unknown_ids = sorted(set(selected_ids) - known_ids)
+    if unknown_ids:
+        raise ValueError(f"unknown smoke case(s): {', '.join(unknown_ids)}")
+    selected = set(selected_ids)
+    return [case for case in cases if case["id"] in selected]
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Run one message (or the smoke set) through the chat simulator.")
     p.add_argument("message", nargs="?")
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--case", action="append", help="Run only this smoke case; repeatable and used with --smoke.")
     p.add_argument("--walkthrough", action="store_true", help="W.10: generated test media in a temp work root, one plain chat message")
     p.add_argument("--out", type=Path, default=Path.home() / "Documents" / "resolve-studio-mcp" / "chatsim")
     p.add_argument("--max-turns", type=int, default=40)
-    p.add_argument("--model", default="", help="e.g. haiku for a cheap plumbing check; empty = the account default")
+    p.add_argument(
+        "--model",
+        default=DEFAULT_TEST_MODEL,
+        help=f"test model (default {DEFAULT_TEST_MODEL!r}, cheap); e.g. sonnet or opus for a final check; 'default' = the account default",
+    )
     a = p.parse_args()
+    a.model = cli_model(a.model)
+    if a.case and not a.smoke:
+        p.error("--case requires --smoke")
     if a.smoke:
-        cases = json.loads((HERE / "smoke.json").read_text(encoding="utf-8"))["cases"]
-        smoke_env = {"RESOLVE_STUDIO_MCP_ENABLE_DIAG": "1"}  # s4 uses slow_echo (the setting "Allow the test tools")
-        rows = [{"case": c["id"], **run(c["message"], a.out / c["id"], a.max_turns, extra_env=smoke_env, model=a.model)} for c in cases]
+        all_cases = json.loads((HERE / "smoke.json").read_text(encoding="utf-8"))["cases"]
+        try:
+            cases = select_smoke_cases(all_cases, a.case)
+        except ValueError as exc:
+            p.error(str(exc))
+        rows = []
+        for c in cases:
+            case = c["id"]
+            env = {"RESOLVE_STUDIO_MCP_ENABLE_DIAG": "1"} if case == "s4_long_job" else {"RESOLVE_STUDIO_MCP_READONLY": "1"}
+            rows.append({"case": case, **run(c["message"], a.out / case, a.max_turns, extra_env=env, model=a.model, case=case)})
         print(
             json.dumps([{k: r[k] for k in ("case", "ok", "failed", "first_call", "calls", "longest_call_s", "cut_at_55s")} for r in rows], indent=1)
         )
+        if any(not row["ok"] for row in rows):
+            raise SystemExit(1)
     elif a.walkthrough:
         import tempfile
 

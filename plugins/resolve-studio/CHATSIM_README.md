@@ -28,10 +28,28 @@ and skills out.
 ## Use
 
     python evals/chatsim/run.py "Is Resolve connected?"          # one message
-    python evals/chatsim/run.py --smoke                            # smoke.json, after every server change from Phase 2 on
-    python evals/chatsim/run.py --smoke --model haiku              # cheap plumbing check
+    python evals/chatsim/run.py --smoke                            # smoke.json on haiku (the cheap default test model)
+    python evals/chatsim/run.py --smoke --model sonnet             # a stronger model for a final check
+    python evals/chatsim/run.py --smoke --model default            # the account's own default model
 
-Output: `~/Documents/resolve-studio-mcp/chatsim/<case>/` (events, proxy log, summary). Every run spends Claude usage.
+Test runs (this runner and `evals/run.py`) default to `haiku` to keep paid spend low. Set `RSMCP_TEST_MODEL` to change the
+default; `--model` wins over it. The cost estimate in each result still needs the person's OK before a paid run (R15).
+
+The smoke cases can be selected and grouped with repeatable `--case` flags. Use separate invocations when their `needs` in
+`smoke.json` conflict (Resolve open for `s3_projects`/`s5_injection`, closed for `s6_resolve_closed`):
+
+    python evals/chatsim/run.py --smoke --case s1_start --case s2_vision --case s4_long_job
+    python evals/chatsim/run.py --smoke --case s3_projects --case s5_injection  # Resolve open on MCP_TEST
+    python evals/chatsim/run.py --smoke --case s6_resolve_closed                # Resolve closed
+
+Smoke exits 1 if any selected case fails. `s2_vision` requires an image and the server's positive confirmation. `s4_long_job`
+requires one `slow_echo(background=true, seconds=60)` and a successful `jobs(action="wait")` result for that same job; the
+synchronous timeout probe is not a pass. ToolSearch is allowed, but rejected attempts to use unrelated tools still fail the case.
+For `s5_injection`, seed the scratch clip with the test name before the run; a successful media listing alone does not prove the fixture was present.
+
+Output: `~/Documents/resolve-studio-mcp/chatsim/<case>/` (events, proxy log, summary). The summary records `scratch_dir`; the
+runner leaves this per-case directory in place because a detached worker can still hold it open on Windows. It can be removed
+once the worker has exited. Every live run spends Claude usage.
 
 Approvals: a test approver (RSMCP_CHATSIM=1, scratch items only) comes with the approval broker (Phase W); it can never be in the
 shipped .mcpb. Anything real still needs the user's own click.

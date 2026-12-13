@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 import time
 from typing import Annotated, Any, Literal
 
@@ -83,9 +84,15 @@ async def client_diag(a: AsyncCtx) -> dict[str, Any]:
 async def slow_echo(
     a: AsyncCtx,
     seconds: Annotated[int, Field(ge=1, le=300)] = 30,
-    progress: Annotated[bool, Field(description="Send signs of life in between")] = True,
+    progress: Annotated[bool, Field(description="Send signs of life during the synchronous test")] = True,
+    background: Annotated[bool, Field(description="Queue a test wait and return at once; poll its job with jobs action=wait")] = False,
 ) -> dict[str, Any]:
-    """Waits and then answers: measures how long this AI app lets a tool run. Only for tests: off unless the setting enable_diag_tools is on."""
+    """Measures how long this app lets a synchronous tool run, or tests background jobs with background=true. Diagnostic tools only."""
+    if background:
+        q = a.rt.jobq
+        argv = [sys.executable, "-I", "-c", "import sys, time; time.sleep(int(sys.argv[1]))", str(seconds)]
+        job = await asyncio.to_thread(q.submit, "diagnostic", argv, {"cls": "io"}, "slow_echo", {"seconds": seconds}, created_by="slow_echo")
+        return {"job": q.get(job), "asked_for": seconds, "next": f"jobs action=wait job={job} seconds=20"}
     t0 = time.monotonic()
     while (gone := time.monotonic() - t0) < seconds:
         if progress:

@@ -2,7 +2,7 @@
 
 | You see | What it means | Next |
 |---|---|---|
-| RESOLVE_NOT_RUNNING | Resolve is closed | ask the person to open it, or `resolve_app action=launch` (they approve) |
+| RESOLVE_NOT_RUNNING | Resolve is closed | ask the person to open it, or use `resolve_app action=launch` if they enabled “Let the AI start DaVinci Resolve”. They approve this launch; call `status` to check the connection. |
 | A call cut at about 60 s | the chat app's own time limit | the work goes on as a job: `jobs action=recent`, then `jobs action=wait` |
 | job state waiting_resources | not enough free memory, graphics memory or disk | it starts by itself when there is room; `workbench_status` says why |
 | WAITING_APPROVAL | an approval waits for the person | learn topic='approvals' |

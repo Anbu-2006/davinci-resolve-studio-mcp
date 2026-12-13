@@ -13,6 +13,7 @@ Never changes a source file (R14): it reads, and writes only into its own output
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,12 +24,68 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
+from . import paths
+from .errors import ResolveError
+
 VIDEO = (".mp4", ".mov", ".mxf", ".mkv", ".avi", ".m4v", ".mts", ".webm")
 AUDIO = (".wav", ".mp3", ".m4a", ".aac", ".flac")
 SCENE = 0.3  # ffmpeg scene score for a cut
 RULE = 1  # goes up when the analysis changes, so old cached records are not used
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_SHOTS = 400
+KEYFRAME_NAME = re.compile(r"[A-Za-z0-9_-]{1,40}_s[0-9]{3}\.jpg")
+
+
+def confined_file(path: Path, base: Path) -> Path:
+    """Check a discovered path against the original, resolved directory, not any other root."""
+    try:
+        parts = path.relative_to(base).parts
+        paths.check_parts("/".join(parts))
+        real = path.resolve(strict=True)
+        if parts and paths.inside(real, base) and real.is_file():
+            candidate = base
+            for part in parts:
+                candidate /= part
+                if paths.is_link(candidate):
+                    break
+            else:
+                return real
+    except (OSError, ValueError, RuntimeError):
+        pass
+    raise paths.refuse("A file is not a regular file inside its approved directory.")
+
+
+def scan_files(base: Path, limit: int) -> list[Path]:
+    """Do not descend into linked directories or count rejected entries toward the limit."""
+    files = []
+    for folder, dirs, names in os.walk(base):
+        here = Path(folder)
+        dirs[:] = sorted(d for d in dirs if not paths.is_link(here / d))
+        for name in sorted(names):
+            path = here / name
+            if path.suffix.lower() not in VIDEO + AUDIO:
+                continue
+            try:
+                files.append(confined_file(path, base))
+            except ResolveError:
+                continue
+            if len(files) == limit:
+                return files
+    return files
+
+
+def cached_keyframe(cache: Path, raw: Any) -> Path | None:
+    """A report can refer only to generated JPEGs in the server-managed keyframe cache."""
+    base = cache / "keyframes"
+    try:
+        paths.check_text(raw)
+        path = Path(raw)
+        if path.parent != base or not KEYFRAME_NAME.fullmatch(path.name) or paths.is_link(cache) or paths.is_link(base):
+            return None
+        real = confined_file(path, base)
+        return real if real.stat().st_nlink == 1 else None
+    except (ResolveError, OSError):
+        return None
 
 
 def run(args: list[str], timeout: float = 1800) -> subprocess.CompletedProcess[str]:
@@ -286,20 +343,24 @@ def understand(a: dict[str, Any]) -> dict[str, Any]:
     from .jobstore import media_hash
 
     out, cache = Path(a["out_dir"]), Path(a["cache_dir"])
+    source_dir = Path(a["source_dir"])
+    files = [confined_file(Path(f), source_dir) for f in a["files"]]
+    if paths.is_link(cache) or paths.is_link(cache / "keyframes"):
+        raise paths.refuse("The footage cache is a link or junction.")
     out.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
     progress = out / "progress.json"
-    files = [Path(f) for f in a["files"]]
     results, reused = [], 0
     for n, path in enumerate(files):
         progress.write_text(json.dumps({"done": n, "of": len(files), "now": path.name}), encoding="utf-8")
+        path = confined_file(path, source_dir)
         h = media_hash(path)
         kept = cache / f"{h}.json"
         r = None
         if kept.is_file():
             try:
                 r = json.loads(kept.read_text(encoding="utf-8"))
-                if r.get("rule") != RULE or any(not Path(k).is_file() for s in r["shots"] for k in s["keyframes"]):
+                if r.get("rule") != RULE or any(cached_keyframe(cache, k) is None for s in r["shots"] for k in s["keyframes"]):
                     r = None
             except (OSError, ValueError):
                 r = None

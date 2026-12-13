@@ -237,7 +237,7 @@ def files_change(
 SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{20,}|(?i:(api[_-]?key|token|secret|password)\s*[=:]\s*)\S+)")
 
 
-@tool("workbench", write=True, tokenless=True, offline=True)
+@tool("workbench", write=True, available_when_readonly=True, tokenless=True, offline=True)
 async def jobs(
     a: AsyncCtx,
     action: Literal["list", "get", "wait", "log", "cancel", "retry", "recent"],
@@ -245,8 +245,8 @@ async def jobs(
     seconds: Annotated[float, Field(ge=0, le=20, description="wait: at most 20 s; returns early when the job changes")] = 20,
     lines: Annotated[int, Field(ge=1, le=200)] = 50,
 ) -> dict[str, Any]:
-    """Long jobs (transcription, proxies, renders of files, downloads) in the background worker: list them, get one, wait up to 20 s,
-    read the last lines of its log, cancel or retry it, or see what happened to your last calls after a time-out (recent)."""
+    """Long jobs (transcription, proxies, renders of files, downloads) in the background worker: list, get, wait up to 20 s, read logs,
+    cancel or retry, or see what happened after a time-out (recent). Read actions remain available in read-only mode; cancel and retry do not."""
     q = a.rt.jobq
     if action == "list":
         return {"jobs": q.list(20), "worker_running": q.worker_alive()}
@@ -266,7 +266,9 @@ async def jobs(
         rows = [SECRET.sub("[hidden]", x)[:400] for x in q.log(job, lines)]
         return {"job": job, "lines": rows}
     if action == "cancel":
+        a.rt.safety.check_readonly()
         return {"job": q.cancel(job), "verify": "verified" if q.get(job)["state"] in ("cancelled", "running") else "mismatch"}
+    a.rt.safety.check_readonly()
     new = q.retry(job)
     return {"job": q.get(new), "retry_of": job}
 
@@ -745,16 +747,27 @@ def _restore_window() -> dict[str, Any]:
 
 @tool("workbench", write=True, offline=True, timeout=45)
 async def resolve_app(a: AsyncCtx, action: Literal["launch", "restart", "restore"]) -> dict[str, Any]:
-    """Start DaVinci Resolve, restart it after a hang (the project is saved first), or restore its minimised window WITHOUT bringing
-    it to the front (for the screen tools). The person approves each time (class 4). launch needs 'Let the AI start DaVinci Resolve'."""
+    """Start DaVinci Resolve, restart it after a hang, or restore its minimised window without taking focus.
+    Restart attempts to save the project before quitting. The person approves each action.
+    Launch and restart need 'Let the AI start DaVinci Resolve'."""
+    return await _resolve_app(a, action, approval_tool="resolve_app", approval_args={"action": action})
+
+
+async def _resolve_app(a: AsyncCtx, action: str, *, approval_tool: str, approval_args: dict[str, Any]) -> dict[str, Any]:
     from ..connection import resolve_process_running
 
+    need(
+        action == "restore" or a.config.allow_launch,
+        "FEATURE_DISABLED",
+        "Starting or restarting Resolve from here is turned off.",
+        "In the Claude desktop app, enable 'Let the AI start DaVinci Resolve' and reconnect. A launch still needs your approval.",
+    )
     verb = {
         "launch": "Start DaVinci Resolve",
         "restart": "Restart DaVinci Resolve",
         "restore": "Restore Resolve's minimised window (not to the front)",
     }
-    await require_approval(a, "resolve_app", {"action": action}, verb[action], {"action": action})
+    await require_approval(a, approval_tool, approval_args, verb[action], {"action": action})
     if action == "restore":
         return await asyncio.to_thread(_restore_window)
     saved = None
@@ -777,8 +790,8 @@ async def resolve_app(a: AsyncCtx, action: Literal["launch", "restart", "restore
                 "Resolve did not close within 30 s.",
                 "The person closes it at the PC (or ends it in the Task Manager), then call resolve_app action=launch.",
             )
-    started = a.rt.conn.launch()
-    return {"saved_first": saved, **started, "next": "workbench_status in about 30 s; then open the project (project_manager)."}
+    started = await asyncio.to_thread(a.rt.conn.launch)
+    return {"saved_first": saved, **started, "next": "Call status when Resolve is ready, then use project_manager to open the project."}
 
 
 # ------------------------------------------------------------------------------------ Phase 5.1 understand footage
@@ -802,7 +815,7 @@ def understand_footage(
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)[:60] or "footage"
     if action == "report":
         try:
-            md = roots.read(f"work:footage_reports/{safe}").joinpath("footage_report.md")
+            md = roots.read(f"work:footage_reports/{safe}/footage_report.md")
         except ResolveError:
             md = Path("-")
         need(md.is_file(), "NOT_FOUND", f"There is no report '{safe}' yet.", "understand_footage action=start, then action=status.")
@@ -815,9 +828,10 @@ def understand_footage(
         return {"job": row, "next": "understand_footage action=report" if row["state"] == "succeeded" else f"jobs action=wait job={job}"}
     need(folder, "BAD_ARGUMENTS", f"{action} needs folder.", "Give a root:relative folder, e.g. footage:trip or work:testmedia.")
     src = roots.read(folder)
-    files = [src] if src.is_file() else sorted(p for p in src.rglob("*") if p.is_file() and p.suffix.lower() in footage.VIDEO + footage.AUDIO)
+    single = src.is_file()
+    source_dir = src.parent if single else src
+    files = [src] if single else footage.scan_files(source_dir, max_files)
     need(files, "NOT_FOUND", f"No video or sound files in {folder}.", f"Files it reads: {', '.join(footage.VIDEO + footage.AUDIO)}.")
-    files = files[:max_files]
     mediarecipes.make_folders(f"work:footage_reports/{safe}", roots)
     out = roots.read(f"work:footage_reports/{safe}")
     transcripts = None
@@ -827,7 +841,8 @@ def understand_footage(
         pass
     store = c.rt.config.data_dir / "pinned_programs.json"
     step(c, "understand footage", folder=folder, files=len(files), report=f"work:footage_reports/{safe}")
-    args = {"files": [str(f) for f in files], "out_dir": str(out), "cache_dir": str(c.rt.config.data_subdir("footage_cache")),
+    args = {"files": [str(f) for f in files], "source_dir": str(source_dir), "out_dir": str(out),
+            "cache_dir": str(c.rt.config.data_dir.resolve() / "footage_cache"),
             "ffmpeg": mediarecipes.program("ffmpeg", store), "ffprobe": mediarecipes.program("ffprobe", store),
             "transcripts": str(transcripts) if transcripts else "", "style": action == "style"}  # fmt: skip
     file = c.rt.config.data_dir / "worker" / "args" / f"footage-{safe}-{int(time.time())}.json"
@@ -865,7 +880,8 @@ def plan_edit(
 
     roots = c.rt.config.roots()
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)[:40] or "plan"
-    report_file = roots.read(f"work:footage_reports/{re.sub(r'[^A-Za-z0-9_-]', '_', footage)[:60]}").joinpath("footage.json")
+    report_name = re.sub(r"[^A-Za-z0-9_-]", "_", footage)[:60] or "footage"
+    report_file = roots.read(f"work:footage_reports/{report_name}/footage.json")
     need(report_file.is_file(), "NOT_FOUND", f"There is no footage report '{footage}'.", "understand_footage action=start, then wait for the job.")
     report = planner.load_report(report_file)
     style = None
@@ -887,14 +903,18 @@ def plan_edit(
         )
     mediarecipes.make_folders("work:edits", roots)
     step(c, "write the plan", plan=f"work:edits/{safe}_EDIT_PLAN.md", edit_file=f"work:edits/{safe}.yaml", depth=depth)
-    folder = roots.read("work:edits")
-    (folder / f"{safe}_EDIT_PLAN.md").write_text(planner.plan_md(safe, depth, platform, plan, brief), encoding="utf-8")
-    (folder / f"{safe}.yaml").write_text(editfile.dump(plan["spec"]), encoding="utf-8")
-    board = planner.storyboard(plan, report, folder / f"{safe}_storyboard.jpg")
+    plan_path, _ = roots.write(f"work:edits/{safe}_EDIT_PLAN.md", overwrite=True)
+    edit_path, _ = roots.write(f"work:edits/{safe}.yaml", overwrite=True)
+    board_path, _ = roots.write(f"work:edits/{safe}_storyboard.jpg", overwrite=True)
+    plan_path.write_text(planner.plan_md(safe, depth, platform, plan, brief), encoding="utf-8")
+    edit_path.write_text(editfile.dump(plan["spec"]), encoding="utf-8")
+    cache = c.rt.config.data_dir.resolve() / "footage_cache"
+    board = planner.storyboard(plan, report, board_path, cache)
     facts = {**planner.summary(plan, depth), "plan": f"work:edits/{safe}_EDIT_PLAN.md", "edit_file": f"work:edits/{safe}.yaml",
              "warnings": [p.to_dict() for p in problems if p.level != "error"][:5],
              "next": f"Show the plan card to the person; then edit_file action=plan file=work:edits/{safe}.yaml"}  # fmt: skip
     if board is None:
+        facts["warnings"].append("No approved cached keyframes for the storyboard. Refresh the footage report to make new keyframes.")
         return facts
     data = board.read_bytes()
     pic = Picture(data, "image/jpeg", file=str(board), **facts)

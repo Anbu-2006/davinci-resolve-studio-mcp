@@ -36,6 +36,9 @@ If `start_here` says an approval or a job is waiting, that comes first. The kill
      name are sent.
    - Keep "Ask for the AI's certification" ON. Leave "Allow real project edits" and "Allow renders" off until you trust it.
    - "Allow reading Resolve's UI in the background" is optional; it never moves your cursor, and every click asks you.
+   - "Let the AI start DaVinci Resolve" is off by default. If you enable it, reconnect the MCP. The AI can request a launch
+     with `resolve_app action=launch`; you approve it each time. Launch may bring Resolve to the front. The AI checks `status`
+     before opening a project. Starting or restarting is blocked when the server is read-only or stopped.
 3. claude.ai > Settings > Capabilities: code execution ON. Customize > Skills: upload the Skill zip once.
 4. Keep the PC awake and Claude Desktop open; always use a chat **linked** to the PC. After an MCP update: fully quit Claude
    Desktop, relaunch, re-link.

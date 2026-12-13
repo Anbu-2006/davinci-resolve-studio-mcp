@@ -126,6 +126,59 @@ def no_gaps(c: Ctx, p: dict[str, Any]) -> bool:
     return all(a[1] >= b[0] for a, b in zip(lane, lane[1:]))
 
 
+def marks_to_marker_api(c: Ctx, p: dict[str, Any]) -> dict[str, Any]:
+    """Make a duration marker from the timeline's in/out marks through the scripting API (no keyboard)."""
+    tl = p["tl"]
+    marks = c.api(tl, "Timeline.GetMarkInOut") or {}
+    part = marks.get("video") or marks
+    start, end = part.get("in"), part.get("out")
+    need(start is not None and end is not None and int(end) > int(start), "BAD_ARGUMENTS", "There are no in/out marks on the timeline.",
+         "Set them with timeline marks first.")  # fmt: skip
+    first, duration = int(start), int(end) - int(start)
+    c.api(tl, "Timeline.AddMarker", first, "Blue", "In to Out", "", duration)
+    found = [f for f, m in (c.api(tl, "Timeline.GetMarkers") or {}).items() if int(f) == first and int(m.get("duration", 0)) == duration]
+    return {"marker": first, "duration": duration, "verify": "verified" if found else "silent_failure"}
+
+
+def speed_api(c: Ctx, p: dict[str, Any]) -> dict[str, Any]:
+    """One constant speed for the named clips, read back through GetSpeed."""
+    its = c.items(p["items"])
+    edit.set_item(c, items=p["items"], speed_percent=float(p["speed"]))
+    got = {}
+    for it in its:
+        speed = c.api(it, "TimelineItem.GetSpeed") or {}
+        got[c.api(it, "TimelineItem.GetName")] = speed.get("Percentage") if isinstance(speed, dict) else speed
+    ok = bool(got) and all(abs(float(v) - float(p["speed"])) < 0.1 for v in got.values())
+    return {"speed": p["speed"], "read_back": got, "verify": "verified" if ok else "silent_failure"}
+
+
+def roll_api(c: Ctx, p: dict[str, Any]) -> dict[str, Any]:
+    """Move the cut between two adjacent clips on video track 1 by a number of frames (no keys or mouse)."""
+    tl = p["tl"]
+    start = int(c.api(tl, "Timeline.GetStartFrame"))
+    spot, by = start + int(p["frame"]), int(p["by"])
+    need(by != 0, "BAD_ARGUMENTS", "roll needs a non-zero by.")
+    lane = sorted(
+        [(c.api(i, "TimelineItem.GetStart"), c.api(i, "TimelineItem.GetEnd"), i)
+         for tt, n, i in track_items(tl) if tt == "video" and n == 1],
+        key=lambda row: row[0],
+    )  # fmt: skip
+    pair = next(((a, b) for a, b in zip(lane, lane[1:]) if int(a[1]) == spot and int(b[0]) == spot), None)
+    need(pair is not None, "NOT_FOUND", f"Two clips meet at frame {p['frame']}.", "Use a frame where two clips touch.")
+    left, right = pair[0][2], pair[1][2]
+    left_span = (int(pair[0][0]), int(pair[0][1]))
+    right_span = (int(pair[1][0]), int(pair[1][1]))
+    left_off = float(c.api(left, "TimelineItem.GetRightOffset") or 0)
+    right_off = float(c.api(right, "TimelineItem.GetLeftOffset") or 0)
+    c.api(left, "TimelineItem.SetRightOffset", left_off - by)
+    c.api(right, "TimelineItem.SetLeftOffset", right_off + by)
+    after_left = (int(c.api(left, "TimelineItem.GetStart")), int(c.api(left, "TimelineItem.GetEnd")))
+    after_right = (int(c.api(right, "TimelineItem.GetStart")), int(c.api(right, "TimelineItem.GetEnd")))
+    ok = after_left == (left_span[0], left_span[1] + by) and after_right == (right_span[0] + by, right_span[1])
+    return {"frame": p["frame"], "by": by, "left": after_left, "right": after_right,
+            "verify": "verified" if ok else "silent_failure"}  # fmt: skip
+
+
 OPERATIONS: dict[str, tuple[list[Way], Callable[[Ctx, dict[str, Any]], bool] | None, bool]] = {
     # name: (ways, how to see that it worked, deletes something)
     "split": (
@@ -144,10 +197,16 @@ OPERATIONS: dict[str, tuple[list[Way], Callable[[Ctx, dict[str, Any]], bool] | N
     ),
     "ripple_delete": ([Way("api", lambda c, p: edit.arrange_items(c, "ripple_delete", items=p["items"], confirm=True))], None, True),
     "marks_to_marker": (
-        [Way("keyboard", key("markConvertInOutToDurationMarker"), "ui"), Way("menu", menu("Mark", "Convert In and Out to Duration Marker"), "ui")],
+        [
+            Way("api", marks_to_marker_api),
+            Way("keyboard", key("markConvertInOutToDurationMarker"), "ui"),
+            Way("menu", menu("Mark", "Convert In and Out to Duration Marker"), "ui"),
+        ],
         None,
         False,
     ),
+    "set_speed": ([Way("api", speed_api)], None, False),
+    "roll": ([Way("api", roll_api)], None, False),
     "undo": ([Way("keyboard", undo, "ui")], None, True),
 }
 
@@ -202,7 +261,14 @@ Rung = Literal[
     "api", "fusion_script", "fusion_button", "fusion_action", "file", "outside_tool", "inside_bridge",
     "midi", "uia_bg", "post_bg", "vision_bg", "burst_key", "burst_pointer", "hand_off",
 ]  # fmt: skip
-CARD_OPERATIONS = {"edit.blade": "split", "edit.gaps": "close_gaps", "edit.ripple": "ripple_delete"}
+CARD_OPERATIONS = {
+    "edit.blade": "split",
+    "edit.gaps": "close_gaps",
+    "edit.ripple": "ripple_delete",
+    "edit.markers": "marks_to_marker",
+    "edit.speed": "set_speed",
+    "edit.roll": "roll",
+}
 VIA_RUNG = {"api": "api", "burst_key": "keyboard", "burst_pointer": "menu"}
 
 
@@ -225,8 +291,10 @@ def _run_operation(c: Ctx, operation: str, p: dict[str, Any], allowed: set[str] 
             f"There is no snapshot '{p['snapshot']}'.",
             "Use timeline_versions.",
         )[0]
-    if operation == "ripple_delete":
-        need(p.get("items"), "BAD_ARGUMENTS", "ripple_delete needs items.")
+    if operation in ("ripple_delete", "set_speed"):
+        need(p.get("items"), "BAD_ARGUMENTS", f"{operation} needs items.")
+    if operation == "roll":
+        need(p.get("by"), "BAD_ARGUMENTS", "roll needs a non-zero by (frames).")
     if deletes or any(w.needs == "ui" for w in open_ways):
         c.ask(
             f"do '{operation}', if needed with Resolve's keys or menus",
@@ -305,16 +373,20 @@ def perform(
 
 
 def _card_arguments(args: dict[str, Any], timeline: str) -> dict[str, Any]:
-    unknown = sorted(set(args) - {"frame", "items", "times", "snapshot"})
-    need(not unknown, "BAD_ARGUMENTS", f"Unknown perform arguments: {', '.join(unknown)}.", "Use frame, items, times or snapshot.")
+    unknown = sorted(set(args) - {"frame", "items", "times", "snapshot", "speed", "by"})
+    need(not unknown, "BAD_ARGUMENTS", f"Unknown perform arguments: {', '.join(unknown)}.", "Use frame, items, times, snapshot, speed or by.")
     frame, times = args.get("frame", 0), args.get("times", 1)
     items = args.get("items", [])
+    speed, by = args.get("speed", 100.0), args.get("by", 0)
     need(isinstance(frame, int) and not isinstance(frame, bool) and frame >= 0, "BAD_ARGUMENTS", "frame must be a whole number from 0.")
     need(isinstance(times, int) and not isinstance(times, bool) and 1 <= times <= 20, "BAD_ARGUMENTS", "times must be 1 to 20.")
     need(isinstance(items, list) and all(isinstance(x, str) for x in items), "BAD_ARGUMENTS", "items must be a list of clip handles.")
+    need(isinstance(speed, int | float) and not isinstance(speed, bool) and 0 <= float(speed) <= 1000,
+         "BAD_ARGUMENTS", "speed must be 0 to 1000 percent.")  # fmt: skip
+    need(isinstance(by, int) and not isinstance(by, bool) and -10000 <= by <= 10000, "BAD_ARGUMENTS", "by must be whole frames.")
     snapshot = args.get("snapshot", "")
     need(isinstance(snapshot, str), "BAD_ARGUMENTS", "snapshot must be a name from timeline_versions.")
-    return {"frame": frame, "items": items, "times": times, "snapshot": snapshot, "tl": timeline}
+    return {"frame": frame, "items": items, "times": times, "snapshot": snapshot, "speed": speed, "by": by, "tl": timeline}
 
 
 @tool("edit", offline=True)

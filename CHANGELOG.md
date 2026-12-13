@@ -1,5 +1,20 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Test runs (`evals/chatsim/run.py`, `evals/run.py`) default to the cheap `haiku` model; `RSMCP_TEST_MODEL` or `--model`
+  changes it, and `--model default` uses the account's own default model.
+- Tool surface changed (1 tools: jobs): Keep jobs available for read-only inspection and polling while guarding cancel and retry
+- Package builder supports a new candidate path and byte-for-byte source verification without replacing existing archives.
+- Test media includes a dedicated generated fixture for the filename-injection smoke case; it is not part of the default media set.
+- Resolve 21.2.1: use the project-library API with a legacy database fallback, preserve project settings on timeline import and
+  snapshot restore, and size generated edit-plan titles with the new end-frame API. Direct calls that can overwrite clips, switch a
+  library, or route a render remotely require confirmation.
+- Tool surface changed (1 tools: resolve_app): Require opt-in and one-time user approval for Resolve startup, including the older
+  `start_resolve` route. Refuse disabled restart before attempting to save or quit.
+- Confine technique card reads and writes, storyboard keyframes, and recursive footage inputs to their approved storage or media directories.
+- Score smoke tests on tool evidence and return a failing exit code when a selected case fails.
+- Tool surface changed (1 tools: slow_echo): Add an opt-in background mode to the slow_echo diagnostic for smoke verification
+- More card executors for `perform_write`: in/out marks to a duration marker through the API, constant speed with GetSpeed
+  read-back, and a roll between adjacent clips with both edges read back. These are fake-tested; live proof is queued.
 - Tool surface changed (1 tools: certify): Phase 12.1: L3-L5 exam levels
 - Phase 12.1/12.5 (offline part): certification now has L3 (zoom and a Fusion TextPlus), L4 (speed, timeline resolution, CDL) and
   L5 (marker/zoom/saturation finish, and a new 1080x1920 timeline with 2 clips and a title) tasks, all graded on Resolve's state;

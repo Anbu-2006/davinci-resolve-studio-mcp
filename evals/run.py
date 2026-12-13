@@ -261,12 +261,17 @@ def main() -> None:
     p.add_argument("--skip-held-out", action="store_true")
     p.add_argument("--only", nargs="*", default=None, help="brief ids to keep from --all")
     p.add_argument("--mode", choices=["chatsim", "code"], default="chatsim")
-    p.add_argument("--model", default="")
+    p.add_argument(
+        "--model",
+        default=chatsim.DEFAULT_TEST_MODEL,
+        help=f"test model (default {chatsim.DEFAULT_TEST_MODEL!r}, cheap); 'default' = the account default",
+    )
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--server-src", default="", help="run the AI's server from this src folder (a checkout of tag v0.4.1 for the baseline)")
     p.add_argument("--out", type=Path, default=None, help="write all rows to this JSON file (e.g. a baseline)")
     a = p.parse_args()
+    a.model = chatsim.cli_model(a.model)
     if a.server_src:
         os.environ["RSMCP_SERVER_SRC"] = str(Path(a.server_src).resolve())
     ids = sorted(x.stem for x in (HERE / "briefs").glob("*.yaml")) if a.all else a.briefs

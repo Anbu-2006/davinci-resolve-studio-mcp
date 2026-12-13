@@ -10,25 +10,49 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
+from . import paths
 from .errors import ResolveError, need
 
+CARD_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,49}")
 STATES = ("draft", "reproduced", "tested", "approved", "signed")
 TRUST_AFTER = 3
 QUOTE_MAX = 200  # characters of quoted text in a card
 
 
 def folder(data_dir: Path) -> Path:
-    f = data_dir / "techniques"
+    f = data_dir.resolve() / "techniques"
+    if paths.is_link(f):
+        raise paths.refuse("The techniques folder is a link or junction.")
     f.mkdir(parents=True, exist_ok=True)
     return f
 
 
 def card_id(title: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50] or "technique"
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].rstrip("-") or "technique"
+    return f"{slug}-card" if slug.upper() in paths.RESERVED else slug
+
+
+def _card_path(data_dir: Path, cid: str) -> Path:
+    need(isinstance(cid, str) and CARD_ID.fullmatch(cid) and cid.upper() not in paths.RESERVED,
+         "BAD_ARGUMENTS", "The technique ID must be one short lowercase slug.", "Use the ID returned by techniques action=list.")  # fmt: skip
+    base = folder(data_dir)
+    f = base / f"{cid}.json"
+    if paths.is_link(f) or not paths.inside(f.resolve(), base):
+        raise paths.refuse("The technique file is not inside its storage folder or is a link.")
+    if f.exists() and (not f.is_file() or f.stat().st_nlink != 1):
+        raise paths.refuse("The technique file is not a regular, unlinked file.")
+    return f
+
+
+def _read_card(f: Path) -> dict[str, Any]:
+    card = json.loads(f.read_text(encoding="utf-8"))
+    need(isinstance(card, dict) and card.get("id") == f.stem, "BAD_ARGUMENTS", "The stored technique ID does not match its filename.")
+    return card
 
 
 def check_card(card: dict[str, Any]) -> list[str]:
@@ -51,20 +75,20 @@ def check_card(card: dict[str, Any]) -> list[str]:
 def save(data_dir: Path, card: dict[str, Any]) -> dict[str, Any]:
     problems = check_card(card)
     need(not problems, "BAD_ARGUMENTS", "The card is not complete: " + "; ".join(problems) + ".", "Fix the card and save again.")
-    cid = card.get("id") or card_id(card["title"])
-    f = folder(data_dir) / f"{cid}.json"
-    old = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    cid = card["id"] if "id" in card else card_id(card["title"])
+    f = _card_path(data_dir, cid)
+    old = _read_card(f) if f.is_file() else {}
     out = {**card, "id": cid, "state": "draft" if old.get("state") == "signed" else old.get("state", "draft"), "replays": old.get("replays", []), "recipe": old.get("recipe", "none"),
            "resolve_version": card.get("resolve_version") or old.get("resolve_version") or "", "saved": time.strftime("%Y-%m-%d %H:%M")}  # fmt: skip
-    f.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+    write(data_dir, out)
     return out
 
 
 def get(data_dir: Path, cid: str) -> dict[str, Any]:
-    f = folder(data_dir) / f"{card_id(cid)}.json"
+    f = _card_path(data_dir, cid)
     if not f.is_file():
         raise ResolveError("NOT_FOUND", f"There is no technique '{cid}'.", "techniques action=list")
-    return json.loads(f.read_text(encoding="utf-8"))
+    return _read_card(f)
 
 
 def _key(data_dir: Path) -> bytes:
@@ -105,7 +129,10 @@ def listing(data_dir: Path, all_states: bool = False, build: str = "") -> list[d
     """By default only signed cards (H.5): drafts stay quarantined."""
     rows = []
     for f in sorted(folder(data_dir).glob("*.json")):
-        c = json.loads(f.read_text(encoding="utf-8"))
+        try:
+            c = get(data_dir, f.stem)
+        except (ResolveError, ValueError, OSError):
+            continue  # A foreign file is not a card and must not break listing.
         st = effective_state(data_dir, c, build)
         if all_states or st == "signed":
             rows.append({"id": c["id"], "title": c["title"], "state": st, "recipe": c.get("recipe", "none"), "credit": c["source"].get("channel")})
@@ -113,7 +140,16 @@ def listing(data_dir: Path, all_states: bool = False, build: str = "") -> list[d
 
 
 def write(data_dir: Path, c: dict[str, Any]) -> None:
-    (folder(data_dir) / f"{c['id']}.json").write_text(json.dumps(c, indent=1, ensure_ascii=False), encoding="utf-8")
+    target = _card_path(data_dir, c["id"])
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=target.parent, encoding="utf-8", delete=False) as handle:
+            temp = Path(handle.name)
+            json.dump(c, handle, indent=1, ensure_ascii=False)
+        temp.replace(target)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
 
 
 def record_replay(data_dir: Path, cid: str, ok: bool, evidence: str, build: str) -> dict[str, Any]:

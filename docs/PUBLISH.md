@@ -4,20 +4,27 @@ The builder AI only commits and tags on this PC. Everything below that sends som
 
 ## 0.5.0 (local release prepared)
 
-When the final full CI is green and the builder has committed and tagged `v0.5.0` locally:
+Wait for green full CI and the release gates in [PROGRESS.md](../PROGRESS.md). The release work is on the local `v0.5.0` branch,
+and GitHub `main` has its own merge history. Do not force-push either branch or tag. After the release gates pass, the owner can
+integrate and review the release locally before pushing:
 
 ```powershell
-git status                              # must be clean
-git log --oneline origin/main..main     # the v0.5.0 work (nothing pushed yet)
-git tag -l                              # v0.4.0, v0.4.1, ..., v0.5.0
-powershell -NoProfile -File scripts\ci.ps1   # must end with CI GREEN
-python scripts\build_mcpb.py            # dist\resolve-studio-mcp-0.5.0.mcpb
-python -m resolve_studio_mcp.skillzip   # dist\resolve-studio-editor-skill.zip
-npx @anthropic-ai/mcpb validate mcpb/manifest.json
+git status                                      # start with a clean worktree
+git fetch origin
+git switch main
+git merge --ff-only origin/main                   # stop if local and remote main have diverged
+git merge --no-ff --no-commit refs/heads/v0.5.0    # branch, not tag; stop on conflicts
+git diff --cached --check
+git diff --cached --stat
+powershell -NoProfile -File scripts\ci.ps1        # stop unless it ends with CI GREEN
+git commit -m "Merge v0.5.0 release into main"
 git push origin main
-git push origin v0.5.0
-gh release create v0.5.0 dist/resolve-studio-mcp-0.5.0.mcpb --title "resolve-studio-mcp 0.5.0" --notes "See CHANGELOG.md, section 0.5.0."
 ```
+
+Pushing `main` does not publish a release. Before uploading artifacts, confirm that `refs/tags/v0.5.0` points at the exact release
+commit and that this commit is included in `main`. An older local candidate already has that tag: do not push it by accident,
+and do not move it if it has already been published. Build the bundles from the verified release source, then validate the
+extension manifest with the installed MCPB validator before publishing.
 
 Upload `dist\resolve-studio-editor-skill.zip` in claude.ai > Customize > Skills yourself; the builder never uploads it.
 

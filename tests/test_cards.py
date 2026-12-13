@@ -181,6 +181,41 @@ def test_routes_returns_the_card_ladder_for_one_feature(box: Any) -> None:
     assert out["feature_card"]["tries"][0]["rung"] == "api"
 
 
+def test_perform_write_makes_a_marker_from_in_out_marks(box: Any) -> None:
+    b = box()
+    tl = b.app.project.current
+    tl.SetMarkInOut(12, 30)
+    out = b.call("perform_write", feature="edit.markers", args={}, timeline=b.tl(), max_rung="api", confirm=True)
+    assert out["via"] == "api" and out["verify"] == "verified", out
+    marks = tl.GetMarkers()
+    assert int(marks[12]["duration"]) == 18
+
+
+def test_perform_write_sets_a_constant_speed_and_reads_it_back(box: Any) -> None:
+    b = box()
+    tl = b.app.project.current
+    item = tl.tracks["video"][0][0]
+    out = b.call(
+        "perform_write", feature="edit.speed", args={"items": [f"ti:{item.uid}"], "speed": 50}, timeline=b.tl(), max_rung="api", confirm=True
+    )
+    assert out["verify"] == "verified" and out["result"]["read_back"][item.name] == 50, out
+    assert tl.tracks["video"][0][0].GetSpeed()["Percentage"] == 50
+
+
+def test_perform_write_rolls_the_cut_between_two_clips(box: Any) -> None:
+    b = box()
+    tl = b.app.project.current
+    frame = int(tl.tracks["video"][0][0].start - 86400 + 5)
+    split = b.call("perform_write", feature="edit.blade", args={"frame": frame}, timeline=b.tl(), max_rung="api", confirm=True)
+    assert split["verify"] == "verified", split
+    lane = sorted((i.GetStart(), i.GetEnd(), i) for i in tl.tracks["video"][0])
+    left, right = next((a, b2) for a, b2 in zip(lane, lane[1:]) if a[1] == b2[0])
+    out = b.call("perform_write", feature="edit.roll", args={"frame": left[1] - 86400, "by": 5}, timeline=b.tl(), max_rung="api", confirm=True)
+    assert out["via"] == "api" and out["verify"] == "verified", out
+    assert left[2].GetStart() == left[0] and left[2].GetEnd() == left[1] + 5
+    assert right[2].GetStart() == right[0] + 5 and right[2].GetEnd() == right[1]
+
+
 def test_perform_write_climbs_the_cards_api_route_and_verifies(box: Any) -> None:
     b = box()
     tl = b.app.project.current

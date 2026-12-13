@@ -40,8 +40,11 @@ def test_default_list_is_short_and_toolsets_work(box: Any, specs: dict[str, regi
     assert full == set(specs)
 
 
-def test_readonly_hides_every_write_tool(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
-    assert not [n for n in (t.name for t in tools_of(box(readonly=True))) if specs[n].write]
+def test_readonly_hides_write_tools_except_mixed_jobs_tool(box: Any, specs: dict[str, registry.ToolSpec]) -> None:
+    names = {t.name for t in tools_of(box(readonly=True))}
+    assert "jobs" in names  # job inspection and wait remain available in read-only mode
+    assert specs["jobs"].available_when_readonly
+    assert {n for n in names if specs[n].write} == {"jobs"}
 
 
 def test_tools_without_methods_in_this_resolve_are_hidden(specs: dict[str, registry.ToolSpec], tmp_path: Path) -> None:
@@ -547,11 +550,25 @@ def test_extension_file_holds_only_our_files(tmp_path: Path) -> None:
     import build_mcpb
 
     made = build_mcpb.build(tmp_path / "x.mcpb")
+    assert build_mcpb.verify(made) == []
     names = zipfile.ZipFile(made).namelist()
     assert {"manifest.json", "icon.png", "pyproject.toml", "src/resolve_studio_mcp/server.py", "src/resolve_studio_mcp/data/quirks.json"} <= set(
         names
     )
     assert not [n for n in names if n.endswith((".pyc", ".pyi", ".dll"))]
+
+
+def test_extension_builder_cli_writes_only_to_new_custom_path(tmp_path: Path) -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_mcpb
+
+    output = tmp_path / "candidate" / "resolve-studio-mcp-0.5.0.mcpb"
+    assert build_mcpb.main(["--out", str(output)]) == 0
+    before = output.read_bytes()
+    with pytest.raises(SystemExit) as exc:
+        build_mcpb.main(["--out", str(output)])
+    assert exc.value.code == 2
+    assert output.read_bytes() == before
 
 
 @pytest.mark.parametrize("system", ["Windows", "Linux"])

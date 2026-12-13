@@ -52,10 +52,44 @@ def test_five_path_refusals_trip_it(box: Any) -> None:
 
 
 def test_resolve_app_asks_the_person_first(box: Any) -> None:
-    b = box()
+    b = box(allow_launch=True)
     assert b.code("resolve_app", action="launch") == "WAITING_APPROVAL"  # its window comes to the front: class 4
     plan = b.envelope("resolve_app", action="restart")  # both actions are tried: launch and restart
     assert plan.get("confirm_token") or (plan.get("result") or {}).get("confirm_token")
+
+
+def test_launch_setting_blocks_both_paths_and_restart_before_approval(box: Any) -> None:
+    b = box(allow_launch=False)
+    assert b.code("start_resolve") == "FEATURE_DISABLED"
+    assert b.code("resolve_app", action="launch") == "FEATURE_DISABLED"
+    assert b.code("resolve_app", action="restart") == "FEATURE_DISABLED"
+    assert not b.rt.broker.list()
+
+
+def test_start_resolve_uses_its_own_single_use_approval_and_obeys_stop(box: Any, monkeypatch: Any) -> None:
+    b = box(allow_launch=True).yes()
+    calls = []
+
+    def fake_launch() -> dict[str, bool]:
+        calls.append("launch")
+        return {"launched": True}
+
+    monkeypatch.setattr(b.rt.conn, "launch", fake_launch)
+    plan = b.envelope("start_resolve")
+    assert plan.get("confirm_token") and not calls
+    waiting = b.call("start_resolve")
+    request = waiting["error"]["request"]["request"]
+    assert waiting["error"]["code"] == "WAITING_APPROVAL" and not calls
+    for _ in range(50):
+        if b.call("approvals", action="status", request=request)["request"]["state"] == "approved":
+            break
+        time.sleep(0.1)
+    assert b.code("resolve_app", action="launch") == "WAITING_APPROVAL" and not calls  # different tool, different digest
+    assert b.call("start_resolve")["launched"] and calls == ["launch"]
+    assert b.code("start_resolve") == "WAITING_APPROVAL" and calls == ["launch"]
+    b.call("stop_all", reason="test")
+    assert b.code("start_resolve") == "READONLY" and calls == ["launch"]
+    assert b.code("resolve_app", action="launch") == "READONLY" and calls == ["launch"]
 
 
 def test_the_audit_log_survives_a_damaged_line_and_parallel_writers(box: Any) -> None:

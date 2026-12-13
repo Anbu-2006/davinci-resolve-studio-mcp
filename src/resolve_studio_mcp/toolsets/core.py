@@ -223,6 +223,22 @@ def open_page(c: Ctx, page: Page) -> dict[str, Any]:
     return {"page": now, "opened": now == page}
 
 
+_DATABASE_TO_LIBRARY = {"Disk": "Local", "PostgreSQL": "Network"}
+_LIBRARY_TO_DATABASE = {v: k for k, v in _DATABASE_TO_LIBRARY.items()}
+
+
+def _database_view(library: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Map the native 21.2.1 response back to the existing database tool contract."""
+    if library is None:
+        return None
+    kind = library.get("ProjectLibraryType")
+    return {
+        "DbType": _LIBRARY_TO_DATABASE.get(kind, kind),
+        "DbName": library.get("ProjectLibraryName"),
+        **{key: library[key] for key in ("IpAddress",) if key in library},
+    }
+
+
 @tool("core", offline=True)
 def list_projects(c: Ctx, what: Literal["projects", "databases", "backups"] = "projects", details: bool = False) -> dict[str, Any]:
     """Projects and folders in the current project folder, the project databases, or the .drp backups this server made.
@@ -232,7 +248,12 @@ def list_projects(c: Ctx, what: Literal["projects", "databases", "backups"] = "p
         files = sorted(folder.glob("*.drp"), key=lambda f: f.stat().st_mtime, reverse=True) if folder.is_dir() else []
         return {"folder": str(folder), **paginate([{"file": str(f), "bytes": f.stat().st_size} for f in files], 50)}
     if what == "databases":
-        return {"current": c.api(c.pm, "ProjectManager.GetCurrentDatabase"), "databases": c.api(c.pm, "ProjectManager.GetDatabaseList")}
+        pm = c.pm
+        if c.supported(pm, "ProjectManager", "GetCurrentProjectLibrary") and c.supported(pm, "ProjectManager", "GetProjectLibraryList"):
+            current = c.api(pm, "ProjectManager.GetCurrentProjectLibrary")
+            libraries = c.api(pm, "ProjectManager.GetProjectLibraryList") or []
+            return {"current": _database_view(current), "databases": [_database_view(library) for library in libraries]}
+        return {"current": c.api(pm, "ProjectManager.GetCurrentDatabase"), "databases": c.api(pm, "ProjectManager.GetDatabaseList")}
     out = {
         "folder": c.api(c.pm, "ProjectManager.GetCurrentFolder"),
         "open_project": c.project_name(),
@@ -357,8 +378,23 @@ def project_manager(
         return {"deleted": c.api(pm, "ProjectManager.DeleteFolder", name), "projects_in_it": inside}
     if action == "set_database":
         missing(database=database)
+        use_library = c.supported(pm, "ProjectManager", "SetCurrentProjectLibrary") and c.supported(pm, "ProjectManager", "GetCurrentProjectLibrary")
+        if use_library:
+            kind, db_name = database.get("DbType"), database.get("DbName")
+            need(
+                kind in ("Disk", "PostgreSQL") and isinstance(db_name, str) and db_name.strip(),
+                "BAD_ARGUMENTS",
+                "Use DbType Disk or PostgreSQL and a nonempty DbName. Cloud library switching is not supported by this tool.",
+            )
+            library = {"ProjectLibraryType": _DATABASE_TO_LIBRARY[kind], "ProjectLibraryName": db_name}
+            if "IpAddress" in database:
+                need(isinstance(database["IpAddress"], str), "BAD_ARGUMENTS", "IpAddress must be a string.")
+                library["IpAddress"] = database["IpAddress"]
         leave_project(c, "switch the project database")
         c.ask("switch the project database (this closes the open project)", database=database)
+        if use_library:
+            c.api(pm, "ProjectManager.SetCurrentProjectLibrary", library)
+            return {"database": _database_view(c.api(pm, "ProjectManager.GetCurrentProjectLibrary"))}
         c.api(pm, "ProjectManager.SetCurrentDatabase", database)
         return {"database": c.api(pm, "ProjectManager.GetCurrentDatabase")}
     if action == "open_folder":

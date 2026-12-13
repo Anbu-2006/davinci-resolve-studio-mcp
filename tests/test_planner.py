@@ -26,9 +26,16 @@ def report(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     files = [str(p) for p in sorted((d / "media").iterdir()) if p.suffix.lower() in footage.VIDEO + footage.AUDIO]
     out = d / "work" / "footage_reports" / "walk"
     footage.understand(
-        {"files": files, "out_dir": str(out), "cache_dir": str(d / "cache"), "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe")}
+        {
+            "files": files,
+            "source_dir": str(d / "media"),
+            "out_dir": str(out),
+            "cache_dir": str(d / "data" / "footage_cache"),
+            "ffmpeg": shutil.which("ffmpeg"),
+            "ffprobe": shutil.which("ffprobe"),
+        }
     )
-    return {"work": d / "work", "json": json.loads((out / "footage.json").read_text(encoding="utf-8"))}
+    return {"work": d / "work", "data": d / "data", "json": json.loads((out / "footage.json").read_text(encoding="utf-8"))}
 
 
 def beat(**change: Any) -> dict[str, Any]:
@@ -79,6 +86,7 @@ def test_a_too_slow_timeline_fails_the_pacing_band() -> None:
 def test_plan_edit_makes_a_plan_and_an_edit_file_at_every_depth(box: Any, report: dict[str, Any], depth: str) -> None:
     b = box()
     b.rt.config.work_root = report["work"]
+    b.rt.config.data_dir = report["data"]
     out = b.call("plan_edit", footage="walk", goal="A tour of the house in 15 seconds", depth=depth, target_seconds=15, name=f"walk_{depth}")
     assert out["ok"] and len(out["_images"]) == 1, out  # the storyboard
     spec = editfile.parse((report["work"] / "edits" / f"walk_{depth}.yaml").read_text(encoding="utf-8"))
@@ -93,6 +101,25 @@ def test_plan_edit_makes_a_plan_and_an_edit_file_at_every_depth(box: Any, report
     assert set(out["features"]) == set(planner.DEPTH_FEATURES[depth])
     if depth in ("pro", "agency"):
         assert "speed_ramp" in out["hand_steps"]
+
+
+def test_storyboard_uses_only_generated_jpegs_from_its_cache(tmp_path: Path) -> None:
+    from PIL import Image
+
+    cache = tmp_path / "cache"
+    frames = cache / "keyframes"
+    frames.mkdir(parents=True)
+    approved = frames / "RSMCP_clip_s000.jpg"
+    Image.new("RGB", (30, 20), "green").save(approved)
+    other = tmp_path / "other"
+    other.mkdir()
+    out = tmp_path / "board.jpg"
+    plan = {"spec": {"clips": [{"id": "c1", "media": "clip1", "src": "0s-1s"}]}, "beats": [beat(role="hook", at_s=0)]}
+    shot = {"start_s": 0, "end_s": 1, "keyframes": [str(other / approved.name)]}
+    report = {"files": [{"clip_id": "clip1", "shots": [shot]}]}
+    assert planner.storyboard(plan, report, out, cache) is None and not out.exists()
+    shot["keyframes"] = [str(approved)]
+    assert planner.storyboard(plan, report, out, cache) == out and out.is_file()
 
 
 def test_every_plan_route_is_a_real_tool(specs: dict[str, Any]) -> None:

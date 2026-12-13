@@ -70,6 +70,16 @@ def test_the_waiting_test_is_off(box: Any) -> None:
     assert b.call("slow_echo", seconds=1)["waited"] >= 1 and b.code("slow_echo", seconds=500) == "BAD_ARGUMENTS"
 
 
+def test_background_wait_uses_the_job_queue(box: Any) -> None:
+    b = box()
+    b.rt.jobq.start_worker = False
+    started = b.call("slow_echo", seconds=60, background=True)
+    assert started["asked_for"] == 60 and started["job"]["state"] == "queued", started
+    job = started["job"]["id"]
+    polled = b.call("jobs", action="wait", job=job, seconds=0)
+    assert polled["job"]["id"] == job and polled["job"]["recipe"] == "slow_echo"
+
+
 def test_status_begins_with_the_five_rules(box: Any) -> None:
     out = b = box().raw("status").content[0].text
     first = json.loads(out)["result"]

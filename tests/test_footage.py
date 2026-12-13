@@ -22,6 +22,7 @@ def made(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     files = [str(p) for p in sorted((d / "media").iterdir()) if p.suffix.lower() in footage.VIDEO + footage.AUDIO]
     args = {
         "files": files,
+        "source_dir": str(d / "media"),
         "out_dir": str(d / "out"),
         "cache_dir": str(d / "cache"),
         "ffmpeg": shutil.which("ffmpeg"),
@@ -83,6 +84,32 @@ def test_the_tool_queues_a_job_and_reads_the_report(box: Any, made: dict[str, An
     out = work / "footage_reports" / "walk"
     (out / "footage_report.md").write_text("# Footage report\n", encoding="utf-8")
     assert b.call("understand_footage", action="report", name="walk")["report"].startswith("# Footage report")
+
+
+def test_scan_does_not_enqueue_linked_files_or_directories(tmp_path: Path) -> None:
+    source = tmp_path / "media"
+    nested = source / "sub"
+    nested.mkdir(parents=True)
+    approved = nested / "RSMCP_clip.mov"
+    approved.touch()
+    try:
+        (source / "file.mov").symlink_to(approved)
+        (source / "dir").symlink_to(nested, target_is_directory=True)
+    except OSError:
+        pytest.skip("creating links requires OS permission")
+    assert footage.scan_files(source, 10) == [approved]
+
+
+def test_worker_rejects_a_source_outside_the_queued_directory(tmp_path: Path) -> None:
+    from resolve_studio_mcp.errors import ResolveError
+
+    source = tmp_path / "media"
+    source.mkdir()
+    out = tmp_path / "out"
+    with pytest.raises(ResolveError, match="approved directory"):
+        footage.understand({"files": [str(tmp_path / "missing.mov")], "source_dir": str(source),
+                            "out_dir": str(out), "cache_dir": str(tmp_path / "cache")})  # fmt: skip
+    assert not out.exists()
 
 
 def test_a_reference_gives_style_numbers_and_a_rubric_band(made: dict[str, Any], tmp_path: Path) -> None:

@@ -368,15 +368,19 @@ def plan_md(name: str, depth: str, platform: str, plan: dict[str, Any], brief: d
     return "\n".join(rows)
 
 
-def storyboard(plan: dict[str, Any], report: dict[str, Any], out: Path) -> Path | None:
-    """One frame per beat, the planned text drawn on it (6.2)."""
+def storyboard(plan: dict[str, Any], report: dict[str, Any], out: Path, cache: Path) -> Path | None:
+    """One cached frame per beat, the planned text drawn on it (6.2)."""
     from PIL import Image, ImageDraw
+
+    from .footage import cached_keyframe
 
     keys = {}
     for f in report["files"]:
         for s in f["shots"]:
             if s["keyframes"]:
-                keys.setdefault(f["clip_id"], []).append((s["start_s"], s["end_s"], s["keyframes"][0]))
+                frame = cached_keyframe(cache, s["keyframes"][0])
+                if frame is not None:
+                    keys.setdefault(f["clip_id"], []).append((s["start_s"], s["end_s"], frame))
     src = {c["id"]: c for c in plan["spec"]["clips"]}
     cells = []
     for b in plan["beats"]:
@@ -384,7 +388,7 @@ def storyboard(plan: dict[str, Any], report: dict[str, Any], out: Path) -> Path 
         a = float(c["src"].split("s-")[0])
         frame = next((k for s, e, k in keys.get(c["media"], []) if s <= a < e), None) or next((k for _, _, k in keys.get(c["media"], [])), None)
         cells.append((b, frame))
-    if not cells:
+    if not any(frame is not None for _, frame in cells):
         return None
     cw, ch, cols = 320, 220, min(3, len(cells))
     rows = (len(cells) + cols - 1) // cols
@@ -392,8 +396,9 @@ def storyboard(plan: dict[str, Any], report: dict[str, Any], out: Path) -> Path 
     d = ImageDraw.Draw(img)
     for n, (b, frame) in enumerate(cells):
         x, y = (n % cols) * cw, (n // cols) * ch
-        if frame and Path(frame).is_file():
-            with Image.open(frame) as k:
+        safe_frame = cached_keyframe(cache, str(frame)) if frame is not None else None
+        if safe_frame is not None:
+            with Image.open(safe_frame, formats=("JPEG",)) as k:
                 k = k.convert("RGB")
                 k.thumbnail((cw - 8, ch - 40))
                 img.paste(k, (x + 4, y + 4))

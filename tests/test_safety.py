@@ -31,6 +31,11 @@ def files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     }
 
 
+@pytest.mark.parametrize("method", ["SetCurrentProjectLibrary", "SetRenderJobRemoteWorkstation", "DecomposeInPlace", "SetStart", "SetEnd"])
+def test_new_resolve_edit_and_routing_methods_require_confirmation(method: str) -> None:
+    assert classify_risk(method) == "destructive"
+
+
 def risks(b: Any) -> set[str]:
     return {classify_risk(n.split(".")[1]) for n, _ in b.app.log}
 

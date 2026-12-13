@@ -18,6 +18,9 @@ from PIL import Image, ImageDraw
 from .fake_fusion import Comp
 
 SHAPE: dict[str, Any] = json.loads((Path(__file__).parent / "fixtures" / "api_shape.json").read_text(encoding="utf-8"))
+# Documented arities added in Resolve 21.2.1; older tests hide these with App.missing.
+SHAPE["ProjectManager"].update({"GetCurrentProjectLibrary": [0, 0], "GetProjectLibraryList": [0, 0], "SetCurrentProjectLibrary": [1, 1]})
+SHAPE["TimelineItem"]["SetEnd"] = [1, 3]
 CONSTANTS = {name: float(i) for i, name in enumerate(SHAPE["_constants"], 1)}
 _ids = itertools.count(1)
 
@@ -391,6 +394,10 @@ class Item(Graded, Marked):
 
     def GetEnd(self, sub: bool = False) -> float:
         return self.start + self.frames
+
+    def SetEnd(self, frame: float, sub: bool = False, update_linked_items: bool = True) -> bool:
+        self.frames = int(frame - self.start)
+        return self.frames > 0
 
     def GetDuration(self, sub: bool = False) -> float:
         return self.frames
@@ -1169,6 +1176,28 @@ class PM(Fake):
     def __init__(self, app: App) -> None:
         super().__init__(app)
         self.names, self.folder = ["MCP_TEST", "Client film"], ""
+        self.database = {"DbType": "Disk", "DbName": "Scratch"}
+        self.library = {"ProjectLibraryType": "Local", "ProjectLibraryName": "Scratch"}
+
+    def GetCurrentDatabase(self) -> dict[str, str]:
+        return self.database.copy()
+
+    def GetDatabaseList(self) -> list[dict[str, str]]:
+        return [self.GetCurrentDatabase()]
+
+    def SetCurrentDatabase(self, info: dict[str, str]) -> bool:
+        self.database = info.copy()
+        return True
+
+    def GetCurrentProjectLibrary(self) -> dict[str, str]:
+        return self.library.copy()
+
+    def GetProjectLibraryList(self) -> list[dict[str, str]]:
+        return [self.GetCurrentProjectLibrary()]
+
+    def SetCurrentProjectLibrary(self, info: dict[str, str]) -> bool:
+        self.library = info.copy()
+        return True
 
     def GetCurrentProject(self) -> Project | None:
         return self.app_.project

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Literal
@@ -53,6 +54,14 @@ Wait = Annotated[
         description="Seconds to wait (at most 45; 20 is best). A longer job keeps running: ask for its status again.",
     ),
 ]
+
+
+def import_timeline_preserving_settings(c: Ctx, path: str, options: dict[str, Any] | None = None) -> Any:
+    """Use the 21.2.1 import safeguard without sending unknown options to older Resolve builds."""
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:\.|\s|$)", c.rt.conn.version or "")
+    if match and tuple(map(int, match.groups())) >= (21, 2, 1):
+        options = {**(options or {}), "setProjectSettings": False}
+    return c.api(c.pool, "MediaPool.ImportTimelineFromFile", path, options or None)
 
 
 def missing(**values: Any) -> None:

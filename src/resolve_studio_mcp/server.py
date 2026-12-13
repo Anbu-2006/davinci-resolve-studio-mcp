@@ -361,7 +361,7 @@ class ResolveServer(FastMCP):
         signature, annotations = registry.signature_without_ctx(spec.fn, spec, acknowledge)
 
         async def call(**kwargs: Any) -> Any:
-            if spec.write and self.rt.config.readonly and spec.name != "stop_all":  # R20: a stop during the session blocks every change at once
+            if spec.write and self.rt.config.readonly and spec.name != "stop_all" and not spec.available_when_readonly:  # R20: a stop blocks changes
                 stop = killswitch.stopped(self.rt.config.data_dir)
                 why = f"Everything was stopped ({stop.get('reason')})." if stop else "The server is in read-only mode."
                 return failure(ResolveError("READONLY", why, "The person re-arms it at the PC; until then only reading works."))
@@ -659,7 +659,7 @@ class ResolveServer(FastMCP):
         spec = registry.load_all().get(name)
         if spec is None:
             return ResolveError("UNKNOWN_TOOL", f"There is no tool '{name}'.")
-        if spec.write and self.config.readonly:
+        if spec.write and self.config.readonly and not spec.available_when_readonly:
             return ResolveError("READONLY", f"'{name}' changes things, and the server is in read-only mode.")
         if spec.gate and not getattr(self.config, spec.gate):
             env = {
@@ -679,6 +679,12 @@ class ResolveServer(FastMCP):
                 more = " In the Claude desktop app: Settings > Extensions > resolve-studio > 'Allow pictures of Resolve's window' (enable_ui_look)."
             if spec.gate == "enable_diag":  # chat Claude cannot set an environment variable: name the extension setting first (R34)
                 more = " In the Claude desktop app: Settings > Extensions > resolve-studio > 'Allow the test tools' (enable_diag_tools)."
+            if spec.gate == "allow_launch":
+                return ResolveError(
+                    "FEATURE_DISABLED",
+                    f"'{name}' is turned off.",
+                    "In the Claude desktop app, enable 'Let the AI start DaVinci Resolve' and reconnect. A launch still needs your approval.",
+                )
             return ResolveError("FEATURE_DISABLED", f"'{name}' is turned off.", f"Set RESOLVE_STUDIO_MCP_{env}=1 and restart the server.{more}")
         if not set(spec.toolsets) & self.toolsets:
             return ResolveError(

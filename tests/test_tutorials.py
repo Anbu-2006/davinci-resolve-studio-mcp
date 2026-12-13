@@ -88,6 +88,29 @@ def test_a_card_needs_credit_and_own_words(tmp_path: Path) -> None:
         techniques.save(tmp_path, {**CARD, "goal": long_quote})
 
 
+@pytest.mark.parametrize("cid", ["two/parts", "two\\parts", "NUL", "con", "leading space", 42])
+def test_card_ids_are_single_portable_components(tmp_path: Path, cid: Any) -> None:
+    from resolve_studio_mcp.errors import ResolveError
+
+    with pytest.raises(ResolveError, match="lowercase slug"):
+        techniques.save(tmp_path, {**CARD, "id": cid})
+    assert not (tmp_path / "techniques").exists()
+
+
+def test_card_paths_reject_link_targets(tmp_path: Path) -> None:
+    from resolve_studio_mcp.errors import ResolveError
+
+    original = techniques.save(tmp_path, CARD)
+    alias = tmp_path / "techniques" / "alias.json"
+    try:
+        alias.symlink_to(alias.with_name(f"{original['id']}.json"))
+    except OSError:
+        pytest.skip("creating links requires OS permission")
+    with pytest.raises(ResolveError, match="link"):
+        techniques.get(tmp_path, "alias")
+    assert [card["id"] for card in techniques.listing(tmp_path, all_states=True)] == [original["id"]]
+
+
 def test_replays_then_the_persons_approval_then_a_signed_card(box: Any) -> None:
     import json
     import time

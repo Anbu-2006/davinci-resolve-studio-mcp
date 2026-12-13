@@ -19,6 +19,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("confirm_selftest", {"code": "", "size": "s"}),
     ("client_diag", {}),
     ("slow_echo", {"seconds": 1}),
+    ("slow_echo", {"seconds": 1, "background": True}),
     ("diag_payload", {"kind": "text", "size": 2000}),
     ("diag_payload", {"kind": "images", "size": 2}),
     ("diag_payload", {"kind": "resource_link"}),
@@ -576,6 +577,7 @@ IN_OTHER_FILES = {
     "watch",
     "edit_file",
     "resolve_app",
+    "start_resolve",
     "asset_search",
     "asset_preview",
     "asset_import",
@@ -722,7 +724,7 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
                     missing.append((name, o))
             assert f'"{name}"' in others, name
             continue
-        if name not in tried and name != "start_resolve":
+        if name not in tried:
             missing.append(name)
         for p in registry.signature_without_ctx(spec.fn)[0].parameters.values():
             if p.name in ("action", "op", "kind") and typing.get_origin(p.annotation) is Literal:
@@ -966,6 +968,36 @@ def test_grade_library_puts_the_grade_back(box: Any) -> None:
     assert b.call("grade_library", action="build", item=item, confirm=True)["verify"] == "mismatch"
 
 
+@pytest.mark.parametrize("modern", [False, True])
+def test_project_database_actions_keep_their_contract(box: Any, modern: bool) -> None:
+    from resolve_studio_mcp.index import CapabilityIndex
+
+    b = box()
+    b.rt._index = CapabilityIndex({})  # Simulate both builds without depending on the machine's stubs.
+    absent = (
+        ("GetCurrentDatabase", "GetDatabaseList", "SetCurrentDatabase")
+        if modern
+        else ("GetCurrentProjectLibrary", "GetProjectLibraryList", "SetCurrentProjectLibrary")
+    )
+    b.app.missing.update(f"ProjectManager.{name}" for name in absent)
+    before = {"DbType": "Disk", "DbName": "Scratch"}
+    listed = b.call("list_projects", what="databases")
+    assert listed["current"] == before and listed["databases"] == [before]
+    getters = ("GetCurrentProjectLibrary", "GetProjectLibraryList") if modern else ("GetCurrentDatabase", "GetDatabaseList")
+    calls = {name for name, _ in b.app.log}
+    assert {f"ProjectManager.{getter}" for getter in getters} <= calls
+    assert not {f"ProjectManager.{method}" for method in absent} & calls
+    target = {"DbType": "PostgreSQL", "DbName": "Fixture", "IpAddress": "127.0.0.1"}
+    arguments = {"action": "set_database", "database": target}
+    assert b.code("project_manager", **arguments) == "CONFIRMATION_REQUIRED"
+    assert not any(name.startswith("ProjectManager.SetCurrent") for name, _ in b.app.log)
+    assert b.call("project_manager", confirm=True, **arguments)["database"] == target
+    method = "SetCurrentProjectLibrary" if modern else "SetCurrentDatabase"
+    assert [name for name, _ in b.app.log if name.startswith("ProjectManager.SetCurrent")] == [f"ProjectManager.{method}"]
+    if modern:
+        assert b.code("project_manager", action="set_database", database={"DbType": "Cloud", "DbName": "Fixture"}) == "BAD_ARGUMENTS"
+
+
 def test_an_imported_timeline_gets_a_free_name(box: Any, tmp_path: Path) -> None:
     b = box()
     (tmp_path / "Main.otio").write_text("x")
@@ -977,6 +1009,31 @@ def test_an_imported_timeline_gets_a_free_name(box: Any, tmp_path: Path) -> None
     assert b.call("interchange", action="import", path=str(tmp_path / "cut.fcpxml"))["timeline"]["name"] == "cut"
     (tmp_path / "empty.fcpxml").mkdir()
     assert b.code("interchange", action="import", path=str(tmp_path / "empty.fcpxml")) == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("version, protects_settings", [("21.2.0.6", False), ("21.2.1.6", True), ("21.3.0", True), ("unknown", False)])
+@pytest.mark.parametrize("suffix", [".otio", ".drt"])
+def test_timeline_import_preserves_project_settings_when_supported(
+    box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, protects_settings: bool, suffix: str
+) -> None:
+    b = box()
+    monkeypatch.setattr(b.app, "GetVersionString", lambda: version)
+    pool = b.app.project.GetMediaPool()
+    original = pool.ImportTimelineFromFile
+    options = []
+
+    def capture(path: str, opts: dict[str, Any] | None = None) -> Any:
+        options.append(opts)
+        return original(path, opts)
+
+    monkeypatch.setattr(pool, "ImportTimelineFromFile", capture)
+    source = tmp_path / f"RSMCP_import{suffix}"
+    source.write_text("fixture")
+    assert b.call("interchange", action="import", path=str(source), import_source_clips=False)["verify"] == "verified"
+    expected = {"timelineName": "RSMCP_import", "importSourceClips": False} if suffix == ".otio" else {}
+    if protects_settings:
+        expected["setProjectSettings"] = False
+    assert options == [expected or None]
 
 
 def test_import_of_a_composition_asks_and_keeps_the_old_one(box: Any, tmp_path: Path) -> None:

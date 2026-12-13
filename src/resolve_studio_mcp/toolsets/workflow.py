@@ -16,7 +16,7 @@ from ..handles import timelines, uid
 from ..registry import tool
 from ..serialize import page as paginate
 from .advanced import NEVER, guard_raw, walk_path
-from .common import AsyncCtx, Confirm, missing
+from .common import AsyncCtx, Confirm, import_timeline_preserving_settings, missing
 from .edit import track_summary
 
 
@@ -178,7 +178,7 @@ def timeline_versions(
         return {"changes": versions.diff(found[0], second), "from": snapshot, "to": other or "now"}
     need(found[1].is_file(), "NOT_FOUND", "This snapshot has no .drt copy, so it cannot be restored.", "Use the project backup of that time instead.")
     before = {uid(t) for t in timelines(c.project)}
-    c.api(c.pool, "MediaPool.ImportTimelineFromFile", str(found[1]))
+    import_timeline_preserving_settings(c, str(found[1]))
     made = [t for t in timelines(c.project) if uid(t) not in before]
     new = need(made, "CALL_FAILED", "Resolve did not make the restored timeline.")[0]
     label = f"{found[0]['name']} restored {snapshot}"

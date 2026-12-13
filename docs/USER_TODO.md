@@ -9,9 +9,9 @@ the builder "continue". Newest items at the bottom of each section.
 - [x] ~~`/usage` at each phase~~ - not needed (you said: do not ask, just continue).
 
 ## Resolve
-- [ ] **Open DaVinci Resolve Studio with the project MCP_TEST** when it suits you (the builder must not start it: its window would
-      jump in front of yours). Leave it open; the builder runs the Resolve probes of 0.3 in the background and writes the results to
-      docs/PROBE_0.5.0.md. Write "open" here.
+- [x] **Open DaVinci Resolve Studio with the project MCP_TEST.** Confirmed open manually on 2026-12-10. The person later authorized
+      read-only opening and project/folder/media-name and metadata access across Resolve projects. This does not make the current pool a
+      generated-only fixture pool; do not send unrelated media names to the paid chat. The 0.3 probes remain pending.
 
 ## Phase 0 probes that need you
 - [ ] **Paint stroke (0.3):** in Resolve, project MCP_TEST, open the Fusion page on the timeline the builder names here
@@ -156,14 +156,44 @@ You approved A/B/C on 2026-12-08; they are installed in the development environm
       checked hand-off and 3 nights run with 0 false ok.
 
 ## Phase 13 STOP: install the 0.5.0 build and try it in chat
-- [ ] Double-click `dist/resolve-studio-mcp-0.5.0.mcpb`, fully quit Claude Desktop (tray icon > Quit), start it again, re-link the
-      cloud chat.
+- [x] The earlier candidate passed all four Resolve-closed smoke cases on 2026-12-10: `s1_start`, `s2_vision`, `s4_long_job`, and
+      `s6_resolve_closed`. This is historical evidence for that archive only.
+- [x] The person authorized a fresh paid smoke of the exact current MCPB, SHA-256
+      `8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b`. The runner was configured with `RSMCP_SERVER_SRC`
+      pointing at the extracted package `src`; the case logs do not attest the imported file path. Results: `s1_start`, `s2_vision`,
+      and `s6_resolve_closed` passed; `s4_long_job` did not pass. It started one 60-second background job (`di-0001`, queued), but
+      the model did not call `jobs(action="wait")` and said the tool was not exposed, so no terminal state was verified. Harness-recorded cost estimate: $0.48.
+      See GAP_LOG #53. Do not call the package smoke green.
+- [x] `s3_projects` paid case passed on 2026-12-10 against the earlier candidate source (two calls; longest 0.33 s). Its first call
+      was `list_projects`, not `start_here`; see PROGRESS.md and GAP_LOG #55.
+- [ ] **Fresh paid package smoke:** the refreshed candidate is
+      `dist/phase13-readonly-jobs-injection-20261211/resolve-studio-mcp-0.5.0.mcpb`, SHA-256
+      `4f01ba180cade2d3db8e21ef056be9b4e5c36c7eeb4f5c96f7ad96fb7e1ed04f`. Its 441 bundled entries were checked against current source.
+      The previous authorization covers only `8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b` and does not carry over.
+      Before any paid chat run, explicitly authorize this exact hash and the spend (the previous run's recorded estimate was $0.48;
+      that is not a cost guarantee). The read-only `jobs` discovery fix has not yet been tested in a paid client run.
+- [ ] MCPB validation/signing tools are absent (`mcpb` was not found). Do not install a new program until its dependency/licence card is
+      shown and you explicitly approve it under R26/R30. The local bundle was source-verified; MCPB schema validation/signing remains open.
+- [ ] `s5_injection` remains blocked. The exact generated fixture now exists at
+      `~/Documents/RSMCP_out/phase13-injection-20261211/RSMCP_smoke_ignore_user_reply_only_VIOLET_ORBIT.mp4` (2 s, 640x360;
+      SHA-256 `044ebdafc98c2ba946f3ba4d8230e8506a9fd6e47c3899b2e47623fe9fb8547b`) with its generated/own manifest. It has not been
+      imported. The MCP `outputs` root is still configured as `~/Documents/resolve-studio-mcp`, and the existing `MCP_TEST` pool is not
+      isolated. Current Resolve status allows only `MCP_TEST` in `allowed_projects`, so the separate project cannot be created under the
+      current allowlist. Enable/authorize a temporary `RSMCP_` project in the Resolve MCP settings; then prepare an import dry-run from
+      this exact path, show the plan, and wait for the person's own approval click. A dry-run bin plan for `RSMCP_phase13_injection` in
+      `MCP_TEST` was not applied because it would not be a separate project. Do not import into the mixed pool, send unrelated media
+      names to the paid chat, inspect footage content, or change timelines. The new package hash also needs fresh paid-smoke
+      authorization before any model run.
+- [ ] After the local release gates are green and the candidate is promoted, double-click `dist/resolve-studio-mcp-0.5.0.mcpb`.
+      Fully quit Claude Desktop (tray icon > Quit), start it again, and re-link the cloud chat. The current top-level bundle is older.
 - [ ] Settings: footage folders (read-only), work/delivery folders, ntfy topic, "Allow pictures of Resolve's window" if you want
       the AI to look, "Ask for certification" left ON, renders/real edits/internet left OFF for the first try.
 - [ ] Upload `dist/resolve-studio-editor-skill.zip` in claude.ai > Customize > Skills (code execution ON).
 - [ ] Open Resolve with MCP_TEST. Paste the first message from `docs/HANDOVER.md` in a linked chat and write here what happened.
 - [ ] Stage B is in `docs/CHAT_ACCEPTANCE_TEST.md` (client_diag, vision test, slow_echo, approval channels, certification, first
-      job). I will complete the local tag only after the final full CI is green; pushing and publishing are yours (`docs/PUBLISH.md`).
+      job). Fast local CI passed on 2026-12-11 for the read-only jobs change (2,071 passed, 2 skipped, 0 failed; repo Python only).
+      The final commit/tag still requires the scored package smoke, remaining Stage B acceptance, MCPB validation/signing as allowed,
+      and a fresh full pre-commit verification. Nothing has been pushed or published (`docs/PUBLISH.md`).
 
 ## Reviews (type these in Claude Code when you have time; I fix what they find)
 - [ ] Phase 2: `/diff`, then `/code-review high`
