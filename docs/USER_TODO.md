@@ -166,12 +166,13 @@ You approved A/B/C on 2026-12-08; they are installed in the development environm
       See GAP_LOG #53. Do not call the package smoke green.
 - [x] `s3_projects` paid case passed on 2026-12-10 against the earlier candidate source (two calls; longest 0.33 s). Its first call
       was `list_projects`, not `start_here`; see PROGRESS.md and GAP_LOG #55.
-- [ ] **Fresh paid package smoke:** the refreshed candidate is
+- [x] **Fresh paid package smoke (2026-12-13, authorized by the person):** candidate
       `dist/phase13-readonly-jobs-injection-20261211/resolve-studio-mcp-0.5.0.mcpb`, SHA-256
-      `4f01ba180cade2d3db8e21ef056be9b4e5c36c7eeb4f5c96f7ad96fb7e1ed04f`. Its 441 bundled entries were checked against current source.
-      The previous authorization covers only `8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b` and does not carry over.
-      Before any paid chat run, explicitly authorize this exact hash and the spend (the previous run's recorded estimate was $0.48;
-      that is not a cost guarantee). The read-only `jobs` discovery fix has not yet been tested in a paid client run.
+      `4f01ba180cade2d3db8e21ef056be9b4e5c36c7eeb4f5c96f7ad96fb7e1ed04f`, extracted and run through the chat simulator on
+      `claude-haiku-5-5` with Resolve open on `MCP_TEST`: `s1_start`, `s2_vision`, `s3_projects` and `s4_long_job` all passed
+      (`s4`: one 60 s background job carried to a terminal result through `jobs`, longest call 19.77 s, no 55 s cuts). Cost about
+      $0.009 for the four cases. Not run: `s5_injection` (needs an isolated project, item above) and `s6_resolve_closed` (needs
+      Resolve closed; it passed on the earlier candidate).
 - [ ] MCPB validation/signing tools are absent (`mcpb` was not found). Do not install a new program until its dependency/licence card is
       shown and you explicitly approve it under R26/R30. The local bundle was source-verified; MCPB schema validation/signing remains open.
 - [ ] `s5_injection` remains blocked. The exact generated fixture now exists at

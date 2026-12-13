@@ -1,5 +1,6 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (13 tools: acquire_fetch, asset_import, asset_login, asset_preview, asset_search, fetch_media, gemini_watch, start_resolve, stock, tutorial_read, tutorial_search, ui_act_write, ui_read): The tool lint and lock now cover every registered tool, including the network, launch and background-UI tools behind switches that are off by default
 - Test runs (`evals/chatsim/run.py`, `evals/run.py`) default to the cheap `haiku` model; `RSMCP_TEST_MODEL` or `--model`
   changes it, and `--model default` uses the account's own default model.
 - Tool surface changed (1 tools: jobs): Keep jobs available for read-only inspection and polling while guarding cancel and retry
