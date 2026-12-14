@@ -556,6 +556,13 @@ class Timeline(Marked):
 
     def SetCurrentTimecode(self, tc: str) -> bool:
         self.tc = tc
+        fps = round(float(self.settings.get("timelineFrameRate") or 24))
+        h, m, s, f = (int(x) for x in tc.replace(";", ":").split(":"))
+        last = self.GetEndFrame() - 1
+        if self.app_.page == "color" and ((h * 60 + m) * 60 + s) * fps + f > last:
+            # measured on 21.2.1.7: on the Color page the playhead stops on the last frame, not one after it
+            sec, fr = divmod(last, fps)
+            self.tc = f"{sec // 3600:02d}:{sec // 60 % 60:02d}:{sec % 60:02d}:{fr:02d}"
         return True
 
     def GetTrackCount(self, t: str) -> int:

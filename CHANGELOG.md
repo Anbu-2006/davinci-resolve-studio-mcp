@@ -1,5 +1,7 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Titles, text and generators go in when Resolve is on the Color page: there the playhead stops one frame short of the end, so the
+  insert now opens the Edit page and tries once more instead of failing with "the playhead did not move" (GAP #64).
 - A closed Resolve is reported as RESOLVE_NOT_RUNNING even without the API file; background jobs no longer wait forever on macOS
   (free memory from vm_stat; MemAvailable on Linux); the test suite passes on machines without Resolve or ffprobe.
 - Certification: `certify start` names a lower level that is still missing; each trial of the new-timeline task must make its

@@ -374,3 +374,12 @@ def test_points_are_read_next_to_other_keys() -> None:
 
     got = {"Closed": True, "1": {"X": -0.1, "Y": 0.1}, "2": {"X": 0.1, "Y": 0.1}, "10": {"X": 0.0, "Y": -0.1}, "__ctor": "Polyline"}
     assert polyline.points_of(got) == [[-0.1, 0.1], [0.1, 0.1], [0.0, -0.1]]
+
+
+def test_a_title_goes_in_from_the_color_page(box: Any) -> None:
+    """Measured on 21.2.1.7: on the Color page the playhead stops one frame short of the end, so the insert opens the Edit page."""
+    b = box()
+    b.app.page = "color"
+    made = b.call("place_title", text="A", track="new", start="10", duration_frames=72)
+    assert made["position"]["status"] == "verified" and made["other_clips"]["unchanged"] is True
+    assert b.app.page == "edit"

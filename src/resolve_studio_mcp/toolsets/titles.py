@@ -12,7 +12,7 @@ from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import track_items, uid
 from ..registry import tool
-from .common import check_track, frame_of, free_track, missing, rate, timecode_of
+from .common import check_track, frame_of, free_track, missing, playhead_to_end, rate, timecode_of
 from .edit import item_row
 from .fusion import comp_handle, touched
 from .fusion_ops import reg_id, set_inputs, tools_of
@@ -59,8 +59,7 @@ def insert_with_length(c: Ctx, tl: Any, kind: str, name: str, length: int) -> An
     try:
         c.api(tl, "Timeline.SetMarkInOut", end - start, end - start + length - 1)
         code = timecode_of(end, fps, drop)
-        c.api(tl, "Timeline.SetCurrentTimecode", code)
-        now = str(c.api(tl, "Timeline.GetCurrentTimecode"))
+        now = playhead_to_end(c, tl, code)
         need(
             now.replace(";", ":") == code.replace(";", ":"),
             "CALL_FAILED",

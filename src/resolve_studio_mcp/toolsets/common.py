@@ -260,15 +260,31 @@ def rate(c: Ctx, tl: Any) -> tuple[float, bool]:
     return fps, ";" in str(c.api(tl, "Timeline.GetStartTimecode") or "")
 
 
+def playhead_to_end(c: Ctx, tl: Any, end: str) -> str:
+    """Put the playhead on the end of the timeline (one frame after the last one) and give back where it is.
+
+    Measured on 21.2.1.7: on the Color page Resolve stops the playhead on the last frame, one frame short of the end, so an insert there
+    would cut the last clip. On the Edit page it reaches the end. Inserts are Edit-page work, so the Edit page is opened and the move
+    tried once more."""
+    c.api(tl, "Timeline.SetCurrentTimecode", end)
+    now = str(c.api(tl, "Timeline.GetCurrentTimecode"))
+    if c.planning or now.replace(";", ":") == end.replace(";", ":"):
+        return now
+    if str(c.api(c.app, "Resolve.GetCurrentPage")) not in ("edit", "cut"):
+        c.api(c.app, "Resolve.OpenPage", "edit")
+        c.api(tl, "Timeline.SetCurrentTimecode", end)
+        now = str(c.api(tl, "Timeline.GetCurrentTimecode"))
+    return now
+
+
 def insert_safely(c: Ctx, tl: Any, insert: Callable[[], Any]) -> Any:
     """Insert a title or generator after the last clip. At the playhead, Resolve would cut the clip there and push all later clips back
     (measured on 21.2.0.6). The caller moves the new item to its place afterwards."""
     fps = float((c.api(tl, "Timeline.GetSettings") or {}).get("timelineFrameRate") or 24)
     drop = ";" in str(c.api(tl, "Timeline.GetStartTimecode") or "")
     end = timecode_of(int(c.api(tl, "Timeline.GetEndFrame")), fps, drop)
-    c.api(tl, "Timeline.SetCurrentTimecode", end)
+    now = playhead_to_end(c, tl, end)
     if not c.planning:
-        now = str(c.api(tl, "Timeline.GetCurrentTimecode"))
         need(
             now.replace(";", ":") == end.replace(";", ":"),
             "CALL_FAILED",

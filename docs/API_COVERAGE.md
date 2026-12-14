@@ -22,8 +22,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetMediaPool | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetGallery | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
-| OpenPage | covered | apply_grade, arrange_items, grade_library and 8 more | nav | <=20.x |
-| GetCurrentPage | covered | apply_grade, arrange_items, capabilities and 18 more | safe | <=20.x |
+| OpenPage | covered | apply_grade, arrange_items, fusion_templates and 11 more | nav | <=20.x |
+| GetCurrentPage | covered | apply_grade, arrange_items, capabilities and 21 more | safe | <=20.x |
 | SetHighPriority | covered | resolve_system | write | <=20.x |
 | GetVersion | covered | resolve_system | safe | <=20.x |
 | GetVersionString | covered | capabilities, routes, state_snapshot and 2 more | safe | <=20.x |
