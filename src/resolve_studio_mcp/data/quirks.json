@@ -1059,6 +1059,17 @@
    "handled": "place_title checks the font first (FONT_MISSING with close matches); vision_title_bbox measures with the same font file.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "ograf-geometry-clip",
+   "applies_to": "MediaStorage.AddItemListToMediaPool .ograf",
+   "severity": "limitation",
+   "seen_on": "Studio 21.2.1.7 (measured 2026-12-15)",
+   "what": "A .ograf file in the media pool shows Type 'Geometry' with no Frames, Duration or Resolution. Placed with an exact frame range (AppendToTimeline startFrame/endFrame) it renders: the clip's own frame shows the graphic. MediaPool.ImportMedia([{FilePath}]) imports nothing for it.",
+   "workaround": "Import it with MediaStorage.AddItemListToMediaPool and set the length on the timeline; look at a frame after the intro.",
+   "handled": "insert_ograf_or_lottie imports it that way and places it with the frame range it is given; a Lottie that comes in as Geometry is still stopped.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

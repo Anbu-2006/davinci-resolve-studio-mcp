@@ -82,5 +82,5 @@ OUTPUTS: dict[str, dict[str, Any]] = {
         confirm_token=TEXT,
         plan_checksum=TEXT,
     ),
-    "review": envelope(frames=many(OBJ), checks=many(OBJ), checklist=many(OBJ), file=TEXT, markers=INT),
+    # not "review": it answers with pictures, and an output schema obliges structured content next to them (MCP), which some apps hide
 }

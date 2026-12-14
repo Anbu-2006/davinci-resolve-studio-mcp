@@ -365,7 +365,7 @@ def import_test_media(c: Any) -> list[Any]:
     bin_ = next((f for f in (c.api(root, "Folder.GetSubFolderList") or []) if str(c.api(f, "Folder.GetName")) == COURSE_BIN), None)
     bin_ = bin_ or c.api(c.pool, "MediaPool.AddSubFolder", root, COURSE_BIN)
     c.api(c.pool, "MediaPool.SetCurrentFolder", bin_)
-    items = c.api(c.pool, "MediaPool.ImportMedia", [{"FilePath": str(clip)}]) or []
+    items = c.api(c.storage, "MediaStorage.AddItemListToMediaPool", [{"media": str(clip)}]) or []  # quirk importmedia-still-dict
     if not items:
         raise ResolveError("CALL_FAILED", f"Resolve did not import the generated test media {clip.name}.", "Import it with import_media.")
     return list(items)

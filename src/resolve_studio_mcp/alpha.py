@@ -150,15 +150,31 @@ def pictures(work: Path) -> list[Path]:
     return found
 
 
+def frame_count(path: Path) -> int:
+    res = mediacheck.run([mediacheck.program("ffprobe"), "-v", "error", "-count_frames", "-select_streams", "v:0",
+                          "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(path)], 120)  # fmt: skip
+    digits = "".join(ch for ch in res.stdout if ch.isdigit())
+    return int(digits) if digits else 0
+
+
 def encode(frames: list[Path], fps: float, out: Path) -> Path:
-    """RGBA PNG pictures -> ProRes 4444 with alpha, by the one codec law."""
+    """RGBA PNG pictures -> ProRes 4444 with alpha, by the one codec law. The file must hold every picture: ffmpeg's exit code and the
+    frame count are checked, and a short file is made once more (a one-frame file was seen once, live, and never again)."""
     need(frames, "CALL_FAILED", "The renderer made no pictures.", "Read the job's log.")
     listing = out.with_suffix(".txt")
     listing.write_text("".join(f"file '{p.as_posix()}'\nduration {1 / fps:.9f}\n" for p in frames), encoding="utf-8")
-    res = mediacheck.run([mediacheck.program("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-r", f"{fps:g}", "-i", str(listing),
-                          "-r", f"{fps:g}", *PRORES_4444, "-an", str(out)], 1800)  # fmt: skip
+    err = ""
+    for _ in range(2):
+        out.unlink(missing_ok=True)
+        res = mediacheck.run([mediacheck.program("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-r", f"{fps:g}", "-i", str(listing),
+                              "-r", f"{fps:g}", "-frames:v", str(len(frames)), *PRORES_4444, "-threads", "2", "-an", str(out)], 1800)  # fmt: skip
+        err = res.stderr[-300:]
+        if res.returncode == 0 and out.is_file() and frame_count(out) == len(frames):
+            break
+    else:
+        listing.unlink(missing_ok=True)
+        raise ResolveError("CALL_FAILED", f"ffmpeg did not make all {len(frames)} frames: {err}", "Try again; check the pictures.")
     listing.unlink(missing_ok=True)
-    need(out.is_file() and out.stat().st_size > 0, "CALL_FAILED", f"ffmpeg made no ProRes file: {res.stderr[-300:]}")
     return out
 
 

@@ -625,8 +625,8 @@ class ResolveServer(FastMCP):
                 out.content[0].text[:-1] + f', "pictures_in_composite": {len(result.pictures)}, "composite_order": "left to right, top to bottom"}}'
             )
 
-        if images:  # pictures get dropped next to structuredContent in some clients (R24)
-            out.structuredContent = None
+        if images and spec.name not in OUTPUTS:  # pictures get dropped next to structuredContent in some clients (R24); a tool with an
+            out.structuredContent = None  # output schema must keep it (MCP: clients reject the answer otherwise), so none of those sends pictures
         for data_bytes, mime in reversed(images):
             out.content.insert(0, ImageContent(type="image", data=base64.b64encode(data_bytes).decode("ascii"), mimeType=mime))
         for path in result.links if isinstance(result, Picture) else []:

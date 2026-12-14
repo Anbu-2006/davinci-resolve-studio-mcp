@@ -16,7 +16,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
 | GetProjectManager | covered | add_modifier, analyze, analyze_media and 132 more | safe | <=20.x |
-| GetMediaStorage | covered | asset_import, batch, browse_storage and 6 more | safe | <=20.x |
+| GetMediaStorage | covered | asset_import, batch, browse_storage and 7 more | safe | <=20.x |
 | Fusion | covered | add_modifier, animate, bulk_set and 15 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
 | GetCurrentTimeline | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -203,7 +203,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | DeleteClipMattes | covered | manage_media | destructive | <=20.x |
 | RelinkClips | covered | manage_media | write | <=20.x |
 | UnlinkClips | covered | manage_media | destructive | <=20.x |
-| ImportMedia | covered | import_media, insert_ograf_or_lottie | write | <=20.x |
+| ImportMedia | covered | import_media | write | <=20.x |
 | GetUniqueId | covered | resolve_system | safe | <=20.x |
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
@@ -276,7 +276,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 21 more | safe | <=20.x |
 | GetEndFrame | covered | check_guards, critique_edit, cut_review and 12 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 19 more | safe | <=20.x |
-| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 17 more | safe | <=20.x |
+| GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 18 more | safe | <=20.x |
 | GetItemsByUniqueIds | covered | resolve_by_uid | safe | <=20.x |
 | GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
 | GetCurrentTimecode | covered | export_current_frame, export_frame, fusion_templates and 9 more | safe | <=20.x |
@@ -350,7 +350,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetName | covered | analyze_timeline, apply_drx_safe, apply_grade and 10 more | safe | <=20.x |
 | SetName | covered | set_item | write | 20.2 |
 | GetStart | covered | analyze_timeline, arrange_items, check_guards and 19 more | safe | <=20.x |
-| GetEnd | covered | analyze_timeline, arrange_items, check_guards and 16 more | safe | <=20.x |
+| GetEnd | covered | analyze_timeline, arrange_items, check_guards and 17 more | safe | <=20.x |
 | SetStart | covered | set_item | destructive | 21.2.1 |
 | SetEnd | covered | set_item | destructive | 21.2.1 |
 | GetSourceStartFrame | covered | audio_view, cut_review, edit_file and 2 more | safe | <=20.x |
@@ -489,7 +489,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetName | not covered | reachable with call | write | 20.2 |
 | GetParentFolder | covered | list_media | safe | 21.1.2 |
 | GetSubFolderList | covered | asset_import, list_media, manage_media | safe | <=20.x |
-| GetClipList | covered | asset_import, gather_clips, import_media and 2 more | safe | <=20.x |
+| GetClipList | covered | asset_import, gather_clips, import_media and 3 more | safe | <=20.x |
 | GetIsFolderStale | covered | manage_media | safe | <=20.x |
 | GetUniqueId | covered | (names and handles in every answer) | safe | <=20.x |
 | Export | covered | manage_media | export | 21.1 |
@@ -553,7 +553,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetSubFolderList | covered | browse_storage | safe | <=20.x |
 | GetFileList | covered | browse_storage | safe | <=20.x |
 | RevealInStorage | covered | resolve_system | nav | <=20.x |
-| AddItemListToMediaPool | covered | asset_import, import_media, render_in_place | write | <=20.x |
+| AddItemListToMediaPool | covered | asset_import, import_media, insert_ograf_or_lottie and 1 more | write | <=20.x |
 | AddClipMattesToMediaPool | covered | manage_media | write | <=20.x |
 | AddTimelineMattesToMediaPool | covered | manage_media | write | <=20.x |
 | StartCloneMedia | covered | clone_media | write | 21.1 |

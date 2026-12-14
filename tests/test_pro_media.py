@@ -125,7 +125,7 @@ def test_a_bad_package_is_refused_before_anything_changes(box: Any, tmp_path: Pa
     folder = ograf_folder(tmp_path, script=SCRIPT + "fetch('https://x.example/a');")
     b.app.log.clear()
     assert b.code("insert_ograf_or_lottie", package_path=str(folder), timecode="01:00:00:00", duration_frames=24) == "BAD_ARGUMENTS"
-    assert not [n for n, _ in b.app.log if n in ("MediaPool.ImportMedia", "MediaPool.AppendToTimeline")]
+    assert not [n for n, _ in b.app.log if n in ("MediaPool.ImportMedia", "MediaStorage.AddItemListToMediaPool", "MediaPool.AppendToTimeline")]
 
 
 # ---------------------------------------------------------------------- the alpha law
@@ -277,4 +277,27 @@ def test_a_lottie_json_is_not_placed_because_resolve_cannot_play_it(box: Any, tm
         b.code("insert_ograf_or_lottie", package_path=str(tmp_path / "a.json"), timecode="01:00:00:00", duration_frames=24)
         == "NOT_SUPPORTED_IN_THIS_VERSION"
     )
-    assert "MediaPool.ImportMedia" not in [n for n, _ in b.app.log]
+    assert not {"MediaPool.ImportMedia", "MediaStorage.AddItemListToMediaPool"} & {n for n, _ in b.app.log}
+
+
+def test_a_taken_spot_is_refused_before_anything_is_imported(box: Any, tmp_path: Path) -> None:
+    """Resolve drops an append onto a taken spot without a word (measured), so the spot is checked first."""
+    b = box()
+    folder = ograf_folder(tmp_path)
+    assert b.call("insert_ograf_or_lottie", package_path=str(folder), timecode="01:00:01:00", duration_frames=48, track=2)["ok"]
+    b.app.log.clear()
+    assert b.code("insert_ograf_or_lottie", package_path=str(folder), timecode="01:00:02:00", duration_frames=24, track=2) == "WOULD_OVERLAP"
+    assert not {"MediaStorage.AddItemListToMediaPool", "MediaPool.AppendToTimeline"} & {n for n, _ in b.app.log}
+
+
+@pytest.mark.skipif(not FFMPEG, reason="needs ffmpeg")
+def test_a_short_encode_is_never_handed_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live 2026-12-15: prores_ks ran out of memory and left a one-frame file; the encode now checks every frame."""
+    from PIL import Image
+
+    for i in range(3):
+        Image.new("RGBA", (64, 36), (255, 0, 0, 128)).save(tmp_path / f"f{i}.png")
+    monkeypatch.setattr(alpha, "frame_count", lambda path: 1)
+    with pytest.raises(Exception) as e:
+        alpha.encode(sorted(tmp_path.glob("*.png")), 30.0, tmp_path / "o.mov")
+    assert "did not make all 3 frames" in str(e.value)

@@ -84,6 +84,11 @@ def insert_ograf_or_lottie(
     tl = c.timeline(timeline)
     start = int(c.api(tl, "Timeline.GetStartFrame"))
     record = start + playhead_offset(c, tl, timecode)
+    if int(c.api(tl, "Timeline.GetTrackCount", "video") or 0) >= track:  # Resolve drops an append onto a taken spot without a word
+        taken = [it for it in c.api(tl, "Timeline.GetItemListInTrack", "video", track) or []
+                 if int(c.api(it, "TimelineItem.GetStart")) < record + duration_frames and record < int(c.api(it, "TimelineItem.GetEnd"))]  # fmt: skip
+        need(not taken, "WOULD_OVERLAP", f"Video track {track} already has a clip between frames {record} and {record + duration_frames}.",
+             "Use another track (a free one is added when the number is one higher), or another timecode.")  # fmt: skip
     pool = c.pool
     c.changing(
         "import and place a graphic", file=str(path), kind=info["kind"], track=track, record_frame=record, frames=duration_frames, bin=bin_name
@@ -92,7 +97,10 @@ def insert_ograf_or_lottie(
     root = c.api(pool, "MediaPool.GetRootFolder")
     bin_ = need(c.api(pool, "MediaPool.AddSubFolder", root, bin_name), "CALL_FAILED", f"The bin '{bin_name}' could not be made.")
     c.api(pool, "MediaPool.SetCurrentFolder", bin_)
-    clips = c.api(pool, "MediaPool.ImportMedia", [{"FilePath": str(file)}]) or []  # ImportClipInfo objects (API file)
+    # ImportMedia([{FilePath}]) imports nothing for a single file (quirk importmedia-still-dict, measured): the media storage route works
+    clips = c.api(c.storage, "MediaStorage.AddItemListToMediaPool", [{"media": str(file)}]) or []
+    if not clips:  # already in this bin from an earlier call: Resolve gives nothing back then
+        clips = [x for x in c.api(bin_, "Folder.GetClipList") or [] if str(c.api(x, "MediaPoolItem.GetClipProperty", "File Path") or "") == str(file)]
     clip = need(
         clips[0] if clips else None,
         "CALL_FAILED",
@@ -100,7 +108,9 @@ def insert_ograf_or_lottie(
         "Check that this Resolve can read the file type (21.1.2+).",
     )
     kind_now = str(c.api(clip, "MediaPoolItem.GetClipProperty", "Type") or "")
-    need("geometry" not in kind_now.lower(), "NOT_SUPPORTED_IN_THIS_VERSION",
+    # An OGraf clip shows Type 'Geometry' without frames, yet it renders once placed (measured on 21.2.1.7, quirk ograf-geometry-clip).
+    # A Lottie that comes in as Geometry does not play (quirk lottie-json-is-geometry): stop before placing it.
+    need(not (info["kind"].startswith("lottie") and "geometry" in kind_now.lower()), "NOT_SUPPORTED_IN_THIS_VERSION",
          f"Resolve imported {file.name} as '{kind_now}', which it does not play (quirk lottie-json-is-geometry). It stays in the bin, unplaced.",
          "Render the animation to ProRes 4444 (generate_asset engine='lottie' or render_alpha_overlay) and place that file.")  # fmt: skip
     alpha_result = None
@@ -111,7 +121,10 @@ def insert_ograf_or_lottie(
     placed = c.api(pool, "MediaPool.AppendToTimeline", [{"mediaPoolItem": clip, "startFrame": 0, "endFrame": end_frame(duration_frames),
                                                         "recordFrame": record, "trackIndex": track, "mediaType": 1}]) or []  # fmt: skip
     item = need(placed[0] if placed else None, "CALL_FAILED", "Resolve did not place the graphic.", "Check that the track is not locked.")
-    got_start, got_len = int(c.api(item, "TimelineItem.GetStart")), int(c.api(item, "TimelineItem.GetDuration"))
+    got_start, got_len = c.api(item, "TimelineItem.GetStart"), c.api(item, "TimelineItem.GetDuration")
+    need(got_start is not None and got_len is not None, "CALL_FAILED", "Resolve did not place the graphic (the spot may be taken).",
+         "Check the track at that timecode with get_timeline.")  # fmt: skip
+    got_start, got_len = int(got_start), int(got_len)
     tt, idx = (list(c.api(item, "TimelineItem.GetTrackTypeAndIndex") or ["", 0]) + ["", 0])[:2]
     ok = got_start == record and got_len == duration_frames and str(tt) == "video" and int(idx) == track
     out: dict[str, Any] = {

@@ -518,3 +518,15 @@ def test_a_render_that_moves_is_not_called_stuck(box: Any, monkeypatch: pytest.M
     monkeypatch.setattr("resolve_studio_mcp.toolsets.render.ffprobe", lambda path: None)
     b = box().yes()
     assert b.call("render_timeline", format="mp4", codec="H264", file_name="fine", wait_seconds=10)["finished"] is True
+
+
+def test_no_tool_with_an_output_schema_answers_with_pictures(box: Any) -> None:
+    """MCP: a tool with an outputSchema must answer structuredContent; the official client rejects it otherwise (live 2026-12-15:
+    review sent pictures without it). Tools that send pictures therefore have no output schema."""
+    from resolve_studio_mcp.outputs import OUTPUTS
+
+    assert "review" not in OUTPUTS
+    b = box()
+    out = b.raw("review", timeline=b.tl())
+    tools = {t.name: t for t in asyncio.run(b.server.list_tools())}
+    assert tools["review"].outputSchema is None or out.structuredContent is not None

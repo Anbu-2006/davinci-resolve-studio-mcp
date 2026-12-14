@@ -1,5 +1,9 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Live run in MCP_TEST on 21.2.1.7 (integration_test.py --write --render + live_pro.py): ROI frames, beat strip, unique-id lookup,
+  safe copy with a taken name (_v2, no dialog), ffmpeg master and segment audit passed; OGraf and ProRes 4444 placement passed after
+  GAP 65-68 (media storage import, OGraf 'Geometry' renders, taken spot refused first, encode checks every frame); review no longer
+  declares an output schema it cannot keep next to pictures (GAP 69: the official MCP client rejected it).
 - Pro upgrade M4: docs/CONNECT_ANY_AGENT.md (Claude Agent SDK, OpenAI Agents SDK, Google ADK, LangChain, ChatGPT; pictures and video
   per client); README and llms.txt name every MCP client; 10 new quirks in guide topic='quirks' (each says measured or reported);
   insert_ograf_or_lottie refuses a Lottie .json and any Geometry import (quirk lottie-json-is-geometry, measured on 21.2.0.6);

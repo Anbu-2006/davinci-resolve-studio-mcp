@@ -108,7 +108,7 @@ with transparency need Node.js and `npm install -g hyperframes`. Blender and Man
 - **Active vision, OGraf/Lottie, alpha overlays, mastering, safe DRX:** the tools named in the table above. Every picture also comes
   as numbers and a file path (`return_base64=false` for apps that cannot show pictures).
 - **Languages:** the same for every language: one caption gate, no language blocked or treated specially.
-- Proof: unit tests for every rule; the live run in MCP_TEST is in [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).
+- Proof: unit tests for every rule; the live run in MCP_TEST on 21.2.1.7 is in [docs/LIVE_TEST_REPORT_PRO.md](docs/LIVE_TEST_REPORT_PRO.md).
 
 ## New in 0.4.1, and what is proven
 
