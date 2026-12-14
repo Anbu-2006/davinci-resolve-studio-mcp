@@ -184,6 +184,7 @@ def load_all() -> dict[str, ToolSpec]:
         plan,
         planparts,
         precise,
+        pro_media,
         render,
         session,
         templates,

@@ -1,5 +1,13 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (4 tools: apply_drx_safe, audio_master_ffmpeg, insert_ograf_or_lottie, render_alpha_overlay): pro upgrade M3: insert_ograf_or_lottie, render_alpha_overlay, audio_master_ffmpeg, apply_drx_safe
+- Pro upgrade M3: insert_ograf_or_lottie (EBU OGraf v1 checked by Resolve's own rules: non-real-time, goToTime and
+  setActionsSchedule, at most 20 properties, no internet, no video or audio; Lottie; .drfx and folders packed to .ograf; imported into a
+  reused bin and placed with an exact frame range, read back), render_alpha_overlay (HyperFrames, Remotion, Manim, Blender on Windows
+  itself, then ProRes 4444 by one law: prores_ks yuva444p10le, 16-bit alpha, qscale 9, vendor ap10, checked for real transparency;
+  WebM VP9 and ProRes 422/HQ refused), audio_master_ffmpeg (voice high-pass, music ducked by the voice, amix normalize=0, two-pass
+  loudnorm, ebur128 proof, 48 kHz stereo WAV) and apply_drx_safe (clip-level ApplyGradeFromDRX on all layers, LUTs at least 33^3,
+  GetNodeEnabled and GetCDL read back). external_render uses the same ProRes law.
 - Tool surface changed (2 tools: vision_inspect_frame, vision_segment_audit): pro upgrade M2: wording of vision_inspect_frame and vision_segment_audit
 - Tool surface changed (6 tools: cloud_watch, vision_beat_strip, vision_capture_viewport, vision_inspect_frame, vision_segment_audit, vision_title_bbox): pro upgrade M2: six vision tools (vision_inspect_frame, vision_beat_strip, vision_segment_audit, vision_capture_viewport, vision_title_bbox, cloud_watch)
 - Pro upgrade M2 (active vision, toolset vision): vision_inspect_frame (ExportFrame with ROI/size/quality; Rec.709 legal range, black

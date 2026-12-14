@@ -79,7 +79,20 @@ def manim() -> str | None:
     return shutil.which("manim")
 
 
-PRORES = ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16"]
+PRORES = [
+    "-c:v",
+    "prores_ks",
+    "-profile:v",
+    "4444",
+    "-pix_fmt",
+    "yuva444p10le",
+    "-alpha_bits",
+    "16",
+    "-qscale:v",
+    "9",
+    "-vendor",
+    "ap10",
+]  # the one alpha law (alpha.py)
 
 
 def command(engine: str, spec: dict[str, Any], work: Path, out: Path) -> list[str]:
