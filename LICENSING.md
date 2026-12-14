@@ -7,6 +7,13 @@ This project is MIT. It contains no files from Blackmagic Design. `LICENSE` and 
 | mcp (Python SDK) | MIT | library |
 | Pillow | MIT-CMU | library, makes pictures smaller |
 | jsonschema | MIT | library, checks edit plans |
+| PyYAML | MIT | reads the edit file and playbooks |
+| pywinauto | BSD-3-Clause | Phase 10 background UI Automation bridge |
+| comtypes | MIT | pywinauto's Windows COM bridge |
+| pywin32 | PSF-2.0 | Windows process and message access |
+| six | MIT | pywinauto helper |
+| winrt-runtime and the Windows WinRT projections | MIT | Phase 10 Windows OCR |
+| mido, python-rtmidi | MIT (RtMidi modified MIT) | optional Phase 10 MIDI route |
 
 ## Only if you install them yourself
 They are started as separate programs. Nothing of them is copied into this project.

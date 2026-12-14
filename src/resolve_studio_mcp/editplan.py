@@ -447,6 +447,7 @@ def titles(c: Ctx, b: Built, plan: dict[str, Any], tl: Any, start: int) -> None:
         label = x.get("id", f"title{n + 1}")
         try:
             name = fusion_build.title_name(x["template"]) if x["template"] in fusion_build.TEMPLATES else x["template"]
+            prior_end = int(c.api(tl, "Timeline.GetEndFrame"))
             item = insert_safely(c, tl, lambda name=name: c.api(tl, "Timeline.InsertFusionTitleIntoTimeline", name))
             if item is None:
                 b.note("title", label, "mismatch", f"Resolve has no title named '{x['template']}'.")
@@ -466,8 +467,14 @@ def titles(c: Ctx, b: Built, plan: dict[str, Any], tl: Any, start: int) -> None:
             b.note("title text", label, "verified" if all(r["status"] == "verified" for r in text.values()) else "mismatch", text)
             length = int(c.api(item, "TimelineItem.GetDuration"))
             if length != x["duration"]:
-                spare = float(c.api(item, "TimelineItem.GetRightOffset") or 0)
-                c.api(item, "TimelineItem.SetRightOffset", spare + length - x["duration"], allow_false=True)
+                if c.supported(item, "TimelineItem", "SetEnd"):
+                    # SetEnd can overwrite neighbors. Resize only the newly inserted tail title, with link updates off.
+                    first = int(c.api(item, "TimelineItem.GetStart"))
+                    need(first >= prior_end, "CALL_FAILED", "The new title is not at the end; it was not resized.")
+                    c.api(item, "TimelineItem.SetEnd", absolute(first, x["duration"]), False, False, approved=True, allow_false=True)
+                else:
+                    spare = float(c.api(item, "TimelineItem.GetRightOffset") or 0)
+                    c.api(item, "TimelineItem.SetRightOffset", spare + length - x["duration"], allow_false=True)
                 now = int(c.api(item, "TimelineItem.GetDuration"))
                 b.note("title length", label, "verified" if now == x["duration"] else "mismatch", {"wanted": x["duration"], "now": now})
             want = {"startFrame": absolute(start, x["start"]), "trackIndex": x.get("track", 1)}

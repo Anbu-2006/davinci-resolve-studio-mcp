@@ -92,6 +92,41 @@ def images_in(msg: dict[str, Any]) -> int:
     return sum(1 for c in (result.get("content") or []) if c.get("type") == "image") if isinstance(result, dict) else 0
 
 
+def smoke_evidence(tool: str | None, args: dict[str, Any], msg: dict[str, Any]) -> dict[str, Any]:
+    """Log only the fields the smoke scorer needs, never codes, media names or raw results."""
+    if tool not in {"confirm_selftest", "slow_echo", "jobs", "status"}:
+        return {}
+    result = msg.get("result") or {}
+    body = result.get("structuredContent")
+    if not isinstance(body, dict):
+        body = {}
+        for block in result.get("content") or []:
+            if block.get("type") == "text":
+                try:
+                    decoded = json.loads(block.get("text", ""))
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(decoded, dict):
+                    body = decoded
+                    break
+    proof = {}
+    if body.get("ok") is False:
+        proof["tool_ok"] = False
+    if isinstance(body.get("result"), dict):
+        body = body["result"]
+    if tool == "confirm_selftest":
+        proof["correct"] = body.get("correct") is True and body.get("pictures_reach_the_ai") is True
+    if tool == "status":
+        proof["resolve_closed"] = body.get("connected") is False and body.get("resolve_process_running") is False
+    if tool == "slow_echo":
+        proof.update(background=args.get("background") is True, asked_for=body.get("asked_for"))
+    if tool == "jobs":
+        proof.update(wait=args.get("action") == "wait", wait_seconds=args.get("seconds", 20))
+    if tool in {"slow_echo", "jobs"} and isinstance(job := body.get("job"), dict):
+        proof.update(job_id=job.get("id"), job_state=job.get("state"))
+    return proof
+
+
 def cut_answer(request_id: Any) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request_id, "result": {"content": [{"type": "text", "text": CUT_TEXT}], "isError": True}}
 
@@ -101,7 +136,7 @@ class Proxy:
     def __init__(self, server_cmd: list[str], log: Path | None, cut_seconds: float = CUT_SECONDS) -> None:
         self.child = subprocess.Popen(server_cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr, bufsize=0)
         self.cut_seconds = cut_seconds
-        self.pending: dict[Any, dict[str, Any]] = {}  # id -> {method, tool, t0}
+        self.pending: dict[Any, dict[str, Any]] = {}  # id -> {method, tool, args, t0}
         self.cut: set[Any] = set()
         self.lock = threading.Lock()
         self.out_lock = threading.Lock()
@@ -133,9 +168,10 @@ class Proxy:
                 self.to_client(local)
                 continue
             if "id" in msg and "method" in msg:
-                tool = (msg.get("params") or {}).get("name") if msg["method"] == "tools/call" else None
+                params = (msg.get("params") or {}) if msg["method"] == "tools/call" else {}
                 with self.lock:
-                    self.pending[msg["id"]] = {"method": msg["method"], "tool": tool, "t0": time.monotonic()}
+                    self.pending[msg["id"]] = {"method": msg["method"], "tool": params.get("name"),
+                                               "args": params.get("arguments") or {}, "t0": time.monotonic()}  # fmt: skip
             self.to_server(client_to_server(msg))
         self.child.terminate()
 
@@ -160,8 +196,10 @@ class Proxy:
             method = info["method"] if info else None
             out = server_to_client(msg, method)
             if info:
+                error = bool((out.get("result") or {}).get("isError")) or "error" in out
+                proof = {} if error else smoke_evidence(info["tool"], info["args"], out)
                 self.log(dir="call", method=method, tool=info["tool"], id=rid, seconds=round(time.monotonic() - info["t0"], 2),
-                         images_in=images_in(msg), images_out=images_in(out), error=bool((out.get("result") or {}).get("isError")) or "error" in out)  # fmt: skip
+                         images_in=images_in(msg), images_out=images_in(out), error=error, **proof)  # fmt: skip
             self.to_client(out)
 
     def watchdog(self) -> None:
@@ -194,6 +232,9 @@ def main() -> None:
     cmd = a.server[1:] if a.server and a.server[0] == "--" else a.server
     if not cmd:
         p.error("give the server command after --")
+    # MCP stdio is UTF-8 even when Windows pipes default to a legacy code page.
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
     Proxy(cmd, a.log, a.cut).run()
 
 

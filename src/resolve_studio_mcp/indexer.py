@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-INDEX_FORMAT = 4
+INDEX_FORMAT = 5
 
 # ---------------------------------------------------------------------------------------------
 # Install locations (overridable with environment variables)
@@ -138,6 +138,11 @@ _DESTRUCTIVE_PREFIX = (
 _DESTRUCTIVE_EXACT = {
     "LoadProject",
     "SetCurrentDatabase",
+    "SetCurrentProjectLibrary",
+    "SetRenderJobRemoteWorkstation",
+    "DecomposeInPlace",
+    "SetStart",  # TimelineItem: extending can overwrite adjacent items.
+    "SetEnd",
     "LoadCloudProject",
     "CreateCloudProject",
     "ImportCloudProject",

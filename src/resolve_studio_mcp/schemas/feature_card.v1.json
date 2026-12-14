@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resolve-studio-mcp/schemas/feature_card.v1.json",
+  "title": "resolve-studio feature card, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "page",
+    "edition",
+    "aliases",
+    "what",
+    "when",
+    "routes",
+    "chat_ok",
+    "chat_why",
+    "why_not_higher",
+    "unknown",
+    "ladder_override",
+    "hand_off_text",
+    "last_live"
+  ],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_.]*$"},
+    "title": {"type": "string", "minLength": 1},
+    "page": {"type": "string", "minLength": 1},
+    "edition": {"enum": ["studio", "free", "both"]},
+    "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "what": {"type": "string"},
+    "when": {"type": "string"},
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rung",
+          "kind_041",
+          "call",
+          "tools",
+          "preconditions",
+          "background",
+          "moves_real_cursor",
+          "needs_focus",
+          "risk",
+          "approval",
+          "verify",
+          "success_rate",
+          "example"
+        ],
+        "properties": {
+          "rung": {
+            "enum": [
+              "api",
+              "fusion_script",
+              "fusion_button",
+              "fusion_action",
+              "file",
+              "outside_tool",
+              "inside_bridge",
+              "midi",
+              "uia_bg",
+              "post_bg",
+              "vision_bg",
+              "burst_key",
+              "burst_pointer",
+              "hand_off"
+            ]
+          },
+          "kind_041": {"type": "string"},
+          "call": {"type": "string"},
+          "tools": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "preconditions": {"type": "array", "items": {"type": "string"}},
+          "background": {"type": "boolean"},
+          "moves_real_cursor": {"type": "boolean"},
+          "needs_focus": {"type": "boolean"},
+          "risk": {"enum": ["undo", "snapshot", "irreversible"]},
+          "approval": {"enum": ["none", "session", "per_action"]},
+          "verify": {"enum": ["api_diff", "frame_diff", "file_diff", "ocr_value", "region_diff", "loudness"]},
+          "success_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "example": {"type": "string"}
+        }
+      }
+    },
+    "chat_ok": {"type": "boolean"},
+    "chat_why": {"type": "string"},
+    "why_not_higher": {"type": "string"},
+    "unknown": {"type": "string"},
+    "ladder_override": {"type": "string"},
+    "hand_off_text": {"type": "string", "minLength": 20},
+    "last_live": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "build", "result"],
+      "properties": {
+        "date": {"type": ["string", "null"]},
+        "build": {"type": ["string", "null"]},
+        "result": {
+          "enum": [
+            "reached_api",
+            "reached_fusion",
+            "reached_file",
+            "reached_outside",
+            "reached_keys",
+            "ui_only",
+            "person_only",
+            "broken",
+            "not_tested"
+          ]
+        }
+      }
+    },
+    "ledger_id": {"type": "string", "description": "An installed item from the Phase 9 ledger, when the card describes one."}
+  }
+}

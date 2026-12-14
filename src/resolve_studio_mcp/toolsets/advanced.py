@@ -337,7 +337,9 @@ def resolve_system(
     return out
 
 
-@tool("advanced", gate="allow_launch")
+@tool("advanced", write=True, offline=True, gate="allow_launch", timeout=45)
 async def start_resolve(a: AsyncCtx) -> dict[str, Any]:
-    """Start DaVinci Resolve. Only offered when RESOLVE_STUDIO_MCP_ALLOW_LAUNCH=1. Only use it when the user asked for it."""
-    return a.rt.conn.launch()
+    """Start DaVinci Resolve when the launch setting is on and the person approves this action."""
+    from .workbench import _resolve_app
+
+    return await _resolve_app(a, "launch", approval_tool="start_resolve", approval_args={})

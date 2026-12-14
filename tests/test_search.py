@@ -106,20 +106,16 @@ def test_nonsense_does_not_break_the_search(box: Any) -> None:
         assert b.call("capabilities", query=text)["ok"], text
 
 
-def test_code_only_names_methods_of_the_api_file(index: CapabilityIndex) -> None:
-    """Rule R1: every 'Class.Method' text in the code is in Resolve's own API file. Without that file: in the shape list we made ourselves."""
-    shape = json.loads((ROOT / "tests/fixtures/api_shape.json").read_text(encoding="utf-8"))
-    known = {f"{c}.{m}" for c, ms in shape.items() if not c.startswith("_") for m in ms}
-    if index.available:
-        known = {f"{c}.{m['name']}" for c, i in index.classes.items() for m in i.get("methods", [])}
-    classes = {k.split(".")[0] for k in known}
+def test_code_only_names_methods_of_the_api_file(documented_api_methods: set[str]) -> None:
+    """Rule R1: every 'Class.Method' text in the code is documented for a supported Resolve release."""
+    classes = {name.split(".")[0] for name in documented_api_methods}
     for path in sorted((ROOT / "src").rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and registry.API_NAME.match(node.value):
                 names, method = node.value.rsplit(".", 1)
                 for cls in names.split("|"):
                     if cls in classes:
-                        assert f"{cls}.{method}" in known, f"{path.name} line {node.lineno}: {cls}.{method} is not in the API file"
+                        assert f"{cls}.{method}" in documented_api_methods, f"{path.name} line {node.lineno}: undocumented {cls}.{method}"
 
 
 def test_key_tools_are_marked_and_instructions_are_short(box: Any) -> None:

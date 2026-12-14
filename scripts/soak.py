@@ -7,12 +7,14 @@ Pass: no failed call that should succeed, memory and handles flat (growth under 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import ctypes
 import os
 import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -61,14 +63,30 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--minutes", type=float, default=120)
     p.add_argument("--out", type=Path, default=ROOT / "docs" / "SOAK.md")
+    p.add_argument("--rate", type=float, default=0, help="calls per second (0 = as fast as possible: a stress run)")
     a = p.parse_args()
     tmp = Path(tempfile.mkdtemp(prefix="rsmcp_soak_"))
+    from resolve_studio_mcp import journal
+
+    # The journal keeps each change's reply for 24 h (replay protection). The soak makes about 60 changes a second, so it would
+    # pile up months of real use within minutes: keep 2 minutes here, so the run reaches the steady state it is meant to measure.
+    journal.KEEP_SECONDS = 120
     b = cf.Box(tmp, cf.CapabilityIndex({}))
+    # ONE event loop for the whole run, like the real server: a new loop per call (asyncio.run) opens a loopback socket pair on
+    # Windows each time, and tens of thousands of them use up the local ports until accept() waits forever (seen 2026-12-07).
+    runner = asyncio.Runner()
+
+    def raw(tool: str, /, **args: Any) -> Any:
+        return runner.run(b.server.call_tool(tool, args))
+
+    b.raw = raw  # type: ignore[method-assign]
     end, n, bad, samples, t0 = time.time() + a.minutes * 60, 0, [], [], time.time()
     calls = [("status", {}), ("get_timeline", {}), ("list_timelines", {}), ("find", {"kind": "clips", "query": "a"}),
              ("get_project_settings", {}), ("check_guards", {"timeline": "current", "platform": "reels"})]  # fmt: skip
     while time.time() < end:
         name, args = calls[n % len(calls)]
+        if a.rate:
+            time.sleep(1 / a.rate)
         d = b.envelope(name, **args)
         if not d.get("ok") and name != "check_guards":
             bad.append(f"{name}: {(d.get('error') or {}).get('code')}")
@@ -86,6 +104,7 @@ def main() -> int:
             samples.append((round((time.time() - t0) / 60, 1), round(memory_mb(), 1), handles(), round(logs, 2), len(b.rt.traces)))
         n += 1
     b.rt.conn.shutdown()
+    runner.close()
     first = next((s for s in samples if s[0] >= min(10, a.minutes / 4)), samples[0])
     last = samples[-1]
     grow_mem, grow_h = (last[1] - first[1]) / max(1, first[1]), (last[2] - first[2]) / max(1, first[2])
@@ -94,7 +113,7 @@ def main() -> int:
     a.out.write_text(
         f"""# Soak test (v0.5.0 2.5)
 
-{time.strftime("%Y-%m-%d %H:%M")}: {a.minutes:g} minutes against the fake Resolve, {n} calls (reads, guard checks, and a scratch
+{time.strftime("%Y-%m-%d %H:%M")}: {a.minutes:g} minutes against the fake Resolve, {n} calls ({f"{a.rate:g} per second" if a.rate else "as fast as possible: a stress run"}) (reads, guard checks, and a scratch
 timeline made with its token and an idempotency key every 25 calls). Result: **{"PASS" if ok else "FAIL"}**.
 
 - failed calls that should succeed: {len(bad)} {bad[:5]}

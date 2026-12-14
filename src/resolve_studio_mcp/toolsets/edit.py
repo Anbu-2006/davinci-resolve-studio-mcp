@@ -29,6 +29,7 @@ from .common import (
     end_frame,
     frame_of,
     free_track,
+    import_timeline_preserving_settings,
     insert_safely,
     job_begin,
     job_started,
@@ -1000,7 +1001,7 @@ def interchange(
             stem = Path(path).parent.stem if Path(path).name == "Info.fcpxml" else Path(path).stem
             name = next(x for x in (stem, *(f"{stem} {n}" for n in range(2, 1000))) if x not in taken)
         opts = {} if drt else pick(timelineName=name or None, importSourceClips=import_source_clips, sourceClipsPath=source_clips_path or None)
-        tl = c.api(c.pool, "MediaPool.ImportTimelineFromFile", path, opts or None)
+        tl = import_timeline_preserving_settings(c, path, opts)
         need(tl, "CALL_FAILED", "Resolve did not import the file.", "Check the file type and use a timeline name that is not in use.")
     tracks = track_summary(c, tl, ["video", "audio", "subtitle"], False)
     total = sum(t["clips"] for v in tracks.values() for t in v)

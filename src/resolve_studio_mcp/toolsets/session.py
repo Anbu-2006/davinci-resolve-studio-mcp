@@ -56,6 +56,15 @@ async def begin_work_session(
             f"Work sessions are only allowed in: {', '.join(cfg.session_projects)}.",
             "Set RESOLVE_STUDIO_MCP_SESSION_PROJECTS, or use dry runs.",
         )
+        scratch_project = name == "MCP_TEST" or name.startswith("RSMCP_")
+        if cfg.require_certification and not scratch_project:
+            from .. import __version__, certify
+
+            have = certify.level(cfg.data_dir, __version__)
+            need(have in ("L2", "L3", "L4", "L5"), "GATE_FAILED", f"Work on the person's project '{name}' needs this server version certified to L2 (now: {have}).",
+                 "Practise on MCP_TEST: course action=next, then certify action=start level=L2. The person can turn this off (require_certification).")  # fmt: skip
+            need(c.rt.__dict__.get("started_here") and c.rt.__dict__.get("preflight"), "GATE_FAILED", "This chat has not done its preflight yet.",
+                 "Call start_here, then pass one L0 or L1 exercise: course action=next.")  # fmt: skip
         found = [c._pin(h) for h in timelines]
         if scope == "scratch":
             bad = [t.GetName() for t in found if not WORK_NAME.match(t.GetName())]

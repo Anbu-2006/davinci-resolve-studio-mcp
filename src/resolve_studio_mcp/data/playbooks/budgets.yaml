@@ -1,0 +1,33 @@
+# Feature budget per depth (v0.5.0 6.4), COUNTED ON THE TIMELINE. Starting values: tuned by evals. A shortfall passes the gate
+# only with a written reason. Features the API cannot count need a reason (or evidence) every time.
+status: proposal
+depths:
+  quick:
+    captions: 1
+    titles: 1
+    loudness_pass: 1
+  standard:
+    extends: quick
+    hook_title: 1
+    motion_events: 3
+    sfx_transition_share: 0.5
+    music_ducking: 1
+    grade_primary: 1
+    grade_look: 1
+    end_card: 1
+  pro:
+    extends: standard
+    speed_ramps: 1
+    tracked_or_kinetic_title: 1
+    ambience_layers: 1
+    secondary_correction: 1
+    fusion_custom: 1
+    distinct_features: 15
+  agency:
+    extends: pro
+    fusion_graphics: 2
+    kinetic_type: 1
+    particles_or_3d: 1
+    windows_qualifiers: 1
+    sound_layers: 3
+    versions: 2

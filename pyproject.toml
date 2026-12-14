@@ -21,7 +21,22 @@ classifiers = [
 dependencies = ["mcp>=1.30,<2", "pillow>=10", "jsonschema>=4.20", "pyyaml>=6,<7"]  # pyyaml: recipe manifests (W.3)
 
 [project.optional-dependencies]
-ui = ["pywinauto>=0.6.8; sys_platform == 'win32'"]
+ui = [
+    "pywinauto==0.6.9; sys_platform == 'win32'",
+    "comtypes==1.5.0; sys_platform == 'win32'",
+    "pywin32==312; sys_platform == 'win32'",
+    "six==1.17.0; sys_platform == 'win32'",
+]
+ui-ocr = [
+    "winrt-runtime==4.2.1; sys_platform == 'win32'",
+    "winrt-Windows.Media.Ocr==4!10.0.28000.2957; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging==4!10.0.28000.2957; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams==4!10.0.28000.2957; sys_platform == 'win32'",
+    "winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == 'win32'",
+    "winrt-Windows.Globalization==4!10.0.28000.2957; sys_platform == 'win32'",
+]
+midi = ["mido==1.3.3; sys_platform == 'win32'", "python-rtmidi==1.5.8; sys_platform == 'win32'"]
 dev = ["pytest>=8", "ruff>=0.6", "pyyaml>=6,<7"]  # pyyaml: the eval briefs (evals/briefs/*.yaml)
 catalog = ["pypdf>=4"]  # tools/catalog/build.py reads the manual's headings
 

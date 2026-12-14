@@ -36,12 +36,10 @@ LAYOUT: dict[str, tuple[str, ...]] = {
             "edit_plan",
             "brief",
             "edit_job",
-            "review",
             "activate_toolset",
             "open_page",
             "vision_selftest",
             "confirm_selftest",
-            "client_diag",
             "slow_echo",
             "begin_work_session",
             "learn",
@@ -96,6 +94,7 @@ class ToolSpec:
     fn: Callable[..., Any]
     toolsets: tuple[str, ...]
     write: bool = False  # changes Resolve or writes files: hidden in read-only mode
+    available_when_readonly: bool = False  # mixed tools with explicitly guarded read-only actions
     destructive: bool = False  # has actions that need the user's agreement
     gate: str | None = None  # Config attribute that must be true
     is_async: bool = False  # gets an AsyncCtx (progress, waiting) instead of a Ctx
@@ -121,6 +120,7 @@ REGISTRY: dict[str, ToolSpec] = {}
 def tool(
     *toolsets: str,
     write: bool = False,
+    available_when_readonly: bool = False,
     destructive: bool = False,
     gate: str | None = None,
     timeout: float | None = None,
@@ -135,11 +135,14 @@ def tool(
             raise ValueError(f"duplicate tool {name}")
         if not toolsets or not set(toolsets) <= set(TOOLSETS):
             raise ValueError(f"{name}: unknown toolset")
+        if available_when_readonly and not (write or destructive):
+            raise ValueError(f"{name}: available_when_readonly requires a write-capable tool")
         REGISTRY[name] = ToolSpec(
             name,
             fn,
             LAYOUT.get(name, toolsets),
             write or destructive,
+            available_when_readonly,
             destructive,
             gate,
             inspect.iscoroutinefunction(fn),
@@ -157,8 +160,10 @@ def tool(
 def load_all() -> dict[str, ToolSpec]:
     """Import every toolset module (fills REGISTRY)."""
     from .toolsets import (  # noqa: F401
+        acquire,
         advanced,
         assets,
+        background,
         checks,
         client,
         color,
@@ -200,7 +205,7 @@ def selected(config: Config, has_method: Callable[[str, str], bool] | None = Non
     for spec in load_all().values():
         if not set(spec.toolsets) & set(config.toolsets):
             continue
-        if spec.write and config.readonly:
+        if spec.write and config.readonly and not spec.available_when_readonly:
             continue
         if spec.gate and not getattr(config, spec.gate):
             continue

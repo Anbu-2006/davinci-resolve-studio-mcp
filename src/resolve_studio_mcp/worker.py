@@ -33,7 +33,7 @@ STATES = ("queued", "waiting_resources", "running", "succeeded", "failed", "canc
 LIMITS = {"gpu_heavy": 1, "cpu_heavy": 2, "io": 2}
 IDLE_EXIT = float(os.environ.get("RSMCP_WORKER_IDLE", "300"))  # tests set a few seconds
 HEARTBEAT_STALE = 15.0
-WAIT_MAX = 20.0  # R35: jobs wait at most 20 s per call
+WAIT_MAX = 19.75  # Leave a little of the 20 s MCP call budget for dispatch and serialization.
 BELOW_NORMAL = 0x00004000
 NO_WINDOW = 0x08000000
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
@@ -225,14 +225,19 @@ class JobQueue:
 
     def wait(self, job_id: str, seconds: float) -> dict[str, Any]:
         """Wait at most 20 s; come back early when the state or the phase changes."""
-        first = self.get(job_id)
         end = time.monotonic() + min(max(0.0, seconds), WAIT_MAX)
-        while time.monotonic() < end and first["state"] in ("queued", "waiting_resources", "running"):
-            time.sleep(0.5)
-            now = self.get(job_id)
-            if (now["state"], now.get("phase")) != (first["state"], first.get("phase")):
-                return now
-        return self.get(job_id)
+        current = self.get(job_id)
+        while current["state"] in ("queued", "waiting_resources", "running"):
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(0.5, remaining))
+            latest = self.get(job_id)
+            changed = (latest["state"], latest.get("phase")) != (current["state"], current.get("phase"))
+            current = latest
+            if changed:
+                break
+        return current
 
     def log(self, job_id: str, lines: int = 50) -> list[str]:
         p = Path(self.get(job_id)["log"])

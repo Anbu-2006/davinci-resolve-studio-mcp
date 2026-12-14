@@ -1,0 +1,62 @@
+{
+ "id": "edit.effects",
+ "title": "Effects on clips",
+ "page": "edit",
+ "edition": "studio",
+ "aliases": [
+  "effects on clips",
+  "add",
+  "copy",
+  "reorder",
+  "enable resolvefx",
+  "openfx",
+  "fusion effects"
+ ],
+ "what": "Add, copy, reorder, enable ResolveFX, OpenFX and Fusion effects",
+ "when": "looks and fixes on the edit page",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "clip_effects (add, on, off, order, copy)",
+   "tools": [
+    "clip_effects"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "clip_effects(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "fallback",
+   "call": "fusion: the same ResolveFX as a node in the clip's Fusion composition (settings)",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "OFX effect settings have no API route: Effect.GetFusionComp gives nothing for OFX and opens windows that block the page API (Phase 2)",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Effects on clips on the edit page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

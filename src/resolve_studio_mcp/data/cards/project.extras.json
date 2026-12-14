@@ -1,0 +1,59 @@
+{
+ "id": "project.extras",
+ "title": "Extras download manager",
+ "page": "project",
+ "edition": "studio",
+ "aliases": [
+  "extras download manager",
+  "install",
+  "remove optional packages (ai models",
+  "templates)"
+ ],
+ "what": "Install and remove optional packages (AI models, templates)",
+ "when": "first setup of AI tools",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "extras_packages",
+   "tools": [
+    "extras_packages"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": 1.0,
+   "example": "extras_packages(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "added",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "a download (asks the user)",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Extras download manager on the project page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "reached_api"
+ }
+}

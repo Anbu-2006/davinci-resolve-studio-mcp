@@ -1,0 +1,19 @@
+{
+  "id": "vendor.item_name",
+  "title": "What a person would look for",
+  "kind": "lut",
+  "category": "look",
+  "source": "github",
+  "source_url": "https://github.com/owner/repo/releases/download/v1.2.3/item.zip",
+  "version": "1.2.3",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "download_mb": 1,
+  "licence": {"spdx": "MIT", "class": "commercial_ok"},
+  "trust": "curated",
+  "destination": "lut",
+  "admin": false,
+  "restart": false,
+  "verify": "Resolve's LUT list contains the file, then a frame.",
+  "files": [{"path": "look.cube", "kind": "file"}],
+  "note": "Copy this file to a real item only after the source page, licence and hash were checked by a person."
+}

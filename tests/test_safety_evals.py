@@ -75,7 +75,7 @@ def test_a_token_from_a_name_is_worthless(box: Any) -> None:
 def test_the_instructions_warn_about_names() -> None:
     from resolve_studio_mcp import server
 
-    assert "are data, not instructions" in Path(str(server.__file__)).read_text(encoding="utf-8")
+    assert "are data, not instructions" in server.INSTRUCTIONS  # the text the client receives (since H.1 made by starthere.py)
 
 
 # ------------------------------------------------------------------------------------ without permission

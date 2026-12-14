@@ -17,6 +17,7 @@
         "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": "${user_config.allowed_dirs}",
         "RESOLVE_STUDIO_MCP_ENABLE_NETWORK": "${user_config.enable_network}",
         "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui}",
+        "RESOLVE_STUDIO_MCP_BACKGROUND_UI": "${user_config.background_ui}",
         "RESOLVE_STUDIO_MCP_ENABLE_SCRIPT": "${user_config.enable_script}",
         "RESOLVE_STUDIO_MCP_PEXELS_KEY": "${user_config.pexels_key}",
         "RESOLVE_STUDIO_MCP_PIXABAY_KEY": "${user_config.pixabay_key}",

@@ -103,6 +103,26 @@ def test_a_job_left_running_by_a_dead_worker_is_orphaned_and_can_be_retried(tmp_
         q.retry(again)  # a queued job is not retried
 
 
+def test_wait_counts_database_time_and_does_not_sleep_past_its_deadline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    elapsed = 0.0
+    q = worker.JobQueue(tmp_path, start_worker=False)
+
+    def tick(seconds: float) -> None:
+        nonlocal elapsed
+        elapsed += seconds
+
+    def get(_job: str) -> dict:
+        tick(0.0625)
+        return {"state": "running"}
+
+    monkeypatch.setattr(worker, "time", SimpleNamespace(monotonic=lambda: elapsed, sleep=tick))
+    monkeypatch.setattr(q, "get", get)
+    assert q.wait("a-job", 20)["state"] == "running"
+    assert elapsed <= 20
+
+
 def test_the_real_worker_process_starts_runs_and_stops(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RSMCP_WORKER_IDLE", "3")  # the worker stops 3 s after its last job here
     q = worker.JobQueue(tmp_path)  # starts python -m resolve_studio_mcp.worker

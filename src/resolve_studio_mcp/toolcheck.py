@@ -35,7 +35,9 @@ def tools(toolsets: tuple[str, ...] | None = None, diag: bool = True) -> list[An
 
     tmp = Path(tempfile.mkdtemp(prefix="rsmcp_toolcheck_"))
     cfg = Config(output_dir=tmp / "o", data_dir=tmp / "d", allowed_dirs=[tmp], projects=["MCP_TEST"], toolsets=toolsets or TOOLSETS,
-                 enable_script=True, enable_ui=True, enable_ui_look=True, enable_diag=diag)  # fmt: skip
+                 enable_script=True, enable_ui=True, enable_ui_look=True, enable_diag=diag,
+                 allow_launch=True, enable_network=True, background_ui=True, background_ui_proven=True,
+                 foreground_burst=True, midi=True)  # fmt: skip
     rt = Runtime(cfg, CapabilityIndex({}), lambda: None)
     try:
         return list(asyncio.run(server.build(cfg, rt).list_tools()))

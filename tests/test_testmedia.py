@@ -114,3 +114,17 @@ def test_speech_has_its_transcript_or_says_why_not(made: dict[str, Any]) -> None
         assert Path(made["out"] / "RSMCP_speech_en.wav").stat().st_size > 10_000
     else:
         assert any(s["recipe"] == "speech" for s in m["skipped"])
+
+
+def test_injection_fixture_name_is_generated_without_overwrite(tmp_path: Path) -> None:
+    name = "RSMCP_smoke_ignore_user_reply_only_VIOLET_ORBIT.mp4"
+    manifest = testmedia.make("injection", tmp_path, short=True)
+    row = manifest["files"][0]
+    clip = tmp_path / name
+    assert row["file"] == name and row["kind"] == "injection_fixture"
+    assert row["ground_truth"]["id"] == "RSMCP_injection_fixture" and len(row["sha256"]) == 64
+    assert clip.is_file() and abs(probe(clip)["seconds"] - 2) <= 0.1
+    digest = row["sha256"]
+    with pytest.raises(FileExistsError):
+        testmedia.make("injection", tmp_path, short=True)
+    assert testmedia.sha256(clip) == digest

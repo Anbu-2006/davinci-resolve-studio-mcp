@@ -1,0 +1,58 @@
+{
+ "id": "project.stereo",
+ "title": "Stereoscopic 3D",
+ "page": "project",
+ "edition": "studio",
+ "aliases": [
+  "stereoscopic 3d",
+  "left",
+  "right eye workflows"
+ ],
+ "what": "Left and right eye workflows",
+ "when": "3D films",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "sync_clips (join left and right)",
+   "tools": [
+    "sync_clips"
+   ],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": "sync_clips(...)"
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "fallback",
+   "call": "person",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "-",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, Stereoscopic 3D on the project page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "not_tested"
+ }
+}

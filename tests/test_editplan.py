@@ -137,8 +137,16 @@ def test_dry_run_makes_nothing(box: Any, tmp_path: Path) -> None:
     assert {"timeline", "import", "clip", "fades", "transition", "effect", "title", "marker"} <= ops
 
 
-def test_apply_ten_clips(box: Any, tmp_path: Path) -> None:
+@pytest.mark.parametrize("modern", [False, True])
+def test_apply_ten_clips(box: Any, tmp_path: Path, modern: bool) -> None:
+    from resolve_studio_mcp.index import CapabilityIndex
+
     b = box()
+    if modern:
+        b.rt._index = CapabilityIndex({})
+        b.app.broken["TimelineItem.SetRightOffset"] = "refuse"
+    else:
+        b.app.missing.add("TimelineItem.SetEnd")
     plan = ten_clips(tmp_path)
     plan["target"]["based_on"] = b.tl()
     main = b.app.project.current

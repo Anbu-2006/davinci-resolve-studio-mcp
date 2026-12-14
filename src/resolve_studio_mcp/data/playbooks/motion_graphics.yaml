@@ -1,0 +1,12 @@
+id: motion_graphics
+title: Motion graphics, explainer
+status: proposal
+video_type: motion_graphics
+targets: {length_s: [15, 180], cuts_per_minute: [8, 40], max_static_hold_s: 5.0, caption_preset: Clean, titles: [3, 30], sfx_per_10s: [2, 6], grade_steps: ["none: designed colours"]}
+beats:
+  - {id: hook, at: "0-3 s", shots: "the key shape or word", cut: hard, text: "the question", motion: "pop reveal (recipe a)", sfx: hit, music: hit, grade: match, captions: on}
+  - {id: explain, at: "body", shots: "one idea per scene", cut: "transitions that follow the motion", text: "one message per frame", motion: "entrances decelerate, exits accelerate, 70-700 ms", sfx: "a sound on every text pop", music: duck, grade: match, captions: on}
+  - {id: end, at: "end", shots: "logo", cut: hard, text: "call to action", motion: "logo reveal (recipe e)", sfx: hit, music: hit, grade: match, captions: on}
+sound: {loudness_lufs: -14, true_peak_db: -1}
+example: {input: "a 60-word script", plan: "6 scenes, kinetic type", timeline: "16:9, 25 Fusion titles"}
+pitfalls: ["Linear easing everywhere (audit_motion flags it)."]

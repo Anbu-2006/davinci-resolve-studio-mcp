@@ -1,0 +1,57 @@
+{
+ "id": "fairlight.mixer",
+ "title": "Mixer",
+ "page": "fairlight",
+ "edition": "studio",
+ "aliases": [
+  "mixer",
+  "faders",
+  "pan",
+  "dynamics per track"
+ ],
+ "what": "Faders, pan, EQ, dynamics per track",
+ "when": "the mix",
+ "routes": [
+  {
+   "rung": "burst_pointer",
+   "kind_041": "ui",
+   "call": "-",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": true,
+   "needs_focus": true,
+   "risk": "snapshot",
+   "approval": "per_action",
+   "verify": "region_diff",
+   "success_rate": null,
+   "example": ""
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "fallback",
+   "call": "ui",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": false,
+ "chat_why": "No background route: this step needs the person at the PC.",
+ "why_not_higher": "faders, track EQ and dynamics have no API",
+ "unknown": "faders, track EQ and dynamics have no API",
+ "ladder_override": "",
+ "hand_off_text": "This step needs you at the PC: in Resolve, Mixer on the fairlight page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "ui_only"
+ }
+}

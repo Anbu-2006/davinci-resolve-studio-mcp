@@ -1,0 +1,12 @@
+id: music_video
+title: Music video
+status: proposal
+video_type: music_video
+targets: {length_s: [120, 300], cuts_per_minute: [20, 60], max_static_hold_s: 4.0, caption_preset: "none", titles: [0, 3], sfx_per_10s: [0, 1], grade_steps: [one strong look, shot match]}
+beats:
+  - {id: intro, at: "intro bars", shots: "atmosphere", cut: "on bars", text: "title and artist", motion: "slow moves", sfx: "none: the song", music: "the track", grade: look, captions: "off: lyrics optional"}
+  - {id: verses, at: "verses", shots: "performance and story alternate", cut: "on beats and downbeats", text: "none: the song carries it", motion: "speed ramps on drops", sfx: "none: the song", music: "the track", grade: match, captions: "off: no captions in a music video unless asked"}
+  - {id: chorus, at: "choruses", shots: "the fastest cutting", cut: "on every beat or half-beat", text: "none: the song", motion: "punch-ins on hits", sfx: "none", music: "the track", grade: look, captions: "off: as above"}
+sound: {loudness_lufs: -14, true_peak_db: -1}
+example: {input: "a 3-minute track at 120 BPM, performance and story clips", plan: "cuts on bars in verses, on beats in choruses", timeline: "16:9 or 9:16, 110 cuts, 90 % on beats"}
+pitfalls: ["Cuts off the beat (critique_edit: cuts on beat).", "The licence of the track (R27)."]

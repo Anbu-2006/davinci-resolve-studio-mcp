@@ -67,6 +67,27 @@ def test_files_change_never_overwrites_and_never_touches_footage(wb: Any, tmp_pa
     assert wb.code("files_change", action="write_text", path="work:run.bat", text="x") == "BAD_ARGUMENTS"  # text files only
 
 
+def test_readonly_jobs_allow_queries_but_block_cancel_and_retry(box: Any) -> None:
+    """Read-only mode must expose job status without granting worker control."""
+    import sys
+
+    b = box(readonly=True)
+    q = b.rt.jobq
+    q.start_worker = False
+    job = q.submit("probe", [sys.executable, "-c", "print('done')"], {"cls": "io"})
+
+    assert b.call("jobs", action="list")["jobs"][0]["id"] == job
+    assert b.call("jobs", action="get", job=job)["job"]["state"] == "queued"
+    waited = b.call("jobs", action="wait", job=job, seconds=0)
+    assert waited["job"]["state"] == "queued" and waited["next"] == "jobs action=wait again"
+    assert b.call("jobs", action="log", job=job)["lines"] == []
+    assert "changes" in b.call("jobs", action="recent")
+
+    assert b.code("jobs", action="cancel", job=job) == "READONLY"
+    assert b.code("jobs", action="retry", job=job) == "READONLY"
+    assert q.get(job)["state"] == "queued"
+
+
 def test_jobs_tool_lists_waits_logs_cancels_and_retries(box: Any) -> None:
     """W.2: the AI's view of the worker; wait is capped at 20 s; recent says what already happened after a time-out."""
     import sys

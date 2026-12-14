@@ -1,0 +1,60 @@
+{
+ "id": "project.preferences",
+ "title": "System and user preferences",
+ "page": "project",
+ "edition": "studio",
+ "aliases": [
+  "system",
+  "user preferences",
+  "gpu",
+  "memory",
+  "cache",
+  "autosave",
+  "editing defaults"
+ ],
+ "what": "GPU, memory, cache, autosave, UI and editing defaults",
+ "when": "set once per machine",
+ "routes": [
+  {
+   "rung": "api",
+   "kind_041": "api",
+   "call": "presets kind=preferences (load a saved preset)",
+   "tools": [],
+   "preconditions": [],
+   "background": true,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  },
+  {
+   "rung": "hand_off",
+   "kind_041": "fallback",
+   "call": "person",
+   "tools": [],
+   "preconditions": [],
+   "background": false,
+   "moves_real_cursor": false,
+   "needs_focus": false,
+   "risk": "undo",
+   "approval": "none",
+   "verify": "api_diff",
+   "success_rate": null,
+   "example": ""
+  }
+ ],
+ "chat_ok": true,
+ "chat_why": "",
+ "why_not_higher": "",
+ "unknown": "single preference keys have no setter (only presets)",
+ "ladder_override": "",
+ "hand_off_text": "If the background route fails, this step needs you at the PC: in Resolve, System and user preferences on the project page. Do it by hand, then tell me; I check the result.",
+ "last_live": {
+  "date": "2026-12-05",
+  "build": "21.2.0.6",
+  "result": "not_tested"
+ }
+}

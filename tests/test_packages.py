@@ -20,6 +20,8 @@ SKILLS = ROOT / "src/resolve_studio_mcp/data/skills"
 NAMES = {
     "resolve-studio", "edit-plan", "edit-file", "review-qa", "shortform-vertical", "talking-head-podcast", "longform-youtube", "motion-graphics", "music-video",
     "ads-product", "tutorial-screen", "color-grade", "audio-mix", "captions", "deliver", "ingest-rights",
+    "craft-brief-footage", "craft-story-structure", "craft-cutting", "craft-pacing", "craft-coverage-broll", "craft-text-captions",
+    "craft-motion-design", "craft-sound-design", "craft-colour", "craft-delivery", "craft-self-critique", "craft-style-imitation",
 }  # fmt: skip
 
 
@@ -61,6 +63,13 @@ def test_plugin_has_the_same_skills() -> None:
     mine = {f.relative_to(SKILLS).as_posix(): f.read_text(encoding="utf-8") for f in SKILLS.rglob("*.md")}
     copy = ROOT / "plugins/resolve-studio/skills"
     assert {f.relative_to(copy).as_posix(): f.read_text(encoding="utf-8") for f in copy.rglob("*.md")} == mine, "run: python scripts/sync_skills.py"
+
+
+def test_the_plugin_ships_the_chat_simulator_readme_and_it_is_the_same_text() -> None:
+    live = (ROOT / "evals/chatsim/README.md").read_text(encoding="utf-8")
+    shipped = (ROOT / "plugins/resolve-studio/CHATSIM_README.md").read_text(encoding="utf-8")
+    assert "This is the chat simulator's README" in shipped
+    assert live.split("Makes Claude Code behave")[1].strip() == shipped.split("Makes Claude Code behave")[1].strip()
 
 
 def test_skills_reach_every_ai_app(box: Any) -> None:

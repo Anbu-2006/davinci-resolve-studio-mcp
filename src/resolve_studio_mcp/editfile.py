@@ -26,7 +26,7 @@ from typing import Any
 import jsonschema
 import yaml
 
-from . import editplan
+from . import cards, editplan
 from .editplan import Problem
 
 LICENCE = {  # the edit file's words -> the edit plan's licence types
@@ -201,8 +201,12 @@ def compile_spec(spec: dict[str, Any], base: Path | None = None) -> Compiled:
                                     "track": {"type": ttype, "index": tindex}}  # fmt: skip
             speed = c.get("speed")
             if isinstance(speed, dict):
-                bad(where, "A speed ramp cannot be made by script (Resolve has no API for retime curves).",
-                    "Use a constant speed here, and add the ramp by hand in Resolve (it is listed as a hand step).")  # fmt: skip
+                ramp = cards.find("edit.speed")
+                bad(
+                    where,
+                    "A speed ramp cannot be made by script (Resolve has no API for retime curves).",
+                    f"Use a constant speed here. {ramp['hand_off_text']}",
+                )
             elif speed not in (None, 1, 1.0):
                 part["speed"] = float(speed)
             if ttype == "audio":

@@ -2,6 +2,32 @@
 
 The builder AI only commits and tags on this PC. Everything below that sends something to GitHub or elsewhere is yours to run.
 
+## 0.5.0 (local release prepared)
+
+Wait for green full CI and the release gates in [PROGRESS.md](../PROGRESS.md). The release work is on the local `v0.5.0` branch,
+and GitHub `main` has its own merge history. Do not force-push either branch or tag. After the release gates pass, the owner can
+integrate and review the release locally before pushing:
+
+```powershell
+git status                                      # start with a clean worktree
+git fetch origin
+git switch main
+git merge --ff-only origin/main                   # stop if local and remote main have diverged
+git merge --no-ff --no-commit refs/heads/v0.5.0    # branch, not tag; stop on conflicts
+git diff --cached --check
+git diff --cached --stat
+powershell -NoProfile -File scripts\ci.ps1        # stop unless it ends with CI GREEN
+git commit -m "Merge v0.5.0 release into main"
+git push origin main
+```
+
+Pushing `main` does not publish a release. Before uploading artifacts, confirm that `refs/tags/v0.5.0` points at the exact release
+commit and that this commit is included in `main`. An older local candidate already has that tag: do not push it by accident,
+and do not move it if it has already been published. Build the bundles from the verified release source, then validate the
+extension manifest with the installed MCPB validator before publishing.
+
+Upload `dist\resolve-studio-editor-skill.zip` in claude.ai > Customize > Skills yourself; the builder never uploads it.
+
 ## Where things stand (2026-12-06)
 
 - **GitHub `main`** is at `6484005` ("Support extended subtitles and unlicensed assets"): it already has all the code of 0.4.0 and of

@@ -26,6 +26,10 @@ Invoke-Step 'pytest' { & $py -m pytest -q -x --no-header }
 # and tools.lock.json (a changed tool needs a CHANGELOG line, MCP03).
 Invoke-Step 'tool lint' { & $py -m resolve_studio_mcp.toolcheck lint }
 Invoke-Step 'tools.lock check' { & $py -m resolve_studio_mcp.toolcheck lock --check }
+# The feature cards are the source (Phase 8): every card, the generated feature_routes.json and capabilities must agree.
+Invoke-Step 'feature cards check' { & $py tools\catalog\cards.py --check }
+Invoke-Step 'card report check' { & $py tools\catalog\card_report.py --check }
+Invoke-Step 'card coverage check' { & $py tools\catalog\coverage.py --check }
 
 # MCP Inspector (2.5): the real stdio server's tool list, strict (0 errors; 4 known warnings: call, fusion_call and set_keys take
 # any JSON value by design). Needs Node.js (npx); skipped with a note when it is missing.

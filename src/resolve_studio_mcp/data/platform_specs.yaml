@@ -1,0 +1,57 @@
+# Platform facts (v0.5.0 6.6 / 7.4). EVERY value has a source and a verified_on date; a check flags values older than 90 days.
+# Platforms change their apps: re-check the source, then update the date. Never copy specs from skill packs without checking.
+about: "Safe areas are pixels kept free at each edge of a 1080x1920 frame. 'vertical' is the union of the platforms below."
+safe_areas:
+  vertical:
+    top: 269
+    bottom: 672
+    left: 120
+    right: 120
+    source: "union of reels and tiktok below (house rule: the strictest edge of each)"
+    source_url: ""
+    verified_on: 2026-12-08
+  reels:
+    top: 269
+    bottom: 672
+    left: 65
+    right: 65
+    source: "Meta ads guide, Instagram Reels: keep about 14 % top, 35 % bottom, 6 % each side free (for ads; a recommendation)"
+    source_url: "https://www.facebook.com/business/ads-guide/update/image/instagram-reels"
+    verified_on: 2026-12-08
+  tiktok:
+    top: 240
+    bottom: 660
+    left: 120
+    right: 120
+    source: "community 1080x1920 template; TikTok's official safe-zone files vary with caption length and add-ons (sources disagree: the union is used for 'vertical')"
+    source_url: "https://ads.tiktok.com/help/article/tiktok-auction-in-feed-ads?lang=en"
+    verified_on: 2026-12-08
+  shorts:
+    top: 380
+    bottom: 672
+    left: 48
+    right: 192
+    source: "the user's list for version 0.4.0 (no official pixel numbers found)"
+    source_url: ""
+    verified_on: 2026-12-08
+facts:
+  shorts_max_seconds:
+    value: 180
+    note: "square or vertical videos up to 3 minutes count as Shorts (uploads from 2024-10-15)"
+    source_url: "https://support.google.com/youtube/answer/15424877?hl=en"
+    verified_on: 2026-12-08
+  reels_recommended_max_seconds:
+    value: 180
+    note: "Reels over 3 minutes are not recommended to new audiences"
+    source_url: "https://about.instagram.com/features/reels"
+    verified_on: 2026-12-08
+  youtube_upload_h264:
+    value: {container: mp4, profile: high, chroma: "4:2:0", audio: "AAC-LC 48 kHz", bitrate_1080p_24_30_mbps: 8, bitrate_1080p_48_60_mbps: 12, frame_rate: "keep the source frame rate"}
+    note: "recommended upload encoding settings (SDR)"
+    source_url: "https://support.google.com/youtube/answer/1722171?hl=en"
+    verified_on: 2026-12-08
+  loudness:
+    value: {lufs: -14, true_peak: -1}
+    note: "a common convention for social video: no platform publishes a loudness number (house rule)"
+    source_url: ""
+    verified_on: 2026-12-08

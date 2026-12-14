@@ -198,7 +198,9 @@ def test_filters_detail_and_pages_of_results(box: Any, small_catalog: Capability
     assert names == ["effect:video/ofx/Resolve FX/Gaussian Blur"]
     assert {r["kind"] for r in b.call("capabilities", kinds=["effect"], limit=50)["results"]} == {"effect"}
     assert b.call("capabilities", query="XBlurSize", kinds=["fusion_input"])["results"][0]["id"] == "fusion_input:Blur.XBlurSize"
-    assert [r["id"] for r in b.call("capabilities", kinds=["feature"], route="none")["results"]] == ["feature:m/1"]
+    none_ids = [r["id"] for r in b.call("capabilities", kinds=["feature"], route="none", limit=100)["results"]]
+    assert "feature:m/1" in none_ids  # the fake catalog's hand-off feature
+    assert all(i == "feature:m/1" or i.startswith("card:") for i in none_ids)  # plus shipped cards whose best route is hand-off
     assert b.call("capabilities", kinds=["effect"], page="color")["results"] == []
     assert b.call("capabilities", kinds=["effect"], status="passed")["results"] == []
     full = b.call("capabilities", query="gaussian blur", kinds=["effect"], detail="full")["results"][0]

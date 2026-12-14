@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from resolve_studio_mcp import editfile
+from resolve_studio_mcp import cards, editfile
 
 
 def reel(tmp: Path) -> dict[str, Any]:
@@ -63,6 +63,7 @@ def test_validate_checks_and_points_at_the_place(tmp_path: Path) -> None:
     where = {p.where: p for p in problems}
     assert "clips[1] (c2)" in where and "not a range" in where["clips[1] (c2)"].message
     assert "by hand" in where["clips[0] (c1)"].fix  # a speed ramp is a hand step, said plainly
+    assert cards.find("edit.speed")["hand_off_text"] in where["clips[0] (c1)"].fix  # the card supplies the words
     assert "earlier item" in where["clips[2] (c3)"].message  # c3 comes after the broken c2: said plainly too
     wide = copy.deepcopy(spec)
     wide["timeline"].update(width=1920, height=1080)

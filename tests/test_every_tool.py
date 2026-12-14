@@ -19,6 +19,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("confirm_selftest", {"code": "", "size": "s"}),
     ("client_diag", {}),
     ("slow_echo", {"seconds": 1}),
+    ("slow_echo", {"seconds": 1, "background": True}),
     ("diag_payload", {"kind": "text", "size": 2000}),
     ("diag_payload", {"kind": "images", "size": 2}),
     ("diag_payload", {"kind": "resource_link"}),
@@ -261,6 +262,17 @@ CASES: list[tuple[str, dict[str, Any]]] = [
     ("perform", {"operation": "close_gaps", "confirm": True}),
     ("perform", {"operation": "ripple_delete", "items": [I], "confirm": True}),
     ("perform", {"operation": "undo", "confirm": True}),
+    ("perform_read", {"feature": "edit.blade"}),
+    ("perform_write", {"feature": "edit.blade", "args": {"frame": 10}, "confirm": True}),
+    ("acquire_find", {}),
+    ("acquire_find", {"query": "model", "trust": "curated"}),
+    ("acquire_status", {"action": "list"}),
+    ("acquire_status", {"action": "item", "item": "package.whisper_large_v3"}),
+    ("acquire_status", {"action": "ledger"}),
+    ("acquire_status", {"action": "quarantine"}),
+    ("acquire_fetch", {"item": "package.whisper_large_v3"}),
+    ("acquire_install", {"item": "package.whisper_large_v3", "confirm": True}),
+    ("acquire_uninstall", {"item": "package.whisper_large_v3", "confirm": True}),
     ("gather_clips", {"where": {"Type": "Audio"}, "target": "Day 1"}),
     ("clip_effects", {"action": "available", "query": "glow"}),
     ("clip_effects", {"action": "add", "effect": "glow.id", "item": I}),
@@ -544,8 +556,28 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "course",
+    "certify",
+    "handover",
+    "start_here",
+    "memory",
+    "tutorial_search",
+    "tutorial_read",
+    "techniques",
+    "plan_edit",
+    "quality_gate",
+    "critique_edit",
+    "understand_footage",
+    "agent_view",
+    "ui_read",
+    "ui_act_write",
+    "screen_now",
+    "what_changed",
+    "live_eyes",
+    "watch",
     "edit_file",
     "resolve_app",
+    "start_resolve",
     "asset_search",
     "asset_preview",
     "asset_import",
@@ -633,7 +665,7 @@ def test_tool(name: str, args: dict[str, Any], box: Any, tmp_path: Path, monkeyp
         (tmp_path / f).write_text("x")
     monkeypatch.setattr(color, "lut_folder", lambda: tmp_path / "LUT")
     monkeypatch.setattr(fusion, "template_folder", lambda: tmp_path / "Templates")
-    b = box(projects=["*"])
+    b = box(projects=["*"], enable_network=name.startswith("acquire_"))
     if name == "render_timeline":
         b.yes()  # a final render needs the person's yes
     if name in ("fusion_tools", "api_describe", "call", "batch") and not index.available:
@@ -670,6 +702,14 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
             "test_approvals.py",
             "test_helpers.py",
             "test_editfile.py",
+            "test_wincap.py",
+            "test_agentview.py",
+            "test_footage.py",
+            "test_critique.py",
+            "test_planner.py",
+            "test_tutorials.py",
+            "test_handover.py",
+            "test_background.py",
         )
     )
     tried: dict[str, set[str]] = {}
@@ -684,7 +724,7 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
                     missing.append((name, o))
             assert f'"{name}"' in others, name
             continue
-        if name not in tried and name != "start_resolve":
+        if name not in tried:
             missing.append(name)
         for p in registry.signature_without_ctx(spec.fn)[0].parameters.values():
             if p.name in ("action", "op", "kind") and typing.get_origin(p.annotation) is Literal:
@@ -928,6 +968,36 @@ def test_grade_library_puts_the_grade_back(box: Any) -> None:
     assert b.call("grade_library", action="build", item=item, confirm=True)["verify"] == "mismatch"
 
 
+@pytest.mark.parametrize("modern", [False, True])
+def test_project_database_actions_keep_their_contract(box: Any, modern: bool) -> None:
+    from resolve_studio_mcp.index import CapabilityIndex
+
+    b = box()
+    b.rt._index = CapabilityIndex({})  # Simulate both builds without depending on the machine's stubs.
+    absent = (
+        ("GetCurrentDatabase", "GetDatabaseList", "SetCurrentDatabase")
+        if modern
+        else ("GetCurrentProjectLibrary", "GetProjectLibraryList", "SetCurrentProjectLibrary")
+    )
+    b.app.missing.update(f"ProjectManager.{name}" for name in absent)
+    before = {"DbType": "Disk", "DbName": "Scratch"}
+    listed = b.call("list_projects", what="databases")
+    assert listed["current"] == before and listed["databases"] == [before]
+    getters = ("GetCurrentProjectLibrary", "GetProjectLibraryList") if modern else ("GetCurrentDatabase", "GetDatabaseList")
+    calls = {name for name, _ in b.app.log}
+    assert {f"ProjectManager.{getter}" for getter in getters} <= calls
+    assert not {f"ProjectManager.{method}" for method in absent} & calls
+    target = {"DbType": "PostgreSQL", "DbName": "Fixture", "IpAddress": "127.0.0.1"}
+    arguments = {"action": "set_database", "database": target}
+    assert b.code("project_manager", **arguments) == "CONFIRMATION_REQUIRED"
+    assert not any(name.startswith("ProjectManager.SetCurrent") for name, _ in b.app.log)
+    assert b.call("project_manager", confirm=True, **arguments)["database"] == target
+    method = "SetCurrentProjectLibrary" if modern else "SetCurrentDatabase"
+    assert [name for name, _ in b.app.log if name.startswith("ProjectManager.SetCurrent")] == [f"ProjectManager.{method}"]
+    if modern:
+        assert b.code("project_manager", action="set_database", database={"DbType": "Cloud", "DbName": "Fixture"}) == "BAD_ARGUMENTS"
+
+
 def test_an_imported_timeline_gets_a_free_name(box: Any, tmp_path: Path) -> None:
     b = box()
     (tmp_path / "Main.otio").write_text("x")
@@ -939,6 +1009,31 @@ def test_an_imported_timeline_gets_a_free_name(box: Any, tmp_path: Path) -> None
     assert b.call("interchange", action="import", path=str(tmp_path / "cut.fcpxml"))["timeline"]["name"] == "cut"
     (tmp_path / "empty.fcpxml").mkdir()
     assert b.code("interchange", action="import", path=str(tmp_path / "empty.fcpxml")) == "NOT_FOUND"
+
+
+@pytest.mark.parametrize("version, protects_settings", [("21.2.0.6", False), ("21.2.1.6", True), ("21.3.0", True), ("unknown", False)])
+@pytest.mark.parametrize("suffix", [".otio", ".drt"])
+def test_timeline_import_preserves_project_settings_when_supported(
+    box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, protects_settings: bool, suffix: str
+) -> None:
+    b = box()
+    monkeypatch.setattr(b.app, "GetVersionString", lambda: version)
+    pool = b.app.project.GetMediaPool()
+    original = pool.ImportTimelineFromFile
+    options = []
+
+    def capture(path: str, opts: dict[str, Any] | None = None) -> Any:
+        options.append(opts)
+        return original(path, opts)
+
+    monkeypatch.setattr(pool, "ImportTimelineFromFile", capture)
+    source = tmp_path / f"RSMCP_import{suffix}"
+    source.write_text("fixture")
+    assert b.call("interchange", action="import", path=str(source), import_source_clips=False)["verify"] == "verified"
+    expected = {"timelineName": "RSMCP_import", "importSourceClips": False} if suffix == ".otio" else {}
+    if protects_settings:
+        expected["setProjectSettings"] = False
+    assert options == [expected or None]
 
 
 def test_import_of_a_composition_asks_and_keeps_the_old_one(box: Any, tmp_path: Path) -> None:

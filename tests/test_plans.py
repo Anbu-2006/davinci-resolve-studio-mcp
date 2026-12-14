@@ -308,8 +308,17 @@ def test_status_works_without_resolve_and_without_its_files(box: Any) -> None:
 
 
 # ------------------------------------------------------------------------------------ snapshots
-def test_versions_diff_and_rollback(box: Any) -> None:
+def test_versions_diff_and_rollback(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     b = box()
+    monkeypatch.setattr(b.app, "GetVersionString", lambda: "21.2.1.6")
+    pool = b.app.project.GetMediaPool()
+    original_import = pool.ImportTimelineFromFile
+
+    def import_drt(path: str, options: dict[str, Any]) -> Any:
+        assert options == {"setProjectSettings": False}
+        return original_import(path, options)
+
+    monkeypatch.setattr(pool, "ImportTimelineFromFile", import_drt)
     h = b.tl()
     first = b.call("timeline_versions", action="snapshot", timeline=h)["snapshot"]
     b.call("arrange_items", action="delete", items=[b.item()], confirm=True)
@@ -417,16 +426,15 @@ def test_no_hasattr_on_resolve_objects() -> None:
         assert "callable(getattr(" not in text, p.name
 
 
-def test_every_resolve_method_in_the_code_exists(index: Any, specs: dict[str, registry.ToolSpec]) -> None:
-    """Against the names of Resolve 21.2 (always) and Resolve's own API file (if it is on this PC)."""
+def test_every_resolve_method_in_the_code_exists(documented_api_methods: set[str], specs: dict[str, registry.ToolSpec]) -> None:
+    """Every tool method is both documented and represented by the fake API."""
     from .fake_resolve import SHAPE
 
     for s in specs.values():
         for m in s.methods:
             cls, method = m.split(".")
             assert method in SHAPE.get(cls, {}), (s.name, m)
-            if index.available:
-                assert index.method(cls, method), (s.name, m)
+            assert m in documented_api_methods, (s.name, m)
 
 
 def test_no_reading_of_programs() -> None:

@@ -27,6 +27,7 @@ TOOLSETS = (
     "ui",
     "advanced",
     "workbench",
+    "acquire",
 )
 DEFAULT_TOOLSETS = ("core", "edit")  # always there; the rest comes with activate_toolset
 PREFIX = "RESOLVE_STUDIO_MCP_"
@@ -99,8 +100,13 @@ class Config:
     enable_script: bool = False  # run_fusion_script
     enable_ui: bool = False  # keys, menus and clicks
     enable_ui_look: bool = False  # pictures of Resolve's window
+    require_certification: bool = True  # H.4: work on the person's projects needs L2 + this chat's preflight
     allow_launch: bool = False  # start_resolve
     enable_network: bool = False  # fetch_media, stock, model downloads
+    background_ui: bool = False  # Phase 10: read the UIA tree and OCR panels in the background
+    background_ui_proven: bool = False  # Phase 10: only after a controlled live probe shows a specific action pattern keeps focus
+    foreground_burst: bool = False  # Phase 10: the only SendInput route; still needs a per-session approval
+    midi: bool = False  # Phase 10: Mackie MIDI route
     enable_diag: bool = False  # slow_echo
     client_gate: bool = False  # Claude Code asks the person before each call of the tools in server.CLIENT_GATED
     fusion_boxes: bool = False  # measure a title's box by rendering it in Fusion: crashed Resolve 21.2 (quirk fusion-getvalue-crash)
@@ -132,8 +138,13 @@ class Config:
             enable_script=_flag("ENABLE_SCRIPT"),
             enable_ui=_flag("ENABLE_UI"),
             enable_ui_look=_flag("ENABLE_UI_LOOK") or _flag("ENABLE_UI"),
+            require_certification=os.environ.get("RESOLVE_STUDIO_MCP_REQUIRE_CERTIFICATION", "1").strip().lower() not in ("0", "false", "no", "off"),
             allow_launch=_flag("ALLOW_LAUNCH"),
             enable_network=_flag("ENABLE_NETWORK"),
+            background_ui=_flag("BACKGROUND_UI"),
+            background_ui_proven=_flag("BACKGROUND_UI_PROVEN"),
+            foreground_burst=_flag("FOREGROUND_BURST"),
+            midi=_flag("MIDI"),
             enable_diag=_flag("ENABLE_DIAG"),
             client_gate=_flag("CLIENT_GATE"),
             fusion_boxes=_flag("FUSION_BOXES"),

@@ -2,7 +2,7 @@
 "about": "Everyday editing tasks in an editor's words, and the tool that does each. can: yes, partly, no. A test checks every tool, action and parameter named here.",
 "tasks": [
 {"id":"files-in-roots","what":"See, search or copy files in the footage, work and output folders","say":["list my footage folder","copy the clip to the work folder","what files do I have"],"can":"yes","tool":"files","args":{"action":"list","path":"work:"},"how":"files reads (list, search, tree, probe, read_text); files_change copies, writes text, renames and trashes; footage is read-only; jobs follows long work."},
-{"id":"split-clip","what":"Cut a clip in two at a point","say":["blade","razor","split clip","cut at playhead","slice"],"can":"yes","tool":"perform","args":{"operation":"split","frame":240},"how":"Uses scripts; for titles and changed speed the razor key, if keys are turned on. timeline_edit action=split does only the script way."},
+{"id":"split-clip","what":"Cut a clip in two at a point","say":["blade","razor","split clip","cut at playhead","slice"],"can":"yes","tool":"perform","args":{"operation":"split","frame":240},"how":"Uses the card through perform_write in a normal chat: scripts first; for titles and changed speed the razor key, if keys are turned on and allowed."},
 {"id":"rough-cut","what":"Make a rough cut from several clips","say":["assemble","string out","put clips together","first cut","sequence the footage"],"can":"yes","tool":"append_clips","args":{"new_timeline":"Rough cut"}},
 {"id":"whole-edit","what":"Build a whole edit from one plan","say":["edit the video for me","make the edit","autonomous edit","cut this into a finished video"],"can":"yes","tool":"edit_plan","args":{"action":"dry_run"}},
 {"id":"trim","what":"Trim the start or end of a clip","say":["shorten clip","make clip shorter","cut off the beginning","trim head","trim tail"],"can":"yes","tool":"set_item","args":{"trim_start":0,"trim_end":0}},
@@ -133,6 +133,7 @@
 {"id":"fit-to-fill","what":"Make a clip fill a fixed length","say":["fit to fill","stretch to fill the gap","make it exactly this long"],"can":"yes","tool":"timeline_edit","args":{"action":"fit_to_fill"}},
 {"id":"smart-bins","what":"Collect clips by rules into a bin","say":["smart bin","gather all 4k clips","collect audio files in a bin"],"can":"yes","tool":"gather_clips","args":{}},
 {"id":"apply-file","what":"Use a file on a clip: grade, LUT, macro, composition","say":["apply drx","use this setting file","apply dctl","apply cdl file","macro file"],"can":"yes","tool":"file_apply","args":{"kind":"auto"}},
+{"id":"outside-asset","what":"Find, inspect and install an outside LUT, template, font or plug-in safely","say":["outside plugin","free lut catalog","install a template","download a dctl","outside font","use an outside asset"],"can":"yes","tool":"acquire_find","args":{"query":"free lut"},"how":"acquire_find, then acquire_fetch, then acquire_install. Programs and models use packages. Code and admin installs ask the person; nothing outside the catalog is downloaded."},
 {"id":"screen","what":"Click, drag or type in Resolve's window","say":["click the button","use the mouse","press that in the interface","computer use"],"can":"partly","tool":"ui_screen","args":{"action":"click"},"how":"Last resort. Needs RESOLVE_STUDIO_MCP_ENABLE_UI=1. First read guide topic=screen-basics."}
 ]
 }

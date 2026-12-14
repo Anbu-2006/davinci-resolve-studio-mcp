@@ -9,6 +9,14 @@ def test_the_tool_lint_is_green() -> None:
     assert toolcheck.lint() == []
 
 
+def test_the_lint_sees_every_registered_tool() -> None:
+    """Tools behind switches that are off by default (network, launch, background UI) are linted and locked too."""
+    from resolve_studio_mcp import registry
+
+    seen = {t.name for t in toolcheck.tools()}
+    assert set(registry.load_all()) - seen == set()
+
+
 def test_tools_lock_matches() -> None:
     assert toolcheck.lock(write=False) == []
 

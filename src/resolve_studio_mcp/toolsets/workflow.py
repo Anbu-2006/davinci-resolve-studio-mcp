@@ -16,7 +16,7 @@ from ..handles import timelines, uid
 from ..registry import tool
 from ..serialize import page as paginate
 from .advanced import NEVER, guard_raw, walk_path
-from .common import AsyncCtx, Confirm, missing
+from .common import AsyncCtx, Confirm, import_timeline_preserving_settings, missing
 from .edit import track_summary
 
 
@@ -178,7 +178,7 @@ def timeline_versions(
         return {"changes": versions.diff(found[0], second), "from": snapshot, "to": other or "now"}
     need(found[1].is_file(), "NOT_FOUND", "This snapshot has no .drt copy, so it cannot be restored.", "Use the project backup of that time instead.")
     before = {uid(t) for t in timelines(c.project)}
-    c.api(c.pool, "MediaPool.ImportTimelineFromFile", str(found[1]))
+    import_timeline_preserving_settings(c, str(found[1]))
     made = [t for t in timelines(c.project) if uid(t) not in before]
     new = need(made, "CALL_FAILED", "Resolve did not make the restored timeline.")[0]
     label = f"{found[0]['name']} restored {snapshot}"
@@ -230,7 +230,7 @@ async def activate_toolset(
     toolset: Annotated[
         str,
         Field(
-            description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced"
+            description="One name, or several with commas: media, color, fusion, fairlight, render, vision, photo, interchange, analysis, ingest, overlay, ui, advanced, acquire"
         ),
     ] = "",
     toolsets: Annotated[list[str], Field(description="Several names")] = [],  # noqa: B006
@@ -241,7 +241,8 @@ async def activate_toolset(
 ) -> dict[str, Any]:
     """Load more tools, as many groups as you need in ONE call: profile motion (titles, Fusion, animation, looking), edit, color, audio, deliver
     or all; or the names of toolsets: media (bins, clip details, tracks, settings), color, fusion, fairlight, render, vision (pictures), photo,
-    interchange (AAF, XML, OTIO), analysis (speech, silence, scenes, beats, loudness), ingest (download, stock), overlay (graphics), ui, advanced."""
+    interchange (AAF, XML, OTIO), analysis (speech, silence, scenes, beats, loudness), ingest (download, stock), overlay (graphics), ui, advanced,
+    acquire (catalog, quarantine, outside installs)."""
     names = [n.strip().lower() for n in [*toolset.split(","), *toolsets, *PROFILES.get(profile, ())] if n.strip()]
     if "all" in names:
         names = list(TOOLSETS)

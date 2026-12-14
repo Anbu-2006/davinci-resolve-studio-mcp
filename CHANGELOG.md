@@ -1,6 +1,101 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (13 tools: acquire_fetch, asset_import, asset_login, asset_preview, asset_search, fetch_media, gemini_watch, start_resolve, stock, tutorial_read, tutorial_search, ui_act_write, ui_read): The tool lint and lock now cover every registered tool, including the network, launch and background-UI tools behind switches that are off by default
+- Test runs (`evals/chatsim/run.py`, `evals/run.py`) default to the cheap `haiku` model; `RSMCP_TEST_MODEL` or `--model`
+  changes it, and `--model default` uses the account's own default model.
+- Tool surface changed (1 tools: jobs): Keep jobs available for read-only inspection and polling while guarding cancel and retry
+- Package builder supports a new candidate path and byte-for-byte source verification without replacing existing archives.
+- Test media includes a dedicated generated fixture for the filename-injection smoke case; it is not part of the default media set.
+- Resolve 21.2.1: use the project-library API with a legacy database fallback, preserve project settings on timeline import and
+  snapshot restore, and size generated edit-plan titles with the new end-frame API. Direct calls that can overwrite clips, switch a
+  library, or route a render remotely require confirmation.
+- Tool surface changed (1 tools: resolve_app): Require opt-in and one-time user approval for Resolve startup, including the older
+  `start_resolve` route. Refuse disabled restart before attempting to save or quit.
+- Confine technique card reads and writes, storyboard keyframes, and recursive footage inputs to their approved storage or media directories.
+- Score smoke tests on tool evidence and return a failing exit code when a selected case fails.
+- Tool surface changed (1 tools: slow_echo): Add an opt-in background mode to the slow_echo diagnostic for smoke verification
+- More card executors for `perform_write`: in/out marks to a duration marker through the API, constant speed with GetSpeed
+  read-back, and a roll between adjacent clips with both edges read back. These are fake-tested; live proof is queued.
+- Tool surface changed (1 tools: certify): Phase 12.1: L3-L5 exam levels
+- Phase 12.1/12.5 (offline part): certification now has L3 (zoom and a Fusion TextPlus), L4 (speed, timeline resolution, CDL) and
+  L5 (marker/zoom/saturation finish, and a new 1080x1920 timeline with 2 clips and a title) tasks, all graded on Resolve's state;
+  `docs/CHAT_ACCEPTANCE_TEST.md` is the stage-B hand-over test with the stage-A record table and pass rules.
+- Phase 11.1 coverage: `tools/catalog/coverage.py` generates `docs/COVERAGE_CARDS.md` from the cards (one row per feature, one
+  column per rung, P/F/-/H, live proofs); a CI check fails if the document disagrees with the cards or any route claims a live
+  pass without a proof in coverage.json. 133 of 173 features have a live pass or a checked hand-off; 40 are still untested.
+- Phase 10 background hands: `ui_read` (UIA tree/find and Windows OCR of a panel) live-proven with no focus or cursor change;
+  `ui_act_write` offers a named-control PostMessage click, live-proven on DIM with focus/cursor/input unchanged. UIA
+  invoke/toggle/value and typing are locked because a UIA toggle stole focus in the controlled probe. Approved
+  pywinauto/comtypes/pywin32/six, WinRT OCR and mido/python-rtmidi installed from `requirements-ui.lock` (no admin or driver).
+  No MIDI loopback on this PC; foreground burst and teach mode are not built.
+- Tool surface changed (5 tools: acquire_find, acquire_install, acquire_status, acquire_uninstall, activate_toolset): Phase 9 safe outside assets (acquire toolset)
+- Tool surface changed (4 tools: perform, perform_read, perform_write, routes): Phase 8 feature cards and the route ladder
+- Tool surface changed (2 tools: perform_read, perform_write; routes changed): Phase 8 feature cards and route ladder: 173 cards
+  (chat_ok/why, ladder order with reasons, phone hand-off words, live status), generated feature_routes.json and `tools/catalog/
+  cards.py --check` in CI; perform_read plans a climb and perform_write obeys it; capabilities, guide/learn, routes and the edit file
+  use the same cards; 159 gap-feature retrieval questions, 30 % held out. `perform` stays as the old advanced alias; `review` moved
+  to analysis so the default set remains 40 tools. Live on 21.2.0.6: 173/173 read plans, blade/close-gaps/ripple writer routes
+  verified on generated media, markers hand-off checked (docs/LIVE_PHASE8.md).
+- Tool surface changed (5 tools: acquire_find, acquire_status, acquire_fetch, acquire_install, acquire_uninstall): Phase 9 safe
+  outside assets: allow-listed sources, pinned catalog items, quarantine job, archive/file/signature/Defender inspection, licence
+  classes, approval broker, data-asset install with backup and rollback ledger, exact uninstall. Only data kinds install in this
+  build; code/plugins and the UAC admin helper are refused or wait for a live item.
+- Tool surface changed (2 tools: certify, course): Phase H.3/H.4/H.7: course and certify (hidden randomised exam, graded in Resolve, the L2 gate with require_certification), errors that teach (what, next, learn)
+- Tool surface changed (1 tools: techniques): H.5 knowledge pipeline: techniques approve (the person) and signed cards; forged and stale cards are not served
+- Tool surface changed (2 tools: handover, learn): Phase H.2/H.6/H.8: learn levels 1-3 and the hand-over pages, the claude.ai Skill zip, handover (checklist, skill_zip, limits, report_gap)
+- Tool surface changed (2 tools: memory, start_here): Phase H.1/H.5: start_here (rules, limits, map, certification, memory, ONE next call; its text is the server instructions) and memory (user and project, on this PC)
+- Tool surface changed (1 tools: techniques): Phase 7: tutorial_search, tutorial_read (network gated, nothing kept), techniques (own-words cards, replays, trusted after 3)
+- Tool surface changed (2 tools: plan_edit, quality_gate): Phase 6: plan_edit (any depth, per-beat template, storyboard, first edit file) and quality_gate (one gate table, budget counted on the timeline, pacing band, evidence-only done)
+- Tool surface changed (2 tools: critique_edit, understand_footage): 5.6 style profiles: understand_footage action=style; critique_edit style_profile
+- Tool surface changed (1 tools: critique_edit): Phase 5.9 critique_edit: output-blind rubric, hard checks, craft scores with evidence, weakest moments, verdict
+- Tool surface changed (1 tools: understand_footage): Phase 5.1 understand_footage: footage as text (shot records, cached by file hash) as a worker job
+- Tool surface changed (2 tools: agent_view, resolve_app): Phase 4.4 agent view for the person; resolve_app action=restore (no focus)
+- Tool surface changed (4 tools: live_eyes, screen_now, watch, what_changed): Phase 4 live eyes: background pictures of Resolve's window (screen_now, what_changed, live_eyes, watch)
 - Tool surface changed (1 tools: edit_file): Phase 3: edit_file (the edit file: schema, validate, plan, apply only what changed, export, preview)
+- **Phase H, the hand-over kit (offline part)**: `start_here` (rules, chat limits, a toolset map, the certification level, memory,
+  open jobs and approvals, ONE next call; its text IS the server instructions), `learn` levels 1-3 with new pages (approach,
+  chat limits, approvals, troubleshooting, Resolve basics per page), `course` (graded exercises on MCP_TEST; the chat's
+  preflight), `certify` (30 hidden randomised tasks per level, 3 trials each, graded in Resolve; pass^3 >= 85 %, overclaims
+  <= 5 %; records per server version, reported model and date), the L2 gate on work sessions in the person's projects (setting
+  `require_certification`, default on), `memory` (user and project, on this PC, 90-day expiry, no secrets), signed technique
+  cards (the person approves; HMAC; forged and stale cards are not served), errors that teach (`what`, `next`, `learn` next to
+  the old fields), the claude.ai Skill zip (`python -m resolve_studio_mcp.skillzip`, from the server's own texts) and `handover`
+  (checklist, skill_zip, limits, report_gap). `client_diag` moved to the advanced toolset (the default set stays at 40).
+- **Phase 7, teach and learn (offline part)**: the editor's contract (12 lines, each naming its check; one source in
+  `contract.py`, copied into the server instructions, `learn topic=contract` and the router skill, a test keeps them equal);
+  12 curriculum skills (`craft-*`, modules 1-12, each with a checklist, validator loop, recipe ids and an eval brief on generated
+  media); playbooks per video type (`data/playbooks/*.yaml`, `learn topic=playbook-<id>`, incl. the interior walkthrough
+  Reel); platform specs with a source URL and verified_on date for every value and a 90-day staleness check; the Blackmagic
+  training index (links only, `learn topic=training`); `tutorial_search` and `tutorial_read` (network gated, metadata and
+  captions only, nothing kept) and `techniques` (own-words cards with credit, replays, trusted after 3 on this build).
+- **Phase 6, the planner and the gates**: `plan_edit` (quick, standard, pro, agency) turns a footage report into story beats with
+  the full per-beat template (shots and durations, cut type, on-screen text checked against the safe area, motion, SFX, music
+  action, grade, caption state; "none" only with a reason; Murch trade-offs named), every effect with why, route and check, a
+  storyboard picture and a first edit file. `quality_gate`: one gate table with evidence ids (format, captions with Tamil
+  proofreading, length, plan implemented, beat template, motion, cuts, safe areas, loudness, licence, the depth's feature budget
+  COUNTED ON THE TIMELINE, pacing band from a reference or the genre playbook, the critic with at least one real revision);
+  "done" only with the full evidence pack. Data: `platform_specs.yaml`, `playbooks/budgets.yaml`, `playbooks/pacing.yaml` (bands
+  marked "proposal"). Each edit-file apply is kept in a short history.
+- The handle table is bounded (4,096 entries): long sessions no longer keep every object they listed (found by the soak).
+- The journal keeps one database connection and truncates its write-ahead log; the audit file rotates at 10 MB (soak).
+- The audit log is written under a lock (threads could mix two lines), and `audit` skips a damaged line instead of failing.
+- **Phase 5 (no new models yet)**: `understand_footage` (a worker job: facts, rotation, HDR, shots with source timecodes,
+  black/frozen/silent parts, loudness, exposure and sharpness per keyframe, contact sheets, shot records `shot_record.v1`,
+  scenes, a report of a few KB; cached by file hash), `critique_edit` (an output-blind rubric saved with its hash; hard checks:
+  format and black bars, length, captions, a checked render; craft scores with evidence: pacing, hook, titles, motion, grade,
+  sound; the three weakest moments; "done" only with every hard check passed and a checked render), and the licence avoid-list
+  check (`python -m resolve_studio_mcp.licencecheck`, also a CI test). Model-based understanding waits for the dependency cards
+  (docs/plans/DEPENDENCY_CARDS_5.md).
+- **Phase 4, live eyes**: `screen_now`, `what_changed`, `live_eyes` (start, stop, events as text, one strip picture) and `watch`
+  (steps the playhead, one timed grid with a motion summary, the playhead put back). Pictures of Resolve's OWN window, taken in
+  the background with PrintWindow: Resolve is never brought to the front, no key, no click, the cursor never moves. A minimised
+  window answers `WINDOW_MINIMISED`; `resolve_app action=restore` brings it back without the focus (the person approves). A
+  black capture is reported, never guessed. All of them are off until the setting "Allow pictures of Resolve's window". The
+  picture's file path is in the text. `agent_view`: a small click-through window for the person (never takes the focus) with
+  Resolve's picture, the AI's cursor and a frame (amber = working, blue = waiting for the person).
+- **Phase 3, the edit file**: `edit_file` (YAML or JSON -> edit plan; validate with line numbers, plan, apply only what changed,
+  export round trip, one preview picture); stable ids in a small file per timeline; the unlicensed-song rule (private renders
+  plus a version without it).
 - **Phase W, the workbench (W.3-W.9)**: typed media recipes (12 YAML manifests, ffmpeg pinned by sha256, `-n` never overwrites),
   `transcribe` (a compute ladder by free VRAM; Tamil never gets a smaller model), the catalog-only package manager (hash pins,
   quarantine, a Windows Defender scan, a ledger, adopting an existing model copy after a hash check, a hash-locked tools Python),

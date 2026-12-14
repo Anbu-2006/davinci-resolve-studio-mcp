@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "resolve-studio-mcp/shot_record.v1.json",
+  "title": "One shot of one clip (v0.5.0 Phase 5.3): what the AI reads before it looks at pictures",
+  "type": "object",
+  "required": ["clip_id", "file_hash", "shot_idx", "src_in", "src_out", "duration", "keyframes", "flags", "evidence"],
+  "additionalProperties": false,
+  "properties": {
+    "clip_id": {"type": "string"},
+    "file_hash": {"type": "string"},
+    "shot_idx": {"type": "integer", "minimum": 0},
+    "src_in": {"type": "string", "description": "source timecode HH:MM:SS:FF"},
+    "src_out": {"type": "string"},
+    "start_s": {"type": "number"},
+    "end_s": {"type": "number"},
+    "duration": {"type": "number", "description": "seconds"},
+    "keyframes": {"type": "array", "items": {"type": "string"}},
+    "caption_short": {"type": ["string", "null"], "description": "keyframe caption (a captioning model; null until it is installed)"},
+    "caption_action": {"type": ["string", "null"], "description": "what happens in the shot (a video language model; null until installed)"},
+    "transcript": {
+      "type": "array",
+      "items": {"type": "object", "required": ["start", "end", "text"],
+                "properties": {"start": {"type": "number"}, "end": {"type": "number"}, "text": {"type": "string"}, "speaker": {"type": ["string", "null"]}}}
+    },
+    "entities": {"type": "array", "items": {"type": "object"}},
+    "ocr": {"type": "array", "items": {"type": "string"}},
+    "motion": {"type": "object", "properties": {"change": {"type": "number"}, "shake": {"type": ["number", "null"]}, "camera_move": {"type": ["string", "null"]}}},
+    "picture": {
+      "type": "object",
+      "properties": {"luma_p5": {"type": "number"}, "luma_p50": {"type": "number"}, "luma_p95": {"type": "number"}, "sharpness": {"type": "number"},
+                     "saturation": {"type": "number"}, "colour": {"type": "array", "items": {"type": "integer"}}}
+    },
+    "audio": {"type": "object", "properties": {"silent_share": {"type": "number"}, "tags": {"type": "array", "items": {"type": "string"}}}},
+    "beats": {"type": "array", "items": {"type": "number"}},
+    "flags": {"type": "array", "items": {"enum": ["dark", "bright", "blurry", "black", "frozen", "silent", "short", "rotated", "hdr"]}},
+    "evidence": {
+      "type": "object",
+      "required": ["media_hash", "made"],
+      "properties": {"media_hash": {"type": "string"}, "timeline_version": {"type": ["string", "null"]}, "made": {"type": "string"},
+                     "tools": {"type": "array", "items": {"type": "string"}}}
+    }
+  }
+}

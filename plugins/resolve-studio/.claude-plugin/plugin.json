@@ -1,7 +1,7 @@
 {
   "name": "resolve-studio",
   "displayName": "Resolve Studio",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Edit, grade, caption, mix and render in DaVinci Resolve Studio, with plans, backups and 15 skills",
   "author": {
     "name": "resolve-studio-mcp contributors"
@@ -55,6 +55,12 @@
       "type": "boolean",
       "title": "Allow key presses",
       "description": "Last resort for things without script access. Windows only.",
+      "default": false
+    },
+    "background_ui": {
+      "type": "boolean",
+      "title": "Allow reading Resolve's UI in the background",
+      "description": "Read the UI Automation tree and OCR one panel, and click a named control through a background message. No real cursor movement; every click asks you first. UIA patterns and typing stay locked until proven.",
       "default": false
     },
     "enable_script": {

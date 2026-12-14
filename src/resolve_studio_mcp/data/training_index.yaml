@@ -1,0 +1,15 @@
+# Blackmagic's official training (v0.5.0 7.5): LINKS ONLY. Never the PDFs, lesson media, videos or long passages (R6/R22).
+# The person downloads the books from Blackmagic's page. The free books are written for Resolve 20; technique cards made from
+# them carry resolve_version and are re-tested on this build (21.x) before they are trusted.
+page: "https://www.blackmagicdesign.com/products/davinciresolve/training"
+verified_on: 2026-12-08
+books:
+  - {id: beginners, title: "The Beginner's Guide to DaVinci Resolve 20", resolve_version: "20", topics: [media, cut, edit, color, fairlight, deliver, basics]}
+  - {id: editors, title: "The Editor's Guide to DaVinci Resolve 20", resolve_version: "20", topics: [edit, trimming, multicam, audio, titles, delivery]}
+  - {id: colorist, title: "The Colorist Guide to DaVinci Resolve 20", resolve_version: "20", topics: [color, nodes, shot-match, qualifiers, windows, tracking, looks]}
+  - {id: fairlight, title: "The Fairlight Audio Guide to DaVinci Resolve 20", resolve_version: "20", topics: [fairlight, dialogue, mixing, mastering, loudness, sound-design]}
+  - {id: vfx, title: "The Visual Effects Guide to DaVinci Resolve 20", resolve_version: "20", topics: [fusion, compositing, titles, tracking, keying]}
+  - {id: advanced_vfx, title: "DaVinci Resolve 20 Advanced Visual Effects", resolve_version: "20", topics: [fusion, 3d, particles, advanced-compositing], note: "needs Resolve Studio to follow every lesson"}
+rules:
+  - "Links, titles and topic tags only; a technique card is written in own words with at most one short quote, naming its book and lesson."
+  - "Lesson media is a separate large download from Blackmagic (gigabytes): the person decides."

@@ -13,13 +13,28 @@ from resolve_studio_mcp.engine import Runtime
 from resolve_studio_mcp.index import CapabilityIndex
 from resolve_studio_mcp.indexer import source_stamp
 
-from .fake_resolve import App
+from .fake_resolve import SHAPE, App
 
 
 @pytest.fixture(scope="session")
 def index(tmp_path_factory: pytest.TempPathFactory) -> CapabilityIndex:
     """Resolve's real API file if it is on this PC (then every argument type is checked too), otherwise an empty index."""
     return CapabilityIndex.load(tmp_path_factory.mktemp("index")) if source_stamp() else CapabilityIndex({})
+
+
+@pytest.fixture(scope="session")
+def documented_api_methods(index: CapabilityIndex) -> set[str]:
+    """Installed declarations plus documented, guarded calls for alternate Resolve versions."""
+    if not index.available:
+        return {f"{cls}.{method}" for cls, methods in SHAPE.items() if not cls.startswith("_") for method in methods}
+    declared = {f"{cls}.{m['name']}" for cls, info in index.classes.items() for m in info.get("methods", [])}
+    legacy = {f"ProjectManager.{m}" for m in ("GetCurrentDatabase", "GetDatabaseList", "SetCurrentDatabase")}
+    modern = {f"ProjectManager.{m}" for m in ("GetCurrentProjectLibrary", "GetProjectLibraryList", "SetCurrentProjectLibrary")}
+    assert legacy <= declared or modern <= declared, ("Incomplete project library API", sorted(declared & (legacy | modern)))
+    compatible = legacy | modern  # pre-21.2.1 and 21.2.1+ have different library methods
+    if "TimelineItem.SetRightOffset" in declared and not modern <= declared:
+        compatible.add("TimelineItem.SetEnd")  # generated titles on older builds use the source-offset fallback
+    return declared | compatible
 
 
 class Box:
@@ -147,6 +162,7 @@ def no_real_screen(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
 
     FakeWindow.open_dialog, FakeWindow.in_front, FakeWindow.log, FakeWindow.on_choose = "", True, [], None
     monkeypatch.setattr(screen, "Window", FakeWindow)
+    monkeypatch.setattr("resolve_studio_mcp.wincap.capture", FakeWindow.picture)  # never a picture of this computer's screen
     monkeypatch.setattr("resolve_studio_mcp.dispatch.scripts_folder", lambda: tmp_path / "ResolveScripts")
     return FakeWindow
 
@@ -157,13 +173,16 @@ def box(tmp_path: Path, index: CapabilityIndex) -> Any:
 
     def make(app: App | None = None, **cfg: Any) -> Box:
         while len(made) > 3:  # tests that make a server per case: close the old ones, or hundreds of threads stay open
-            made.pop(0).rt.conn.shutdown()
+            old = made.pop(0)
+            old.rt.conn.shutdown()
+            old.rt.journal.close()
         made.append(Box(tmp_path, index, app, **cfg))
         return made[-1]
 
     yield make
     for b in made:
         b.rt.conn.shutdown()
+        b.rt.journal.close()
 
 
 @pytest.fixture(scope="session")

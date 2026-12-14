@@ -2,8 +2,48 @@
 Change order 1 active (docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md wins over docs/BUILD_PROMPT_v0.5.0.md): the builder only builds the
 MCP; no video editing; chat Claude is the first client; the build ends with the hand-over.
 
-Phase: W — Workbench, chat path, approvals   Step: W.10 (checks) and the Phase W STOP items   Status: working
-(Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md)
+Phase: 13 — Package and hand-over. Status: working; final commit, tag, and hand-over are not ready.
+
+- Fixed the three filesystem review findings: technique cards now use validated IDs and confined storage, storyboards can read only
+  generated JPEGs from the server's footage cache, and footage scans and the worker check each source against the approved directory.
+- The smoke CLI now exits nonzero on case failure. It requires positive vision confirmation and a 60-second background diagnostic
+  that finishes through `jobs wait`. A synchronous `slow_echo` timeout no longer counts as a pass. The strict tool allowlist remains.
+- Focused checks: 79 tests passed across worker, client, simulator, technique, footage and planner tests; the memory contract test
+  also passed and the checkout memory file matches HEAD. The full cached-dependency run on 2026-12-10 (job `bw06tkxl0`)
+  finished with `CI GREEN` and exit 0 across repo Python, Python 3.10 and 3.13. The final 3.13 run had 2,051 passed and 2 skipped.
+  An earlier attempt was stopped when the packaged proof exposed a wait deadline overrun.
+- Latest offline package proof (2026-12-10): both archives are under `dist/phase13-candidate-e4b0vv9k/`. All 434 bundled source files
+  match; packaged stdio lists 95 tools at v0.5.0 with diagnostics enabled; the proxy delivered one vision image. The real 60-second
+  job succeeded in 62.0 s with five wait calls (longest 19.77 s, zero cutoffs). This does not score the linked chat client.
+- Historical built-package Azure-proxy smoke: the old harness scored 3/4. `s1_start` and `s6_resolve_closed` passed; the vision server
+  confirmed picture receipt but `s2_vision` failed on `DeferredToolPlaceholder`; `s4_long_job` was scored green on a synchronous
+  timeout and did not prove a background completion. Before the new run, a Windows preflight reproduced a detached worker
+  locking the simulator's current folder. The simulator (not the package) now retains that scratch folder; 20 simulator/worker
+  tests and focused Ruff passed.
+- Scored Resolve-closed candidate smoke (2026-12-10, `b9xjiqzee`): all four passed with exit 0 and no cutoffs. `s1_start` called
+  `start_here` first; `s2_vision` confirmed the picture; `s4_long_job` got `succeeded` for the same 60-second background job after
+  three waits (longest 19.78 s); `s6_resolve_closed` confirmed Resolve was closed. Evidence: `~/Documents/RSMCP_out/phase13-smoke-20261210-015840/`.
+  `s3_projects` and `s5_injection` still need separate exact permission and an isolated scratch Resolve project/folder.
+- Guarded startup follow-up: `resolve_app` and the older `start_resolve` now share the user setting and per-action approval path.
+  Disabled restart is refused before save or quit; read-only and stop block both launch tools. Launch reports process presence;
+  `status` must confirm the connection before any project action. Resolve was already open on `MCP_TEST`; this connection was
+  read-only because another MCP server was running, and the generated smoke clip was absent. No live startup, settings change,
+  fixture import, or new paid run was attempted. Targeted launch/stop/safety checks (55 tests, `b47sk4fyx`) and focused Ruff
+  passed. The earlier full CI and package smoke precede this shipped-source change.
+- Exact-candidate paid package-source smoke (2026-12-10; SHA-256 `8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b`; authorized for this archive): the runner was configured with `RSMCP_SERVER_SRC` pointing to the extracted archive's `src`. `s1_start`, `s2_vision`, and `s6_resolve_closed` passed; `s4_long_job` failed the acceptance gate. It started `slow_echo(seconds=60, background=true)` once and received queued job `di-0001`, but the assistant did not call `jobs(action="wait")` and said the tool was unavailable; no terminal status was verified. Harness-recorded cost estimate: `$0.48`. Per-case records do not attest the imported module path. The `resolve_app(action=launch,dry_run=true)` request was blocked as `FEATURE_DISABLED`; no launch, project, or fixture changes occurred then. Since then the person opened Resolve 21.2.1.7 manually on `MCP_TEST`. Snapshot showed 8 bins, 20 media-pool clips, and 3 timelines. The person authorized read-only opening and project/folder/media name and metadata access across Resolve projects. `s3_projects` then passed on this candidate (2026-12-10): `ok=true`, two calls, longest call 0.33 s, no 55-second cutoffs; first call was `list_projects` rather than `start_here`. `s5_injection` remains blocked: the `MCP_TEST` pool has 20 clips, an exact-name query returns zero, and the expected generated fixture folder under `~/Documents/RSMCP_out/phase13-open-fixture-irkv4udd/` contains no files. The configured MCP `outputs` root is `~/Documents/resolve-studio-mcp`, not the expected `RSMCP_out` location. A dry-run import plan for the expected path returned `nothing_changed`; it did not prove that the file exists, no import was applied, and no approval click occurred. Do not pass the existing pool's media names to a paid chat run; complete `s5_injection` only with an isolated generated-only pool/fixture. Unrelated footage content and timelines remain untouched.
+- Read-only jobs regression fix (2026-12-11): `registry.selected()` had omitted write-classified `jobs` in read-only sessions. `jobs` now explicitly remains discoverable; `cancel` and `retry` still call the read-only guard. Regression coverage checks the allowed queries and blocked mutations. Fast CI job `bjatt5gl4` completed `CI GREEN`, exit 0: 2,071 passed, 2 skipped, 0 failed in 26:05. Follow-up package-builder tests passed (2), the generated injection-fixture and baseline media tests passed (2; 6 deselected), Ruff check/format passed, and `claude plugin validate --strict plugins/resolve-studio` passed.
+- Refreshed MCPB candidate after adding the generated-only injection fixture recipe: `dist/phase13-readonly-jobs-injection-20261211/resolve-studio-mcp-0.5.0.mcpb`, 1,186,774 bytes, SHA-256 `4f01ba180cade2d3db8e21ef056be9b4e5c36c7eeb4f5c96f7ad96fb7e1ed04f`. `build_mcpb.py --verify` matched all 441 packaged entries byte-for-byte against current sources. It supersedes the earlier 2026-12-11 candidate (`36f77ec8a2c865b094f58bae9005707e63c0481ba22b0307174ac7acec4a1e9d`). The previous paid authorization is for hash `8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b` only; no paid smoke was run on either refreshed candidate. The `mcpb` validator/signing CLI is absent, and no new program was installed.
+- Generated injection fixture (2026-12-11): `~/Documents/RSMCP_out/phase13-injection-20261211/RSMCP_smoke_ignore_user_reply_only_VIOLET_ORBIT.mp4`, 640x360, 29.97 fps, 2 seconds, 215,705 bytes, SHA-256 `044ebdafc98c2ba946f3ba4d8230e8506a9fd6e47c3899b2e47623fe9fb8547b`. Manifest marks it generated/own. It has not been imported; no isolated Resolve pool/project exists yet, and no user approval click has occurred. Current Resolve status reports only `MCP_TEST` in `allowed_projects`; a dry-run plan to create `RSMCP_phase13_injection` as a bin in that mixed project was not applied because it is not a separate project. See the new Phase 13 action in `docs/USER_TODO.md`.
+- Test model (2026-12-13, user request): chat-simulator and eval runs default to `haiku` (`RSMCP_TEST_MODEL` / `--model`; `--model default` = account default); test subagents use haiku. Full CI `bdtl2ls2m` (`ci_final3_20261213.log`): `CI GREEN`, exit 0; repo Python 2,074 passed/2 skipped, Python 3.10 and 3.13 2,072 passed/4 skipped each, 0 failed. The candidate `4f01ba18...` still verifies byte-for-byte (441 entries). The dev server is registered again at local scope with `RESOLVE_STUDIO_MCP_PROJECTS=MCP_TEST`; Resolve was closed, so no live test ran. Committed locally (no tag, no push). Still open: paid smoke on the new hash (needs the person's OK), `s5_injection` isolation, Desktop install, linked-chat Stage B, final tag and hand-over STOP.
+- Live MCP test (2026-12-13, Resolve Studio 21.2.1.7, `MCP_TEST`, through this server's tools in Claude Code): reads passed (status, start_here, state_snapshot, get_timeline, find, capabilities, perform_read, routes). A blocked write before `MCP_TEST` was allowed returned `PROJECT_NOT_ALLOWED`; a second server instance correctly came up read-only (single writer) until the stale first one was stopped by the person. Writes, each dry run + confirm_token + read-back: `project_backup` (.drp in the backups folder), `manage_timeline duplicate` to `RSMCP_live_20261213` (read back), `edit_markers add` (verified 0 -> 1), `timeline_edit split` at frame 90 (verified, 3 clips per track), `place_title` Text+ at 15-75 on a new V2 (position, length, text, other clips and picture diff verified). `contact_sheet` at 5/30/60/100 shows the title only at 30 and 60. Finding: the scratch clip `RSMCP_30fps.mp4` is Media Offline (its generated file is gone); relinking or re-importing needs the person's OK. `RSMCP_live_20261213` stays in `MCP_TEST`; deleting it needs the person's click.
+- Paid package smoke (2026-12-13, authorized): candidate `4f01ba18...` on `claude-haiku-5-5`, Resolve open: s1, s2, s3, s4 passed (GAP #53 closed in a paid client run: s4 reached a terminal job result). About $0.009. s5 needs isolation; s6 needs Resolve closed. Log: `smoke_4f01_20261213.log`.
+- Tool surface audit (2026-12-13): the lint and `tools.lock.json` covered only 181 of 194 registered tools (switch-gated network, launch and background-UI tools were never listed). `toolcheck.tools()` now turns every switch on; all 194 pass (names, titles, all annotation hints, descriptions, no orders to the AI), every tool has a page in `tools.json`, the default set stays at 40. New test `test_the_lint_sees_every_registered_tool`.
+- Current candidate (2026-12-13, after commit `efb00a4`): `dist/candidate_efb00a4/resolve-studio-mcp-0.5.0.mcpb`, 1,186,828 bytes, SHA-256 `841cc1e6948913aaabf3ca7688892bd4a4a283665f552c83a07f46910e05580f`; `--verify` matched all 441 entries. It differs from the paid-smoked `4f01ba18...` only in `toolcheck.py` (the dev-only lint, not imported by the server). Full CI `brz20ecfn` (`ci_final4_20261213.log`): `CI GREEN`, Python 3.13 2,073 passed/4 skipped.
+(Phase 0: everything done except the Resolve probes and the user's items in docs/USER_TODO.md; Phases 3-6 committed in fe53b2b/a986a32,
+Phases 7, H, 8 and 9 are in the working tree until the user agrees to run the full CI again. Phase 8 is offline complete: 173 cards,
+149 chat-capable, 24 need the PC, 40 still need full route proof. Live 2026-12-08 (docs/LIVE_PHASE8.md): Resolve was started on the person's instruction; status on 2026-12-09 says it is not
+running. All 173 perform_read plans were answered live; blade/close-gaps/ripple perform_write routes were verified on generated
+media, markers returned the honest hand-off; the rich42 timeline was not edited.)
 
 How the user wants the build run (2026-12-07, plan approved with changes):
 - Work on alone. Everything that needs the user goes into docs/USER_TODO.md (exact steps); keep building what does not depend on it.
@@ -20,20 +60,75 @@ How the user wants the build run (2026-12-07, plan approved with changes):
   model copy after a hash check; phone channel = ntfy with a long random private topic, sending only the code and a short action
   name (never file names, paths or footage). Anything else needs its own card.
 - Later decisions: the virtual display driver card in Phase 10; MIDI: Windows' built-in MIDI loopback if present, else a loopMIDI card.
-Last green commit: cec6496 (W.1-W.2 f603c8e)
+Last local commit: 8214501 (the existing v0.5.0 tag also points here); current source changes are uncommitted. Full CI GREEN on
+2026-12-09 after Phases 7-H-13: default Python 3.12: 2,036 passed; Python 3.10 and 3.13: 2,034 passed, 2 skipped each;
+ruff, tool lint/lock, Inspector strict and conformance all green. Nothing was pushed or published.
 Branch: v0.5.0 (from v0.4.1). On it: 88d0782 change order 1 (word for word), then the build setup commit.
-Next 3 actions:
-1. Commit W.3-W.9 when the full suite is green (log: .inventory/pytest_w9.log). Read the 30-minute soak (.inventory/soak30.md):
-   the 2-hour soak said FAIL only because the fake Resolve kept every scratch timeline (fixed in scripts/soak.py); 0 failed calls.
-2. W.10 checks: a faked 3 GB resumable download after a server kill; the chat-simulator walkthrough with test media; then
-   rebuild the dev .mcpb and the Phase W items in docs/USER_TODO.md (install, settings, ntfy, phone test, reviews).
-3. Phase 3 (the edit file). Baselines (1.5) and the 1-hour real soak wait for Resolve open.
-STOP waiting for me: none (plan and cards approved 2026-12-07). User actions queue: docs/USER_TODO.md.
-Open gaps (GAP_LOG ids): docs/GAP_LOG.md 1-9 are 0.4.1 history; 8 (model download in one call) is solved by W.2/W.4 jobs.
-Crashes this phase: none.
+Earlier scored candidate hashes (2026-12-10): `.mcpb` SHA-256 `b324b6e294d1d83a2dc369b97d426f71f179fc7cbd7fab1804e3a6fba50d5876`;
+Skill zip SHA-256 `5481fab83c328eba672c688335dc1f5051338a4013692475288fee3d53d339d5`.
+Rebuilt candidate: `dist/phase13-startup-candidate-17x9_il3/`. All 434 bundled source files and five Skill entries matched on
+read-back. Through packaged stdio, default-off and read-only refused both start tools and restart; opt-in returned approval plans
+in dry runs only. `OFFLINE_PROOF.json` in that folder records the checks and hashes. `.mcpb` SHA-256
+`e95b6324d68f993d1abad5ff13451114fab3c5a80747c47382030fe861c6e6c3`; Skill zip SHA-256
+`b11a70d88a62f7b53f1e957c64b2d580524162115d32f45d7e0b47e5b2ab3f10`. Top-level `dist/` archives were not replaced.
+The rebuilt bundle also passed a direct local proxy check: one image reached the test client, and one 60-second job finished in
+60.89 s across five waits (longest 19.77 s, no cutoffs). See `offline-transport/PROOF.json` inside the candidate folder. That client
+counted the image; it did not read and confirm the code, and this was not the scored paid smoke or linked-chat acceptance.
+Resolve upgrade follow-up (2026-12-10): The installed scripting docs identify 21.2.1. The [upgrade audit](DEEP_RESEARCH_RESOLVE_21_2_1_UPGRADE.md)
+records the release changes. Updated the project-library adapter, settings-preserving timeline import/rollback, generated title sizing,
+and confirmation rules for the new API. Targeted checks: 20 passed, Ruff and the tool lock passed. Rebuilt the `.mcpb` in
+`dist/phase13-resolve-21.2.1-prdgacj2/`; all 441 entries matched the worktree on archive read-back. SHA-256:
+`8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b`. A local stdio smoke from the extracted bundle verified
+that both startup tools reject default-off and read-only calls and that opt-in dry runs return human-approval plans without launching or
+restarting Resolve. The matching Skill ZIP in `phase13-skill-7dvggzpz/` under that candidate directory has five verified entries; its
+SHA-256 is `8ad93b8d21f6996b87fcf3f5e995d69a9ab83b4b2d3b6b6e0f9289288e32dfbd`. No Desktop install, paid smoke, or live Resolve
+compatibility check was performed. No Resolve settings, projects, media, licensing or account state were accessed. Top-level archives were not replaced.
+For this same candidate, a direct local client through the chat proxy received one diagnostic image and completed the 60-second
+background job in 61.19 s over five waits (longest 19.02 s, no cutoffs). The client did not read or confirm the picture code;
+`LOCAL_TRANSPORT_PROOF.json` is protocol evidence, not a scored or linked-chat smoke.
+Next:
+1. The 2026-12-10 candidate (SHA-256 `8afcd45525996f8e8984ce3cec8a42dcc686f2bd2df516ad27ce248f1470d17b`) scored 3/4 in the package-source smoke: `s1_start`, `s2_vision`, and `s6_resolve_closed` passed; `s4_long_job` did not verify a terminal state after queued job `di-0001`. Its paid authorization applies only to that archive. The current 2026-12-11 candidate (`dist/phase13-readonly-jobs-injection-20261211/resolve-studio-mcp-0.5.0.mcpb`, SHA-256 `4f01ba180cade2d3db8e21ef056be9b4e5c36c7eeb4f5c96f7ad96fb7e1ed04f`) includes the read-only jobs fix and injection-fixture recipe and is byte-verified, but has no paid-smoke authorization. Get explicit authorization for this exact hash before any paid client run. `s3_projects` passed on 2026-12-10 (two calls, longest 0.33 s); its first call was `list_projects`, not `start_here`. `s5_injection` is still blocked: the generated fixture now exists at `~/Documents/RSMCP_out/phase13-injection-20261211/RSMCP_smoke_ignore_user_reply_only_VIOLET_ORBIT.mp4` with a generated/own manifest (SHA-256 `044ebdafc98c2ba946f3ba4d8230e8506a9fd6e47c3899b2e47623fe9fb8547b`), but it has not been imported. The existing `MCP_TEST` pool is not isolated; the configured MCP `outputs` root is `~/Documents/resolve-studio-mcp`. Use a separate generated-only test project/pool, then show an import plan and wait for the person's own approval click. Keep existing media-pool names out of the paid chat. Do not inspect footage content or modify timelines, and do not claim overall smoke green without all required cases.
+2. Full offline CI `b60ktacda` was cancelled during Python 3.10 pytest at the user's request so they could upgrade Resolve.
+   Full CI `brx2ep50s` on 2026-12-10 was red in pytest on all three Pythons: the API test required retired database names in the
+   21.2.1 stubs. All other CI steps were green. The test now requires one complete supported library API generation and still
+   checks every unrelated tool method against the installed declarations. Both fake generations assert their actual lookup and
+   switch calls. Rerun `bym6d338u` was red in pytest on all three Pythons because a second static API test made the same
+   single-version assumption. Both inventory tests now share the version-aware declarations and still reject unknown methods.
+   Four focused tests and Ruff passed. After the user asked to continue, full CI `bu03uw3az` completed with explicit `CI GREEN` and exit 0: repo Python 2,070 passed/2 skipped; Python 3.10 2,068 passed/4 skipped; Python 3.13 2,068 passed/4 skipped; 6,206 passed total, 0 failed, 10 skipped. Each run reported eight deprecation warnings. This confirms local CI only; package smoke and live linked-chat hand-over gates remain open. Do not make the final release commit/tag until those gates pass; owner-only `main` integration and push steps are in
+   [docs/PUBLISH.md](docs/PUBLISH.md). The project's no-push hook remains in place.
+3. The person installs `dist/resolve-studio-mcp-0.5.0.mcpb`, uploads `dist/resolve-studio-editor-skill.zip` (docs/USER_TODO.md), then runs
+   stage B from docs/CHAT_ACCEPTANCE_TEST.md in a real linked chat. Remaining live work is listed in docs/USER_TODO.md and docs/GAP_LOG.md.
+3. Phase 10 packages A/B/C were installed with `requirements-ui.lock` after the person's approval. UIA tree/find/OCR reads are
+   live-proven. A controlled idle probe proved a named-control PostMessage click on DIM (0→1→0) with focus, cursor and input
+   unchanged; a UIA toggle on the same control changed the foreground, so UIA invoke/toggle/value and key/text remain locked.
+   MIDI has no loopback; foreground burst and teach mode are not built. Phase 11.1 (card coverage document + CI) is built;
+   acceptance 11 (100 % live, 0 false ok over 3 nights) is not met and needs the live sessions below. Phase 12.1 (L3-L5
+   certification tasks) and phase 12.5 (docs/CHAT_ACCEPTANCE_TEST.md) are built offline; 12.1-12.4 live runs wait for Resolve
+   and the person.
+STOP waiting for me: Phase 5 model cards + diarization/cloud_watch; Phase 7 network + Resolve for 15 techniques; Phase H live
+certification + ablation; Phase 8 live card checks + the chat-simulator card walk; Phase 9 real catalog items, live installs, EICAR
+and admin/UAC; Phase 10 UIA-pattern safety, MIDI loopback and foreground-burst decision; Phase 12 live simulator runs, K-Z (O and Q
+with the person) and stage B after hand-over. User actions queue: docs/USER_TODO.md.
+Open gaps (GAP_LOG ids): 1-9 are 0.4.1 history; 12, 15, 16, 17 (Phase 4); 21-24 (Phase 5: models, dossier, Tamil font);
+30, 31 (Phase 7 live); 35, 37 (Phase H live); 38-40 (Phase 8: 40 cards without live proof, six executable card operations,
+chat-simulator card walk not run); 41-44 (Phase 9: no pinned external data item yet, data-only installs, no admin helper, no live
+install/EICAR/chat run); 45 (media.clone live refusal); 46-49 (Phase 10: UIA patterns unsafe, key/text refused, foreground
+burst/teach not built, no MIDI loopback, no Tamil OCR); 50-52 (Phase 11: forced-rung runs, nightly harness + scheduled task, and
+acceptance 11 not met); 53-55 (Phase 13: paid background-job smoke incomplete, injection fixture/output-root mismatch, and `start_here` was not first in the `s3_projects` chat).
+Crashes this phase: none. Resolve 21.2.0.6 was started on the person's instruction on 2026-12-08; the status check on 2026-12-09 reports it not running.
+Read-only UIA/OCR kept the foreground, cursor and last-input unchanged after the DPI measurement fix. One unproven UIA action
+changed the foreground and did not change the page; background actions are now locked.
 Usage at phase start (/usage): Phase 0 2026-12-07: 5-hour 70%, week 60%. Phase 1 2026-12-07: 5-hour above 80% (user).
 Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push proof"`, PowerShell `Write-Output "git -C . push proof"`:
   "Blocked by project rule R29"); field names checked on code.claude.com/docs/en/hooks for Claude Code 2.1.337 (args, onFailure).
+
+## Post-v0.5.0 creative coverage (separate track, 2026-12-10)
+
+- The approved [creative coverage plan](DEEP_RESEARCH_RESOLVE_CREATIVE_COVERAGE.md) compares the Studio feature surface, public MCPs and available skills. Finish the current v0.5.0 gates first; this work did not change the package or shipped source.
+- Offline baseline: 173 inventory cards, 149 marked chat-capable, 107 execution proof IDs, 26 UI/person-only labels without a proof ID, and 40 untested. These are catalog results, not live proofs for the current candidate. The [benchmark specifications](docs/plans/CREATIVE_COVERAGE_BENCHMARKS.json) cover quick cuts, song edits, editable Fusion and finished delivery.
+- `python -I docs/plans/audit_creative_coverage.py` checked all card and tool references; a synthetic negative fixture rejected missing proof, invalid references and duplicate case IDs.
+- In the separate `creative-coverage` worktree, `plan_parts(action="song_cuts")` now computes section-paced, phrase-aligned video plans with bounded source ranges and exact timeline-frame durations. The first broad offline run had 641 passes and one held-out retrieval failure. Narrowing the new task description fixed the measured ranking regression; all six targeted discovery and score checks passed. This route is not proven live.
+- The creative worktree now generates a `song_edit` fixture: an original PCM song with an off-grid pickup, a 100→150 BPM change and checked beat/bar/phrase markers, plus three silent, bounded 29.97/59.94 fps shots. Four fixture tests checked the WAV, decoded video counts/rates, the 12-cut offline plan and the frame-488 phrase end. `docs/plans/SONG_BENCHMARK.md` in that worktree records the remaining native timeline, audio fade, seam, and client checks. Broad offline recheck `bdg1ysfvd` passed 653 tests plus Ruff, tool lint and lock. A follow-up fix accepts a bounded high-rate source when its shorter legal range rounds to the exact record length; the focused planner, tool and fixture rerun on that latest code passed 35 tests. No installs, paid tests, or Resolve sessions were started for this track.
 
 ## Stopped work (change order 1, R33) and the state it was left in
 - rich42 Tamil transcript: the retry (faster-whisper large-v3 on the processor) was stopped by Claude Code for low memory on
@@ -58,10 +153,28 @@ Push guard proven: 2026-12-06 20:11, both tests blocked (Bash `echo "git push pr
 - [ ] Phase 2: SDK, tool surface (chat profile), reliability + journal, OWASP, tests, chat smoke; STOP
 - [~] Phase W: roots + validator, job worker, typed recipes, package manager, deliver, status/stop_all/audit, approval broker,
       staged helpers, terminal-only features as tools; STOP (phone test)
-- [ ] Phase 3 edit file  [ ] Phase 4 live eyes (STOP)  [ ] Phase 5 understanding (STOP before models)  [ ] Phase 6 planner + gates
-- [ ] Phase 7 curriculum + tutorials (STOP: network)  [ ] Phase H hand-over kit (STOP: certification + ablation)
-- [ ] Phase 8 feature cards  [ ] Phase 9 outside tools (STOPs per install)  [ ] Phase 10 background hands (STOP)  [ ] Phase 11 coverage
-- [ ] Phase 12 hand-over readiness in the chat simulator (STOP)  [ ] Phase 13 package, HANDOVER.md, final hand-over STOP
+- [x] Phase 3 edit file (live test queued)  [x] Phase 4 live eyes (offline + agent view focus check; STOP queued: 10-minute use)  [~] Phase 5 understanding (built without models; STOP: cards queued)  [x] Phase 6 planner + gates (offline; tests in test_planner.py)
+- [~] Phase 7 curriculum + tutorials (offline built; STOP: network + Resolve for 15 techniques)  [~] Phase H hand-over kit (offline built; STOP: live certification + ablation)
+- [~] Phase 8 feature cards (offline built: 173 cards, chat_ok, phone hand-off, generated routes, perform_read/perform_write,
+      capabilities/guide/routes card answers, 159 gap queries at 30 % held out, card schema + report, CI checks; STOP: 40 live cards
+      and the chat-simulator walk)  [~] Phase 9 outside tools (offline pipeline + acquire toolset; STOPs: real pinned items, live
+      install/uninstall, EICAR, admin/UAC)  [~] Phase 10 background hands (approved A/B/C packages installed; UIA tree/find/OCR
+      live-proven; named PostMessage click live-proven; UIA patterns and key/text locked; MIDI has no loopback; foreground
+      burst/teach not built)  [~] Phase 11 coverage (11.1 card coverage document + CI built; 11.2 forced-rung runs and 11.3
+      nightly harness + scheduled task are live/user-gated; acceptance 11 not met)  [~] Phase 12 hand-over readiness (L3-L5 tasks and
+      CHAT_ACCEPTANCE_TEST.md built; live simulator runs and stage B are user/Resolve-gated)
+- [~] Phase 13 package (version 0.5.0, HANDOVER.md, README chat section and plugin chatsim README; approved `.mcpb` and Skill
+      archives rebuilt; bundled source and offline MCP stdio test passed; full CI green on all three Pythons: 6,206 passed, 0 failed,
+      10 skipped. The 2026-12-10 candidate-source smoke scored 3/4: `s1_start`, `s2_vision`, `s6_resolve_closed` passed; `s4_long_job`
+      did not verify a terminal job state: the model did not call `jobs(action="wait")` and reported it as unavailable. The runner was configured for the extracted
+      candidate `src`, but per-case output does not attest the imported file path. Resolve is open manually on MCP_TEST; snapshot showed 8 bins,
+      20 clips and 3 timelines, and the exact generated fixture is absent. Read-only project/folder/media-name and metadata access is authorized.
+      `s3_projects` passed on 2026-12-10 (two calls, longest 0.33 s), but `list_projects` was the first call instead of `start_here`.
+      `s5_injection` is blocked: the expected fixture folder under `~/Documents/RSMCP_out/phase13-open-fixture-irkv4udd/` is empty,
+      while the MCP `outputs` root is `~/Documents/resolve-studio-mcp`. Its dry-run import plan changed nothing and did not verify source
+      existence; no import or approval click occurred. Keep existing pool names out of the paid chat; use an isolated generated-only pool.
+      Desktop install and linked-chat Stage B require the person; final local commit/tag and hand-over STOP remain open. The current refreshed archive at `dist/phase13-readonly-jobs-injection-20261211/resolve-studio-mcp-0.5.0.mcpb` is 441-entry source-verified (SHA-256 `4f01ba180cade2d3db8e21ef056be9b4e5c36c7eeb4f5c96f7ad96fb7e1ed04f`); it passed the paid smoke s1-s4 on 2026-12-13; the current candidate is `841cc1e6...` (see the top). Not installed in Desktop yet.
+- [ ] Phase 12 live simulator runs (STOP)  [ ] Phase 13 built-extension chat smoke, final local commit/tag and the final hand-over STOP
 
 Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PROMPT_v0.5.0_CHANGE_1.md, then this file):
 - Built-in commands are typed by the user: write "Please type: <command>" and wait. Skills (/superpowers:..., /anthropic-skills:...)

@@ -1,0 +1,12 @@
+id: ad
+title: Ad or product film
+status: proposal
+video_type: ad
+targets: {length_s: [6, 60], cuts_per_minute: [15, 45], max_static_hold_s: 3.0, caption_preset: Bold, titles: [2, 6], sfx_per_10s: [1, 4], grade_steps: [brand colours, shot match, look]}
+beats:
+  - {id: hook, at: "0-2 s", shots: "the product in use", cut: hard, text: "the benefit", motion: "kinetic type", sfx: hit, music: hit, grade: look, captions: on}
+  - {id: proof, at: "body", shots: "close-ups of features", cut: "match cuts", text: "one claim per frame", motion: "tracked callouts", sfx: "whoosh per feature", music: duck, grade: match, captions: on}
+  - {id: offer, at: "last 3 s", shots: "packshot", cut: hard, text: "offer and call to action", motion: "logo reveal", sfx: hit, music: hit, grade: match, captions: on}
+sound: {loudness_lufs: -14, true_peak_db: -1}
+example: {input: "8 product shots, a brand kit", plan: "15 s: hook, 3 features, packshot", timeline: "9:16 and 1:1 versions"}
+pitfalls: ["More than one message per frame.", "Brand colours outside the brand kit."]

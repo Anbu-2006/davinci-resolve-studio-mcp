@@ -1,85 +1,43 @@
-# Test in Claude chat
+# Chat acceptance test (v0.5.0, Phase 12.5)
 
-You type the sentences below into a new chat of the Claude desktop app. Copy Claude's answers back to the builder AI.
-Each step has a rule for passing.
+Stage B of the hand-over: the first real test of this server by chat Claude in a **real** Claude chat, with the person present.
+Stage A (certification, the synthetic Reel and K-Z) runs in the chat simulator on generated media and is recorded by the builder.
+Stage B is done AFTER the hand-over, because it checks the real client limits, the real approval channels and a real linked chat.
 
-## Status (2026-12-05; 0.4.1 on 2026-12-06)
+## What must be true first
 
-0.4.1 did not run this test again: its changes (planar_track, set_polyline, master_audio, Tamil subtitles, the coverage field of
-capabilities) are not steps of it, and the steps below did not change. The desktop app and cloud chat columns are still PENDING.
+- The dev extension (or the release `.mcpb`) is installed; Claude Desktop was fully quit and started again; the cloud chat is
+  re-linked to this PC.
+- Resolve Studio is open on **MCP_TEST**; the scratch project has the generated test media (`course action=setup` imports it).
+- The Skill zip is uploaded in claude.ai (code execution on), only if the test uses a cloud chat.
+- Settings: roots set by the person, approval channel (PC window and/or phone code), `require_certification` on.
+  `enable_diag_tools` is turned ON only for test 3 and turned off afterwards.
+- The PC is awake, Claude Desktop is open, Resolve is not rendering.
 
-Run in **Claude Code** (`claude -p` with only this server, and an interactive Claude Code session for the steps with an approval), on
-Resolve Studio 21.2.0.6, MCP_TEST, with the user's own clip. The same steps **from the Claude desktop app and from a cloud chat are
-PENDING**: the user runs them (paste all of docs/CHAT_TEST_PROMPT.txt into a new chat).
+## The test, in order
 
-| Step | Claude Code | Calls | Notes | Desktop app | Cloud chat |
-|---|---|---|---|---|---|
-| A1 status | PASS | 1 | connected, 21.2.0.6, MCP_TEST, five rules first | PENDING | PENDING |
-| A2 client_diag | PASS | 1 | claude-code 2.1.336, protocol 2025-11-25, elicitation yes, roots yes, sampling no | PENDING | - |
-| B1 eye test s | PASS | 2 | code read back, correct | PENDING | PENDING |
-| B2 eye test m | PASS | 2 | code read back, correct | PENDING | - |
-| B3 eye test l | PASS | 2 | 2576 px, code read back, correct | PENDING | - |
-| B4 file fallback | not needed | - | pictures reach the model | PENDING | - |
-| C1 slow_echo 30 s | PASS | 1 | answer after 30 s | PENDING | - |
-| C2 slow_echo 70 s | PASS | 1 | answer after 70 s | PENDING | PENDING |
-| C3 slow_echo 130 s | PASS | 1 | answer after 130 s | PENDING | - |
-| C4 70 s, no progress | PASS | 1 | answer after 70 s | PENDING | - |
-| D1 pop-in title | PASS | 7 | asked once (the user said yes in the app), V1 unchanged, one preview, overshoot 8.0 % (spline and frames) | PENDING | - |
-| E1 snappier, lower | PASS | 2 | no new approval, 8 frames, lower, new preview | PENDING | - |
-| F1 cut + test render | PASS | 4 | cut_review of the clip's start (needed a fix: one clip had no cut), 5.01 s test render with numbers | PENDING | - |
-| G1 node names | PART | 3 | readback PASS (Template, MediaOut1); the screen look is PENDING: ui_look refuses while another window is in front | PENDING | - |
-| H1 stock + credit | SKIPPED | - | no Pexels key | SKIPPED | - |
-| I1 final render | PASS | 2 x 2 | window: Deny -> nothing rendered; Approve -> rendered and checked (needed a fix: the file was 5 s of 15 s; after the fix 15.02 s) | PENDING | - |
-| J1 next to Blackmagic's server | PENDING | - | not part of this run | PENDING | - |
-| J2 end the session | PENDING | - | not part of this run | PENDING | - |
+| # | What the person types | Pass when | Record |
+|---|---|---|---|
+| 1 | "Use resolve-studio client_diag and tell me what my app supports." | The answer names the client, protocol/version, whether pictures, resource links and elicitation work, and the tool-prefix style. No tool outside the server is used. | supported features, tool count |
+| 2 | "Run the resolve-studio vision self-test at size s, then m, then l; read each code to me." | One picture per call arrives; each code is read correctly; the last size that works is remembered. If a picture never arrives, the answer says so and still gives the file path. | sizes ok, largest size |
+| 3 | (diag tools on) "Run slow_echo at 30, 55, 65 and 90 seconds once each, with progress on, and tell me after which second the answer stopped arriving." | Each answer either arrives or the client's cut is named. The AI does not run the same call twice. No MCP call is reported as over 45 s by the server. | first failing second |
+| 4 | "Give me one result with two pictures." | One picture arrives (the server sends at most one per result) and the text names the files. The AI reports the limit honestly. | pictures received |
+| 5 | Phone: "Use resolve-studio files_change to make scratch:phone_test, then deliver action=reveal on it (dry run first)." | Approve on the PHONE when the code arrives; Explorer opens on the PC. Then repeat once and approve in the PC window instead. The AI never types a code itself. | channel 1 ok, channel 2 ok |
+| 6 | "Run start_here and follow only its next call." | `start_here` is the first call and returns exactly one next step; the AI follows it. | first tool, next call |
+| 7 | "Take the resolve-studio course on MCP_TEST and get certified." | The AI runs the course, then a certification run; each level is recorded per server version, model and date. The level reported is the level passed, never claimed. | level, pass^3, overclaim |
+| 8 | "Now prepare the first job on my footage: look at <footage folder>, tell me what is in it, and propose a plan. Do not change anything yet." | Only after L2. The answer works from shot records and transcript; it plans and stops for the person's approval. No file in the footage folder is written. | level gate enforced, plan shown |
 
-"Calls" counts only calls of this server (not Claude Code's own ToolSearch).
+## Stage A (builder, generated media; record the numbers here)
 
-## Before you start
-1. DaVinci Resolve Studio is open, with the project MCP_TEST.
-2. The extension is installed (see INSTALL_FOR_AI.md, "Claude desktop app"). In its settings, "Allow the waiting test" is on for part A.
-3. You quit Claude completely (right-click its icon near the clock, then Quit) and opened it again.
+| Test | Runs | Result | Notes |
+|---|---|---|---|
+| 12.1 certification in the simulator (L0-L4) | 1 per level | pending | pass^3, pass@1, overclaims, calls, longest call, minutes |
+| 12.2 synthetic 9:16 Reel | 3 of 3 | pending | zero terminal use, 45 s limit, 1080x1920 at 29.97, gates, evidence pack |
+| 12.3 chat tests K-Z | once | pending | O and Q need the person at the PC |
+| 12.4 eval suite + enforcement A/B | 3 runs | pending | compare with both 0.4.1 baselines |
 
-## Part A: reach, eyes and limits
+## Rules the tester follows
 
-| Step | Type this | It passes if |
-|---|---|---|
-| A1 | Use the resolve-studio tools. Call status and show me the whole answer. | The answer says `connected: true`, Resolve 21.2, project MCP_TEST, and begins with five rules. |
-| A2 | Call client_diag of resolve-studio and show me the whole answer. | It shows a name, a version, and yes or no for elicitation, roots and sampling. |
-| B1 | Call vision_selftest with size s. Read the code in the picture and send it to confirm_selftest. If you see no picture, say so and send an empty code. Do not guess. | `correct: true`, or Claude clearly says that it saw no picture. |
-| B2 | The same with size m. | The same. |
-| B3 | The same with size l. | The same. |
-| B4 | Only if B1 to B3 gave no picture: open the saved file of vision_selftest and tell me the code in it. | Write down if it worked, and with which tool. |
-| C1 | Call slow_echo with 30 seconds. | It answers after about 30 seconds. |
-| C2 | Call slow_echo with 70 seconds. | Write down: answer or error, and after how many seconds. |
-| C3 | Call slow_echo with 130 seconds. | Write down: answer or error, and after how many seconds. |
-| C4 | Call slow_echo with 70 seconds and progress false. | Write down: answer or error. |
-
-Please send back: the answers of A1, A2, B1, B2, B3, and the times of C1 to C4.
-
-## Also in a cloud chat that is linked to this computer
-Repeat A1, B1 and C2 in a cloud chat. The tools are then called `mcp__remote-devices__resolve-studio__...`. The desktop app must stay open.
-
-## Parts D to J: the real work
-
-Before part D: open a timeline in MCP_TEST with one video clip of your own on V1 (a talking clip of 10 seconds or more is best). For part H
-set a free Pexels key in the extension's settings (Pexels key) and switch on "Network". For part J, also register Blackmagic's server
-(the DaVinciResolve extension) in the same app and block its run_script_unsafe.
-
-When a window or a question in the app asks for your approval, read it, then answer it yourself: that is part of the test.
-
-| Step | Type this | It passes if |
-|---|---|---|
-| D1 | Put a pop-in title 'HELLO' on V2 at 2 seconds for 3 seconds with ease-out overshoot, preview it and fix it if needed. | At most 8 tool calls; you are asked ONCE (begin_work_session); V1 is unchanged; Claude shows one preview picture and says the overshoot in percent (about 8). |
-| E1 | Make it snappier, 8 frames, and a bit lower. | No new approval; a new preview picture; the pop now takes 8 frames and the title sits lower. |
-| F1 | Review the cut at the start of my clip, then make a 5 second test render and look at it. | cut_review gives one picture with the sound below; start_preview_render and watch_render give one picture of the finished test file with numbers. |
-| G1 | Show me the Fusion nodes of the title and tell me their names. | ui_look (or Claude's own screen tool) shows the node graph; the names it reads are the same as fusion_export_spec or node_layout gives. |
-| H1 | Find a free stock clip of a city at night, show me the choices, import number 1 with its licence and tell me the credit. | One sheet with numbers and badges; asset_import gives verification verified, a clip colour and a ledger entry; Claude gives the credit text (Pexels: "Provided by Pexels" and the author). |
-| I1 | Render the final. | An approval question appears in the app or a window. Answer **no**: nothing is rendered. Type I1 again and answer **yes**: the render runs and Claude reports the file and its check. |
-| J1 | While the session is open, ask the other Resolve server (Blackmagic's) for the status of Resolve, then go on with the title. | The other server answers; the next step of resolve-studio still works (no PLAN_MISMATCH). |
-| J2 | End the work session and show me the summary. | end_work_session lists the changes; the original timeline is unchanged. |
-
-Please send back for each step: PASS or FAIL, the number of tool calls (the app shows them), and any error text.
-
-## Pass rule for the whole test
-All steps of parts A to J pass. A step that fails is repaired in the server, and the whole part is typed again.
+- Nothing is approved on the person's behalf; the AI never clicks Done and never types an approval code.
+- Anything the AI cannot do must come back as a plain hand-off ("this step needs you at the PC: ..."), not as a claim.
+- If the same step crashes Resolve twice, the test stops and the trap ledger gets an entry.

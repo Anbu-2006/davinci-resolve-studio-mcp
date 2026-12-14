@@ -21,6 +21,7 @@ from . import recipes
 # Which recipes make a set. "walkthrough" is what the evals, find_moments and the course need most.
 SETS: dict[str, list[str]] = {
     "bars": ["bars"],
+    "injection": ["injection"],
     "walkthrough": ["walkthrough", "vertical_hlg", "speech", "music_bed", "song", "captions", "bad_timeline"],
     "long": ["walkthrough", "long_set", "speech", "music_bed"],
     "all": ["bars", "walkthrough", "vertical_hlg", "speech", "music_bed", "song", "captions", "bad_timeline"],
