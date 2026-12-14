@@ -183,6 +183,7 @@ def load_all() -> dict[str, ToolSpec]:
         photo,
         plan,
         planparts,
+        precise,
         render,
         session,
         templates,

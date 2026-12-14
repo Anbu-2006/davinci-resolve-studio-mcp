@@ -284,6 +284,10 @@ Every error has a code, a message and a one-sentence fix.
 | `WINDOW_MINIMISED` | Restore Resolve's window; it may stay behind others |
 | `INDEX_MISSING` | Install Resolve Studio 21.1 or newer |
 | `INTERNAL` | Report it with the log file |
+| `NAME_TAKEN` | A timeline has that name: use the free name in the answer |
+| `FILE_EXISTS` | Pass overwrite=true, or choose another path |
+| `WOULD_OVERLAP` | The trim would run into the next or previous clip |
+| `FONT_MISSING` | The font is not installed in Windows: use a close match |
 
 ## Live test
 Make an empty project named `MCP_TEST`, open it, get the source code, and run:

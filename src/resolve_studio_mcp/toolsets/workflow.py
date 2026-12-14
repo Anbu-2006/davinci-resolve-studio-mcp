@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import opsrun, versions
+from .. import opsrun, versions, watchdogs
 from ..config import TOOLSETS
 from ..engine import Ctx
 from ..errors import ResolveError, need
@@ -181,7 +181,7 @@ def timeline_versions(
     import_timeline_preserving_settings(c, str(found[1]))
     made = [t for t in timelines(c.project) if uid(t) not in before]
     new = need(made, "CALL_FAILED", "Resolve did not make the restored timeline.")[0]
-    label = f"{found[0]['name']} restored {snapshot}"
+    label = watchdogs.free_name(watchdogs.timeline_names(c.project, uid(new)), f"{found[0]['name']} restored {snapshot}")
     c.use_timeline(new)
     c.api(new, "Timeline.SetName", label, allow_false=True)
     return {

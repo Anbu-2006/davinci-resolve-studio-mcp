@@ -72,8 +72,9 @@ def test_the_whisper_ladder() -> None:
     assert ladder(8000, "en", "auto")["compute_type"] == "float16"
     assert ladder(3900, "ta", "auto") == {**ladder(3900, "ta", "auto"), "model": "large-v3", "compute_type": "int8_float16"}
     assert ladder(2500, "en", "auto")["model"] == "medium"
-    tamil = ladder(2500, "ta", "auto")
-    assert tamil["model"] == "large-v3" and tamil["device"] == "cpu"  # never a smaller model for Tamil by itself
+    for lang in ("ta", "hi", "de", "ja", "auto"):  # every language but English keeps the large model
+        other = ladder(2500, lang, "auto")
+        assert other["model"] == "large-v3" and other["device"] == "cpu", lang
     assert ladder(None, "en", "auto")["device"] == "cpu"
 
 

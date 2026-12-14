@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import guards
+from .. import guards, watchdogs
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import timelines, uid
@@ -221,8 +221,9 @@ def manage_timeline(
         dup = need(
             c.api(tl, "Timeline.DuplicateTimeline", name), "CALL_FAILED", "The timeline was not duplicated.", "Choose a name that is not in use."
         )
+        metadata = watchdogs.copy_timeline_metadata(c, tl, dup)  # a scripted copy leaves out what the Media page copy keeps
         c.open_timeline(tl)  # Resolve opens the copy; this call was about the original
-        return {"timeline": c.ref(dup, "Timeline"), "current": c.ref(tl, "Timeline")}
+        return {"timeline": c.ref(dup, "Timeline"), "current": c.ref(tl, "Timeline"), "metadata": metadata}
     if action == "delete":
         c.ask("delete a timeline", timeline=tl.GetName())
         label = tl.GetName()
@@ -479,6 +480,10 @@ def set_item(
     trim_start: Annotated[float | None, Field(description="New left handle in frames: larger cuts more from the start")] = None,
     trim_end: Annotated[float | None, Field(description="New right handle in frames: larger cuts more from the end")] = None,
     start_frame: Annotated[float | None, Field(description="Move the clip to this timeline frame")] = None,
+    start_edge: Annotated[
+        float | None, Field(description="Trim: put the start edge on this timeline frame (21.2.1); never into the clip before")
+    ] = None,
+    end_edge: Annotated[float | None, Field(description="Trim: put the end edge on this timeline frame (21.2.1); never into the clip after")] = None,
     track: Annotated[int | None, Field(description="Move the clip to this track number")] = None,
     clip_color: Annotated[Color16 | None, Field(description="'' removes the color")] = None,
     add_flags: list[MarkerColor] = [],
@@ -508,6 +513,10 @@ def set_item(
             r["trim_start"] = c.put(it, "TimelineItem.SetLeftOffset", trim_start, getter_args=())
         if trim_end is not None:
             r["trim_end"] = c.put(it, "TimelineItem.SetRightOffset", trim_end, getter_args=())
+        if start_edge is not None:  # the watchdog checks the neighbours on the track before Resolve is asked
+            r["start_edge"] = c.put(it, "TimelineItem.SetStart", start_edge, getter_args=())
+        if end_edge is not None:
+            r["end_edge"] = c.put(it, "TimelineItem.SetEnd", end_edge, getter_args=())
         if track is not None:
             check_track(c, c.timeline(), str(c.api(it, "TimelineItem.GetTrackTypeAndIndex")[0]), track)
         if start_frame is not None or track is not None:
@@ -803,7 +812,9 @@ async def analyze_timeline(
     chars_per_line: int = 0,
     line_break: Literal["", "single", "double"] = "",
     gap_frames: int = -1,
-    extended_languages: Annotated[bool, Field(description="subtitles in Tamil, Arabic, Czech ... (an Extras package: extras_packages)")] = False,
+    extended_languages: Annotated[
+        bool, Field(description="subtitles in the languages of the Extras package 'Extended AI Transcription Language Support' (extras_packages)")
+    ] = False,
     wait_seconds: Wait = 20,
 ) -> dict[str, Any]:
     """Resolve's AI on the open timeline (Studio): find scene cuts and cut there, make subtitles from the sound, or analyze Dolby Vision.
@@ -831,7 +842,7 @@ async def analyze_timeline(
                 res is not False,
                 "CALL_FAILED",
                 "Resolve refused to make subtitles.",
-                "For Tamil and other extended languages pass extended_languages=true (Extras package 'Extended AI Transcription Language Support 2', see extras_packages)."
+                "For extended languages pass extended_languages=true (Extras package 'Extended AI Transcription Language Support 2', see extras_packages)."
                 if not extended_languages and language not in ("auto", "english")
                 else "Check that the timeline has sound and the track is not locked.",
             )
@@ -969,10 +980,11 @@ def interchange(
     import_source_clips: bool = True,
     source_clips_path: str = "",
     options: Annotated[dict[str, Any] | None, Field(description="import_into_current: AAFImportOptions fields")] = None,
+    overwrite: Annotated[bool, Field(description="export: replace a file that is there already (still needs the user's agreement)")] = False,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Exchange timelines with other apps: import AAF, EDL, XML, FCPXML, DRT, ADL or OTIO as a new timeline, add an AAF to the open one,
-    or export. The answer says what the format loses and how many clips arrived. Overwriting a file needs the user's agreement."""
+    or export. The answer says what the format loses and how many clips arrived. Overwriting a file needs overwrite=true and the user's agreement."""
     if action == "export":
         need(format in EXPORTS, "BAD_ARGUMENTS", f"Unknown format '{format}'.", f"Use one of: {', '.join(EXPORTS)}.")
         const, ending, lost = EXPORTS[format]
@@ -981,6 +993,7 @@ def interchange(
         tl = c.timeline(timeline)
         safe = "".join(ch if ch.isalnum() or ch in "-_ " else "_" for ch in tl.GetName())
         file = path or str(c.rt.config.subdir("exports") / (safe + ending))
+        c.allow_overwrite = overwrite  # the watchdog refuses to replace a file otherwise
         c.api(tl, "Timeline.Export", file, c.const(const), c.const(sub))
         made = next((p for p in (Path(file), Path(file + "d"), Path(file).with_suffix(".fcpxmld")) if p.exists()), None)
         return {"file": str(made or file), "exists": made is not None, "lost_in_this_format": lost}

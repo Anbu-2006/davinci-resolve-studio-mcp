@@ -136,7 +136,7 @@ def test_the_gate_catches_the_bad_timeline_and_never_says_done_without_evidence(
     g = {r["gate"]: r for r in out["gates"]}
     assert out["done"] is False and out["answer"] == "not done" and len(out["_images"]) == 1
     assert g["format"]["pass"] is False and g["length"]["pass"] is False and g["captions"]["pass"] is False  # the three problems
-    assert "Tamil: needs the person's proofreading" in g["captions"]["evidence"]
+    assert "machine captions: the person proofreads them before they count" in g["captions"]["evidence"]  # every language
     assert g["feature budget"]["pass"] is False and g["pacing band"]["pass"] is False
     assert "loudness readout" in " ".join(out["not_done_because"])  # no render: no evidence pack
     assert all(r["evidence_id"].startswith("E") for r in out["gates"])

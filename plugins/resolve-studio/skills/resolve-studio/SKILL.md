@@ -17,7 +17,7 @@ description: "Work in DaVinci Resolve Studio through the resolve-studio MCP tool
 - 2. Hook within the first 3 s. Check: critique_edit (hook).
 - 3. Every beat has a visual change. Check: quality_gate (beat template, pacing band).
 - 4. No static hold over the genre limit without motion (a push-in or punch-in). Check: quality_gate (pacing band).
-- 5. Captions on for speech, and they pass the caption gate (Tamil: the person proofreads). Check: check_guards (captions).
+- 5. Captions on for speech, and they pass the caption gate (machine captions in any language: the person proofreads). Check: check_guards (captions).
 - 6. Text and faces inside the platform's safe area. Check: safe_zone, quality_gate (safe areas).
 - 7. White balance and shot match on every clip; one look. Check: scopes, compare.
 - 8. Music ducked under speech. Check: audio_view.

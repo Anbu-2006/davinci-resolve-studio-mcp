@@ -15,7 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import approval, serialize
+from . import apiflags, approval, serialize, watchdogs
 from .approvals import TTL_S, Broker
 from .config import Config
 from .connection import Absent, AppFactory, Connection
@@ -92,6 +92,8 @@ class Runtime:
         self._index = index
         self.conn = Connection(config, app_factory)
         self.handles = HandleTable()
+        # 21.2.1 lookups by unique id when the API file and the running Resolve have them; otherwise the old walk (M1)
+        self.handles.fast = lambda q: apiflags.available(self.index, self.conn.version, q)
         self.safety = Safety(config)
         self.backed_up: dict[str, str] = {}  # project id -> .drp made before this session's first change
         self.support: dict[tuple[str, str], bool] = {}
@@ -184,6 +186,7 @@ class Ctx:
         self.made: set[str] = set()  # compositions that this call itself made
         self.expected: dict[str, str] = {}  # compositions as the dry run saw them (from the token)
         self.undo: list[tuple[str, Callable[[], Any]]] = []  # how to take this call back, last step last
+        self.allow_overwrite = False  # Timeline.Export may replace a file only when the tool was told overwrite=true
         self._members: set[str] | None = None
         self._ready = False
         rt.enter()
@@ -209,6 +212,9 @@ class Ctx:
         while args_list and args_list[-1] is None:  # leave out trailing optional arguments
             args_list.pop()
         check_call(self.rt.index, cls, method, args_list)
+        early = watchdogs.check(self, target, cls, method, args_list)  # M1: taken names, reused bins, overwrites, overlaps, blocks
+        if early is not watchdogs.NOTHING:
+            return early
         risk = classify_risk(method)
         self._gate(cls, method, risk, args_list, approved)
         self.warnings += [w for w in crash_guard(cls, method, args_list) if w not in self.warnings]

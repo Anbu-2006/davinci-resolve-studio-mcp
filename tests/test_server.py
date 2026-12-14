@@ -751,21 +751,21 @@ def test_a_loudness_target_uses_a_loudness_mode(box: Any) -> None:
     assert "normalizationMode" not in [args for name, args in b.app.log if name == "Timeline.NormalizeAudioLevel"][-1][1]  # a peak target
 
 
-def test_tamil_subtitles_ask_for_the_extended_language_models(box: Any) -> None:
-    """Live 21.2.0.6: Tamil subtitles were refused until extendedLanguageSupport was sent (the Extras package was installed)."""
+def test_extended_languages_ask_for_the_extended_language_models(box: Any) -> None:
+    """Live 21.2.0.6: subtitles in an Extras-package language were refused until extendedLanguageSupport was sent. The same for every language."""
     b = box()
-    b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=1)
+    b.call("analyze_timeline", op="subtitles", language="french", extended_languages=True, wait_seconds=1)
     sent = [args for name, args in b.app.log if name == "Timeline.CreateSubtitlesFromAudio"][-1][0]
     assert sent["extendedLanguageSupport"] is True
     b.call("analyze_timeline", op="subtitles", language="english", wait_seconds=1)
     assert "extendedLanguageSupport" not in [args for name, args in b.app.log if name == "Timeline.CreateSubtitlesFromAudio"][-1][0]
     b.app.broken["Timeline.CreateSubtitlesFromAudio"] = "refuse"
-    hint = b.envelope("analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl())
+    hint = b.envelope("analyze_timeline", op="subtitles", language="french", wait_seconds=1, timeline=b.tl())
     hint = (
         hint
         if hint.get("error")
         else b.envelope(
-            "analyze_timeline", op="subtitles", language="tamil", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"]
+            "analyze_timeline", op="subtitles", language="french", wait_seconds=1, timeline=b.tl(), dry_run=False, confirm_token=hint["confirm_token"]
         )
     )
     assert hint["error"]["code"] == "CALL_FAILED" and "extended_languages=true" in hint["error"]["fix"]
@@ -784,6 +784,7 @@ def test_resolve_subtitles_that_loop_fail_the_caption_gate(box: Any) -> None:
     rows = [Item(b.app, r["text"], tl.GetStartFrame() + round(r["start"] * fps), max(1, round((r["end"] - r["start"]) * fps)), None, ("subtitle", 1))
             for r in guards.parse_srt(LOOPING_TAMIL)]  # fmt: skip
     tl.tracks["subtitle"] = [rows]
-    out = b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=1)
+    # one caption gate for every language grades whatever lands on the subtitle track
+    out = b.call("analyze_timeline", op="subtitles", language="auto", extended_languages=True, wait_seconds=1)
     assert out["finished"] and out["caption_gate"]["passed"] is False and out["captions_usable"] is False
     assert out["caption_gate"]["bad"] >= 2 and "manage_tracks" in out["next"]

@@ -45,6 +45,11 @@ FIXES: dict[str, str] = {
     "WINDOW_MINIMISED": "Ask the person to restore Resolve's window (it may stay behind other windows), then look again.",
     "INDEX_MISSING": "Install DaVinci Resolve Studio 21.1 or newer and run resolve-studio-mcp-setup.",
     "INTERNAL": "Report this with the log file named by the status tool.",
+    # pro upgrade M1 watchdogs
+    "NAME_TAKEN": "Use the free name given here, or another name that no timeline in the project has.",
+    "FILE_EXISTS": "Pass overwrite=true if the old file may be replaced, or choose another path.",
+    "WOULD_OVERLAP": "Trim so the clip stays clear of its neighbours on the same track, or move the neighbour first.",
+    "FONT_MISSING": "Use a font that is installed in Windows (the answer names close matches), or install the font first.",
 }
 
 
@@ -71,6 +76,9 @@ BLOCKED = {
     "FEATURE_DISABLED",
     "PATH_NOT_ALLOWED",
     "KNOWN_CRASH",
+    "NAME_TAKEN",
+    "FILE_EXISTS",
+    "WOULD_OVERLAP",
     "TRAP",
     "LICENSE_BLOCKED",
     "TIMELINE_REQUIRED",

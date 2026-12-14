@@ -172,9 +172,10 @@ def test_overwriting_a_file_needs_confirm(box: Any, tmp_path: Path) -> None:
     b = box()
     target = tmp_path / "t.otio"
     target.write_text("precious")
-    assert b.code("interchange", action="export", path=str(target)) == "CONFIRMATION_REQUIRED"
+    assert b.code("interchange", action="export", path=str(target)) == "FILE_EXISTS"  # pro upgrade M1: never without overwrite=true
+    assert b.code("interchange", action="export", path=str(target), overwrite=True) == "CONFIRMATION_REQUIRED"
     assert target.read_text() == "precious"
-    assert b.call("interchange", action="export", path=str(target), confirm=True)["exists"]
+    assert b.call("interchange", action="export", path=str(target), overwrite=True, confirm=True)["exists"]
 
 
 def test_render_does_not_overwrite_and_leaves_no_job_behind(box: Any) -> None:
@@ -374,7 +375,7 @@ def test_a_job_that_initializes_is_not_finished(box: Any) -> None:
 
     b = box()
     b.app.broken["Project.GetCreateSubtitlesFromAudioStatus"] = lambda: {"JobStatus": "Initializing", "Error": ""}
-    first = b.call("analyze_timeline", op="subtitles", language="tamil", extended_languages=True, wait_seconds=0)
+    first = b.call("analyze_timeline", op="subtitles", language="french", extended_languages=True, wait_seconds=0)
     assert first["finished"] is False
     b.rt.jobs["subtitles"]["t0"] = clock.monotonic() - 10  # older than the old 4 s rule
     assert b.call("async_jobs", job="subtitles")["finished"] is False

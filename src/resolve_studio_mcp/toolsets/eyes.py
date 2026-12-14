@@ -18,7 +18,7 @@ import anyio
 from PIL import Image
 from pydantic import Field
 
-from .. import ease, frames, fusiongraph, mediacheck, pictures
+from .. import ease, frames, fusiongraph, mediacheck, pictures, watchdogs
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import timelines as all_timelines
@@ -138,8 +138,8 @@ def lines_of(moving: dict[str, dict[str, Any]]) -> dict[str, dict[float, dict[An
 
 
 NO_BOX = (
-    "The title's box was not measured: that needs a render inside Fusion, which crashed Resolve 21.2 (quirk fusion-getvalue-crash). "
-    "Look at the picture; or set RESOLVE_STUDIO_MCP_FUSION_BOXES=1 at your own risk (save the project first)."
+    "The title's box was not measured live: that needs a render inside Fusion, which crashed Resolve 21.2 (quirk fusion-getvalue-crash), "
+    "so it is blocked on every 21.2.x. Measure it offline with vision_title_bbox (Pillow/FreeType, the same font), and look at the picture."
 )
 
 
@@ -151,7 +151,7 @@ def boxes(c: Ctx, comp: Any, at: list[int]) -> dict[int, tuple[float, float, flo
     GetValue is in Blackmagic's reference. Image.DataWindow is not in the Resolve .pyi but in Blackmagic's Fusion 8 Scripting Guide (p. 144,
     read-only, pixels left, bottom, right, top): it is read here, never written, and if it is missing the answer is None."""
     out: dict[int, tuple[float, float, float, float] | None] = dict.fromkeys(at)
-    if not c.rt.config.fusion_boxes:
+    if not c.rt.config.fusion_boxes or watchdogs.live_title_box_blocked(c.rt.conn.version):  # hard block on 21.2.x (M1)
         return out
     media = next((t for t in tools_of(comp).values() if reg_id(t) == "MediaOut"), None)
     src = fusiongraph.driver(media, "Input") if media is not None else None
@@ -423,7 +423,7 @@ def audit_motion(c: Ctx, target: Annotated[str, Field(description="Composition (
     blur = {n: float(read_input(t, "MotionBlur") or 0) for n, t in tools.items() if reg_id(t) in ("Transform", "Merge", "TextPlus")}
     spots = sorted({0, place.length // 2, place.length - 1})
     facts, found = audit(place, boxes(c, place.comp, spots), words, blur)
-    if not c.rt.config.fusion_boxes:
+    if not c.rt.config.fusion_boxes or watchdogs.live_title_box_blocked(c.rt.conn.version):
         facts["box"] = NO_BOX
     moving = animated(place.comp)
     if shapes_of(moving):
@@ -718,7 +718,7 @@ def safe_zone(
         "inside": ok,
         "status": "unverifiable" if ok is None else "verified" if ok else "mismatch",
     }
-    if title and not c.rt.config.fusion_boxes:
+    if title and (not c.rt.config.fusion_boxes or watchdogs.live_title_box_blocked(c.rt.conn.version)):
         facts["why_no_box"] = NO_BOX
     if not shape_ok:
         facts["note"] = f"The timeline is {pic.width}:{pic.height}, this area is for {zone['size'][0]}x{zone['size'][1]}."

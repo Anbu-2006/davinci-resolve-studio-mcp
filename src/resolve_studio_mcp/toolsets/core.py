@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import __version__, cards, docpages, knowledge, motion_intent
+from .. import __version__, apiflags, cards, docpages, knowledge, motion_intent
 from ..connection import resolve_process_running
 from ..engine import UNTITLED, Ctx
 from ..errors import ResolveError, need
@@ -188,6 +189,8 @@ async def capabilities(
             seen = live_reach.live(name)
             if seen:
                 row["coverage"] = seen  # reached with proof, ui_only, person_only, broken or not_tested
+    if not query.strip() or re.search(r"\b(api|flags?|versions?|supported)\b", query, re.I):
+        out["resolve_api"] = apiflags.summary(index, a.rt.conn.version)  # newer methods: there, or the fallback the tools use
     if best is not None and best["possible"] != "yes":
         out["note"] = f"'{best['task']}' is {'only partly' if best['possible'] == 'partly' else 'not'} possible by script: {best['how']}"
     shown = min(limit, 5) if detail == "full" else limit

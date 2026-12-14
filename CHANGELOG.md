@@ -1,5 +1,13 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (2 tools: analyze_timeline, transcribe): universal languages: analyze_timeline and transcribe name no language specially
+- Languages are universal: no language is blocked or treated specially. Subtitles in every language go through one caption gate;
+  machine captions in every language are marked for the person's proofreading; only English may use the smaller Whisper model.
+- Pro upgrade M1 (Resolve 21.2.1 watchdogs): every Resolve call is checked first: a taken timeline name is never sent to Resolve
+  (NAME_TAKEN with a free 'name_v2'), a bin that exists is reused, Timeline.Export never replaces a file without overwrite=true,
+  SetStart/SetEnd stay clear of the neighbours (WOULD_OVERLAP), live title boxes on 21.2.x are blocked, fonts are checked against the Windows font folders. Copies of timelines carry their metadata (read back). Handles use
+  GetTimelineFromUniqueId/GetItemsByUniqueIds when the API file and the running Resolve have them; capabilities shows these flags.
+- Tool surface changed (4 tools: interchange, resolve_by_uid, safe_duplicate_timeline, set_item): pro upgrade M1: resolve_by_uid and safe_duplicate_timeline (advanced); set_item start_edge/end_edge with the neighbour check; interchange overwrite; capabilities shows the 21.2.1 API flags
 - Titles, text and generators go in when Resolve is on the Color page: there the playhead stops one frame short of the end, so the
   insert now opens the Edit page and tries once more instead of failing with "the playhead did not move" (GAP #64).
 - A closed Resolve is reported as RESOLVE_NOT_RUNNING even without the API file; background jobs no longer wait forever on macOS

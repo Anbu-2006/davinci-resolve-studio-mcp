@@ -11,7 +11,7 @@ CONTRACT: tuple[tuple[str, str], ...] = (
     ("Hook within the first 3 s", "critique_edit (hook)"),
     ("Every beat has a visual change", "quality_gate (beat template, pacing band)"),
     ("No static hold over the genre limit without motion (a push-in or punch-in)", "quality_gate (pacing band)"),
-    ("Captions on for speech, and they pass the caption gate (Tamil: the person proofreads)", "check_guards (captions)"),
+    ("Captions on for speech, and they pass the caption gate (machine captions in any language: the person proofreads)", "check_guards (captions)"),
     ("Text and faces inside the platform's safe area", "safe_zone, quality_gate (safe areas)"),
     ("White balance and shot match on every clip; one look", "scopes, compare"),
     ("Music ducked under speech", "audio_view"),

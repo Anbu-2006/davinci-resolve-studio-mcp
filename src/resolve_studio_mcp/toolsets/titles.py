@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import frames
+from .. import frames, watchdogs
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import track_items, uid
@@ -156,6 +156,8 @@ def place_title(
     if kind != "fusion_composition":
         missing(name=name)
     need(not (text or style or fit_box) or kind == "fusion_title", "BAD_ARGUMENTS", "text, style and fit_box only work with kind fusion_title.")
+    if style and str(style.get("Font") or "").strip():  # a missing font draws a banner into the picture: check before any change
+        watchdogs.check_font(str(style["Font"]), str(style.get("Style") or ""))
     if track.isdigit():
         check_track(c, tl, "video", int(track))
         clash = [

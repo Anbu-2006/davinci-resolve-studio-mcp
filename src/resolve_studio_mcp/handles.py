@@ -7,7 +7,7 @@ object is gone, the object is found again by its unique id, even after the serve
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 from .errors import ResolveError
@@ -75,6 +75,7 @@ class HandleTable:
 
     def __init__(self) -> None:
         self._cache: OrderedDict[str, Any] = OrderedDict()
+        self.fast: Callable[[str], bool] = lambda qualified: False  # set by the runtime: may this Resolve method be used?
 
     def _keep(self, handle: str, obj: Any) -> None:
         self._cache[handle] = obj
@@ -106,7 +107,7 @@ class HandleTable:
         if obj is not None and uid(obj) == wanted:
             self._cache.move_to_end(handle)
             return obj
-        obj = find_by_uid(project, kind, wanted)
+        obj = find_by_uid(project, kind, wanted, self.fast)
         if obj is None:
             self._cache.pop(handle, None)
             raise ResolveError("HANDLE_STALE", f"{kind} '{handle}' is not in the open project.")
@@ -114,9 +115,35 @@ class HandleTable:
         return obj
 
 
-def find_by_uid(project: Any, kind: str, wanted: str) -> Any:
+def by_unique_id(project: Any, kind: str, wanted: str, fast: Callable[[str], bool]) -> Any:
+    """Resolve 21.2.1's direct lookups (Project.GetTimelineFromUniqueId, Timeline.GetItemsByUniqueIds). None when they are not
+    there or find nothing; the caller then walks the project, so an older Resolve still works."""
+    try:
+        if kind == "Timeline" and fast("Project.GetTimelineFromUniqueId"):
+            tl = project.GetTimelineFromUniqueId(wanted)
+            return tl if tl is not None and uid(tl) == wanted else None
+        if kind == "TimelineItem" and fast("Timeline.GetItemsByUniqueIds"):
+            current = project.GetCurrentTimeline()
+            order = ([current] if current else []) + [t for t in timelines(project) if not current or uid(t) != uid(current)]
+            for tl in order:
+                found = tl.GetItemsByUniqueIds([wanted]) or {}
+                items = list(found.values()) if isinstance(found, dict) else list(found)
+                hit = next((i for i in items if i is not None and uid(i) == wanted), None)
+                if hit is not None:
+                    return hit
+    except Exception:  # noqa: BLE001 - any trouble with the new methods: walk instead
+        return None
+    return None
+
+
+def find_by_uid(project: Any, kind: str, wanted: str, fast: Callable[[str], bool] | None = None) -> Any:
     def match(objs: Any) -> Any:
         return next((o for o in objs if uid(o) == wanted), None)
+
+    if fast is not None and kind in ("Timeline", "TimelineItem"):
+        hit = by_unique_id(project, kind, wanted, fast)
+        if hit is not None:
+            return hit
 
     if kind == "Project":
         return project if uid(project) == wanted else None

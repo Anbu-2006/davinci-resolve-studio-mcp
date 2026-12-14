@@ -355,9 +355,8 @@ def quality_gate(
         else subtitle_lines(c, tl)
     )
     cap = guards.caption_gate(lines, language) if lines else None
-    tamil = language.lower() in ("ta", "tamil")
     gate("captions", bool(cap and cap["passed"]) if cap else (False if depth != "quick" or lines else None),
-         ([f"{cap['bad']} bad of {cap['lines']} lines"] if cap else ["no captions"]) + (["Tamil: needs the person's proofreading"] if tamil else []),
+         ([f"{cap['bad']} bad of {cap['lines']} lines"] if cap else ["no captions"]) + (["machine captions: the person proofreads them before they count"] if cap else []),
          "Fix the caption lines named by check_guards, or add captions.")  # fmt: skip
     length = guards.uncut_problems(seconds, target_seconds, target_seconds * 0.15) if target_seconds else []
     gate("length", not length, [p["problem"] for p in length] or [f"{seconds:.1f} s"], "Cut it to the target length.")

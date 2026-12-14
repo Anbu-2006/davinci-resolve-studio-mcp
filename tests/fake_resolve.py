@@ -21,6 +21,9 @@ SHAPE: dict[str, Any] = json.loads((Path(__file__).parent / "fixtures" / "api_sh
 # Documented arities added in Resolve 21.2.1; older tests hide these with App.missing.
 SHAPE["ProjectManager"].update({"GetCurrentProjectLibrary": [0, 0], "GetProjectLibraryList": [0, 0], "SetCurrentProjectLibrary": [1, 1]})
 SHAPE["TimelineItem"]["SetEnd"] = [1, 3]
+SHAPE["TimelineItem"]["SetStart"] = [1, 3]  # 21.2.1
+SHAPE["Timeline"].setdefault("GetItemsByUniqueIds", [1, 1])
+SHAPE["Project"].setdefault("GetTimelineFromUniqueId", [1, 1])
 CONSTANTS = {name: float(i) for i, name in enumerate(SHAPE["_constants"], 1)}
 _ids = itertools.count(1)
 
@@ -399,6 +402,11 @@ class Item(Graded, Marked):
         self.frames = int(frame - self.start)
         return self.frames > 0
 
+    def SetStart(self, frame: float, sub: bool = False, update_linked_items: bool = True) -> bool:
+        end = self.start + self.frames  # 21.2.1: trims the start edge, the end stays
+        self.start, self.frames = int(frame), int(end - frame)
+        return self.frames > 0
+
     def GetDuration(self, sub: bool = False) -> float:
         return self.frames
 
@@ -567,6 +575,10 @@ class Timeline(Marked):
 
     def GetTrackCount(self, t: str) -> int:
         return len(self.tracks[t])
+
+    def GetItemsByUniqueIds(self, ids: list[str]) -> list[Item | None]:
+        have = {i.GetUniqueId(): i for tt in self.tracks.values() for track in tt for i in track}
+        return [have.get(u) for u in ids]  # same order, None where there is no match (21.2.1 API file)
 
     def GetItemListInTrack(self, t: str, i: int) -> list[Item]:
         return list(self.tracks[t][i - 1])
@@ -1072,6 +1084,9 @@ class Project(Fake):
 
     def GetTimelineCount(self) -> int:
         return len(self.timelines)
+
+    def GetTimelineFromUniqueId(self, u: str) -> Timeline | None:
+        return next((t for t in self.timelines if t.GetUniqueId() == u), None)
 
     def GetTimelineByIndex(self, i: int) -> Timeline:
         return self.timelines[i - 1]

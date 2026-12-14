@@ -296,12 +296,12 @@ def media_tool(
     return mediarecipes.submit(recipe, params, c.rt.config, c.rt.jobq, created_by="media_tool")
 
 
-TAMIL = ("ta", "tamil")
+ENGLISH = ("en", "english")  # the medium model is only good enough for English; every other language keeps large-v3
 
 
 def ladder(vram_mb: int | None, language: str, quality: str) -> dict[str, Any]:
     """Whisper by free graphics memory: large-v3 float16 -> large-v3 int8_float16 -> medium on the GPU -> the processor (large-v3).
-    Tamil never drops to a smaller model by itself: it goes to the processor with large-v3 instead."""
+    Only English may drop to the medium model; every other language (and auto) goes to the processor with large-v3 instead."""
     lang = language.lower()
     if quality == "fast":
         return {
@@ -315,7 +315,7 @@ def ladder(vram_mb: int | None, language: str, quality: str) -> dict[str, Any]:
         return {"model": "large-v3", "device": "cuda", "compute_type": "float16", "needs": {"cls": "gpu_heavy", "vram_mb": 4500, "ram_mb": 3000}}
     if v >= 3000:
         return {"model": "large-v3", "device": "cuda", "compute_type": "int8_float16", "needs": {"cls": "gpu_heavy", "vram_mb": 2600, "ram_mb": 3000}}
-    if v >= 2000 and lang not in TAMIL:
+    if v >= 2000 and lang in ENGLISH:
         return {"model": "medium", "device": "cuda", "compute_type": "float16", "needs": {"cls": "gpu_heavy", "vram_mb": 1800, "ram_mb": 2500}}
     return {"model": "large-v3", "device": "cpu", "compute_type": "int8", "needs": {"cls": "cpu_heavy", "ram_mb": 5000}}
 
@@ -328,7 +328,7 @@ def transcribe(
     quality: Literal["auto", "fast"] = "auto",
 ) -> dict[str, Any]:
     """Speech to text with timed words (faster-whisper, on this PC) as a background job: writes JSON and SRT next to each other in
-    work:transcripts. Picks the model by free graphics memory. Tamil and other non-English results need proofreading by the person."""
+    work:transcripts. Picks the model by free graphics memory. Every result needs proofreading by the person."""
     roots = c.rt.config.roots()
     src = roots.read(input)
     need(src.is_file(), "BAD_ARGUMENTS", "input must be a file.")

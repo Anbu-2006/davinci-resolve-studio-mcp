@@ -16,7 +16,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import polyline
+from .. import polyline, watchdogs
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import uid
@@ -265,11 +265,9 @@ def edit_fusion(
             "Search the right ID with fusion_tools.",
         )
         have = set(tools_of(cp))
-        cp.Lock()  # without it, tools such as Loader open a file window that blocks Resolve (measured on 21.2.0.6)
-        try:
+        # Lock: without it, tools such as Loader open a file window that blocks Resolve (measured on 21.2.0.6); one undo step
+        with watchdogs.fusion_edit(cp, "RSMCP add tool", undo=not c.groups):
             t = cp.AddTool(tool_id, -32768, -32768)
-        finally:
-            cp.Unlock()
         need(t, "CALL_FAILED", f"Fusion did not add '{tool_id}'.")
         if new_name or tool_name:
             t.SetAttrs({"TOOLS_Name": new_name or tool_name})
@@ -365,11 +363,8 @@ def planar_track(
         media_out = next((x for x in tools_of(cp).values() if reg_id(x) == "MediaOut"), None)
         out = media_out.Input.GetConnectedOutput() if media_out is not None else None
         need(out is not None, "NOT_FOUND", "Nothing goes into MediaOut, so there is no picture to track.")
-        cp.Lock()
-        try:
+        with watchdogs.fusion_edit(cp, "RSMCP planar tracker", undo=not c.groups):
             t = cp.AddTool(PLANAR, -32768, -32768)
-        finally:
-            cp.Unlock()
         need(t, "CALL_FAILED", "Fusion did not add a PlanarTracker.")
         t.ConnectInput("Background", out.GetTool())  # a branch on its own: MediaOut keeps its picture
     shape = polyline.write_polyline(t, PATTERN_INPUT, pattern, True, c.rt.config.subdir("fusion_shapes"))
