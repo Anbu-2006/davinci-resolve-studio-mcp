@@ -26,3 +26,5 @@ DaVinciResolveScript.pyi
 ledger.json
 tests/evals/model_results/
 tests/evals/real_ai_results/
+# local CI and smoke logs
+*.log

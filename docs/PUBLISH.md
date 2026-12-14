@@ -2,29 +2,25 @@
 
 The builder AI only commits and tags on this PC. Everything below that sends something to GitHub or elsewhere is yours to run.
 
-## 0.5.0 (local release prepared)
+## 0.5.0 (merged into local main)
 
-Wait for green full CI and the release gates in [PROGRESS.md](../PROGRESS.md). The release work is on the local `v0.5.0` branch,
-and GitHub `main` has its own merge history. Do not force-push either branch or tag. After the release gates pass, the owner can
-integrate and review the release locally before pushing:
+The release is merged into local `main` (merge commit "Merge v0.5.0 release into main", 2026-12-14). Push only `main`; nothing
+else needs to go up:
 
 ```powershell
-git status                                      # start with a clean worktree
-git fetch origin
 git switch main
-git merge --ff-only origin/main                   # stop if local and remote main have diverged
-git merge --no-ff --no-commit refs/heads/v0.5.0    # branch, not tag; stop on conflicts
-git diff --cached --check
-git diff --cached --stat
-powershell -NoProfile -File scripts\ci.ps1        # stop unless it ends with CI GREEN
-git commit -m "Merge v0.5.0 release into main"
+git status                      # must say: nothing to commit, working tree clean
 git push origin main
 ```
 
-Pushing `main` does not publish a release. Before uploading artifacts, confirm that `refs/tags/v0.5.0` points at the exact release
-commit and that this commit is included in `main`. An older local candidate already has that tag: do not push it by accident,
-and do not move it if it has already been published. Build the bundles from the verified release source, then validate the
-extension manifest with the installed MCPB validator before publishing.
+After that push, anyone can connect from the repository link alone: [INSTALL_FOR_AI.md](../INSTALL_FOR_AI.md) installs from the
+default branch (`uv tool install --python 3.12 git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp`).
+
+There is no `v0.5.0` tag on this PC any more. An old, never-pushed local tag of that name pointed at `8214501` and made the name
+`v0.5.0` ambiguous (branch and tag), so pushing `v0.5.0` failed. It was deleted on 2026-12-14; `git tag v0.5.0 8214501` restores it
+if ever needed. The real release tag is made at hand-over, on the exact release commit in `main`. Pushing `main` does not publish a
+release. Before uploading artifacts, build the bundles from the verified release source and validate the extension manifest with
+the installed MCPB validator.
 
 Upload `dist\resolve-studio-editor-skill.zip` in claude.ai > Customize > Skills yourself; the builder never uploads it.
 
