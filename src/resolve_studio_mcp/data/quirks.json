@@ -933,6 +933,132 @@
     "TimelineItem.ApplyAutoColor"
    ],
    "level": "note"
+  },
+  {
+   "id": "timeline-name-taken",
+   "applies_to": "Timeline.SetName Timeline.DuplicateTimeline MediaPool.CreateEmptyTimeline",
+   "severity": "hang",
+   "seen_on": "reported for 21.2 (pro upgrade spec); not measured here",
+   "what": "Asking for a timeline name that another timeline already has is reported to open a modal dialog that blocks every script until a person closes it.",
+   "workaround": "Check every timeline name first (case-sensitive) and choose a free one.",
+   "handled": "Every SetName, DuplicateTimeline and timeline maker is checked first: NAME_TAKEN with a free 'name_v2'; safe_duplicate_timeline picks the free name itself.",
+   "methods": [
+    "Timeline.SetName",
+    "Timeline.DuplicateTimeline"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "duplicate-drops-metadata",
+   "applies_to": "Timeline.DuplicateTimeline",
+   "severity": "silent",
+   "seen_on": "reported for 21.x (pro upgrade spec)",
+   "what": "A copy made by script does not carry everything that the Media page's Duplicate Timeline carries.",
+   "workaround": "Copy settings, start timecode, marks, markers and track names to the copy, then read them back.",
+   "handled": "manage_timeline action=duplicate and safe_duplicate_timeline copy them and answer metadata.status.",
+   "methods": [
+    "Timeline.DuplicateTimeline"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "addsubfolder-duplicates",
+   "applies_to": "MediaPool.AddSubFolder",
+   "severity": "side-effect",
+   "seen_on": "reported for 21.x",
+   "what": "AddSubFolder with a name that the parent bin already has makes a second bin with the same name.",
+   "workaround": "Look for the bin first and reuse it.",
+   "handled": "Every AddSubFolder call reuses a bin of that name (a warning says so).",
+   "methods": [
+    "MediaPool.AddSubFolder"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "export-overwrites",
+   "applies_to": "Timeline.Export",
+   "severity": "data-loss",
+   "seen_on": "reported for 21.x",
+   "what": "Timeline.Export replaces a file of the same name without asking.",
+   "workaround": "Choose a new file name, or decide to replace it on purpose.",
+   "handled": "FILE_EXISTS unless the tool is called with overwrite=true, and then it still needs the user's agreement.",
+   "methods": [
+    "Timeline.Export"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "trim-into-neighbour",
+   "applies_to": "TimelineItem.SetStart TimelineItem.SetEnd",
+   "severity": "data-loss",
+   "seen_on": "21.2.1 (new methods); reported",
+   "what": "Moving a clip's start or end edge past the next or previous clip on the track can overwrite it.",
+   "workaround": "Keep the new edge inside the gap between the neighbours.",
+   "handled": "set_item start_edge/end_edge are checked against the neighbours first: WOULD_OVERLAP names the allowed range.",
+   "methods": [
+    "TimelineItem.SetStart",
+    "TimelineItem.SetEnd"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "group-preclip-drx-false",
+   "applies_to": "ColorGroup.GetPreClipNodeGraph Graph.ApplyGradeFromDRX",
+   "severity": "silent",
+   "seen_on": "reported for 21.2",
+   "what": "ApplyGradeFromDRX on a color group's pre-clip graph is reported to answer False.",
+   "workaround": "Apply the .drx on the clip's own graph and read the nodes back.",
+   "handled": "apply_drx_safe applies on the clip's own graph (all layers) and reads GetNodeEnabled and GetCDL back.",
+   "methods": [
+    "ColorGroup.GetPreClipNodeGraph"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "auto-subtitles-loop",
+   "applies_to": "Timeline.CreateSubtitlesFromAudio",
+   "severity": "silent",
+   "seen_on": "0.4.1 live test and reports for 21.2",
+   "what": "Resolve's own subtitles can repeat one word or line in a loop; the job still says it finished.",
+   "workaround": "Grade the subtitle lines before using them; the person proofreads machine captions in any language.",
+   "handled": "analyze_timeline op=subtitles grades every language with the same caption gate (loops, repeats, reading speed, script).",
+   "methods": [
+    "Timeline.CreateSubtitlesFromAudio"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "webm-alpha-black",
+   "applies_to": "MediaPool.ImportMedia",
+   "severity": "silent",
+   "seen_on": "reported for 21.x",
+   "what": "WebM with VP9 alpha shows solid black in Resolve, and ProRes 422/HQ carries no alpha at all.",
+   "workaround": "Use ProRes 4444 with alpha (prores_ks, yuva444p10le) or an RGBA PNG sequence.",
+   "handled": "render_alpha_overlay refuses WebM, VP8/VP9 and ProRes 422/HQ, and always makes ProRes 4444 by one law.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "fusion-output-connect",
+   "applies_to": "Fusion Output.ConnectTo",
+   "severity": "silent",
+   "seen_on": "reported for Fusion 21.x",
+   "what": "Connecting from the output side (PlainOutput.ConnectTo(PlainInput)) answers None and connects nothing.",
+   "workaround": "Connect from the input side: tool.ConnectInput(input, source) (TargetInput.ConnectTo(SourceOutput)), then read it back.",
+   "handled": "Every connection is made on the input side and read back; a test keeps output-side wiring out of the code.",
+   "methods": [],
+   "level": "note"
+  },
+  {
+   "id": "missing-font-banner",
+   "applies_to": "Fusion TextPlus Font",
+   "severity": "visible",
+   "seen_on": "reported for 21.x",
+   "what": "A Text+ title with a font that is not installed renders a missing-font banner into the picture.",
+   "workaround": "Use a font that is in C:/Windows/Fonts or the user's font folder.",
+   "handled": "place_title checks the font first (FONT_MISSING with close matches); vision_title_bbox measures with the same font file.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

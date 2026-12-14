@@ -1,5 +1,10 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Pro upgrade M4: docs/CONNECT_ANY_AGENT.md (Claude Agent SDK, OpenAI Agents SDK, Google ADK, LangChain, ChatGPT; pictures and video
+  per client); README and llms.txt name every MCP client; 10 new quirks in guide topic='quirks' (each says measured or reported);
+  insert_ograf_or_lottie refuses a Lottie .json and any Geometry import (quirk lottie-json-is-geometry, measured on 21.2.0.6);
+  the desktop extension gets 'Let Gemini watch previews' and the Gemini key; scripts/live_pro.py adds the pro checks to
+  integration_test.py --write --render. Repository: unused research and build-preview documents removed (archived outside).
 - Tool surface changed (4 tools: apply_drx_safe, audio_master_ffmpeg, insert_ograf_or_lottie, render_alpha_overlay): pro upgrade M3: insert_ograf_or_lottie, render_alpha_overlay, audio_master_ffmpeg, apply_drx_safe
 - Pro upgrade M3: insert_ograf_or_lottie (EBU OGraf v1 checked by Resolve's own rules: non-real-time, goToTime and
   setActionsSchedule, at most 20 properties, no internet, no video or audio; Lottie; .drfx and folders packed to .ograf; imported into a

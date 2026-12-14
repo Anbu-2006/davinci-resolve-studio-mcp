@@ -1,5 +1,7 @@
 # resolve-studio-mcp
-> MCP server and skills for DaVinci Resolve Studio 21.2. Start with status, then state_snapshot. Every change is a dry run first.
+> MCP server and skills for DaVinci Resolve Studio 21.2, for any MCP client or agent SDK. Start with start_here (or status, then
+> state_snapshot). Every change is a dry run first, then the same call with its confirm_token.
+- [CONNECT_ANY_AGENT](docs/CONNECT_ANY_AGENT.md): Claude Agent SDK, OpenAI Agents SDK, Google ADK, LangChain, ChatGPT; pictures and video per client
 - [INSTALL_FOR_AI](INSTALL_FOR_AI.md): set it up step by step
 - [README](README.md): toolsets, settings, safety, error codes
 - [Skills](src/resolve_studio_mcp/data/skills/resolve-studio/SKILL.md): how to work in Resolve, one skill per kind of video

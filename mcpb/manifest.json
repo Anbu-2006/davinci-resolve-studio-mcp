@@ -34,6 +34,8 @@
         "RESOLVE_STUDIO_MCP_OUTPUT_DIR": "${user_config.output_folder}",
         "RESOLVE_STUDIO_MCP_ALLOWED_DIRS": "${user_config.allowed_dirs}",
         "RESOLVE_STUDIO_MCP_ENABLE_NETWORK": "${user_config.enable_network}",
+        "RESOLVE_STUDIO_MCP_ALLOW_CLOUD_UPLOAD": "${user_config.allow_cloud_upload}",
+        "RESOLVE_STUDIO_MCP_GEMINI_API_KEY": "${user_config.gemini_api_key}",
         "RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK": "${user_config.enable_ui_look}",
         "RESOLVE_STUDIO_MCP_ENABLE_UI": "${user_config.enable_ui_actions}",
         "RESOLVE_STUDIO_MCP_BACKGROUND_UI": "${user_config.background_ui}",
@@ -116,6 +118,21 @@
       "title": "Allow downloads",
       "description": "Offers downloads and stock media. Off = no network use.",
       "default": false,
+      "required": false
+    },
+    "allow_cloud_upload": {
+      "type": "boolean",
+      "title": "Let Gemini watch previews",
+      "description": "cloud_watch may send a short preview video (at most 60 s) to Google Gemini, after your yes per file. Needs downloads on and your key.",
+      "default": false,
+      "required": false
+    },
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key",
+      "description": "Your own Google Gemini key, only for cloud_watch",
+      "default": "",
+      "sensitive": true,
       "required": false
     },
     "enable_ui_look": {

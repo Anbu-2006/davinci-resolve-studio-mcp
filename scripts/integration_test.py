@@ -26,6 +26,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 from live_network import network  # noqa: E402
+from live_pro import pro  # noqa: E402
 from live_rest import ON_PURPOSE, rest  # noqa: E402
 from live_routes import routes  # noqa: E402
 
@@ -413,6 +414,7 @@ async def run_all(
     await run.look()
     for name, wanted, part in (
         ("changes", write, run.write),
+        ("pro upgrade", write, lambda: pro(run, render)),
         ("other tools", write, lambda: rest(run)),
         ("render", render, run.render),
         ("all ways", screen, lambda: routes(run)),

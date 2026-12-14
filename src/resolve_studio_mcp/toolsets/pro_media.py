@@ -78,6 +78,9 @@ def insert_ograf_or_lottie(
     info = ograf.inspect(path)
     need(not info["problems"], "BAD_ARGUMENTS", f"{path.name} cannot go into Resolve: {'; '.join(info['problems'][:6])}.",
          "Fix the package (Resolve's OGraf rules: Developer/OGraf HTML Templates/Documentation), then try again.")  # fmt: skip
+    need(info["kind"] != "lottie_json", "NOT_SUPPORTED_IN_THIS_VERSION",
+         "Resolve imports a Lottie .json as a 'Geometry' clip with no frames and does not play it (quirk lottie-json-is-geometry, 21.2.0.6).",
+         "Render it to ProRes 4444 first (generate_asset engine='lottie'), then place that .mov here.")  # fmt: skip
     tl = c.timeline(timeline)
     start = int(c.api(tl, "Timeline.GetStartFrame"))
     record = start + playhead_offset(c, tl, timecode)
@@ -96,6 +99,10 @@ def insert_ograf_or_lottie(
         f"Resolve did not import {file.name}.",
         "Check that this Resolve can read the file type (21.1.2+).",
     )
+    kind_now = str(c.api(clip, "MediaPoolItem.GetClipProperty", "Type") or "")
+    need("geometry" not in kind_now.lower(), "NOT_SUPPORTED_IN_THIS_VERSION",
+         f"Resolve imported {file.name} as '{kind_now}', which it does not play (quirk lottie-json-is-geometry). It stays in the bin, unplaced.",
+         "Render the animation to ProRes 4444 (generate_asset engine='lottie' or render_alpha_overlay) and place that file.")  # fmt: skip
     alpha_result = None
     if alpha_mode:
         alpha_result = c.put(clip, "MediaPoolItem.SetClipProperty", "Alpha mode", alpha_mode.capitalize())

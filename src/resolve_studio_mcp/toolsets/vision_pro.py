@@ -351,7 +351,16 @@ async def vision_segment_audit(
         return {"job_id": out.get("job_id"), "finished": False, "next": "Call vision_segment_audit again with this job_id."}
     made = Path(str((out.get("check") or {}).get("file") or ""))
     need(made.is_file(), "CALL_FAILED", "The preview render left no file.", "Look at get_render_info for the job.")
-    return await asyncio.to_thread(audited, made, *args)
+    try:
+        return await asyncio.to_thread(audited, made, *args)
+    except ResolveError as exc:  # the render is there, but ffmpeg cannot read it: say so, never pass it
+        return {
+            "audited_file": str(made),
+            "status": "unverifiable",
+            "pass": None,
+            "reason": exc.message,
+            "next": "Look at the file, or render again.",
+        }
 
 
 # ---------------------------------------------------------------------- 4. Resolve's window through DXGI

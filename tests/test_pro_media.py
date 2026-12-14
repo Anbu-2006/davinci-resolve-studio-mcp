@@ -266,3 +266,15 @@ def test_a_drx_is_applied_on_the_clip_and_read_back(box: Any, tmp_path: Path) ->
     assert "Graph.ApplyGradeFromDRX" in names and "ColorGroup.GetPreClipNodeGraph" not in names
     sent = [a for n, a in b.app.log if n == "Graph.ApplyGradeFromDRX"][-1]
     assert sent[2] is True  # all node-stack layers
+
+
+def test_a_lottie_json_is_not_placed_because_resolve_cannot_play_it(box: Any, tmp_path: Path) -> None:
+    """Measured on 21.2.0.6 (quirk lottie-json-is-geometry): a Lottie .json becomes a 'Geometry' clip with no frames."""
+    (tmp_path / "a.json").write_text(json.dumps({"v": "5.7.0", "fr": 30, "ip": 0, "op": 90, "w": 1080, "h": 1920, "layers": []}))
+    b = box()
+    b.app.log.clear()
+    assert (
+        b.code("insert_ograf_or_lottie", package_path=str(tmp_path / "a.json"), timecode="01:00:00:00", duration_frames=24)
+        == "NOT_SUPPORTED_IN_THIS_VERSION"
+    )
+    assert "MediaPool.ImportMedia" not in [n for n, _ in b.app.log]

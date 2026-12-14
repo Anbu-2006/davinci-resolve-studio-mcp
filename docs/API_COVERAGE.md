@@ -246,7 +246,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | UnlinkProxyMedia | covered | manage_media | write | <=20.x |
 | ReplaceClip | covered | manage_media | destructive | <=20.x |
 | ReplaceClipPreserveSubClip | covered | manage_media | destructive | 20.0 |
-| GetClipProperty | covered | analyze, append_clips, asset_credits and 18 more | safe | 21.2.1 |
+| GetClipProperty | covered | analyze, append_clips, asset_credits and 19 more | safe | 21.2.1 |
 | SetClipProperty | covered | insert_ograf_or_lottie, set_clip | write | <=20.x |
 | GetUniqueId | covered | asset_credits, asset_import, critique_edit and 2 more | safe | <=20.x |
 | TranscribeAudio | covered | analyze_media | write | 21.0 |

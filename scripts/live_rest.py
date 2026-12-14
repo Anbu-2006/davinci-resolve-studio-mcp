@@ -13,6 +13,9 @@ from typing import Any
 
 # Not run by this script, and why. The report shows this list.
 ON_PURPOSE = {
+    "cloud_watch": "sends a preview to Google Gemini: needs the person's own key, ALLOW_CLOUD_UPLOAD and their agreement",
+    "vision_capture_viewport": "needs Resolve as the front window; the test never brings it to the front",
+    "render_alpha_overlay": "needs HyperFrames, Remotion, Manim or Blender installed (live_pro reports N/A when missing)",
     "cloud_projects": "would change projects in the Blackmagic Cloud",
     "generate_speech": "needs a voice package that is downloaded first",
     "render_overlay": "needs HyperFrames and --screen",

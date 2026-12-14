@@ -1,7 +1,10 @@
 # resolve-studio-mcp
 
-Lets an AI assistant work in **DaVinci Resolve Studio 21.2**: edit, grade, caption, reframe and render. Works with the Claude desktop
-app, Claude Code, Cursor, VS Code, Codex and Gemini CLI.
+Lets an AI assistant work in **DaVinci Resolve Studio 21.2**: edit, grade, caption, reframe and render. Works with any MCP client: the
+Claude desktop app, Claude Code, Cursor, VS Code, Codex, Gemini CLI, and agents built with the Claude Agent SDK, OpenAI Agents SDK,
+Google ADK or LangChain ([docs/CONNECT_ANY_AGENT.md](docs/CONNECT_ANY_AGENT.md)).
+
+<!-- mcp-name: io.github.Anbu-2006/davinci-resolve-studio-mcp -->
 
 > **Status: beta.** Almost every tool was tried on one real computer with Resolve 21.2 on Windows. Many single settings and menu items were
 > not. [What works](#what-works) has the numbers. Mac and Linux were only tested without Resolve. Run the [live test](#live-test) on your
@@ -28,6 +31,7 @@ It changes nothing unless you add an install flag.
 | Claude desktop app | `resolve-studio-mcp-setup --projects "MCP_TEST" --install-claude-desktop`, or double-click the `.mcpb` file |
 | Claude Code | `resolve-studio-mcp-setup --projects "MCP_TEST" --install-claude-code`, or the plugin (below) |
 | Cursor, VS Code, Codex, Gemini CLI | paste what `resolve-studio-mcp-setup` prints |
+| Agent SDKs (Claude Agent SDK, OpenAI Agents SDK, Google ADK, LangChain) | code in [docs/CONNECT_ANY_AGENT.md](docs/CONNECT_ANY_AGENT.md) |
 | Other apps on this computer | `resolve-studio-mcp --http 127.0.0.1:8765`, then use `http://127.0.0.1:8765/mcp` |
 | Without installing | `uvx --python 3.12 --from git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp resolve-studio-mcp` |
 
@@ -59,18 +63,18 @@ The AI starts with about 40 tools and can load more when it needs them (`activat
 | `core` | always | status, help, search, projects, backups, edit plans, review, any documented API call |
 | `edit` | always | timelines, tracks, clips, titles, effects, subtitles |
 | `media` | on demand | import, bins, clip details, markers, sync, transcription |
-| `color` | on demand | nodes, CDL, LUTs, versions, groups, gallery, looks |
+| `color` | on demand | nodes, CDL, LUTs, versions, groups, gallery, looks; `apply_drx_safe` (clip-level .drx, LUTs at least 33^3, nodes read back) |
 | `fusion` | on demand | animation with easing, 28 ready motions, 16 recipes, node graphs, compositions, inputs, templates |
-| `fairlight` | on demand | voice isolation, loudness, silence, speech |
+| `fairlight` | on demand | voice isolation, loudness, silence, speech; `audio_master_ffmpeg` (ducking, two-pass loudnorm, ebur128 proof) |
 | `render` | on demand | formats, queue, whole renders with a check of the file |
-| `vision` | on demand | pictures of the timeline and of motion (preview_animation, audit_motion, cut_review, scopes, safe_zone) |
+| `vision` | on demand | pictures of the timeline and of motion (preview_animation, audit_motion, cut_review, scopes, safe_zone); `vision_inspect_frame`, `vision_beat_strip`, `vision_segment_audit`, `vision_capture_viewport`, `vision_title_bbox`, `cloud_watch` (Gemini watches a preview) |
 | `photo` | on demand | Photo page albums and photos |
 | `interchange` | on demand | AAF, XML, OTIO, EDL and subtitle files |
 | `analysis` | on demand | speech to text, pauses, scenes, beats, loudness, faces (extra programs needed) |
 | `ingest` | on demand | stock media with licences, fonts, LUTs, AI generators, downloads you have the rights for, credits |
-| `overlay` | on demand | transparent motion graphics rendered outside Resolve |
+| `overlay` | on demand | transparent motion graphics rendered outside Resolve; `render_alpha_overlay` (ProRes 4444 by one law), `insert_ograf_or_lottie` (OGraf/Lottie with an exact frame range) |
 | `ui` | on demand | menus, keys, mouse, jobs inside Resolve, plus read-only background UIA tree and Windows OCR; off unless you allow it |
-| `advanced` | on demand | API lookup, presets, Extras, cloud, card copies |
+| `advanced` | on demand | API lookup, presets, Extras, cloud, card copies; `resolve_by_uid`, `safe_duplicate_timeline` |
 | `workbench` | on demand (loaded at the start in the desktop extension) | files in the named roots (footage read-only, work, outputs), the background job worker |
 | `acquire` | on demand | catalog lookup, pinned quarantine, archive/file/signature/Defender checks, data-asset install and exact uninstall |
 
@@ -93,6 +97,18 @@ with transparency need Node.js and `npm install -g hyperframes`. Blender and Man
 - "Add English subtitles to this timeline."
 - "Make the selected shots look like the clip under the playhead."
 - "Make a 9:16 version for Reels and render it."
+
+## Pro upgrade (0.5.0)
+- **Watchdogs on every Resolve call:** taken timeline names never reach Resolve (`NAME_TAKEN` with a free `name_v2`), existing bins
+  are reused, `Timeline.Export` never replaces a file without `overwrite=true`, trims stay clear of their neighbours (`WOULD_OVERLAP`),
+  live title boxes are blocked on 21.2.x, fonts are checked first, Fusion node adds are locked and one undo step. `guide topic='quirks'`
+  lists each one and whether it was measured here or reported.
+- **Unique ids:** handles use `GetTimelineFromUniqueId` / `GetItemsByUniqueIds` when the API file and the running Resolve have them;
+  `capabilities query='api flags'` shows which newer methods this Resolve has.
+- **Active vision, OGraf/Lottie, alpha overlays, mastering, safe DRX:** the tools named in the table above. Every picture also comes
+  as numbers and a file path (`return_base64=false` for apps that cannot show pictures).
+- **Languages:** the same for every language: one caption gate, no language blocked or treated specially.
+- Proof: unit tests for every rule; the live run in MCP_TEST is in [docs/LIVE_TEST_REPORT.md](docs/LIVE_TEST_REPORT.md).
 
 ## New in 0.4.1, and what is proven
 
