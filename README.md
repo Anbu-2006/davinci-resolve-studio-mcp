@@ -208,6 +208,9 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 | `RESOLVE_STUDIO_MCP_ENABLE_UI` | `1` offers `menu`, `keyboard_command`, `ui_look`, `ui_locate`, `ui_screen` (Windows) | off |
 | `RESOLVE_STUDIO_MCP_ALLOW_LAUNCH` | `1` offers `start_resolve` | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_NETWORK` | `1` offers `fetch_media` and `stock`, and lets speech models be downloaded | off |
+| `RESOLVE_STUDIO_MCP_ALLOW_CLOUD_UPLOAD` | `1` (with ENABLE_NETWORK and a key): `cloud_watch` may send a short preview video to Google Gemini, after your agreement per file | off |
+| `RESOLVE_STUDIO_MCP_GEMINI_API_KEY` | Your own Gemini API key for `cloud_watch` (or `GEMINI_API_KEY`); sent only in a header to Google | empty |
+| `RESOLVE_STUDIO_MCP_GEMINI_MODEL` | Gemini model for `cloud_watch` | `gemini-flash-latest` |
 | `RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK` | `1` offers `ui_look`, pictures of Resolve's window, without keys and clicks | off |
 | `RESOLVE_STUDIO_MCP_BACKGROUND_UI` | `1` offers `ui_read` (UIA tree and Windows OCR of a panel) and named-control `ui_act_write action=click`, without focus or cursor movement. UIA patterns and typing stay locked until separately proven | off |
 | `RESOLVE_STUDIO_MCP_BACKGROUND_UI_PROVEN` | internal only: `1` also enables UIA invoke/toggle/value and typed background input. Left off in the extension until a controlled focus probe passes | off |

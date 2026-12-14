@@ -556,6 +556,12 @@ ELSEWHERE = {
 
 # tested in test_editplan.py, test_media.py and test_planparts.py; the check below looks for every action there
 IN_OTHER_FILES = {
+    "vision_inspect_frame",
+    "vision_beat_strip",
+    "vision_segment_audit",
+    "vision_capture_viewport",
+    "vision_title_bbox",
+    "cloud_watch",
     "resolve_by_uid",
     "safe_duplicate_timeline",
     "course",
@@ -713,6 +719,7 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
             "test_handover.py",
             "test_background.py",
             "test_watchdogs.py",
+            "test_vision_pro.py",
         )
     )
     tried: dict[str, set[str]] = {}

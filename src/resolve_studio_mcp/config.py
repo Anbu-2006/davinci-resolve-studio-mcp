@@ -103,6 +103,7 @@ class Config:
     require_certification: bool = True  # H.4: work on the person's projects needs L2 + this chat's preflight
     allow_launch: bool = False  # start_resolve
     enable_network: bool = False  # fetch_media, stock, model downloads
+    allow_cloud_upload: bool = False  # R28: cloud_watch may send a short preview video to Gemini (the person's key)
     background_ui: bool = False  # Phase 10: read the UIA tree and OCR panels in the background
     background_ui_proven: bool = False  # Phase 10: only after a controlled live probe shows a specific action pattern keeps focus
     foreground_burst: bool = False  # Phase 10: the only SendInput route; still needs a per-session approval
@@ -141,6 +142,7 @@ class Config:
             require_certification=os.environ.get("RESOLVE_STUDIO_MCP_REQUIRE_CERTIFICATION", "1").strip().lower() not in ("0", "false", "no", "off"),
             allow_launch=_flag("ALLOW_LAUNCH"),
             enable_network=_flag("ENABLE_NETWORK"),
+            allow_cloud_upload=_flag("ALLOW_CLOUD_UPLOAD"),
             background_ui=_flag("BACKGROUND_UI"),
             background_ui_proven=_flag("BACKGROUND_UI_PROVEN"),
             foreground_burst=_flag("FOREGROUND_BURST"),

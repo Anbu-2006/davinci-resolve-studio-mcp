@@ -1,5 +1,14 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (2 tools: vision_inspect_frame, vision_segment_audit): pro upgrade M2: wording of vision_inspect_frame and vision_segment_audit
+- Tool surface changed (6 tools: cloud_watch, vision_beat_strip, vision_capture_viewport, vision_inspect_frame, vision_segment_audit, vision_title_bbox): pro upgrade M2: six vision tools (vision_inspect_frame, vision_beat_strip, vision_segment_audit, vision_capture_viewport, vision_title_bbox, cloud_watch)
+- Pro upgrade M2 (active vision, toolset vision): vision_inspect_frame (ExportFrame with ROI/size/quality; Rec.709 legal range, black
+  frame, SSIM, platform safe-zone guides on a copy), vision_beat_strip (up to 48 labelled frames via ExportThumbnails, else stitched),
+  vision_segment_audit (3-30 s preview render; LUFS, true peak, black, frozen, constant frame rate, pan strobing), vision_capture_viewport
+  (dxcam DXGI / Windows Graphics Capture of Resolve's own front window, never GDI; optional extra [capture], card 14), vision_title_bbox
+  (offline Pillow/FreeType title box against the safe zones) and cloud_watch (Google Gemini watches a short preview; off until the person
+  sets ALLOW_CLOUD_UPLOAD, ENABLE_NETWORK and their key, and agrees per file). Every picture also comes as numbers and a file path;
+  return_base64=false leaves the picture out for apps that cannot show one. No OpenCV: Pillow and ffmpeg only.
 - Tool surface changed (2 tools: analyze_timeline, transcribe): universal languages: analyze_timeline and transcribe name no language specially
 - Languages are universal: no language is blocked or treated specially. Subtitles in every language go through one caption gate;
   machine captions in every language are marked for the person's proofreading; only English may use the smaller Whisper model.
