@@ -85,10 +85,11 @@ Measured by the builder (details and logs: PROGRESS.md, docs/GAP_LOG.md #57-#62)
   `d69736f4bd69a5d005c1a416598da089ae4679773bb477081a0ae554b69a6f5a` (441 entries verified). `dist/` is not in git; rebuild with
   `python scripts/build_mcpb.py --out <file>`.
 - **GitHub Actions failures** (GAP #63) fixed and reproduced locally. Local CI on `fbf8a38`: every step green except pytest on
-  Python 3.13, stopped at 82% (no failures) by a PC memory shortage; committed at the owner's request. GitHub runs the full matrix.
+  Python 3.13, stopped at 82% (no failures) by a PC memory shortage; committed at the owner's request. After the push, GitHub
+  Actions run 49330387465 passed everything: `packages` and the tests on Windows, macOS and Ubuntu with Python 3.10, 3.12, 3.13.
 
 Still yours (the builder cannot do these):
-1. Send `main` to GitHub: `git push origin main` (docs/PUBLISH.md). After that the repository link alone is enough to connect
+1. Done 2026-12-14: `main` is on GitHub. Optional: push the release tag `v0.5.0` (docs/PUBLISH.md). The repository link alone is enough to connect
    (README > Install, INSTALL_FOR_AI.md).
 2. Install the `.mcpb` in Claude Desktop (double-click, then click Install) and run the chat acceptance test
    (docs/CHAT_ACCEPTANCE_TEST.md), with a chat linked to this PC.

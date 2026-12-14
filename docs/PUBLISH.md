@@ -16,9 +16,17 @@ git push origin main
 After that push, anyone can connect from the repository link alone: [INSTALL_FOR_AI.md](../INSTALL_FOR_AI.md) installs from the
 default branch (`uv tool install --python 3.12 git+https://github.com/Anbu-2006/davinci-resolve-studio-mcp`).
 
-There is no `v0.5.0` tag on this PC any more. An old, never-pushed local tag of that name pointed at `8214501` and made the name
-`v0.5.0` ambiguous (branch and tag), so pushing `v0.5.0` failed. It was deleted on 2026-12-14; `git tag v0.5.0 8214501` restores it
-if ever needed. The real release tag is made at hand-over, on the exact release commit in `main`. Pushing `main` does not publish a
+Done 2026-12-14: `main` pushed (`9ddd8f0`); GitHub Actions run 49330387465 green on all 9 OS/Python jobs plus `packages`.
+
+Hand-over (2026-12-14): the old never-pushed tag (`8214501`) and the merged local branch `v0.5.0` were deleted, and the release
+tag `v0.5.0` now sits on the hand-over commit in `main`. Optional, yours to run:
+
+```powershell
+git push origin --delete refs/heads/v0.5.0   # 1. remove the old branch v0.5.0 on GitHub (fully merged into main)
+git push origin refs/tags/v0.5.0             # 2. publish the release tag
+```
+
+Deleting the branch loses nothing. Do it first, because a branch and a tag with the same name make `v0.5.0` ambiguous. Pushing `main` does not publish a
 release. Before uploading artifacts, build the bundles from the verified release source and validate the extension manifest with
 the installed MCPB validator.
 
