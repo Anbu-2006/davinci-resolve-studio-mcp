@@ -81,8 +81,8 @@ Measured by the builder (details and logs: PROGRESS.md, docs/GAP_LOG.md #57-#62)
   3 of 3, no overclaim). L2 was stopped by a PC memory shortage at 83 of 90 trials (none wrong so far) and does not count.
   A fresh linked chat certifies again on its own model; the level that counts is the one the server records.
 - **Extension manifest** passes the official `mcpb validate` (MCPB 2.1.2).
-- **Package** built from commit `fbf8a38`: `dist/candidate_fbf8a38/resolve-studio-mcp-0.5.0.mcpb`, SHA-256
-  `d69736f4bd69a5d005c1a416598da089ae4679773bb477081a0ae554b69a6f5a` (441 entries verified). `dist/` is not in git; rebuild with
+- **Package** built from commit `5967efc`: `dist/candidate_5967efc/resolve-studio-mcp-0.5.0.mcpb`, SHA-256
+  `3078bd0eed3bed5fe214b7d9401c9f87f3a983405e55a3c62e1bf9a5858d1f77` (441 entries verified). `dist/` is not in git; rebuild with
   `python scripts/build_mcpb.py --out <file>`.
 - **GitHub Actions failures** (GAP #63) fixed and reproduced locally. Local CI on `fbf8a38`: every step green except pytest on
   Python 3.13, stopped at 82% (no failures) by a PC memory shortage; committed at the owner's request. After the push, GitHub
