@@ -102,7 +102,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | add_modifier, analyze, analyze_media and 60 more | safe | <=20.x |
+| GetMediaPool | covered | add_modifier, analyze, analyze_media and 61 more | safe | <=20.x |
 | GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 84 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, begin_work_session, edit_job and 5 more | nav | <=20.x |
 | GetTimelineCount | covered | certify, course, list_timelines and 1 more | safe | <=20.x |
@@ -187,7 +187,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | AppendToTimeline | covered | append_clips, render_in_place, timeline_edit | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, begin_work_session, manage_timeline | write | <=20.x |
 | ImportTimelineFromFile | covered | interchange, timeline_versions | write | 21.2.1 |
-| DeleteTimelines | covered | course, manage_timeline | destructive | <=20.x |
+| DeleteTimelines | covered | certify, course, manage_timeline | destructive | <=20.x |
 | CreateEmptyPhotoAlbum | covered | manage_photos | write | <=20.x |
 | CreatePhotoAlbumFromPhotos | covered | manage_photos | write | <=20.x |
 | DeletePhotoAlbums | covered | manage_photos | destructive | <=20.x |

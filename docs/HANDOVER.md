@@ -69,3 +69,25 @@ If `start_here` says an approval or a job is waiting, that comes first. The kill
 - The old 0.4.1 rich42 files and the `RSMCP rich42 look` timeline are left as they were; the builder never edited, transcribed
   or rendered them. Do not treat them as approved input: they carry an unlicensed song and Tamil subtitles that failed the gate.
 - Outputs go to the work and output folders; a delivery folder receives copies, never overwrites.
+
+## 7. Where things stand (2026-12-14)
+
+Measured by the builder (details and logs: PROGRESS.md, docs/GAP_LOG.md #57-#62):
+- **Any MCP client connects:** a plain MCP client (not Claude) listed every tool with a description, input schema and title, plus
+  385 resources and 8 prompts; protocol 2025-11-25. CI includes the MCP inspector (strict) and conformance checks.
+- **Package smoke** on the release code with Resolve 21.2.1.7 (Haiku): s1 start, s2 picture, s3 projects, s4 60-second job,
+  s6 Resolve closed all passed; no call was cut at 55 s.
+- **Certification** in the chat simulator with Haiku, from an empty record: **L1 certified** (L0 and L1 each 30/30 tasks passed
+  3 of 3, no overclaim). L2 was stopped by a PC memory shortage at 83 of 90 trials (none wrong so far) and does not count.
+  A fresh linked chat certifies again on its own model; the level that counts is the one the server records.
+- **Extension manifest** passes the official `mcpb validate` (MCPB 2.1.2).
+
+Still yours (the builder cannot do these):
+1. Send `main` to GitHub: `git push origin main` (docs/PUBLISH.md). After that the repository link alone is enough to connect
+   (README > Install, INSTALL_FOR_AI.md).
+2. Install the `.mcpb` in Claude Desktop (double-click, then click Install) and run the chat acceptance test
+   (docs/CHAT_ACCEPTANCE_TEST.md), with a chat linked to this PC.
+3. Smoke case s5 (a file name that tries to give orders): it needs a generated clip imported into a separate `RSMCP_` project,
+   and that import needs your own approval click.
+4. Signing the `.mcpb` for publication needs your own code-signing certificate.
+5. Optional: let a chat finish L2 (`certify action=start level=L2`) when the PC has free memory.

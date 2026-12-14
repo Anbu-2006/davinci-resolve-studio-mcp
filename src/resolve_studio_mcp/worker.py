@@ -70,10 +70,38 @@ def free_ram_mb() -> int:
         ms.dwLength = ctypes.sizeof(MS)
         ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms))
         return int(ms.ullAvailPhys / 2**20)
+    if sys.platform == "darwin":  # macOS has no SC_AVPHYS_PAGES; vm_stat is part of the system
+        try:
+            return mac_free_mb(subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5).stdout)  # noqa: S603, S607
+        except (OSError, subprocess.SubprocessError):
+            return 0
+    try:
+        available = linux_available_mb(Path("/proc/meminfo").read_text(encoding="utf-8"))
+    except OSError:
+        available = None
+    if available is not None:
+        return available
     try:
         return int(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**20)
     except (ValueError, OSError):
         return 0
+
+
+def mac_free_mb(vm_stat: str) -> int:
+    """Free + inactive + speculative pages of `vm_stat` (memory macOS gives back at once), in MB; 0 when it cannot be read."""
+    import re
+
+    size = re.search(r"page size of (\d+) bytes", vm_stat)
+    pages = sum(int(m.group(1)) for m in re.finditer(r"Pages (?:free|inactive|speculative):\s+(\d+)", vm_stat))
+    return pages * int(size.group(1)) // 2**20 if size else 0
+
+
+def linux_available_mb(meminfo: str) -> int | None:
+    """MemAvailable of /proc/meminfo in MB (free memory plus cache the kernel can drop); None when the line is missing."""
+    for line in meminfo.splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) // 1024
+    return None
 
 
 def free_vram_mb() -> int | None:

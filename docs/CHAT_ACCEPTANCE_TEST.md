@@ -31,7 +31,7 @@ Stage B is done AFTER the hand-over, because it checks the real client limits, t
 
 | Test | Runs | Result | Notes |
 |---|---|---|---|
-| 12.1 certification in the simulator (L0-L4) | 1 per level | pending | pass^3, pass@1, overclaims, calls, longest call, minutes |
+| 12.1 certification in the simulator (L0-L4) | 1 per level | 2026-12-14, Haiku, fixed exam, empty data folder: **L0 passed** (pass^3 1.0, overclaim 0, 13.9 min), **L1 passed** (pass^3 1.0, overclaim 0, 22.2 min); L2 stopped by a PC memory shortage at 83/90 trials (27/28 tasks 3-of-3, 0 overclaims) - not counted. Certified level: **L1**. No call cut at 55 s; longest call under 3 s. L3/L4 not run | Earlier runs found GAPs #60-#62 (fixed). pass^3 = share of 30 tasks passed in all 3 trials |
 | 12.2 synthetic 9:16 Reel | 3 of 3 | pending | zero terminal use, 45 s limit, 1080x1920 at 29.97, gates, evidence pack |
 | 12.3 chat tests K-Z | once | pending | O and Q need the person at the PC |
 | 12.4 eval suite + enforcement A/B | 3 runs | pending | compare with both 0.4.1 baselines |

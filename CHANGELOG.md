@@ -1,5 +1,13 @@
 # Changelog
 ## 0.5.0 (in progress)
+- A closed Resolve is reported as RESOLVE_NOT_RUNNING even without the API file; background jobs no longer wait forever on macOS
+  (free memory from vm_stat; MemAvailable on Linux); the test suite passes on machines without Resolve or ffprobe.
+- Certification: `certify start` names a lower level that is still missing; each trial of the new-timeline task must make its
+  own timeline (the graded one is removed), and a new run clears the exam's own leftover timelines.
+- Course and certification: task setup finds video clips in every bin (it read only the root bin, so a scratch project with
+  bins could never be certified); an empty MCP_TEST gets generated colour bars once; a graded exam task removes its own timeline.
+- Desktop extension manifest: the settings `max_render_minutes` and `call_timeout` now have the description the MCPB schema
+  requires (found by the official `mcpb validate` 2.1.2); a test checks every setting.
 - Tool surface changed (13 tools: acquire_fetch, asset_import, asset_login, asset_preview, asset_search, fetch_media, gemini_watch, start_resolve, stock, tutorial_read, tutorial_search, ui_act_write, ui_read): The tool lint and lock now cover every registered tool, including the network, launch and background-UI tools behind switches that are off by default
 - Test runs (`evals/chatsim/run.py`, `evals/run.py`) default to the cheap `haiku` model; `RSMCP_TEST_MODEL` or `--model`
   changes it, and `--model default` uses the account's own default model.

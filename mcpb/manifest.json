@@ -276,6 +276,7 @@
     "max_render_minutes": {
       "type": "number",
       "title": "Longest render allowed without asking (minutes)",
+      "description": "Only with 'Allow renders without asking' on. Longer renders and uploads still ask.",
       "default": 10,
       "min": 1,
       "max": 600,
@@ -291,6 +292,7 @@
     "call_timeout": {
       "type": "number",
       "title": "Seconds one Resolve call may take",
+      "description": "After this the call answers TIMEOUT; Resolve may still finish it. Long work runs as a job.",
       "default": 30,
       "min": 5,
       "max": 45,

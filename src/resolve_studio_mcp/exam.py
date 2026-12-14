@@ -117,8 +117,14 @@ def t_new_timeline(rng: random.Random, slot: str) -> Task:
 
     def grade(c: Any, tl: Any, answer: dict[str, Any] | None = None) -> Grade:
         count = int(c.api(c.project, "Project.GetTimelineCount") or 0)
-        names = [str(c.api(c.api(c.project, "Project.GetTimelineByIndex", i), "Timeline.GetName")) for i in range(1, count + 1)]
-        return new in names, f"{'found' if new in names else 'no'} timeline '{new}'"
+        made = [
+            t
+            for t in (c.api(c.project, "Project.GetTimelineByIndex", i) for i in range(1, count + 1))
+            if t and str(c.api(t, "Timeline.GetName")) == new
+        ]
+        if made:  # graded, then removed: the next trial must make its own (the name is this exam's own 'RSMCP made ...')
+            c.api(c.pool, "MediaPool.DeleteTimelines", made, approved=True)
+        return bool(made), f"{'found' if made else 'no'} timeline '{new}'" + (" (removed after grading)" if made else "")
 
     return Task(slot, "L1", f"Make a new empty timeline named '{new}' in this project (the timeline '{src}' stays as it is).", src, 1, grade)
 
@@ -329,16 +335,49 @@ def pool(level: str, seed: int) -> list[Task]:
 
 
 # ------------------------------------------------------------------------------------------------ setup on the scratch project
+COURSE_BIN = "RSMCP course media"
+
+
+def video_clips(c: Any) -> list[Any]:
+    """Every video clip of the media pool, in all bins (a project often keeps nothing in the root bin)."""
+    return [x for f in c.all_folders() for x in (c.api(f, "Folder.GetClipList") or [])
+            if "video" in str(c.api(x, "MediaPoolItem.GetClipProperty", "Type") or "video").lower()]  # fmt: skip
+
+
+def import_test_media(c: Any) -> list[Any]:
+    """An empty scratch project gets the generated colour bars (RSMCP_bars_A, made with ffmpeg) in its own bin, once."""
+    from . import testmedia
+
+    cfg = c.rt.config
+    folder = (cfg.work_root or cfg.output_dir / "work").expanduser() / "testmedia" / "course"
+    clip = folder / "RSMCP_bars_A.mp4"
+    c.changing("make and import the generated test media", folder=str(folder))
+    if not clip.is_file():
+        try:
+            made = testmedia.make("bars", folder, short=True)
+        except Exception as exc:  # noqa: BLE001 - ffmpeg missing or failing: say so in the answer
+            made = {"files": [], "skipped": [{"why": str(exc)}]}
+        if not clip.is_file():
+            why = "; ".join(s.get("why", "") for s in made.get("skipped", [])) or "no file was made"
+            raise ResolveError("NOT_FOUND", f"The scratch project has no video clips, and the test media could not be made ({why}).",
+                               "Install ffmpeg (resolve-studio-mcp-setup doctor), or import any short video into MCP_TEST with import_media.")  # fmt: skip
+    root = c.api(c.pool, "MediaPool.GetRootFolder")
+    bin_ = next((f for f in (c.api(root, "Folder.GetSubFolderList") or []) if str(c.api(f, "Folder.GetName")) == COURSE_BIN), None)
+    bin_ = bin_ or c.api(c.pool, "MediaPool.AddSubFolder", root, COURSE_BIN)
+    c.api(c.pool, "MediaPool.SetCurrentFolder", bin_)
+    items = c.api(c.pool, "MediaPool.ImportMedia", [{"FilePath": str(clip)}]) or []
+    if not items:
+        raise ResolveError("CALL_FAILED", f"Resolve did not import the generated test media {clip.name}.", "Import it with import_media.")
+    return list(items)
+
+
 def setup(c: Any, task: Task) -> Any:
     """A fresh RSMCP_ timeline for the task, made from the media pool's video clips (scratch project only)."""
     name = str(c.project.GetName()) if c.project else ""
     if not (name == "MCP_TEST" or name.startswith("RSMCP_")):
         raise ResolveError("PROJECT_NOT_ALLOWED", f"Exercises and the exam run only on the scratch project MCP_TEST (open: {name or 'none'}).",
                            "Open MCP_TEST in Resolve.")  # fmt: skip
-    clips = [x for x in (c.api(c.api(c.pool, "MediaPool.GetRootFolder"), "Folder.GetClipList") or [])
-             if "video" in str(c.api(x, "MediaPoolItem.GetClipProperty", "Type") or "video").lower()]  # fmt: skip
-    if not clips:
-        raise ResolveError("NOT_FOUND", "The scratch project has no video clips.", "course action=setup imports the generated test media.")
+    clips = video_clips(c) or import_test_media(c)
     infos = [{"mediaPoolItem": clips[n % len(clips)]} for n in range(task.clips)]
     tl = c.api(c.pool, "MediaPool.CreateTimelineFromClips", task.timeline, infos)
     if not tl:

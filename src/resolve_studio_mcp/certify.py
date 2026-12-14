@@ -33,6 +33,12 @@ def add(data_dir: Path, version: str, model: str, level: str, passed: bool, deta
     return row
 
 
+def missing(data_dir: Path, version: str, target: str) -> str | None:
+    """The first level below `target` not yet passed on this version (None: nothing missing); a level counts only after all below it."""
+    passed = {r["level"] for r in records(data_dir) if r.get("version") == version and r.get("passed")}
+    return next((lv for lv in LEVELS[: LEVELS.index(target)] if lv not in passed), None)
+
+
 def level(data_dir: Path, version: str) -> str:
     """The highest level passed on this server version ('none' if nothing passed)."""
     passed = {r["level"] for r in records(data_dir) if r.get("version") == version and r.get("passed")}

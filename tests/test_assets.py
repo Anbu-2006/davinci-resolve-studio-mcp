@@ -499,6 +499,8 @@ def test_fetch_media_checks_first(box: Any, tmp_path: Path, monkeypatch: pytest.
         tmp_path,
         {"info": {"ok": True, "result": info}, "fetch": {"ok": True, "result": {"file": str(got), "title": "Talk", "page": info["webpage_url"]}}},
     )
+    # The fake worker never runs ffmpeg/ffprobe; a CI machine without them must not fail here (GitHub runners have no ffprobe).
+    monkeypatch.setattr("resolve_studio_mcp.mediacheck.program", lambda name: name)
     b = box(enable_network=True, youtube_channels=["UC_me"])
     url = "https://www.youtube.com/watch?v=abc"
     assert b.code("fetch_media", url=url) == "BAD_ARGUMENTS"  # not checked yet

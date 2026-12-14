@@ -123,6 +123,27 @@ def test_wait_counts_database_time_and_does_not_sleep_past_its_deadline(tmp_path
     assert elapsed <= 20
 
 
+VM_STAT = """Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               10000.
+Pages active:                            200000.
+Pages inactive:                          150000.
+Pages speculative:                         2000.
+Pages wired down:                         90000.
+"""
+
+
+def test_free_memory_on_a_mac_counts_free_inactive_and_speculative_pages() -> None:
+    # macOS has no SC_AVPHYS_PAGES: free_ram_mb() said 0 there, so every job waited for memory forever (GitHub macOS runner).
+    assert worker.mac_free_mb(VM_STAT) == (10000 + 150000 + 2000) * 16384 // 2**20
+    assert worker.mac_free_mb("no numbers here") == 0
+
+
+def test_free_memory_on_linux_uses_memavailable() -> None:
+    text = "MemTotal:       16000000 kB\nMemFree:          500000 kB\nMemAvailable:    9000000 kB\n"
+    assert worker.linux_available_mb(text) == 9000000 // 1024
+    assert worker.linux_available_mb("MemTotal: 1 kB\n") is None
+
+
 def test_the_real_worker_process_starts_runs_and_stops(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RSMCP_WORKER_IDLE", "3")  # the worker stops 3 s after its last job here
     q = worker.JobQueue(tmp_path)  # starts python -m resolve_studio_mcp.worker

@@ -18,7 +18,7 @@ from typing import Any
 from . import approval, serialize
 from .approvals import TTL_S, Broker
 from .config import Config
-from .connection import AppFactory, Connection
+from .connection import Absent, AppFactory, Connection
 from .embed import Meaning
 from .errors import NeedsConfirmation, ResolveError, need
 from .handles import HandleTable, is_remote_object, photo_albums, timelines, track_items, uid, walk_folders
@@ -259,6 +259,8 @@ class Ctx:
     def _method(self, target: Any, cls: str, method: str) -> Callable[..., Any]:
         if target is None:
             raise ResolveError("NOT_FOUND", f"There is no {cls} here.")
+        if isinstance(target, Absent):  # Resolve is closed: say that, not 'not supported' (an empty API index cannot vouch for it)
+            raise target.error
         if not self.supported(target, cls, method):
             raise ResolveError("NOT_SUPPORTED_IN_THIS_VERSION", f"{cls}.{method} does not exist in Resolve {self.rt.conn.version}.")
         return getattr(target, method)

@@ -509,6 +509,13 @@ def test_extension_manifest_passes_every_setting_it_asks_for() -> None:
     assert m["manifest_version"] == "0.4" and m["server"]["type"] == "uv"
 
 
+def test_every_extension_setting_has_the_title_and_description_the_mcpb_schema_requires() -> None:
+    # `mcpb validate` (MCPB 2.1.2) rejects a user_config entry without a description; Claude Desktop may refuse the install.
+    m = json.loads((ROOT / "mcpb/manifest.json").read_text(encoding="utf-8"))
+    missing = [k for k, c in m["user_config"].items() if not (str(c.get("title", "")).strip() and str(c.get("description", "")).strip())]
+    assert missing == []
+
+
 def test_no_vendor_files_or_private_data_in_the_repo() -> None:
     files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")
     for f in filter(None, files):
@@ -636,6 +643,17 @@ def test_tools_that_need_no_resolve_answer_while_it_is_closed(box: Any) -> None:
     b.app = App()  # Resolve runs again
     r = b.call("routes")
     assert r["resolve_running"] is True and r["resolve"] and "why" not in r
+
+
+def test_a_closed_resolve_says_so_even_without_the_api_file(tmp_path: Path) -> None:
+    # GitHub runners have no DaVinciResolveScript.pyi: the empty index made a closed Resolve look like 'not supported in this version'.
+    from resolve_studio_mcp.index import CapabilityIndex
+
+    from .conftest import Box
+
+    b = Box(tmp_path, CapabilityIndex({}))
+    b.app = None  # Resolve is closed
+    assert b.code("list_projects") in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
 
 
 def test_a_clip_with_another_frame_rate_is_counted_in_timeline_frames(box: Any) -> None:

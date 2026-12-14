@@ -4,6 +4,7 @@ No test opens a real window (Popen is replaced); the live check is scripts/agent
 from __future__ import annotations
 
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,7 @@ def test_the_view_never_uses_input_or_focus_calls() -> None:
     assert "SW_SHOWNOACTIVATE" in code and "WS_EX_NOACTIVATE" in code and "MA_NOACTIVATE" in code
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="agent_view is Windows-only: elsewhere it refuses by design")
 def test_the_tool_shows_moves_pins_and_hides(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     from resolve_studio_mcp.toolsets import vision
 

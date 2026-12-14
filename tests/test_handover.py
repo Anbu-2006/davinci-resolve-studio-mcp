@@ -6,6 +6,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from resolve_studio_mcp import certify, memory, server, starthere
 
 
@@ -152,6 +154,91 @@ def test_the_exam_is_random_hidden_and_graded_in_resolve(box: Any) -> None:
     assert wrong["passed"] is False and wrong["next"]["args"]["trial"] == 2
     st = b.call("certify", action="status", run=run)
     assert st["complete"] is False and st["certified_level"] == "none"
+
+
+def test_the_course_and_the_exam_find_clips_that_sit_in_bins(box: Any) -> None:
+    # Live 2026-12-14: MCP_TEST kept every clip in bins, and every task failed with "no video clips" (GAP #60).
+    b = box()
+    pool = b.app.project.pool
+    clips, pool.root.clips = list(pool.root.clips), []
+    assert clips
+    pool.AddSubFolder(pool.root, "Day 1").clips += clips
+    assert b.call("course", action="setup", exercise="C1-rename")["ok"]
+    run = b.call("certify", action="start", level="L0", model="test model")["run"]
+    assert b.call("certify", action="task", run=run, slot=0, trial=1)["ok"]
+
+
+def test_a_higher_level_says_which_lower_level_is_still_missing(box: Any, tmp_path: Path) -> None:
+    # Live 2026-12-14: a model went from L0 straight to L2, passed it 30/30, and stayed certified at L0 without being told why.
+    assert certify.missing(tmp_path, "0.5.0", "L2") == "L0"
+    certify.add(tmp_path, "0.5.0", "m", "L0", True, {})
+    assert certify.missing(tmp_path, "0.5.0", "L2") == "L1" and certify.missing(tmp_path, "0.5.0", "L1") is None
+    b = box()
+    start = b.call("certify", action="start", level="L2", model="test model")
+    assert start["ok"] and "L0" in start["note"] and start["note_next"] == {"tool": "certify", "args": {"action": "start", "level": "L0"}}
+    assert "note" not in b.call("certify", action="start", level="L0", model="test model")
+
+
+def test_each_trial_of_the_new_timeline_task_must_make_its_own_timeline(box: Any) -> None:
+    # Live 2026-12-14: trials 2 and 3 passed on the timeline trial 1 had made, and 'RSMCP made' timelines stayed in MCP_TEST.
+    b = box()
+    pool = b.app.project.pool
+    run = b.call("certify", action="start", level="L1", model="test model")["run"]
+    task = slot = None
+    for s in range(30):
+        task = b.call("certify", action="task", run=run, slot=s, trial=1)
+        if task["task"].startswith("Make a new empty timeline"):
+            slot = s
+            break
+    assert slot is not None and task
+    new = task["task"].split("'")[1]
+    pool.CreateEmptyTimeline(new)  # the AI's work, done here by hand
+    assert b.call("certify", action="submit", run=run, slot=slot, trial=1)["passed"] is True
+    assert not any(t.GetName() == new for t in b.app.project.timelines)  # graded, then removed
+    b.call("certify", action="task", run=run, slot=slot, trial=2)
+    assert b.call("certify", action="submit", run=run, slot=slot, trial=2)["passed"] is False  # nothing made this time
+
+
+def test_a_new_exam_run_clears_old_exam_timelines_only(box: Any) -> None:
+    b = box()
+    pool = b.app.project.pool
+    for name in ("RSMCP exam L1-03 123 t2", "RSMCP made L1-24 456", "My edit"):
+        pool.CreateEmptyTimeline(name)
+    b.call("certify", action="start", level="L0", model="test model")
+    names = {t.GetName() for t in b.app.project.timelines}
+    assert "My edit" in names and "Main" in names and not any(n.startswith(("RSMCP exam ", "RSMCP made ")) for n in names)
+
+
+def test_a_graded_exam_task_removes_its_own_timeline(box: Any) -> None:
+    # One level is 90 tasks; their timelines must not pile up in the scratch project (GAP #59).
+    b = box()
+    run = b.call("certify", action="start", level="L0", model="test model")["run"]
+    task = b.call("certify", action="task", run=run, slot=0, trial=1)
+    name = task["timeline"]["name"]
+    assert name.startswith("RSMCP exam") and any(t.GetName() == name for t in b.app.project.timelines)
+    graded = b.call("certify", action="submit", run=run, slot=0, trial=1, answer="9999")
+    assert graded["ok"] and graded["removed_timeline"] == name
+    assert not any(t.GetName() == name for t in b.app.project.timelines)
+    assert any(t.GetName() == "Main" for t in b.app.project.timelines)  # nothing else is touched
+
+
+def test_an_empty_scratch_project_gets_generated_test_media(box: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from resolve_studio_mcp import exam, testmedia
+
+    def fake_make(set_name: str, out_dir: Path, seed: int = 1, short: bool = False) -> dict[str, Any]:
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        (Path(out_dir) / "RSMCP_bars_A.mp4").write_bytes(b"generated")
+        return {"files": [{"file": "RSMCP_bars_A.mp4"}], "skipped": []}
+
+    monkeypatch.setattr(testmedia, "make", fake_make)
+    b = box()
+    pool = b.app.project.pool
+    pool.root.clips, pool.root.subs = [], []
+    assert b.call("course", action="setup", exercise="C1-rename")["ok"]
+    bins = [f for f in pool.root.subs if f.GetName() == exam.COURSE_BIN]
+    assert len(bins) == 1 and [c.GetName() for c in bins[0].clips] == ["RSMCP_bars_A.mp4"]
+    assert b.call("course", action="setup", exercise="C1-rename")["ok"]  # the second time it uses them, no second import
+    assert len([f for f in pool.root.subs if f.GetName() == exam.COURSE_BIN]) == 1 and len(bins[0].clips) == 1
 
 
 def test_the_higher_levels_have_their_own_hidden_tasks(box: Any) -> None:

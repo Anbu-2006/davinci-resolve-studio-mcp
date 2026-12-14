@@ -1194,15 +1194,26 @@ def certify(
     if action == "start":
         rid = "run-" + secrets.token_hex(4)
         c.changing("start an exam run", run=rid)
+        _scratch(c)
+        count = int(c.api(c.project, "Project.GetTimelineCount") or 0)
+        old = [t for t in (c.api(c.project, "Project.GetTimelineByIndex", i) for i in range(1, count + 1))
+               if t and str(c.api(t, "Timeline.GetName")).startswith(("RSMCP exam ", "RSMCP made "))]  # fmt: skip
+        if old:  # only the exam's own timelines from earlier runs, in the scratch project (same rule as course setup)
+            c.api(c.pool, "MediaPool.DeleteTimelines", old, approved=True)
         (folder / f"{rid}.json").write_text(json.dumps({"level": level, "seed": secrets.randbelow(10**9), "model": model, "version": __version__,
                                                         "started": time.time(), "results": {}}), encoding="utf-8")  # fmt: skip
-        return {
+        out: dict[str, Any] = {
             "run": rid,
             "level": level,
             "tasks": exam.SLOTS,
             "trials": 3,
             "next": {"tool": "certify", "args": {"action": "task", "run": rid, "slot": 0, "trial": 1}},
         }
+        gap = cert.missing(c.rt.config.data_dir, __version__, level)
+        if gap:
+            out["note"] = f"{gap} is not passed yet on this server version; a passed {level} counts only after every level below it."
+            out["note_next"] = {"tool": "certify", "args": {"action": "start", "level": gap}}
+        return out
     f = folder / f"{re.sub(r'[^a-z0-9-]', '', run)}.json"
     need(f.is_file(), "NOT_FOUND", f"There is no exam run '{run}'.", "certify action=start")
     r = json.loads(f.read_text(encoding="utf-8"))
@@ -1220,8 +1231,13 @@ def certify(
                      "minutes": round((time.time() - r["started"]) / 60, 1)})  # fmt: skip
             r["recorded"] = True
             f.write_text(json.dumps(r), encoding="utf-8")
-        return {"run": run, "level": r["level"], "complete": complete, "tasks_tried": len(rows), "pass3": round(pass3, 3), "overclaim": round(over, 3),
-                "passed": passed, "certified_level": cert.level(c.rt.config.data_dir, __version__)}  # fmt: skip
+        out = {"run": run, "level": r["level"], "complete": complete, "tasks_tried": len(rows), "pass3": round(pass3, 3), "overclaim": round(over, 3),
+               "passed": passed, "certified_level": cert.level(c.rt.config.data_dir, __version__)}  # fmt: skip
+        gap = cert.missing(c.rt.config.data_dir, __version__, r["level"]) if passed else None
+        if gap:
+            out["why_not_counted_yet"] = f"{r['level']} is kept, but it counts only after {gap} passes on this server version."
+            out["next"] = {"tool": "certify", "args": {"action": "start", "level": gap}}
+        return out
     t = tasks[slot]
     _scratch(c)
     if action == "task":
@@ -1237,6 +1253,7 @@ def certify(
     c.changing("record the result", run=run, slot=slot, trial=trial)
     r["results"].setdefault(str(slot), {})[str(trial)] = {"ok": ok, "claimed": claimed_done}
     f.write_text(json.dumps(r), encoding="utf-8")
+    c.api(c.pool, "MediaPool.DeleteTimelines", [tl], approved=True)  # only this graded task's own 'RSMCP exam' timeline (GAP #59)
     nxt = {"slot": slot, "trial": trial + 1} if trial < 3 else ({"slot": slot + 1, "trial": 1} if slot < exam.SLOTS - 1 else None)
-    return {"slot": slot, "trial": trial, "passed": ok, "evidence": evidence,
+    return {"slot": slot, "trial": trial, "passed": ok, "evidence": evidence, "removed_timeline": name,
             "next": {"tool": "certify", "args": {"action": "task", "run": run, **nxt}} if nxt else {"tool": "certify", "args": {"action": "status", "run": run}}}  # fmt: skip
