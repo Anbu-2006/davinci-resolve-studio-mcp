@@ -220,6 +220,26 @@ def test_search_uses_only_a_catalog_of_this_resolve(tmp_path: Path) -> None:
     assert found[0]["route"] == "none" and found[0]["instead"] == "by hand"
     green = [e.hit for _, e in search.Search(entries).find("go green", 3, ("catalog",))][0]
     assert green["tools"] == ["keyboard_command"] and green["needs"] == ["x"] and green["live_result"] == "untested"
+    assert "catalog_of" not in green  # made from this very API file
+
+
+def test_after_a_resolve_update_the_catalog_of_the_same_major_version_stands_in(tmp_path: Path) -> None:
+    """21.2.0.6 -> 21.2.1.7 changed the API file: without a stand-in every key, menu and effect vanished from the search."""
+    from resolve_studio_mcp import catalog
+
+    route = {"tier": 8, "via": "keyboard", "executor": "keyboard_command", "call_template": "press", "risk": "", "verifier": "", "preconditions": []}
+    for name in ("21.1.0.3-cccccccccccc", "21.2.0.6-aaaaaaaaaaaa", "20.3.2-dddddddddddd"):
+        c = base.Catalog(tmp_path / f"{name}.sqlite")
+        c.put("k", [base.entry("keyboard_command", "goGreen", label=f"go green {name[:4]}", routes=[route], provenance={"source": "t"})])
+        c.close()
+    new_api = "b" * 64
+    assert catalog.find(tmp_path, new_api) is None  # no version known: nothing stands in
+    assert catalog.find(tmp_path, new_api, "22.0") is None  # never a catalog of another major version
+    assert catalog.find(tmp_path, new_api, "21.2.1").name == "21.2.0.6-aaaaaaaaaaaa.sqlite"  # the newest of the same major
+    assert catalog.find(tmp_path, "d" * 64, "21.2.1").name == "20.3.2-dddddddddddd.sqlite"  # an exact match always wins
+    hits = [e.hit for e in catalog.catalog_entries(tmp_path, new_api, api_version="21.2.1")]
+    assert len(hits) == 1 and hits[0]["catalog_of"].startswith("21.2.0.6: an older build")
+    assert catalog.one(tmp_path, new_api, "keyboard_command:goGreen", "21.2.1") is not None
 
 
 def test_a_broken_catalog_does_not_break_the_search(tmp_path: Path) -> None:

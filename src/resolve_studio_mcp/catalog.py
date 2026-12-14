@@ -28,10 +28,27 @@ KINDS = (
 )
 
 
-def find(folder: Path, stub_sha: str) -> Path | None:
-    """The newest catalog that was made from this API file. A catalog of another Resolve is never used."""
-    files = folder.glob(f"*-{stub_sha[:12]}.sqlite") if stub_sha and folder.is_dir() else []
-    return max(files, key=lambda f: f.stat().st_mtime, default=None)
+def built_for(path: Path) -> str:
+    """'21.2.0.6' from '21.2.0.6-0157d58c6796.sqlite'."""
+    return path.name.rsplit("-", 1)[0]
+
+
+def _key(version: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in version.split(".") if x.isdigit()) or (0,)
+
+
+def find(folder: Path, stub_sha: str, api_version: str = "") -> Path | None:
+    """The newest catalog made from this API file. After a Resolve update (a new API file, no catalog yet) the newest catalog of the
+    same major version stands in, so keys, menus and effects stay findable; its hits say which build it was made for. A catalog of
+    another major version is never used."""
+    if not stub_sha or not folder.is_dir():
+        return None
+    exact = max(folder.glob(f"*-{stub_sha[:12]}.sqlite"), key=lambda f: f.stat().st_mtime, default=None)
+    major = api_version.split(".")[0]
+    if exact is not None or not major.isdigit():
+        return exact
+    same = [f for f in folder.glob(f"{major}*-*.sqlite") if built_for(f).split(".")[0] == major]
+    return max(same, key=lambda f: (_key(built_for(f)), f.stat().st_mtime), default=None)
 
 
 def rows(path: Path, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
@@ -43,8 +60,8 @@ def rows(path: Path, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
         db.close()
 
 
-def one(folder: Path, stub_sha: str, entry_id: str) -> dict[str, Any] | None:
-    path = find(folder, stub_sha)
+def one(folder: Path, stub_sha: str, entry_id: str, api_version: str = "") -> dict[str, Any] | None:
+    path = find(folder, stub_sha, api_version)
     if path is None:
         return None
     try:
@@ -59,7 +76,7 @@ def one(folder: Path, stub_sha: str, entry_id: str) -> dict[str, Any] | None:
     return json.loads(row[0]) if row else None
 
 
-def hit(e: dict[str, Any]) -> dict[str, Any]:
+def hit(e: dict[str, Any], older: str = "") -> dict[str, Any]:
     route = min(e["routes"], key=lambda r: r["tier"]) if e["routes"] else None
     from .docpages import note_for
 
@@ -80,6 +97,8 @@ def hit(e: dict[str, Any]) -> dict[str, Any]:
     if e["requirements"].get("studio_only"):
         out["studio_only"] = True
     out["live_result"] = e["status"].get("live_result", "untested")
+    if older:
+        out["catalog_of"] = f"{older}: an older build of this Resolve; if the call fails, the item may have changed"
     return out
 
 
@@ -93,12 +112,13 @@ def text_of(e: dict[str, Any]) -> str:
     return " ".join([note.get("what", ""), note.get("when", ""), e["what"][:160]]).strip()
 
 
-def catalog_entries(folder: Path, stub_sha: str, kinds: tuple[str, ...] = KINDS) -> list[Entry]:
-    path = find(folder, stub_sha)
+def catalog_entries(folder: Path, stub_sha: str, kinds: tuple[str, ...] = KINDS, api_version: str = "") -> list[Entry]:
+    path = find(folder, stub_sha, api_version)
     if path is None:
         return []
+    older = "" if path.name.endswith(f"-{stub_sha[:12]}.sqlite") else built_for(path)
     try:
-        return [Entry("catalog", e["id"], hit(e), e["label"], tuple(e["aliases"]), text_of(e)) for e in rows(path, kinds)]
+        return [Entry("catalog", e["id"], hit(e, older), e["label"], tuple(e["aliases"]), text_of(e)) for e in rows(path, kinds)]
     except (sqlite3.Error, OSError, KeyError, json.JSONDecodeError):
         log.warning("the catalog %s cannot be read; searching without it", path.name, exc_info=True)
         return []

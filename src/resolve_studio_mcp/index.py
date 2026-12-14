@@ -84,6 +84,11 @@ class CapabilityIndex:
     def available(self) -> bool:
         return bool(self._methods)
 
+    @property
+    def api_version(self) -> str:
+        """The newest version in the API file's changelog, e.g. '21.2.1'; '' without one."""
+        return str((self.data.get("source") or {}).get("scripting_changelog_latest") or "")
+
     # ------------------------------------------------------------------ API lookups
     def method(self, cls: str, name: str) -> dict[str, Any] | None:
         return self._methods.get((cls, name))
@@ -196,7 +201,7 @@ class CapabilityIndex:
             hit = {"type": "doc", "id": f"doc:{s['id']}", "title": s["title"], "how": f"guide(topic='{s['id']}')"}
             out.append(Entry("doc", s["id"], hit, s["title"], (), s["text"][:600]))
         if self.catalog_dir is not None:
-            out += catalog_entries(self.catalog_dir, indexer.stub_sha())
+            out += catalog_entries(self.catalog_dir, indexer.stub_sha(), api_version=self.api_version)
         return out
 
     def search(self, query: str, limit: int = 20, kinds: tuple[str, ...] = KINDS) -> list[dict[str, Any]]:
@@ -231,7 +236,9 @@ class CapabilityIndex:
         if self._more is None:
             from .catalog import MORE_KINDS
 
-            self._more = Search(catalog_entries(self.catalog_dir, indexer.stub_sha(), MORE_KINDS) if self.catalog_dir is not None else [])
+            self._more = Search(
+                catalog_entries(self.catalog_dir, indexer.stub_sha(), MORE_KINDS, self.api_version) if self.catalog_dir is not None else []
+            )
         return self._more
 
     def browse(self, query: str, kinds: list[str], page: str, route: str, status: str) -> list[dict[str, Any]]:

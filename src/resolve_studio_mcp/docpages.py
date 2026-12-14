@@ -221,7 +221,7 @@ def page(index: CapabilityIndex, entry_id: str) -> dict[str, Any] | None:
     kind, _, key = entry_id.partition(":")
     text = tool_page(key) if kind == "tool" else task_page(key) if kind == "task" else None
     if text is None and index.catalog_dir is not None:
-        e = catalog.one(index.catalog_dir, indexer.stub_sha(), entry_id)
+        e = catalog.one(index.catalog_dir, indexer.stub_sha(), entry_id, index.api_version)
         text = catalog_page(e) if e else None
     if text is None:
         text = index_page(index, kind, key)
