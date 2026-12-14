@@ -117,6 +117,8 @@ def test_beat_strip_stitches_frames_on_an_older_resolve(box: Any, monkeypatch: p
 
     b = box()
     monkeypatch.setattr(apiflags, "available", lambda index, version, q: not q.endswith("ExportThumbnails"))
+    # Without Resolve's API file (CI) the tool tries the new method anyway; this test is about an API file that lacks it.
+    monkeypatch.setattr(type(b.rt.index), "available", property(lambda self: True))
     out = b.call("vision_beat_strip", frames=[0, 24, 48, 72])
     assert out["ok"] and out["route"] == "ExportFrame + stitched" and out["columns"] * out["rows"] >= 4, out
 
