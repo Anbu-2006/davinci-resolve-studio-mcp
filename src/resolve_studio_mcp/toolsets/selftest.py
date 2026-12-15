@@ -41,6 +41,7 @@ def summary(out: Path, printed: str) -> dict[str, Any]:
         "more_failed": max(0, len(bad) - 60),
         "not_tried": facts.get("not_tried", []),
         "left_out_on_purpose": sorted(facts.get("left_out", {})),
+        "switched_off_by_settings": facts.get("switched_off", []),
         "report": str(out / "LIVE_TEST_REPORT.md"),
         "results": str(facts_file),
         "next": "Read the report with files action=read_text, look at failures yourself, then test what needs judgment.",

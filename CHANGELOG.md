@@ -1,6 +1,6 @@
 # Changelog
 ## 0.5.0 (in progress)
-- Live self-test on Resolve 21.2.1.7 (2026-12-15), five runs: from 169 checks over 93 tools to 285 passed over 168 tools; what is
+- Live self-test on Resolve 21.2.1.7 (2026-12-15), seven runs: from 169 checks over 93 tools to 287 passed over 169 tools; what is
   left is two Resolve quirks (insert audio at the playhead, photo render settings), approvals that only the person gives, and
   jobs that wait for free memory by design. Fixes found by it (GAP 70-75): run_recipe takes the timeline; planar_track refuses
   titles and generators (it ended Resolve); Fusion tools accept the fc: handle as comp; gather_clips makes a new target bin; the

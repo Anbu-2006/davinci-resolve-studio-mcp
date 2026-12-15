@@ -19,7 +19,7 @@ print("args", sys.argv[1:])
 results = [{"test": "status", "tool": "status", "result": "PASS", "ms": 3, "why": ""},
            {"test": "trim a title", "tool": "timeline_edit", "result": "FAIL", "ms": 9, "why": "silent_failure"}]
 facts = {"version": "DaVinci Resolve Studio 21.2.1.7", "counts": {"PASS": 1, "FAIL": 1, "ERROR": 0, "N/A": 0},
-         "results": results, "not_tried": ["midi_map"], "left_out": {"cloud_watch": "uploads footage"}}
+         "results": results, "not_tried": ["midi_map"], "left_out": {"cloud_watch": "uploads footage"}, "switched_off": ["menu"]}
 (out / "results.json").write_text(json.dumps(facts))
 (out / "LIVE_TEST_REPORT.md").write_text("# LIVE_TEST_REPORT")
 """
@@ -52,7 +52,7 @@ def test_self_test_runs_the_live_test_as_one_job_and_sums_it_up(box: Any, tmp_pa
     out = finish(b, b.call("self_test", render=True, confirm=True, wait_seconds=10))
     assert out["finished"] and out["ran"] and out["counts"]["FAIL"] == 1, out
     assert out["failed"] == [{"test": "trim a title", "tool": "timeline_edit", "result": "FAIL", "verify": "", "why": "silent_failure"}]
-    assert out["not_tried"] == ["midi_map"] and out["left_out_on_purpose"] == ["cloud_watch"]
+    assert out["not_tried"] == ["midi_map"] and out["left_out_on_purpose"] == ["cloud_watch"] and out["switched_off_by_settings"] == ["menu"]
     folder = Path(out["report"]).parent
     assert folder.parent == b.config.output_dir / "selftest" and Path(out["results"]).is_file()
     printed = b.rt.media.get(out["job_id"]).out.read_text(encoding="utf-8")

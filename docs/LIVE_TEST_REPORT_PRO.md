@@ -235,3 +235,20 @@ The two placement FAILs and the review ERROR above were fixed (GAP 65-69) and tr
 The final `render` rows above need the person's yes in the approval window (another question was still open); the AI never
 answers it (R5). `vision_segment_audit` rendered and audited its preview without that question (a 3-30 s preview, not a final render).
 
+## Full self-test, 2026-12-15 (DaVinci Resolve Studio 21.2.1.7, MCP_TEST)
+
+`scripts/integration_test.py --write --render` (what `self_test` runs), seventh and last run after the fixes of GAP 70-75:
+
+| Result | Count |
+|---|---|
+| PASS | 287 |
+| FAIL | 2 (Resolve quirks: InsertAudioToCurrentTrackAtPlayhead and SetPhotoRenderSettings answer False) |
+| N/A | 2 (the footage analysis waits for free memory: job + 2 GB spare, by design; plan_edit needs it) |
+| NEEDS_PERSON | 3 (the render and the work session wait for the person's approval) |
+
+Tools: 207 registered; 169 tried live; 17 left out on purpose (uploads, installs into the person's folders, the kill switch,
+restarting Resolve, the test itself; each with its reason in the report); 22 switched off by the settings of the run (keys,
+menus and the screen need ENABLE_UI with Resolve in front; downloads and tutorials need ENABLE_NETWORK).
+Two runs ended Resolve on the way and were fixed or recorded: planar tracking a title (now refused) and a second H.264 preview
+render out of memory (quirk h264-preview-out-of-memory).
+

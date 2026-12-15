@@ -389,11 +389,16 @@ class Run:
             lines += ["| What | Difference |", "|---|---|", *[f"| {n} | {v} |" for n, v in self.pictures]]
         left = [t for t in self.all_tools if t not in tried and t not in ON_PURPOSE]
         lines += ["", "## Tools not tried in this run (NOT RUN)", "", ", ".join(left) or "none"]
+        switched_off = sorted(set(registry.load_all()) - set(self.all_tools))
+        lines += ["", "## Tools switched off by the settings of this run (NOT RUN)", "",
+                  "Keys, menus and the screen need RESOLVE_STUDIO_MCP_ENABLE_UI (and --screen); downloads need ENABLE_NETWORK (and --network).",
+                  "", ", ".join(switched_off) or "none"]  # fmt: skip
         lines += ["", "## Tools left out on purpose (NOT RUN)", "", "| Tool | Why |", "|---|---|"]
         lines += [f"| {k} | {v} |" for k, v in ON_PURPOSE.items() if k not in tried]
         path = self.out / "LIVE_TEST_REPORT.md"
         path.write_text(self.private("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
-        facts = {"version": version, "counts": count, "results": self.results, "not_tried": left, "left_out": ON_PURPOSE}
+        facts = {"version": version, "counts": count, "results": self.results, "not_tried": left, "left_out": ON_PURPOSE,
+                 "switched_off": switched_off}  # fmt: skip
         (self.out / "results.json").write_text(self.private(json.dumps(facts, indent=1, default=str)), encoding="utf-8", newline="\n")
         return path
 
