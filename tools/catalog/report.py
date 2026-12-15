@@ -57,6 +57,18 @@ def failed(entries: list[dict[str, Any]]) -> list[str]:
     ]
 
 
+def tested_on(entries: list[dict[str, Any]]) -> list[str]:
+    """Which Resolve the live results come from: a sweep of an older build stands in until the new build is swept."""
+    builds: dict[str, int] = {}
+    for e in entries:
+        st = e.get("status", {})
+        if st.get("live_result") not in (None, "untested") and st.get("tested_build"):
+            builds[st["tested_build"]] = builds.get(st["tested_build"], 0) + 1
+    if not builds:
+        return []
+    return ["Live results by the Resolve they were measured on: " + ", ".join(f"{b} ({n})" for b, n in sorted(builds.items())) + ".", ""]
+
+
 def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
     kinds = sorted({e["kind"] for e in entries})
     lines = [
@@ -66,6 +78,7 @@ def markdown(entries: list[dict[str, Any]], facts: dict[str, str]) -> str:
         "",
         "All numbers are counted by the script. The catalog itself stays on the user's computer.",
         "",
+        *tested_on(entries),
         "| Kind | Entries | With a route | Without | Verified live | Called live | Failed live | Skipped | Untested |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
