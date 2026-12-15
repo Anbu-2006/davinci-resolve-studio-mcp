@@ -18,7 +18,7 @@ from ..handles import track_items, uid
 from ..plans import PlanStop
 from ..registry import tool
 from . import edit, editing, fusion, ui
-from .common import Confirm, ItemRefs, TimelineRef, rate, timecode_of
+from .common import Confirm, ItemRefs, TimelineRef, move_edge, rate, timecode_of
 
 NEXT = {"NOT_SUPPORTED_IN_THIS_VERSION", "FEATURE_DISABLED", "CALL_FAILED", "UI_NOT_FOREGROUND", "DEPENDENCY_MISSING", "NOT_FOUND", "RESOLVE_BUSY"}
 
@@ -168,10 +168,13 @@ def roll_api(c: Ctx, p: dict[str, Any]) -> dict[str, Any]:
     left, right = pair[0][2], pair[1][2]
     left_span = (int(pair[0][0]), int(pair[0][1]))
     right_span = (int(pair[1][0]), int(pair[1][1]))
-    left_off = float(c.api(left, "TimelineItem.GetRightOffset") or 0)
-    right_off = float(c.api(right, "TimelineItem.GetLeftOffset") or 0)
-    c.api(left, "TimelineItem.SetRightOffset", left_off - by)
-    c.api(right, "TimelineItem.SetLeftOffset", right_off + by)
+    # the clip that gets shorter goes first, so the other never runs into it (titles and generators trim by SetStart/SetEnd in 21.2.1)
+    if by > 0:
+        move_edge(c, right, "start", by)
+        move_edge(c, left, "end", by)
+    else:
+        move_edge(c, left, "end", by)
+        move_edge(c, right, "start", by)
     after_left = (int(c.api(left, "TimelineItem.GetStart")), int(c.api(left, "TimelineItem.GetEnd")))
     after_right = (int(c.api(right, "TimelineItem.GetStart")), int(c.api(right, "TimelineItem.GetEnd")))
     ok = after_left == (left_span[0], left_span[1] + by) and after_right == (right_span[0] + by, right_span[1])

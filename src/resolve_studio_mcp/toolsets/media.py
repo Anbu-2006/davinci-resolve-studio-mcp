@@ -247,6 +247,7 @@ def manage_media(
     c: Ctx,
     action: Literal[
         "create_bin",
+        "rename_bin",
         "delete_bins",
         "move_bins",
         "open_bin",
@@ -277,7 +278,7 @@ def manage_media(
     stereo_eye: Literal["", "left", "right"] = "",
     confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """Organize the media pool: create, move, delete, open or export bins; move, delete, select, relink, unlink or replace clips;
+    """Organize the media pool: create, rename, move, delete, open or export bins; move, delete, select, relink, unlink or replace clips;
     proxies, full-resolution media, mattes, metadata CSV. Deleting, unlinking and replacing need the user's agreement."""
     pool = c.pool
     items = c.clips(clips) if clips else []
@@ -290,6 +291,19 @@ def manage_media(
         if existing is not None:  # Resolve would create a second bin with the same name
             return {"bin": c.ref(existing, "Folder"), "already_there": True}
         return {"bin": c.ref(need(c.api(pool, "MediaPool.AddSubFolder", parent, name), "CALL_FAILED", "The bin was not created."), "Folder")}
+    if action == "rename_bin":  # Folder.SetName, Resolve 21.2.1
+        missing(bins=bins, name=name)
+        need(len(folders) == 1, "BAD_ARGUMENTS", "Rename one bin at a time.", "Pass one bin in bins.")
+        before = c.api(folders[0], "Folder.GetName")
+        parent = c.api(folders[0], "Folder.GetParentFolder")
+        siblings = [c.api(f, "Folder.GetName") for f in c.api(parent, "Folder.GetSubFolderList") or []] if parent else []
+        need(
+            name == before or name not in siblings,
+            "NAME_TAKEN",
+            f"Another bin here is already called '{name}'.",
+            "Choose a name no bin beside it has.",
+        )
+        return {"bin": c.ref(folders[0], "Folder"), "before": before, "name": c.put(folders[0], "Folder.SetName", name)}
     if action in ("delete_bins", "move_bins", "open_bin", "export_bin"):
         missing(bins=bins)
         if action == "delete_bins":

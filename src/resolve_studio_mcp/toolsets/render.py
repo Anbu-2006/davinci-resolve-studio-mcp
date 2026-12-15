@@ -213,16 +213,38 @@ def set_render(
 @tool("render", destructive=True, timeout=60)
 def render_jobs(
     c: Ctx,
-    action: Literal["add", "start", "stop", "delete", "delete_all"],
-    job_ids: list[str] = [],
-    confirm: Confirm = False,  # noqa: B006
+    action: Literal["add", "start", "stop", "delete", "delete_all", "workstations", "set_workstation"],
+    job_ids: list[str] = [],  # noqa: B006
+    workstation: Annotated[str, Field(description="set_workstation: a hostname from action=workstations, '*' any, '' this computer")] = "",
+    confirm: Confirm = False,
 ) -> dict[str, Any]:
-    """The render queue: add a job from the current settings, start some or all jobs, stop, or delete jobs. Deleting, and overwriting
+    """The render queue: add a job from the current settings, start some or all jobs, stop, or delete jobs; list remote rendering systems
+    and send jobs to one (set_workstation). Deleting, and overwriting
     an existing file, need the user's agreement. See progress with get_render_info. render_timeline does everything in one call."""
     p = c.project
     if action == "add":
         job_id = need(c.api(p, "Project.AddRenderJob"), "CALL_FAILED", "No job was added.", "Set a folder with set_render first.")
         return {"job_id": job_id, "job": c.json(job_info(c, job_id))}
+    if action == "workstations":  # Resolve 21.2.1 remote rendering
+        jobs = c.api(p, "Project.GetRenderJobList") or []
+        return {
+            "workstations": c.api(p, "Project.GetRemoteRenderingWorkstations") or [],
+            "jobs": {j["JobId"]: c.api(p, "Project.GetRenderJobRemoteWorkstation", j["JobId"]) for j in jobs if j.get("JobId")},
+            "meaning": "'' = this computer, '*' = any remote system, '?' = an unknown system",
+        }
+    if action == "set_workstation":
+        missing(job_ids=job_ids)
+        known = c.api(p, "Project.GetRemoteRenderingWorkstations") or []
+        need(workstation in ("", "*", *known), "NOT_FOUND", f"'{workstation}' is not a remote rendering system.", f"Use one of {known}, '*' or ''.")
+        ids = {j.get("JobId") for j in c.api(p, "Project.GetRenderJobList") or []}
+        need(set(job_ids) <= ids, "NOT_FOUND", f"Not in the render queue: {sorted(set(job_ids) - ids)}.", "See the queue with get_render_info.")
+        c.ask("send render jobs to another computer" if workstation else "render jobs on this computer", jobs=job_ids, workstation=workstation)
+        return {
+            "set": {
+                j: c.put(p, "Project.SetRenderJobRemoteWorkstation", j, workstation, getter="GetRenderJobRemoteWorkstation", getter_args=(j,))
+                for j in job_ids
+            }
+        }
     if action == "stop":
         c.api(p, "Project.StopRendering")
         end = time.monotonic() + 10

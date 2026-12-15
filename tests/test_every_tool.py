@@ -112,6 +112,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
         ("manage_media", {"action": a, "confirm": True, **kw})
         for a, kw in {
             "create_bin": {"name": "New", "target": "root"},
+            "rename_bin": {"bins": ["Day 1"], "name": "Day One"},
             "delete_bins": {"bins": ["Day 1"]},
             "move_bins": {"bins": ["Day 1"], "target": "root"},
             "open_bin": {"bins": ["Day 1"]},
@@ -226,6 +227,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
             "unlink": {},
             "move": {"start_frame": 500},
             "compound_clip": {"name": "c"},
+            "decompose": {"options": {"linked": True}},
             "fusion_clip": {},
             "copy_attributes": {"targets": [I], "options": {"opacity": True, "colorCorrection": True}},
             "auto_align": {"options": {"by": "timecode"}},
@@ -426,7 +428,7 @@ CASES: list[tuple[str, dict[str, Any]]] = [
         },
     ),
     ("set_render", {"folder": "<tmp>/r"}),
-    *[("render_jobs", {"action": a, "confirm": True}) for a in ("stop", "delete_all")],
+    *[("render_jobs", {"action": a, "confirm": True}) for a in ("stop", "delete_all", "workstations")],
     ("render_timeline", {"format": "mp4", "codec": "H264", "file_name": "a", "wait_seconds": 10}),
     ("render_timeline", {"quick_export": "YouTube", "wait_seconds": 10}),
     # vision
@@ -542,6 +544,7 @@ ELSEWHERE = {
     ("render_jobs", "add"),
     ("render_jobs", "start"),
     ("render_jobs", "delete"),
+    ("render_jobs", "set_workstation"),
     ("edit_fusion", "delete_tool"),
     ("edit_fusion", "rename_tool"),
     ("edit_fusion", "set_inputs"),
@@ -1312,3 +1315,30 @@ def test_a_fusion_script_that_runs_late_is_waited_for(box: Any) -> None:
     b.call("fusion_comps", action="add", item=item)
     d = b.call("run_fusion_script", code='comp:AddTool("Blur")', item=item, confirm=True)
     assert any(x.startswith("Blur") for x in d["tools"]), d
+
+
+def test_resolve_21_2_1_bin_rename_decompose_and_remote_render(box: Any) -> None:
+    """The methods Resolve 21.2.1 added, each read back."""
+    b = box()
+    out = b.call("manage_media", action="rename_bin", bins=["Day 1"], name="Day One")
+    assert out["before"] == "Day 1" and out["name"]["status"] == "verified", out
+    b.call("manage_media", action="create_bin", name="Taken", target="root")
+    assert b.code("manage_media", action="rename_bin", bins=["Day One"], name="Taken") == "NAME_TAKEN"
+    assert b.code("manage_media", action="rename_bin", bins=["Day One", "Taken"], name="X") == "BAD_ARGUMENTS"
+
+    tl = b.app.project.current
+    compound = tl.tracks["video"][0][0]
+    clips_before = len(tl.tracks["video"][0])
+    assert b.code("arrange_items", action="decompose", items=[f"ti:{compound.uid}"], timeline=b.tl()) == "CONFIRMATION_REQUIRED"
+    out = b.call("arrange_items", action="decompose", items=[f"ti:{compound.uid}"], timeline=b.tl(), confirm=True)
+    assert out["verify"] == "verified" and len(tl.tracks["video"][0]) == clips_before + 1, out
+    assert ("TimelineItem.DecomposeInPlace", (False,)) in b.app.log
+
+    b.call("set_render", folder=str(b.tmp / "r"), file_name="one")
+    job = b.call("render_jobs", action="add")["job_id"]
+    assert b.call("render_jobs", action="workstations")["workstations"] == ["render-node-1"]
+    assert b.code("render_jobs", action="set_workstation", job_ids=[job], workstation="nobody") == "NOT_FOUND"
+    assert b.code("render_jobs", action="set_workstation", job_ids=["no-such-job"], workstation="*") == "NOT_FOUND"
+    out = b.call("render_jobs", action="set_workstation", job_ids=[job], workstation="render-node-1", confirm=True)
+    assert out["set"][job]["status"] == "verified", out
+    assert b.call("render_jobs", action="workstations")["jobs"][job] == "render-node-1"

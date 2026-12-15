@@ -25,6 +25,7 @@ from .common import (
     TrackType,
     Wait,
     add_transition,
+    by_edges,
     check_track,
     end_frame,
     frame_of,
@@ -509,6 +510,9 @@ def set_item(
             r["speed"] = c.put(it, "TimelineItem.SetSpeed", {"Percentage": speed_percent, **(speed_options or {})})
         if fade_in is not None or fade_out is not None:
             r["fades"] = c.put(it, "TimelineItem.SetFades", pick(FadeIn=fade_in, FadeOut=fade_out))
+        if (trim_start is not None or trim_end is not None) and by_edges(c, it):
+            need(False, "BAD_ARGUMENTS", "Titles, generators, Fusion clips and adjustment clips have no handles in this Resolve.",
+                 "Use start_edge or end_edge (timeline frames) instead of trim_start/trim_end.")  # fmt: skip
         if trim_start is not None:
             r["trim_start"] = c.put(it, "TimelineItem.SetLeftOffset", trim_start, getter_args=())
         if trim_end is not None:
@@ -557,6 +561,7 @@ def arrange_items(
         "unlink",
         "move",
         "compound_clip",
+        "decompose",
         "fusion_clip",
         "copy_attributes",
         "auto_align",
@@ -583,14 +588,14 @@ def arrange_items(
         Field(
             description=(
                 "copy_attributes: on/off values, e.g. {allVideoAttributes: true} or {opacity: true, colorCorrection: true}; auto_align: {by: waveform|timecode}; multicam: SmartSwitchSettings; "
-                "flatten_multicam: {grade: copy_grade|retain_grade_from_angle}"
+                "flatten_multicam: {grade: copy_grade|retain_grade_from_angle}; decompose: {linked: true} also decomposes linked items"
             )
         ),
     ] = None,
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Arrange timeline clips: delete (with or without closing the gap), close all gaps, link, unlink, move a group, make compound or
-    Fusion clips, paste attributes, align by sound or timecode, takes, multicam. Deleting actions need the user's agreement.
+    Fusion clips, decompose compound clips in place, paste attributes, align by sound or timecode, takes, multicam. Deleting actions need the user's agreement.
     Resolve has no script command for the razor: to split, append the same source range twice and trim both with set_item."""
     tl = c.timeline()
     opts = options or {}
@@ -620,6 +625,13 @@ def arrange_items(
     if action == "compound_clip":
         made = c.api(tl, "Timeline.CreateCompoundClip", its, {"name": name} if name else None)
         return {"clip": c.ref(need(made, "CALL_FAILED", "The compound clip was not created."), "TimelineItem")}
+    if action == "decompose":  # TimelineItem.DecomposeInPlace, Resolve 21.2.1: the compound clip is replaced by the clips inside it
+        c.ask("decompose compound clips in place", clips=labels, linked_too=bool(opts.get("linked")))
+        gone = [c.api(i, "TimelineItem.GetUniqueId") for i in its]
+        for i in its:
+            c.api(i, "TimelineItem.DecomposeInPlace", bool(opts.get("linked")))
+        left = [u for _, _, i in all_items(c, tl) if (u := c.api(i, "TimelineItem.GetUniqueId")) in gone]
+        return {"decomposed": labels, "verify": "verified" if not left else "silent_failure"}
     if action == "fusion_clip":
         return {"clip": c.ref(need(c.api(tl, "Timeline.CreateFusionClip", its), "CALL_FAILED", "The Fusion clip was not created."), "TimelineItem")}
     if action == "copy_attributes":

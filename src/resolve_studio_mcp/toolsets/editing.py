@@ -13,7 +13,7 @@ from ..errors import need
 from ..handles import track_items, uid
 from ..registry import tool
 from . import render
-from .common import AsyncCtx, Confirm, FolderRef, ItemRef, TimelineRef, Wait, missing, pick
+from .common import AsyncCtx, Confirm, FolderRef, ItemRef, TimelineRef, Wait, missing, move_edge, pick
 
 EVERYTHING = {"allClipAttributes": True, "allVideoAttributes": True, "allAudioAttributes": True}
 
@@ -181,11 +181,11 @@ def timeline_edit(
         need(by < e - s, "BAD_ARGUMENTS", "That would leave nothing of the clip.")
         c.ask("trim a clip and move everything after it", clip=it.GetName(), edge=edge, frames=by)
         if edge == "end":
-            c.api(it, "TimelineItem.SetRightOffset", float(c.api(it, "TimelineItem.GetRightOffset") or 0) + by)
+            move_edge(c, it, "end", -by)
             need(span(c, it) == (s, e - by), "CALL_FAILED", "The clip has not enough spare frames for that.", "Use a smaller number.")
             moved = shift(c, tl, e, -by)
         else:
-            c.api(it, "TimelineItem.SetLeftOffset", float(c.api(it, "TimelineItem.GetLeftOffset") or 0) + by)
+            move_edge(c, it, "start", by)
             need(span(c, it) == (s + by, e), "CALL_FAILED", "The clip has not enough spare frames for that.", "Use a smaller number.")
             moved = shift(c, tl, s + by, -by)
         return {"clips": rows(tl, start), "moved": moved, "verify": "verified"}

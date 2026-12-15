@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-INDEX_FORMAT = 5
+INDEX_FORMAT = 6  # 6: added_in dates a method by bullets that name its own class (Folder.SetName = 21.2.1)
 
 # ---------------------------------------------------------------------------------------------
 # Install locations (overridable with environment variables)
@@ -299,9 +299,12 @@ def _version_key(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in v.split(".") if x.isdigit())
 
 
-def added_versions(changelog: dict[str, dict[str, list[str]]], method_names: set[str]) -> dict[str, str]:
-    """Oldest changelog version whose "Added" bullets mention the method (by exact word)."""
+def added_versions(changelog: dict[str, dict[str, list[str]]], method_names: set[str], classes: dict[str, set[str]] | None = None) -> dict[str, str]:
+    """Oldest changelog version whose "Added" bullets mention the method (by exact word): under the bare name for any bullet, and with
+    `classes` (class -> its methods) also under "Class.Method" when the bullet names that class, and under "free:Name" when it names no
+    class that has the method. See added_in."""
     found: dict[str, str] = {}
+    classes = classes or {}
     for version in sorted(changelog, key=_version_key):
         for bullet in changelog[version].get("Added", []):
             words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", bullet))
@@ -310,7 +313,21 @@ def added_versions(changelog: dict[str, dict[str, list[str]]], method_names: set
                 words.update({"Get" + m.group(1), "Set" + m.group(1)})
             for name in method_names & words:
                 found.setdefault(name, version)
+                owners = [cls for cls in classes if cls in words and name in classes[cls]]
+                for cls in owners:
+                    found.setdefault(f"{cls}.{name}", version)
+                if not owners:
+                    found.setdefault(f"free:{name}", version)
     return found
+
+
+def added_in(added: dict[str, str], cls: str, name: str) -> str:
+    """The version that added Class.Method. A bullet that names its class, or one that names no class with this method, dates it (the
+    oldest of the two): 21.2.1's "Folder.SetName" is not dated by 20.2's "TimelineItem and MediaPoolItem support for SetName". When
+    only bullets about other classes name it, the oldest of them is kept: possibly too new, so the tools take the fallback, never a call
+    that fails."""
+    own = [v for v in (added.get(f"{cls}.{name}"), added.get(f"free:{name}")) if v]
+    return min(own, key=_version_key) if own else added.get(name) or "<=20.x"
 
 
 def parse_readme_deprecated(text: str) -> set[str]:
@@ -466,7 +483,7 @@ def build_index(paths: dict[str, Path] | None = None) -> dict[str, Any]:
     readme_text = readme.read_text(encoding="utf-8", errors="replace") if readme.is_file() else ""
     changelog = parse_changelog(changelog_p.read_text(encoding="utf-8", errors="replace")) if changelog_p.is_file() else {}
     names = {m["name"] for c in api["classes"].values() for m in c["methods"]}
-    added = added_versions(changelog, names)
+    added = added_versions(changelog, names, {cls: {m["name"] for m in info["methods"]} for cls, info in api["classes"].items()})
     deprecated = parse_readme_deprecated(readme_text)
     latest = max(changelog, key=_version_key) if changelog else None
     docs = build_docs(paths, readme_text)
@@ -478,7 +495,7 @@ def build_index(paths: dict[str, Path] | None = None) -> dict[str, Any]:
             name = m["name"]
             m["class"] = cls
             m["qualified"] = f"{cls}.{name}"
-            m["added_in"] = added.get(name, "<=20.x")
+            m["added_in"] = added_in(added, cls, name)
             m["studio_only"] = name in STUDIO_ONLY or "Requires DaVinci Resolve Studio" in m["doc"]
             m["needs_extras"] = name in NEEDS_EXTRAS or "Extra" in m["doc"]
             m["risk"] = classify_risk(name)

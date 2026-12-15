@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import apiflags
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import uid
@@ -316,3 +317,29 @@ def add_transition(c: Ctx, item: Any, kind: str, category: str, **options: Any) 
         if made:
             return made
     return None
+
+
+# ---------------------------------------------------------------------- trims (Resolve 21.2.1 changed them)
+def media_backed(c: Ctx, it: Any) -> bool:
+    """A clip of the media pool. Titles, generators, Fusion compositions and adjustment clips are not."""
+    return c.api(it, "TimelineItem.GetMediaPoolItem") is not None
+
+
+def by_edges(c: Ctx, it: Any) -> bool:
+    """True when this clip must be trimmed with SetStart/SetEnd: from 21.2.1 Get/SetLeftOffset and Get/SetRightOffset fail on clips
+    that are not media-backed (Resolve's changelog); older Resolves only have the offsets."""
+    return not media_backed(c, it) and apiflags.available(c.rt.index, c.rt.conn.version, "TimelineItem.SetStart")
+
+
+def move_edge(c: Ctx, it: Any, edge: Literal["start", "end"], by: int) -> None:
+    """Move one edge of a timeline clip by a number of frames: positive = later. Media clips use their handles (the offsets), the other
+    clips SetStart/SetEnd, which the watchdog checks against the neighbours first."""
+    if by_edges(c, it):
+        if edge == "start":
+            c.api(it, "TimelineItem.SetStart", int(c.api(it, "TimelineItem.GetStart")) + by)
+        else:
+            c.api(it, "TimelineItem.SetEnd", int(c.api(it, "TimelineItem.GetEnd")) + by)
+    elif edge == "start":
+        c.api(it, "TimelineItem.SetLeftOffset", float(c.api(it, "TimelineItem.GetLeftOffset") or 0) + by)
+    else:
+        c.api(it, "TimelineItem.SetRightOffset", float(c.api(it, "TimelineItem.GetRightOffset") or 0) - by)

@@ -1,5 +1,12 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Resolve 21.2.1 follow-up (access audit, 2026-12-15): Get/SetLeftOffset and Get/SetRightOffset now fail on titles, generators,
+  Fusion and adjustment clips, so timeline_edit ripple_trim and the roll route trim those with SetStart/SetEnd (the shorter clip
+  first), and set_item refuses trim_start/trim_end on them with a pointer to start_edge/end_edge; media clips keep their handles.
+  capabilities: after a Resolve update the catalog of the same major version stands in (each hit names its build), so keyboard
+  commands, menu items and effects no longer vanish from the search. The index dates a method by changelog bullets that name its
+  own class (Folder.SetName is 21.2.1, not 20.2); index format 6.
+- Tool surface changed (3 tools: arrange_items, manage_media, render_jobs): Resolve 21.2.1 API: manage_media rename_bin (Folder.SetName), arrange_items decompose (DecomposeInPlace), render_jobs workstations/set_workstation (remote rendering)
 - Live run in MCP_TEST on 21.2.1.7 (integration_test.py --write --render + live_pro.py): ROI frames, beat strip, unique-id lookup,
   safe copy with a taken name (_v2, no dialog), ffmpeg master and segment audit passed; OGraf and ProRes 4444 placement passed after
   GAP 65-68 (media storage import, OGraf 'Geometry' renders, taken spot refused first, encode checks every frame); review no longer

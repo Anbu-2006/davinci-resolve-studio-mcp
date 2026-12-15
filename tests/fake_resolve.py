@@ -24,6 +24,9 @@ SHAPE["TimelineItem"]["SetEnd"] = [1, 3]
 SHAPE["TimelineItem"]["SetStart"] = [1, 3]  # 21.2.1
 SHAPE["Timeline"].setdefault("GetItemsByUniqueIds", [1, 1])
 SHAPE["Project"].setdefault("GetTimelineFromUniqueId", [1, 1])
+SHAPE["Folder"].setdefault("SetName", [1, 1])  # 21.2.1
+SHAPE["TimelineItem"].setdefault("DecomposeInPlace", [0, 1])  # 21.2.1
+SHAPE["Project"].update({"GetRemoteRenderingWorkstations": [0, 0], "GetRenderJobRemoteWorkstation": [1, 1], "SetRenderJobRemoteWorkstation": [2, 2]})
 CONSTANTS = {name: float(i) for i, name in enumerate(SHAPE["_constants"], 1)}
 _ids = itertools.count(1)
 
@@ -409,6 +412,19 @@ class Item(Graded, Marked):
 
     def GetDuration(self, sub: bool = False) -> float:
         return self.frames
+
+    def DecomposeInPlace(self, linked: bool = False) -> bool:
+        """21.2.1: the compound clip makes room for the clips inside it (two here)."""
+        lane = self.app_.project.current.tracks[self.track[0]][self.track[1] - 1]
+        if self not in lane or self.frames < 2:
+            return False
+        half = self.frames // 2
+        lane.remove(self)
+        lane += [
+            Item(self.app_, f"{self.name} {n}", self.start + at, size, self.clip, self.track)
+            for n, (at, size) in enumerate([(0, half), (half, self.frames - half)], 1)
+        ]
+        return True
 
     def GetMediaPoolItem(self) -> Any:
         return self.clip
@@ -1159,6 +1175,9 @@ class Project(Fake):
 
     def GetRenderJobList(self) -> list[dict[str, Any]]:
         return list(self.jobs)
+
+    def GetRemoteRenderingWorkstations(self) -> list[str]:
+        return ["render-node-1"]
 
     def DeleteRenderJob(self, jid: str) -> bool:
         self.jobs = [j for j in self.jobs if j["JobId"] != jid]

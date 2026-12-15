@@ -328,3 +328,30 @@ def test_place_title_refuses_a_missing_font(box: Any, monkeypatch: pytest.Monkey
     out = b.call("place_title", text="HI", track="new", start="10", duration_frames=24, style={"Font": "No Such Font RSMCP"})
     assert out["error"]["code"] == "FONT_MISSING"
     assert not [n for n, _ in b.app.log if "Insert" in n]
+
+
+def test_a_changelog_bullet_dates_only_the_classes_it_names() -> None:
+    """21.2.1 added Folder.SetName; 20.2's 'TimelineItem and MediaPoolItem support for SetName' must not date it (it did, so the server
+    thought bin renaming worked on 20.2)."""
+    from resolve_studio_mcp.indexer import added_in, added_versions
+
+    changelog = {
+        "20.2": {"Added": ["TimelineItem and MediaPoolItem support for SetName.", "ApplyGradeFromDRX for nodes"]},
+        "21.1.2": {"Added": ["Graph.ApplyGradeFromDRX gets keyframeMode", "TimelineItem.AddEffect"]},
+        "21.2.1": {"Added": ["Media pool folder rename - Folder.SetName."]},
+    }
+    classes = {
+        "Folder": {"SetName"},
+        "TimelineItem": {"SetName", "AddEffect"},
+        "MediaPoolItem": {"SetName"},
+        "Project": {"SetName"},
+        "Graph": {"ApplyGradeFromDRX"},
+        "PhotoAlbumItem": {"AddEffect"},
+    }
+    added = added_versions(changelog, {"SetName", "ApplyGradeFromDRX", "AddEffect", "Nothing"}, classes)
+    assert added_in(added, "Folder", "SetName") == "21.2.1"
+    assert added_in(added, "TimelineItem", "SetName") == "20.2"
+    assert added_in(added, "Project", "SetName") == "20.2"  # only other classes were named: the oldest of them, never older
+    assert added_in(added, "Graph", "ApplyGradeFromDRX") == "20.2"  # a later bullet with the class name is a change, not the start
+    assert added_in(added, "PhotoAlbumItem", "AddEffect") == "21.1.2"
+    assert added_in(added, "Project", "Nothing") == "<=20.x"
