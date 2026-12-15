@@ -9,11 +9,11 @@ A 'reached' row has a read-back, and for anything you can see or hear a frame di
 | Status | Features |
 |---|---|
 | reached_api | 69 |
-| reached_file | 3 |
+| reached_file | 7 |
 | reached_fusion | 30 |
 | reached_outside | 5 |
 | reached_keys | 0 |
-| ui_only | 18 |
+| ui_only | 14 |
 | person_only | 8 |
 | broken | 0 |
 | not_tested | 40 |
@@ -21,7 +21,7 @@ A 'reached' row has a read-back, and for anything you can see or hear a frame di
 | Page | reached_api | reached_file | reached_fusion | reached_outside | reached_keys | ui_only | person_only | broken | not_tested |
 |---|---|---|---|---|---|---|---|---|---|
 | ai | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| color | 11 | 0 | 15 | 0 | 0 | 10 | 0 | 0 | 3 |
+| color | 11 | 4 | 15 | 0 | 0 | 6 | 0 | 0 | 3 |
 | cut | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | deliver | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 3 |
 | edit | 25 | 0 | 1 | 1 | 0 | 1 | 1 | 0 | 4 |
@@ -146,12 +146,12 @@ A 'reached' row has a read-back, and for anything you can see or hear a frame di
 | Camera raw palette (`color.raw`) | color | api | not_tested |  | 21.2.0.6 | 2026-12-05 | no camera raw clip (BRAW, R3D, ARRI) in MCP_TEST |
 | Primaries wheels and bars (`color.primaries`) | color | api | reached_api | color.primaries@20261205-195048 | 21.2.0.6 | 2026-12-05 |  |
 | HDR palette (`color.hdr_palette`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API |
-| RGB mixer (`color.rgb_mixer`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API |
-| Curves (`color.curves`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API |
+| RGB mixer (`color.rgb_mixer`) | color | file | reached_file | color_dctl@20261215-live | 21.2.1.7 | 2026-12-15 | color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API |
+| Curves (`color.curves`) | color | file | reached_file | color_dctl@20261215-live | 21.2.1.7 | 2026-12-15 | color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API |
 | ColorSlice (`color.slice`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API |
 | Color warper (`color.warper`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API |
-| Qualifiers (`color.qualifiers`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API; a DRX from a grade made by hand can carry it (grade library) |
-| Power windows (`color.windows`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | no API; a DRX from a grade made by hand can carry it |
+| Qualifiers (`color.qualifiers`) | color | file | reached_file | color_dctl@20261215-live | 21.2.1.7 | 2026-12-15 | color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API; a DRX from a grade made by hand can carry it (grade librar |
+| Power windows (`color.windows`) | color | file | reached_file | color_dctl@20261215-live | 21.2.1.7 | 2026-12-15 | color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API; a DRX from a grade made by hand can carry it |
 | Magic mask (`color.magic_mask`) | color | api | reached_api | color.magic_mask@20261205-195301 | 21.2.0.6 | 2026-12-05 | Resolve finds the person by itself; strokes to choose what to mask are UI |
 | Window tracking (`color.tracker`) | color | ui | ui_only |  | 21.2.0.6 | 2026-12-05 | window tracking has no API |
 | Gallery and stills (`color.gallery`) | color | api | reached_api | color.gallery@20261205-230111 | 21.2.0.6 | 2026-12-05 |  |

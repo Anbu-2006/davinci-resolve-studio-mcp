@@ -1094,6 +1094,19 @@
    "handled": "planar_track refuses a composition without MediaIn (BAD_ARGUMENTS) before it adds or presses anything.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "validate-dctl-shallow",
+   "applies_to": "Resolve.ValidateDCTL",
+   "severity": "silent",
+   "seen_on": "Studio 21.2.1.7",
+   "what": "Measured 2026-12-15: returns None (valid) for code with a missing brace, an empty assignment or an unknown function; it only reports a missing transform().",
+   "workaround": "Prove a DCTL by the picture: apply it to a node and compare frames before and after.",
+   "handled": "color_dctl proves every DCTL by the picture before and after (and where a window changed it); luts install still runs the check but does not trust it alone.",
+   "methods": [
+    "Resolve.ValidateDCTL"
+   ],
+   "level": "note"
   }
  ]
 }

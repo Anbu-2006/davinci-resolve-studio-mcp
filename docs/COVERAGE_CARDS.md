@@ -210,6 +210,7 @@ api > fusion_script > fusion_button > fusion_action > file > outside_tool > insi
 |---|---|---|---|---:|---:|---|
 | `ai.features` | api | api_diff | yes | 0.0 | 0 | ai.features@20261205-195529 |
 | `color.auto` | api | api_diff | yes | 2.5 | 8 | color.auto@20261205-195522 |
+| `color.curves` | burst_pointer | region_diff | no |  |  | color_dctl@20261215-live |
 | `color.depth_map` | fusion_script | frame_diff | yes | 3.9 | 15 | color.depth_map@20261205-195029 |
 | `color.fx_blur` | fusion_script | frame_diff | yes | 2.1 | 15 | color.fx_blur@20261205-194708 |
 | `color.fx_color` | fusion_script | frame_diff | yes | 2.0 | 17 | color.fx_color@20261205-194916 |
@@ -232,9 +233,12 @@ api > fusion_script > fusion_button > fusion_action > file > outside_tool > insi
 | `color.nodes` | api | api_diff | yes | 1.4 | 6 | color.nodes@20261205-195051 |
 | `color.page` | api | api_diff | yes | 1.7 | 8 | color.page@20261205-195047 |
 | `color.primaries` | api | api_diff | yes | 1.5 | 8 | color.primaries@20261205-195048 |
+| `color.qualifiers` | burst_pointer | region_diff | no |  |  | color_dctl@20261215-live |
 | `color.relight` | fusion_script | frame_diff | yes | 5.2 | 15 | color.relight@20261205-195025 |
 | `color.resolvefx` | api | api_diff | yes | 1.8 | 8 | color.resolvefx@20261205-195105 |
+| `color.rgb_mixer` | burst_pointer | region_diff | no |  |  | color_dctl@20261215-live |
 | `color.sizing` | api | api_diff | yes | 1.7 | 7 | color.sizing@20261205-195107 |
+| `color.windows` | burst_pointer | region_diff | no |  |  | color_dctl@20261215-live |
 | `cut.inspector` | api | api_diff | yes | 2.4 | 10 | cut.inspector@20261205-225916 |
 | `cut.page` | api | api_diff | yes | 2.6 | 8 | cut.page@20261205-225911 |
 | `cut.trim` | api | api_diff | yes | 2.5 | 11 | cut.trim@20261205-225914 |

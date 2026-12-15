@@ -9,13 +9,13 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 534 |
 | Not covered | 5 |
 | Not supported (old methods no longer in the API file) | 23 |
-| Tools | 207 |
+| Tools | 208 |
 
 ## Resolve (45 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | add_modifier, analyze, analyze_media and 132 more | safe | <=20.x |
+| GetProjectManager | covered | add_modifier, analyze, analyze_media and 133 more | safe | <=20.x |
 | GetMediaStorage | covered | asset_import, batch, browse_storage and 7 more | safe | <=20.x |
 | Fusion | covered | add_modifier, animate, bulk_set and 15 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -57,7 +57,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetKeyframeMode | covered | keyframe_mode | write | <=20.x |
 | GetFairlightPresets | covered | file_apply, get_audio | safe | 20.2.2 |
 | DisableBackgroundTasksForCurrentResolveSession | not covered | left out on purpose: cannot be undone without a restart | destructive | 21.0 |
-| ValidateDCTL | covered | luts | safe | 21.1 |
+| ValidateDCTL | covered | color_dctl, luts | safe | 21.1 |
 | EncryptDCTL | covered | luts | export | 21.1 |
 | GetUserPreferencesPresetList | covered | presets | safe | <=20.x |
 | LoadUserPreferencesPreset | covered | presets | destructive | <=20.x |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager, resolve_app | write | <=20.x |
-| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 129 more | safe | <=20.x |
+| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 130 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -102,8 +102,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetMediaPool | covered | add_modifier, analyze, analyze_media and 65 more | safe | <=20.x |
-| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 91 more | safe | <=20.x |
+| GetMediaPool | covered | add_modifier, analyze, analyze_media and 66 more | safe | <=20.x |
+| GetCurrentTimeline | covered | add_modifier, analyze_timeline, animate and 92 more | safe | <=20.x |
 | SetCurrentTimeline | covered | append_clips, begin_work_session, edit_job and 7 more | nav | <=20.x |
 | GetTimelineCount | covered | certify, course, list_timelines and 1 more | safe | <=20.x |
 | GetTimelineByIndex | covered | certify, course, list_timelines and 1 more | safe | <=20.x |
@@ -157,7 +157,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetTimelineFromUniqueId | covered | resolve_by_uid | safe | <=20.x |
 | GetCurrentRenderMode | covered | get_render_info | safe | <=20.x |
 | SetCurrentRenderMode | covered | edit_job, render_timeline, review and 3 more | write | <=20.x |
-| RefreshLUTList | covered | look_library, luts | nav | <=20.x |
+| RefreshLUTList | covered | color_dctl, look_library, luts | nav | <=20.x |
 | GetUniqueId | covered | project_backup, resolve_system | safe | <=20.x |
 | InsertAudioToCurrentTrackAtPlayhead | covered | insert_audio_at_playhead | write | <=20.x |
 | LoadBurnInPreset | covered | presets | write | <=20.x |
@@ -182,7 +182,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetCurrentFolder | covered | analyze_media, gather_clips, import_media and 2 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
 | SetCurrentFolder | covered | asset_import, import_media, insert_ograf_or_lottie and 2 more | nav | <=20.x |
-| GetRootFolder | covered | add_modifier, analyze, analyze_media and 57 more | safe | <=20.x |
+| GetRootFolder | covered | add_modifier, analyze, analyze_media and 58 more | safe | <=20.x |
 | CreateTimelineFromClips | covered | manage_timeline | write | <=20.x |
 | AppendToTimeline | covered | append_clips, insert_ograf_or_lottie, render_in_place and 1 more | write | <=20.x |
 | CreateEmptyTimeline | covered | append_clips, begin_work_session, manage_timeline | write | <=20.x |
@@ -208,7 +208,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateStereoClip | covered | sync_clips | write | <=20.x |
 | CreateMulticamClip | covered | sync_clips | write | 21.1 |
 | AutoSyncAudio | covered | sync_clips | write | <=20.x |
-| GetSelectedClips | covered | add_modifier, analyze, analyze_media and 51 more | safe | 21.0.4 |
+| GetSelectedClips | covered | add_modifier, analyze, analyze_media and 52 more | safe | 21.0.4 |
 | SetSelectedClip | covered | manage_media | nav | <=20.x |
 
 ## MediaPoolItem (49 of 49)
@@ -273,7 +273,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
 | SetIsEnabled | covered | add_modifier, animate, asset_import and 38 more | write | 21.1.2 |
-| GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 21 more | safe | <=20.x |
+| GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 22 more | safe | <=20.x |
 | GetEndFrame | covered | check_guards, critique_edit, cut_review and 12 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 19 more | safe | <=20.x |
 | GetItemListInTrack | covered | analyze_timeline, append_clips, arrange_items and 18 more | safe | <=20.x |
@@ -281,7 +281,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetSelectedClips | covered | analyze_timeline, arrange_items, edit_audio and 2 more | safe | 21.0.4 |
 | GetCurrentTimecode | covered | export_current_frame, export_frame, fusion_templates and 9 more | safe | <=20.x |
 | SetCurrentTimecode | covered | fusion_templates, grade_library, insert_element and 4 more | nav | <=20.x |
-| GetCurrentVideoItem | covered | add_modifier, analyze_timeline, animate and 49 more | safe | <=20.x |
+| GetCurrentVideoItem | covered | add_modifier, analyze_timeline, animate and 50 more | safe | <=20.x |
 | AddMarker | covered | edit_job, edit_markers, review | write | <=20.x |
 | DeleteMarkersByColor | covered | edit_markers | destructive | <=20.x |
 | DeleteMarkerAtFrame | covered | edit_file, edit_markers | destructive | <=20.x |
@@ -330,7 +330,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetUniqueId | covered | critique_edit, get_timeline, quality_gate | safe | <=20.x |
 | DetectSceneCuts | covered | analyze_timeline | write | 21.1.1 |
 | ConvertTimelineToStereo | covered | manage_timeline | destructive | <=20.x |
-| GetNodeGraph | covered | apply_drx_safe, apply_grade, get_grade and 1 more | safe | <=20.x |
+| GetNodeGraph | covered | apply_drx_safe, apply_grade, color_dctl and 2 more | safe | <=20.x |
 | AnalyzeDolbyVision | covered | analyze_timeline | write | <=20.x |
 | GetMediaPoolItem | covered | get_timeline | safe | <=20.x |
 | GetMarkInOut | covered | get_timeline, manage_timeline, place_title | safe | <=20.x |
@@ -347,10 +347,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 |---|---|---|---|---|
 | GetType | covered | edit_job, get_item, review | safe | 21.1 |
 | AddTransition | covered | clip_effects | write | 21.1 |
-| GetName | covered | analyze_timeline, apply_drx_safe, apply_grade and 10 more | safe | <=20.x |
+| GetName | covered | analyze_timeline, apply_drx_safe, apply_grade and 11 more | safe | <=20.x |
 | SetName | covered | set_item | write | 20.2 |
-| GetStart | covered | analyze_timeline, arrange_items, check_guards and 19 more | safe | <=20.x |
-| GetEnd | covered | analyze_timeline, arrange_items, check_guards and 17 more | safe | <=20.x |
+| GetStart | covered | analyze_timeline, arrange_items, check_guards and 20 more | safe | <=20.x |
+| GetEnd | covered | analyze_timeline, arrange_items, check_guards and 18 more | safe | <=20.x |
 | SetStart | covered | set_item, timeline_edit | destructive | 21.2.1 |
 | SetEnd | covered | set_item, timeline_edit | destructive | 21.2.1 |
 | GetSourceStartFrame | covered | audio_view, cut_review, edit_file and 2 more | safe | <=20.x |
@@ -431,8 +431,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | RegenerateMagicMask | covered | enhance_clips | write | <=20.x |
 | Stabilize | covered | enhance_clips | write | <=20.x |
 | SmartReframe | covered | enhance_clips, reframe_timeline | write | 21.1.1 |
-| GetNodeGraph | covered | apply_drx_safe, apply_grade, critique_edit and 4 more | safe | <=20.x |
-| GetColorGroup | covered | apply_drx_safe, apply_grade, get_grade and 1 more | safe | <=20.x |
+| GetNodeGraph | covered | apply_drx_safe, apply_grade, color_dctl and 5 more | safe | <=20.x |
+| GetColorGroup | covered | apply_drx_safe, apply_grade, color_dctl and 2 more | safe | <=20.x |
 | AssignToColorGroup | covered | color_groups | write | <=20.x |
 | RemoveFromColorGroup | covered | color_groups | write | <=20.x |
 | ExportLUT | covered | luts | export | <=20.x |
@@ -467,8 +467,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | SetName | covered | color_groups | write | 20.2 |
 | GetClipsInTimeline | covered | color_groups | safe | <=20.x |
 | GetPhotosInPhotoAlbum | covered | color_groups | safe | <=20.x |
-| GetPreClipNodeGraph | covered | apply_drx_safe, apply_grade, get_grade and 1 more | safe | <=20.x |
-| GetPostClipNodeGraph | covered | apply_drx_safe, apply_grade, get_grade and 1 more | safe | <=20.x |
+| GetPreClipNodeGraph | covered | apply_drx_safe, apply_grade, color_dctl and 2 more | safe | <=20.x |
+| GetPostClipNodeGraph | covered | apply_drx_safe, apply_grade, color_dctl and 2 more | safe | <=20.x |
 
 ## Effect (6 of 6)
 
@@ -529,8 +529,8 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetNumNodes | covered | apply_drx_safe, apply_grade, critique_edit and 5 more | safe | <=20.x |
-| SetLUT | covered | set_grade | write | <=20.x |
+| GetNumNodes | covered | apply_drx_safe, apply_grade, color_dctl and 6 more | safe | <=20.x |
+| SetLUT | covered | color_dctl, set_grade | write | <=20.x |
 | GetLUT | covered | apply_drx_safe, apply_grade, get_grade | safe | <=20.x |
 | SetNodeCacheMode | covered | set_grade | write | <=20.x |
 | GetNodeCacheMode | covered | apply_drx_safe, apply_grade, get_grade | safe | <=20.x |
@@ -614,10 +614,10 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetVersionNameList | covered | grade_versions | safe | <=20.x |
 | SetCDL | covered | apply_drx_safe, set_grade | write | <=20.x |
 | GetCDL | covered | apply_drx_safe, get_grade, set_grade | safe | 21.2 |
-| GetNodeGraph | covered | apply_drx_safe, apply_grade, get_grade and 1 more | safe | <=20.x |
+| GetNodeGraph | covered | apply_drx_safe, apply_grade, color_dctl and 2 more | safe | <=20.x |
 | ResetAllNodeColors | covered | apply_grade | write | 20.2 |
 | ExportLUT | covered | luts | export | <=20.x |
-| GetColorGroup | covered | apply_drx_safe, apply_grade, get_grade and 1 more | safe | <=20.x |
+| GetColorGroup | covered | apply_drx_safe, apply_grade, color_dctl and 2 more | safe | <=20.x |
 | AssignToColorGroup | covered | color_groups | write | <=20.x |
 | RemoveFromColorGroup | covered | color_groups | write | <=20.x |
 | LoadBurnInPreset | covered | set_photo | write | <=20.x |

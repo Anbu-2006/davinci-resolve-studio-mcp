@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import dctl, frames
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..registry import tool
@@ -465,6 +466,84 @@ def luts(
     c.rt.safety.audit(event="install_lut", path=str(dest))
     c.api(c.project, "Project.RefreshLUTList")
     return {"installed": str(dest), "lut": f"{NAMESPACE}/{src.name}", "next": "Use this 'lut' value in set_grade."}
+
+
+@tool("color", destructive=True, timeout=60)
+def color_dctl(
+    c: Ctx,
+    kind: Annotated[Literal["curves", "mixer", "qualifier", "window"], Field(description="What the node does")],
+    item: Gradable = "current",
+    node: Annotated[int, Field(ge=1, description="Node of the clip's grade that gets the DCTL (as its LUT)")] = 1,
+    curves: Annotated[
+        dict[str, list[list[float]]] | None,
+        Field(description="curves: {master|red|green|blue: [[x, y], ...]}, x from 0 to 1 growing; a smooth curve through the points"),
+    ] = None,
+    matrix: Annotated[list[list[float]] | None, Field(description="mixer: [[r from r,g,b], [g from r,g,b], [b from r,g,b]]")] = None,
+    key: Annotated[
+        dict[str, float] | None,
+        Field(description="qualifier: {hue_center (deg), hue_width (deg), sat_min, sat_max, lum_min, lum_max, softness}"),
+    ] = None,
+    window: Annotated[
+        dict[str, Any] | None,
+        Field(description="window: {shape: ellipse|rectangle|linear, center: [x, y] (0..1, y from the top), size: [w, h], softness, angle, invert}"),
+    ] = None,
+    inside: Annotated[
+        dict[str, Any] | None,
+        Field(description="Correction inside the key or window: {exposure (stops), gain, offset, saturation, hue_shift (deg), contrast, pivot}"),
+    ] = None,
+    outside: Annotated[dict[str, Any] | None, Field(description="Correction outside the key or window (same fields), e.g. a vignette")] = None,
+    show_key: Annotated[bool, Field(description="qualifier/window: show the key as black and white instead (to check it)")] = False,
+    confirm: Confirm = False,
+) -> dict[str, Any]:
+    """Curves, RGB mixer, HSL qualifier corrections and static power windows, which Resolve's scripts cannot set: writes them as a DCTL
+    (Resolve's own colour program), installs it into Resolve's LUT folder and puts it on a node of the clip. Proved by the picture
+    before and after (and, for a window, where it changed). Tracked windows and noise reduction cannot be done this way."""
+    made = dctl.make(kind, curves, matrix, key, window, inside, outside, show_key)
+    it, kd = c.any(item, GRADED)
+    need(kd == "TimelineItem", "BAD_ARGUMENTS", "color_dctl works on timeline clips.", "Give a ti: handle.")
+    graph = graph_of(c, item, "clip", 0)
+    count = int(c.api(graph, "Graph.GetNumNodes") or 0)
+    need(1 <= node <= count, "NOT_FOUND", f"There is no node {node}; this grade has {count}.", "Add a node by hand or use node 1.")
+    dest = lut_folder() / NAMESPACE / f"{made['name']}.dctl"
+    lut = f"{NAMESPACE}/{made['name']}.dctl"
+    c.ask(
+        f"put a generated {kind} DCTL on node {node} (the file goes into Resolve's shared LUT folder)",
+        clip=c.api(it, "TimelineItem.GetName"),
+        node=node,
+        file=str(dest),
+        settings=made["facts"],
+    )
+    # Resolve 21.2.1.7 only checks that transform() is there (measured 2026-12-15): the picture below is the real proof
+    error = c.api(c.app, "Resolve.ValidateDCTL", made["code"]) if c.supported(c.app, "Resolve", "ValidateDCTL") else None
+    need(not error, "CALL_FAILED", f"Resolve rejects the DCTL: {str(error)[:300]}", "Report this: the code is made by this server.")
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(made["code"], encoding="utf-8", newline="\n")
+    except OSError as exc:
+        raise ResolveError("PATH_NOT_ALLOWED", f"The LUT folder {dest.parent} cannot be written: {exc}.", "Check the folder's rights.") from exc
+    c.rt.safety.audit(event="install_dctl", path=str(dest))
+    c.api(c.project, "Project.RefreshLUTList")
+    tl = c.timeline()
+    start = int(c.api(tl, "Timeline.GetStartFrame"))
+    frame = (int(c.api(it, "TimelineItem.GetStart")) + int(c.api(it, "TimelineItem.GetEnd"))) // 2 - start
+    before = frames.shot(c, tl, frame)
+    put = c.put(graph, "Graph.SetLUT", node, lut)
+    if put["status"] == "verified" or str(put.get("now", "")).replace("\\", "/").lower() == lut.lower():
+        put = {"status": "verified", "now": lut}  # Resolve answers with its own kind of slash
+    after = frames.shot(c, tl, frame)
+    diff = frames.difference(before, after)
+    picture: dict[str, Any] = {"frame": frame, "difference": diff, "changed_share": frames.changed(before, after)}
+    if kind == "window" and not show_key:
+        picture["where"] = frames.box_of_change(before, after)  # left, bottom, right, top (0..1, bottom = 0)
+    seen = diff is not None and diff > frames.VISIBLE
+    status = "unverifiable" if diff is None else "verified" if put["status"] == "verified" and seen else "mismatch"
+    out = {"node": node, "lut": put, "file": str(dest), "picture": picture, "verify": status, "settings": made["facts"]}
+    if status == "mismatch":
+        out["next"] = ("The picture did not change: the settings may do nothing on this frame, or Resolve could not compile the DCTL "
+                       "(the node shows a red mark on the Color page). Look with vision_inspect_frame; take it off with set_grade lut=''.")  # fmt: skip
+    else:
+        out["next"] = "Look at it with vision_inspect_frame; set_grade lut='' takes it off again."
+    return out
 
 
 @tool("color", write=True)

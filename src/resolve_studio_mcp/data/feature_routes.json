@@ -807,16 +807,16 @@
   },
   {
    "id": "color.rgb_mixer",
-   "route": "ui",
-   "call": "-",
+   "route": "file",
+   "call": "color_dctl",
    "fallback": "ui",
    "unknown": "no API"
   },
   {
    "id": "color.curves",
-   "route": "ui",
-   "call": "-",
-   "fallback": "ui; file: a LUT made outside (look_library)",
+   "route": "file",
+   "call": "color_dctl",
+   "fallback": "ui",
    "unknown": "no API"
   },
   {
@@ -835,15 +835,15 @@
   },
   {
    "id": "color.qualifiers",
-   "route": "ui",
-   "call": "-",
+   "route": "file",
+   "call": "color_dctl",
    "fallback": "ui",
    "unknown": "no API; a DRX from a grade made by hand can carry it (grade library)"
   },
   {
    "id": "color.windows",
-   "route": "ui",
-   "call": "-",
+   "route": "file",
+   "call": "color_dctl",
    "fallback": "ui",
    "unknown": "no API; a DRX from a grade made by hand can carry it"
   },

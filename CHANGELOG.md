@@ -1,5 +1,10 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: color_dctl): color_dctl: curves, RGB mixer, qualifier and window corrections as a generated DCTL
+- color_dctl (color): curves, RGB mixer, HSL qualifier corrections and static power windows, which Resolve's scripts
+  cannot set, written as a DCTL from numbers only (dctl.py), installed into Resolve's LUT folder after the user's yes and put on
+  a node. Live on 21.2.1.7: all four kinds changed the picture; a window changed it exactly where it was placed. Quirk
+  validate-dctl-shallow: Resolve's ValidateDCTL accepts broken code, so the picture before and after is the proof.
 - Live self-test on Resolve 21.2.1.7 (2026-12-15), seven runs: from 169 checks over 93 tools to 287 passed over 169 tools; what is
   left is two Resolve quirks (insert audio at the playhead, photo render settings), approvals that only the person gives, and
   jobs that wait for free memory by design. Fixes found by it (GAP 70-75): run_recipe takes the timeline; planar_track refuses

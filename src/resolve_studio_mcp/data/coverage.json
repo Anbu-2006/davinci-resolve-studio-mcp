@@ -122,20 +122,28 @@
    "date": "2026-12-05"
   },
   "color.rgb_mixer": {
-   "route": "ui",
-   "status": "ui_only",
-   "proof": "",
-   "note": "no API",
-   "build": "21.2.0.6",
-   "date": "2026-12-05"
+   "route": "file",
+   "status": "reached_file",
+   "proof": "color_dctl@20261215-live",
+   "evidence": {
+    "readback": "mixer red/green swap: LUT read back, frame difference 80.764",
+    "frame_difference": 80.764
+   },
+   "note": "color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API",
+   "build": "21.2.1.7",
+   "date": "2026-12-15"
   },
   "color.curves": {
-   "route": "ui",
-   "status": "ui_only",
-   "proof": "",
-   "note": "no API",
-   "build": "21.2.0.6",
-   "date": "2026-12-05"
+   "route": "file",
+   "status": "reached_file",
+   "proof": "color_dctl@20261215-live",
+   "evidence": {
+    "readback": "curves S on node 1: LUT read back, frame difference 6.674 (32% of the picture changed)",
+    "frame_difference": 6.674
+   },
+   "note": "color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API",
+   "build": "21.2.1.7",
+   "date": "2026-12-15"
   },
   "color.slice": {
    "route": "ui",
@@ -154,20 +162,28 @@
    "date": "2026-12-05"
   },
   "color.qualifiers": {
-   "route": "ui",
-   "status": "ui_only",
-   "proof": "",
-   "note": "no API; a DRX from a grade made by hand can carry it (grade library)",
-   "build": "21.2.0.6",
-   "date": "2026-12-05"
+   "route": "file",
+   "status": "reached_file",
+   "proof": "color_dctl@20261215-live",
+   "evidence": {
+    "readback": "green key desaturated: LUT read back, frame difference 0.757 (the test picture has little green)",
+    "frame_difference": 0.757
+   },
+   "note": "color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API; a DRX from a grade made by hand can carry it (grade library)",
+   "build": "21.2.1.7",
+   "date": "2026-12-15"
   },
   "color.windows": {
-   "route": "ui",
-   "status": "ui_only",
-   "proof": "",
-   "note": "no API; a DRX from a grade made by hand can carry it",
-   "build": "21.2.0.6",
-   "date": "2026-12-05"
+   "route": "file",
+   "status": "reached_file",
+   "proof": "color_dctl@20261215-live",
+   "evidence": {
+    "readback": "ellipse at 0.3,0.3 size 0.3 +2 stops: changed exactly from x 0.15 and y 0.15-0.45 (top-down); frame difference 0.831",
+    "frame_difference": 0.831
+   },
+   "note": "color_dctl writes it as a DCTL on a node (Resolve has no script call for the palette itself); no API; a DRX from a grade made by hand can carry it",
+   "build": "21.2.1.7",
+   "date": "2026-12-15"
   },
   "color.tracker": {
    "route": "ui",
