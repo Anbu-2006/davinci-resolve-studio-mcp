@@ -104,17 +104,21 @@ class Jobs:
     def __init__(self, config: Config) -> None:
         self.config, self.all = config, {}
 
-    def start(self, kind: str, cmd: list[str], finish: Callable[[str], dict[str, Any]], cwd: Path | None = None) -> Job:
+    def start(
+        self, kind: str, cmd: list[str], finish: Callable[[str], dict[str, Any]], cwd: Path | None = None, env: dict[str, str] | None = None
+    ) -> Job:
         running = [j for j in self.all.values() if not j.done()]
         if len(running) >= self.LIMIT:
             raise ResolveError("RESOLVE_BUSY", f"{len(running)} media jobs are running.", "Wait until one of them is finished.")
         folder = self.config.data_subdir("jobs")
         job_id = f"job-{uuid.uuid4().hex[:10]}"
         out, err = folder / f"{job_id}.out", folder / f"{job_id}.err"
+        env_extra = dict(env or {})
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
         for k in [k for k in env if k.startswith(PREFIX) and k.endswith("_KEY")]:
             del env[k]  # stock keys are nobody else's business
         env.pop("PYTHONHOME", None)  # set for Resolve; another program with its own Python breaks with it
+        env |= env_extra
         if cmd[0] != sys.executable:
             env.pop("PYTHONPATH", None)
         with out.open("wb") as o, err.open("wb") as e:

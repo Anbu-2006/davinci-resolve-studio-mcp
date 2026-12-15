@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import platform
@@ -168,7 +169,13 @@ class Config:
         )
 
     def project_allowed(self, name: str | None) -> bool:
-        return "*" in self.projects or (name is not None and name in self.projects)
+        """'*' allows every project; an entry with * or ? is a pattern, e.g. 'RSMCP_*' lets the AI make and use its own new projects
+        while the person's projects stay closed to it. Case counts."""
+        if "*" in self.projects:
+            return True
+        if name is None:
+            return False
+        return any(name == p or (("*" in p or "?" in p) and fnmatch.fnmatchcase(name, p)) for p in self.projects)
 
     def write_roots(self) -> list[Path]:
         """Folders where the server may write files."""

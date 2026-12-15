@@ -197,6 +197,7 @@ about these limits (`guide` topic `quirks`).
   for exactly that plan. If the timeline changed meanwhile, it is refused.
 - **Named timeline.** A change must name its timeline. The server never edits "whatever is open".
 - **Allow-list.** Only projects in `RESOLVE_STUDIO_MCP_PROJECTS` can be changed. An empty list allows no change.
+- **Self-test.** `self_test` runs the whole live test (every tool through a real MCP client) in an allowed project as one background job and answers with counts and every failure; `docs/FULL_TEST_PROMPT.md` is a one-chat test that starts with it.
 - **Backup and snapshots.** The project is saved and copied before the first change. Each timeline gets a snapshot before each
   change. `timeline_versions` shows what changed and can bring an old state back as a new timeline.
 - **New timeline for whole edits.** `edit_plan` always builds a new timeline and leaves yours alone.
@@ -217,7 +218,7 @@ One thing to know: the AI sends the token itself. Your AI app should show you ea
 ## Settings
 | Variable | Meaning | Default |
 |---|---|---|
-| `RESOLVE_STUDIO_MCP_PROJECTS` | projects that may be changed, separated by commas; `*` = all | none |
+| `RESOLVE_STUDIO_MCP_PROJECTS` | projects that may be changed, separated by commas; `*` = all; a pattern such as `RSMCP_*` lets the AI make and use its own new projects | none |
 | `RESOLVE_STUDIO_MCP_TOOLSETS` | see above | core,edit |
 | `RESOLVE_STUDIO_MCP_READONLY` | `1` removes every tool that changes something | off |
 | `RESOLVE_STUDIO_MCP_ENABLE_SCRIPT` | `1` offers `run_fusion_script`, `run_inside`, and Manim in `external_render` | off |

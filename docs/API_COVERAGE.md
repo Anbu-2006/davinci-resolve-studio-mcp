@@ -9,7 +9,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 534 |
 | Not covered | 5 |
 | Not supported (old methods no longer in the API file) | 23 |
-| Tools | 206 |
+| Tools | 207 |
 
 ## Resolve (45 of 50)
 
@@ -486,7 +486,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
 | GetName | covered | asset_import, list_media, manage_media | safe | <=20.x |
-| SetName | covered | manage_media | write | 20.2 |
+| SetName | covered | manage_media | write | 21.2.1 |
 | GetParentFolder | covered | list_media, manage_media | safe | 21.1.2 |
 | GetSubFolderList | covered | asset_import, list_media, manage_media | safe | <=20.x |
 | GetClipList | covered | asset_import, gather_clips, import_media and 3 more | safe | <=20.x |

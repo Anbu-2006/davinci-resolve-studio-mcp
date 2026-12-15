@@ -186,6 +186,7 @@ def load_all() -> dict[str, ToolSpec]:
         precise,
         pro_media,
         render,
+        selftest,
         session,
         templates,
         titles,

@@ -1,5 +1,10 @@
 # Changelog
 ## 0.5.0 (in progress)
+- self_test (workbench): the whole live test (scripts/integration_test.py with live_pro and live_rest) as one background job in the
+  open allowed project, through a second server copy with its own data folder; answers with counts, every failure, what was not
+  tried, and the report path. RESOLVE_STUDIO_MCP_PROJECTS accepts patterns ('MCP_TEST,RSMCP_*': the AI may make its own RSMCP_
+  projects, the person's stay closed). docs/FULL_TEST_PROMPT.md is now a one-chat test for any client (the seven-chat version
+  is gone). Tool surface changed (1 tool: self_test).
 - Resolve 21.2.1 follow-up (access audit, 2026-12-15): Get/SetLeftOffset and Get/SetRightOffset now fail on titles, generators,
   Fusion and adjustment clips, so timeline_edit ripple_trim and the roll route trim those with SetStart/SetEnd (the shorter clip
   first), and set_item refuses trim_start/trim_end on them with a pointer to start_edge/end_edge; media clips keep their handles.

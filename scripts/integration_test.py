@@ -376,6 +376,8 @@ class Run:
         lines += [f"| {k} | {v} |" for k, v in ON_PURPOSE.items() if k not in tried]
         path = self.out / "LIVE_TEST_REPORT.md"
         path.write_text(self.private("\n".join(lines)) + "\n", encoding="utf-8", newline="\n")
+        facts = {"version": version, "counts": count, "results": self.results, "not_tried": left, "left_out": ON_PURPOSE}
+        (self.out / "results.json").write_text(self.private(json.dumps(facts, indent=1, default=str)), encoding="utf-8", newline="\n")
         return path
 
 
