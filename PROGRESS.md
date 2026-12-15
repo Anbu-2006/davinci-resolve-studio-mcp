@@ -229,3 +229,13 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
   summary was shown to the user on 2026-12-07; the CUDA wheels still install only through `packages` with the person's approval.
 - Not done on purpose: class 1 work sessions (MCP_TEST) still ask once (stricter than "never asks"); class 2 real-project
   sessions still need the project in session_projects (allow_real_project_edits is in the settings but not used yet: Phase 3).
+
+## 2026-12-15: access audit, live self-test, color_dctl (local commits on main; the user publishes them from the PC)
+- Access audit: 534/539 API methods typed; catalog rebuilt live on 21.2.1.7 (506 keys, 959 menu items from the 21.2.0.6 walk,
+  1993 effects, 536 Fusion tools); research report in ~/Documents/RSMCP_out/research/DEEP_RESEARCH_RESOLVE_FULL_ACCESS.md.
+- self_test runs the whole live suite in one call; final live run: 287 PASS, 2 Resolve quirks, 2 N/A (memory), 3 NEEDS_PERSON;
+  169 of 207 tools tried, 17 left out on purpose, 22 switched off by settings (UI, network). GAP 70-75 fixed.
+- color_dctl: curves, RGB mixer, qualifier and windows as a generated DCTL, proved live; UI-only features 18 -> 14.
+- Open: the user sends the local commits to GitHub; ship the catalog builder inside the package so other installs get keys,
+  menus and effects; a fresh menu walk and sweep on 21.2.1.7 (needs a foreground burst the person approves); the Claude Desktop
+  one-chat test (docs/FULL_TEST_PROMPT.md).
