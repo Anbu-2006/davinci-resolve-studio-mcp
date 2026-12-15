@@ -383,3 +383,15 @@ def test_a_title_goes_in_from_the_color_page(box: Any) -> None:
     made = b.call("place_title", text="A", track="new", start="10", duration_frames=72)
     assert made["position"]["status"] == "verified" and made["other_clips"]["unchanged"] is True
     assert b.app.page == "edit"
+
+
+def test_a_title_is_never_planar_tracked_and_its_handle_works_as_comp(box: Any) -> None:
+    """Live on 21.2.1.7: planar_track on a Text+ title (no footage) ended Resolve. And fusion_call took the fc: handle only as item,
+    while animate and set_keys take it as comp: now both are understood."""
+    b = box()
+    made = b.call("place_title", text="A", track="new", start="10", duration_frames=72)
+    pattern = [[-0.1, 0.1], [0.1, 0.1], [0.1, -0.1]]
+    assert b.code("planar_track", item=made["comp"], pattern=pattern, timeline=b.tl()) == "BAD_ARGUMENTS"
+    tools = b.app.project.current.tracks["video"][-1][0].comps["Composition 1"].tools
+    assert not any("PlanarTracker" in str(t.ID) for t in tools)  # refused before anything was added
+    assert b.call("fusion_call", method="GetControlPageNames", tool_name="Template", comp=made["comp"], timeline=b.tl())  # fc: as comp

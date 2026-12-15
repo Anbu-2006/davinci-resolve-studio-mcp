@@ -44,6 +44,30 @@ def factory_keys(app: Any) -> str:
     return text
 
 
+def inventory(version: str, name: str) -> tuple[Path | None, str]:
+    """A raw list of this build, or else of the newest older build of the same major version (21.2.1.7 -> 21.2.0.6), with the build
+    it was really made on: a menu walk or a live sweep of 21.2.0.6 never reads as made on 21.2.1.7."""
+    exact = ROOT / ".inventory" / version / name
+    if exact.is_file():
+        return exact, version
+
+    def key(v: str) -> tuple[int, ...]:
+        return tuple(int(x) for x in v.split(".") if x.isdigit())
+
+    older = [
+        d.name
+        for d in (ROOT / ".inventory").iterdir()
+        if d.is_dir() and d.name.split(".")[0] == version.split(".")[0] and key(d.name) < key(version) and (d / name).is_file()
+    ] if (ROOT / ".inventory").is_dir() else []  # fmt: skip
+    best = max(older, key=key, default="")
+    return (ROOT / ".inventory" / best / name, best) if best else (None, "")
+
+
+def sweep_results(version: str) -> dict[str, dict[str, str]]:
+    path, build = inventory(version, "sweep.jsonl")
+    return results.from_sweep(path, "" if build == version else build) if path else {}
+
+
 def native_words() -> dict[str, str]:
     sys.path.insert(0, str(ROOT / "scripts"))
     import inventory
@@ -89,11 +113,11 @@ def main() -> int:
             diff = fusion.compare(reg, index.fusion_tools)
             raw(version, "fusion_diff", diff)
             print("Fusion entries:", catalog.put("fusion", fusion.entries(reg, index.fusion_tools, version)))
-            inputs = ROOT / ".inventory" / version / "fusion_inputs.json"
-            if inputs.is_file():
+            inputs, inputs_build = inventory(version, "fusion_inputs.json")
+            if inputs:
                 print(
-                    "Fusion inputs read live:",
-                    catalog.put("fusion inputs", fusion.live_inputs(json.loads(inputs.read_text(encoding="utf-8")), version)),
+                    f"Fusion inputs read live on {inputs_build}:",
+                    catalog.put("fusion inputs", fusion.live_inputs(json.loads(inputs.read_text(encoding="utf-8")), inputs_build)),
                 )
             print("Fusion:", {k: v if isinstance(v, int) else len(v) for k, v in diff.items()})
             print("  only in Resolve:", diff["only_in_resolve"][:12])
@@ -107,24 +131,25 @@ def main() -> int:
             book = indexer.default_paths()["app"] / "Documents" / "DaVinci Resolve.pdf"
             rows = manual.headings(book) if book.is_file() else []
             print("manual headings:", len(rows), "entries:", catalog.put("manual", manual.features(rows, index, version)))
-            guide = ROOT / ".inventory" / version / "docs" / "new_features_21.pdf"
-            if guide.is_file():
+            guide, _ = inventory(version, "docs/new_features_21.pdf")
+            if guide:
                 print("new features:", catalog.put("new features", manual.features(manual.headings(guide), index, version, "new21", 1)))
-            seen = ROOT / ".inventory" / version / "menus.json"
-            if seen.is_file():
-                print("menu items:", catalog.put("menus", more.menus(json.loads(seen.read_text(encoding="utf-8")), keys, version)))
+            seen, seen_build = inventory(version, "menus.json")
+            if seen:
+                menus = more.menus(json.loads(seen.read_text(encoding="utf-8")), keys, seen_build)
+                print(f"menu items seen on {seen_build}:", catalog.put("menus", menus))
             print("native tools:", catalog.put("native", more.native(native_words(), version)))
             for cls, d in live.compare(data, index).items():
                 print(f"  {cls}: only in file {d['only_in_file'][:6]}, only on object {d['only_on_object'][:8]}")
             print("  lists that did not answer:", [k for k, v in data["lists"].items() if not live.good(v)])
-        heads = [e for e in catalog.all() if e["kind"] in ("feature", "ai_feature") and ":manual/" in e["id"]]
+        heads = [e for e in catalog.all() if e["kind"] in ("feature", "ai_feature") and (":manual/" in e["id"] or ":new21/" in e["id"])]
         if heads:
             print("headings with the exact name of a tool or effect:", manual.link(heads, catalog.all()))
-            catalog.put("manual", heads)
+            catalog.change(heads)  # each keeps its source (manual, new features)
         everything = catalog.all()
         found = {
             **results.from_log(Config.from_env().data_dir / "logs" / "audit.jsonl"),
-            **results.from_sweep(ROOT / ".inventory" / version / "sweep.jsonl"),
+            **sweep_results(version),
         }
         print("live results:", results.apply(everything, found, version))
         catalog.change(everything)

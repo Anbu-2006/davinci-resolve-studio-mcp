@@ -20,7 +20,12 @@ def work(b: Any, scope: str = "variant", answer: str = "yes", **kw: Any) -> dict
         return answer, approval.IN_WINDOW
 
     b.rt.window = window
-    out = b.call("begin_work_session", timelines=[b.tl()] if scope == "variant" else [], scope=scope, **kw)
+    args = {"timelines": [b.tl()] if scope == "variant" else [], "scope": scope, **kw}
+    out = b.call("begin_work_session", **args)
+    for _ in range(10):  # the answer comes after ~2 s on a slow machine (CI windows-3.10): repeat the same call, as the error says
+        if (out.get("error") or {}).get("code") != "WAITING_APPROVAL":
+            break
+        out = b.call("begin_work_session", **args)
     out["_asked"] = asked
     return out
 

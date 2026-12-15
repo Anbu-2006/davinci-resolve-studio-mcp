@@ -84,6 +84,8 @@ def undo_group(c: Ctx, comp: Any, name: str) -> Iterator[None]:
 
 
 def comp_of(c: Ctx, item: str, comp: str = "", effect: int = 0) -> Any:
+    if comp.startswith("fc:") and not item:  # animate and set_keys take the handle as comp; here comp is a name: accept both
+        item, comp = comp, ""
     if item == "page":
         fusion = c.api(c.app, "Resolve.Fusion")
         return need(fusion and fusion.GetCurrentComp(), "NOT_FOUND", "No composition is open.", "Open the Fusion page on a clip first.")
@@ -360,6 +362,12 @@ def planar_track(
         t = tool_named(cp, tool_name)
         need(reg_id(t) == PLANAR, "BAD_ARGUMENTS", f"'{tool_name}' is not a PlanarTracker.")
     else:
+        need(
+            any(reg_id(x) == "MediaIn" for x in tools_of(cp).values()),
+            "BAD_ARGUMENTS",
+            "This composition has no footage (no MediaIn: a title or generator), and tracking a made picture ended Resolve (live run 2026-12-15).",
+            "Track the clip with the footage: planar_track item=<its ti: handle>.",
+        )
         media_out = next((x for x in tools_of(cp).values() if reg_id(x) == "MediaOut"), None)
         out = media_out.Input.GetConnectedOutput() if media_out is not None else None
         need(out is not None, "NOT_FOUND", "Nothing goes into MediaOut, so there is no picture to track.")

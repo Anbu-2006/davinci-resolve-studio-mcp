@@ -111,7 +111,10 @@ class ToolSpec:
         if self.name in ("begin_work_session", "end_work_session"):  # they name their timelines themselves
             return False
         has = any(m.startswith(("Timeline.", "TimelineItem.", "Graph.", "Effect.")) for m in self.methods)
-        return self.write and (has or "timeline" in inspect.signature(self.fn).parameters)
+        params = inspect.signature(self.fn).parameters
+        # a Fusion comp (fc:...) lives in a clip on a timeline; run_recipe reaches Resolve through the recipes, which the method scan
+        # does not follow, so without this it asked for a timeline handle it had no parameter for (live run 2026-12-15)
+        return self.write and (has or "timeline" in params or "comp" in params)
 
 
 REGISTRY: dict[str, ToolSpec] = {}

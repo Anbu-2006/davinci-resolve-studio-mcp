@@ -333,3 +333,34 @@ def test_only_exact_names_in_the_right_chapter_are_linked() -> None:
     ]
     assert manual.link(heads, tools) == 2 and [bool(h["routes"]) for h in heads] == [True, True] + [False] * 5
     assert report.problems(heads) == []
+    guide = [
+        base.entry("ai_feature", f"new21/p00{n}/1", label=label, no_route_reason="w", workaround="x", provenance={"source": "t", "can": ""})
+        for n, label in ((45, "AI Box Blur"), (46, "AI Box Blurry"), (47, "Box Blur"), (48, "Air Bender 3D"))
+    ]
+    assert manual.link(guide, tools) == 2 and [bool(h["routes"]) for h in guide] == [True, False, True, False]
+    assert guide[0]["provenance"]["same_name_as"] == "effect:Box Blur" and report.problems(guide) == []
+
+
+def test_a_new_build_borrows_raw_lists_of_an_older_one_but_never_its_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """21.2.1.7 had no menu walk and no sweep yet: the 21.2.0.6 ones stand in, and every entry says 21.2.0.6."""
+    import json
+
+    import build
+    import results
+
+    inv = tmp_path / ".inventory"
+    for version, files in {"21.2.0.6": ["menus.json", "sweep.jsonl"], "21.1.0.3": ["menus.json"], "20.3.2": ["fusion_inputs.json"]}.items():
+        (inv / version).mkdir(parents=True)
+        for f in files:
+            (inv / version / f).write_text("{}" if f.endswith(".json") else "", encoding="utf-8")
+    (inv / "21.2.0.6" / "sweep.jsonl").write_text(
+        json.dumps({"id": "keyboard_command:play", "result": "verified", "note": "", "on": "2026-12-05"}) + "\n"
+    )
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    assert build.inventory("21.2.1.7", "menus.json") == (inv / "21.2.0.6" / "menus.json", "21.2.0.6")  # the newest older one
+    assert build.inventory("21.2.1.7", "fusion_inputs.json") == (None, "")  # never another major version
+    assert build.inventory("21.2.0.6", "menus.json")[1] == "21.2.0.6"
+    entries = [{"id": "keyboard_command:play", "status": {}}, {"id": "keyboard_command:stop", "status": {}}]
+    assert results.apply(entries, build.sweep_results("21.2.1.7"), "21.2.1.7") == 1
+    assert entries[0]["status"]["tested_build"] == "21.2.0.6" and entries[0]["status"]["live_result"] == "verified"
+    assert entries[1]["status"] == {"live_result": "untested"}

@@ -106,6 +106,11 @@ def test_gather_clips(box: Any) -> None:
     assert b.call("gather_clips", where={"Type": "Audio", "Usage": "9"})["found"] == 0
     res = b.call("gather_clips", where={"Type": "Audio"}, target="Day 1")
     assert res["verify"] == "verified" and [c.name for c in b.app.project.pool.root.subs[0].clips] == ["C.mov", "sound.wav"]
+    made = b.call("gather_clips", where={"Type": "Audio"}, target="RSMCP Sounds")  # a new name makes the bin (live run 2026-12-15)
+    assert made["made_bin"] == "RSMCP Sounds" and made["verify"] == "verified"
+    assert [f.name for f in b.app.project.pool.root.subs].count("RSMCP Sounds") == 1
+    assert b.code("gather_clips", where={"Type": "Audio"}, target="fld:nope") == "HANDLE_STALE"  # a handle never becomes a new bin
+    assert b.code("gather_clips", where={"Type": "Audio"}, target="Nowhere/Deeper") == "NOT_FOUND"
 
 
 @pytest.fixture

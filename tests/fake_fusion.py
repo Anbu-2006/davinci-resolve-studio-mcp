@@ -160,6 +160,9 @@ class FTool:
         names = list(dict.fromkeys([*self.vals, *self.links, "Size", "StyledText"]))
         return {n: FInput(self, x) for n, x in enumerate(names, 1)}
 
+    def GetControlPageNames(self) -> dict[int, str]:
+        return {1: "Controls", 2: "Common"}
+
     def AddModifier(self, i: str, m: str) -> bool:
         if i in MISSPELLED:
             return False

@@ -10,11 +10,14 @@ from pathlib import Path
 from typing import Any
 
 
-def from_sweep(path: Path) -> dict[str, dict[str, str]]:
+def from_sweep(path: Path, build: str = "") -> dict[str, dict[str, str]]:
+    """build: the Resolve the sweep ran on, when it is not the one the catalog is made for (an older build of the same major)."""
     out: dict[str, dict[str, str]] = {}
     for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
         r = json.loads(line)
         out[r["id"]] = {"result": "failed" if r["result"] == "started" else r["result"], "note": r["note"], "on": r["on"]}
+        if build:
+            out[r["id"]]["build"] = build
     return out
 
 
@@ -38,7 +41,7 @@ def apply(entries: list[dict[str, Any]], results: dict[str, dict[str, str]], ver
         r = results.get(e["id"])
         status = {k: v for k, v in e["status"].items() if k not in ("live_result", "tested_on", "live_note")}
         e["status"] = {**status, "live_result": r["result"] if r else "untested"}
-        if r:
-            e["status"] |= {"tested_build": version, "tested_on": r["on"], "live_note": r["note"]}
+        if r:  # the build it really ran on: a result of 21.2.0.6 never reads as tested on 21.2.1.7
+            e["status"] |= {"tested_build": r.get("build") or version, "tested_on": r["on"], "live_note": r["note"]}
             n += 1
     return n

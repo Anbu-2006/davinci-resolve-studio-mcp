@@ -1070,6 +1070,30 @@
    "handled": "insert_ograf_or_lottie imports it that way and places it with the frame range it is given; a Lottie that comes in as Geometry is still stopped.",
    "methods": [],
    "level": "note"
+  },
+  {
+   "id": "h264-preview-out-of-memory",
+   "applies_to": "Project.StartRendering H.264 (Windows Media Foundation)",
+   "severity": "crash",
+   "seen_on": "Studio 21.2.1.7",
+   "what": "Measured 2026-12-15: a second 3 s H.264 preview render within a few minutes ended Resolve without a crash report; its log ends with Media Foundation 'Fail to create output buffer' (0x8007000E, out of memory). The same render passed minutes before.",
+   "workaround": "Save before previews; leave time between renders; if it repeats, render previews as ProRes Proxy or with ffmpeg from an exported frame range.",
+   "handled": "self_test and the live test record it as a crash with the call before it; vision_segment_audit and render tools answer RESOLVE_NOT_RUNNING afterwards, and resolve_app restart brings Resolve back.",
+   "methods": [
+    "Project.StartRendering"
+   ],
+   "level": "note"
+  },
+  {
+   "id": "planar-track-title-crash",
+   "applies_to": "Fusion PlanarTracker on a title or generator",
+   "severity": "crash",
+   "seen_on": "Studio 21.2.1.7",
+   "what": "Measured 2026-12-15: a PlanarTracker fed by a Text+ title (no MediaIn) with a pattern and a pressed track button ended Resolve without a crash report.",
+   "workaround": "Track the clip that holds the footage; put the graphic on top afterwards.",
+   "handled": "planar_track refuses a composition without MediaIn (BAD_ARGUMENTS) before it adds or presses anything.",
+   "methods": [],
+   "level": "note"
   }
  ]
 }

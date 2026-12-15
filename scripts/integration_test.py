@@ -25,10 +25,14 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
+from live_more import MORE_ON_PURPOSE, more  # noqa: E402
 from live_network import network  # noqa: E402
 from live_pro import pro  # noqa: E402
-from live_rest import ON_PURPOSE, rest  # noqa: E402
+from live_rest import ON_PURPOSE as REST_ON_PURPOSE  # noqa: E402
+from live_rest import rest  # noqa: E402
 from live_routes import routes  # noqa: E402
+
+ON_PURPOSE = {**REST_ON_PURPOSE, **MORE_ON_PURPOSE}
 
 PROJECT = os.environ.get("RSMCP_LIVETEST_PROJECT", "MCP_TEST")
 Call = Callable[..., Awaitable[dict[str, Any]]]
@@ -71,7 +75,16 @@ class Run:
             data = await self.call(tool, **args)
             ok = bool(data.get("ok")) and (check is None or bool(check(data)))
             why = "" if ok else json.dumps(data.get("error") or data, default=str, ensure_ascii=False)[:300]
-            result = "PASS" if ok else ("N/A" if data.get("error", {}).get("code") in ("NOT_SUPPORTED_IN_THIS_VERSION", "INDEX_MISSING") else "FAIL")
+            code = (data.get("error") or {}).get("code")
+            result = (
+                "PASS"
+                if ok
+                else "N/A"
+                if code in ("NOT_SUPPORTED_IN_THIS_VERSION", "INDEX_MISSING", "DEPENDENCY_MISSING")
+                else "NEEDS_PERSON"  # only the person approves (R5): an unattended run records it and goes on
+                if code in ("WAITING_APPROVAL", "NOT_APPROVED")
+                else "FAIL"
+            )
         except Exception as exc:  # noqa: BLE001
             data, result, why = {}, "ERROR", f"{type(exc).__name__}: {exc}"
         self.results.append(
@@ -315,7 +328,11 @@ class Run:
             {
                 "test": "rendered file is there",
                 "tool": "render_timeline",
-                "result": "PASS" if data.get("check", {}).get("status") == "verified" else "FAIL",
+                "result": "PASS"
+                if data.get("check", {}).get("status") == "verified"
+                else "NEEDS_PERSON"
+                if self.results[-1]["result"] == "NEEDS_PERSON"  # the render waited for the person's approval
+                else "FAIL",
                 "ms": 0,
                 "why": json.dumps(data.get("check") or {}, default=str),
             }
@@ -331,7 +348,7 @@ class Run:
     def report(self, version: str) -> Path:
         from resolve_studio_mcp import registry
 
-        count = {k: sum(r["result"] == k for r in self.results) for k in ("PASS", "FAIL", "ERROR", "N/A")}
+        count = {k: sum(r["result"] == k for r in self.results) for k in ("PASS", "FAIL", "ERROR", "N/A", "NEEDS_PERSON")}
         lines = [
             "# LIVE_TEST_REPORT",
             "",
@@ -418,6 +435,7 @@ async def run_all(
         ("changes", write, run.write),
         ("pro upgrade", write, lambda: pro(run, render)),
         ("other tools", write, lambda: rest(run)),
+        ("the rest of the tools", write, lambda: more(run)),
         ("render", render, run.render),
         ("all ways", screen, lambda: routes(run)),
         ("internet", online, lambda: network(run)),
@@ -430,7 +448,7 @@ async def run_all(
             print("ERROR", name, exc)
     r = status["resolve"]
     print("\nReport:", run.report(f"{r['product']} {r['version']}"))
-    return 0 if all(x["result"] in ("PASS", "N/A") or x.get("known") for x in run.results) else 1
+    return 0 if all(x["result"] in ("PASS", "N/A", "NEEDS_PERSON") or x.get("known") for x in run.results) else 1
 
 
 async def main() -> int:

@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from ..engine import Ctx
-from ..errors import need
+from ..errors import ResolveError, need
 from ..handles import track_items, uid
 from ..registry import tool
 from . import render
@@ -241,7 +241,7 @@ def check(c: Ctx, it: Any, start: int, size: int) -> str:
 def gather_clips(
     c: Ctx,
     where: Annotated[dict[str, str], Field(description="Property or metadata and the text it must contain, e.g. {Type: 'Audio', Scene: '4'}")],
-    target: Annotated[FolderRef, Field(description="Bin to move them to; empty = only list them")] = "",
+    target: Annotated[FolderRef, Field(description="Bin to move them to (a new name makes the bin); empty = only list them")] = "",
     folder: Annotated[FolderRef, Field(description="Look only in this bin; empty = everywhere")] = "",
 ) -> dict[str, Any]:
     """Like a smart bin: find clips by their properties and metadata (all must fit), and, if wanted, move them into one bin. Scripts cannot
@@ -257,7 +257,14 @@ def gather_clips(
     out: dict[str, Any] = {"found": len(found), "clips": c.refs(found, "MediaPoolItem")[:200]}
     if not target or not found:
         return out
-    goal = c.folder(target)
+    try:
+        goal = c.folder(target)
+    except ResolveError as exc:  # "move them to Sounds": a plain name that is not there yet becomes a new bin under the root
+        if exc.code != "NOT_FOUND" or "/" in target or ":" in target or target in ("root", "current"):
+            raise
+        root = c.api(c.pool, "MediaPool.GetRootFolder")
+        goal = need(c.api(c.pool, "MediaPool.AddSubFolder", root, target), "CALL_FAILED", f"The bin '{target}' could not be made.")
+        out["made_bin"] = target
     c.api(c.pool, "MediaPool.MoveClips", found, goal)
     have = {uid(m) for m in c.api(goal, "Folder.GetClipList") or []}
     return {**out, "moved_to": c.ref(goal, "Folder"), "verify": "verified" if all(uid(m) in have for m in found) else "mismatch"}

@@ -1,5 +1,13 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Live self-test on Resolve 21.2.1.7 (2026-12-15), five runs: from 169 checks over 93 tools to 285 passed over 168 tools; what is
+  left is two Resolve quirks (insert audio at the playhead, photo render settings), approvals that only the person gives, and
+  jobs that wait for free memory by design. Fixes found by it (GAP 70-75): run_recipe takes the timeline; planar_track refuses
+  titles and generators (it ended Resolve); Fusion tools accept the fc: handle as comp; gather_clips makes a new target bin; the
+  live test counts approvals as NEEDS_PERSON and missing optional programs as N/A; scripts/live_more.py covers the rest of the
+  tools. Catalog: New Features Guide headings ("AI CineFocus") link to their effects; an older build's menu walk and live sweep
+  stand in for a new build with their true build named. Two measured quirks: h264-preview-out-of-memory, planar-track-title-crash.
+- Tool surface changed (2 tools: gather_clips, run_recipe): run_recipe takes the timeline handle (a Fusion comp lives on a timeline); gather_clips makes a missing target bin
 - self_test (workbench): the whole live test (scripts/integration_test.py with live_pro and live_rest) as one background job in the
   open allowed project, through a second server copy with its own data folder; answers with counts, every failure, what was not
   tried, and the report path. RESOLVE_STUDIO_MCP_PROJECTS accepts patterns ('MCP_TEST,RSMCP_*': the AI may make its own RSMCP_

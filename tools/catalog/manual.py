@@ -174,7 +174,8 @@ def plain(text: str) -> str:
 
 def link(headings: list[dict[str, Any]], others: list[dict[str, Any]]) -> int:
     """Headings that are exactly the name of a Fusion tool or effect, in the chapters about them, get its routes. Only the heading of the
-    tool itself (second level), never a setting below it. Returns how many were linked."""
+    tool itself (second level), never a setting below it; and New Features Guide headings such as "AI CineFocus" whose name, without
+    "AI ", is exactly an effect or Fusion tool. Returns how many were linked."""
     named: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for e in others:
         if e["kind"] in ("fusion_tool", "effect") and e["routes"]:
@@ -186,6 +187,18 @@ def link(headings: list[dict[str, Any]], others: list[dict[str, Any]]) -> int:
             continue
         kind = "fusion_tool" if chapter in NODE_CHAPTERS else "effect" if chapter in EFFECT_CHAPTERS else ""
         found = named.get((kind, plain(h["label"])), [])
+        if not found:
+            continue
+        best = min(found, key=lambda e: ("photo/" in e["id"], e["id"]))
+        h["routes"], h["no_route_reason"], h["workaround"] = [dict(r) for r in best["routes"]], "", ""
+        h["provenance"]["same_name_as"] = best["id"]
+        linked += 1
+    for h in headings:  # the New Features Guide says "AI CineFocus" for the effect CineFocus: exact names only, after "AI "
+        if ":new21/" not in h["id"] or h["routes"]:
+            continue
+        name = plain(h["label"])
+        name = name[2:] if h["label"].lower().startswith("ai ") else name
+        found = named.get(("effect", name), []) or named.get(("fusion_tool", name), [])
         if not found:
             continue
         best = min(found, key=lambda e: ("photo/" in e["id"], e["id"]))

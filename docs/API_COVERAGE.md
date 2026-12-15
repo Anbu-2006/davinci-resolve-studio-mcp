@@ -178,7 +178,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| AddSubFolder | covered | asset_import, insert_ograf_or_lottie, manage_media | write | <=20.x |
+| AddSubFolder | covered | asset_import, gather_clips, insert_ograf_or_lottie and 1 more | write | <=20.x |
 | GetCurrentFolder | covered | analyze_media, gather_clips, import_media and 2 more | safe | <=20.x |
 | RefreshFolders | covered | manage_media | nav | <=20.x |
 | SetCurrentFolder | covered | asset_import, import_media, insert_ograf_or_lottie and 2 more | nav | <=20.x |
