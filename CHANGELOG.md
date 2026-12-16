@@ -1,5 +1,16 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: build_catalog): build_catalog: the catalog builder ships with the server, so every install can build its keys, menus and effects
+- build_catalog (workbench): the catalog builder moved from tools/catalog into the package (resolve_studio_mcp.catalogkit), so every install, not only the source checkout, builds the catalog of its own Resolve as a background job; the old script names stay as the same modules. A build without pypdf or without a menu walk keeps what an earlier build found and says what it skipped. Proved live on 21.2.1.7: 24683 entries, 0 problems, 14 s.
+- docs/CONNECT_ANY_AGENT.md: clients that read the tool list only once (many SDK adapters) start the server with
+  RESOLVE_STUDIO_MCP_TOOLSETS=all, so every tool is there from the first call. The installed wheel's catalog builder was tried in
+  a clean environment without the source checkout (it built and wrote only into its own data folder).
+- Tests: the work-session helper repeats a waiting approval for up to a minute instead of 10 quick tries (GitHub run 49443556677
+  failed once on windows-3.10 when the stand-in window answered late). Pillow: grey pixels are read with tobytes, not getdata,
+  which Pillow 14 removes (no more DeprecationWarning in pictures.compare and the SSIM check). color_dctl's search phrase
+  "power window" was nearly a held-out search question ("draw a power window") and made the search score look better than it
+  is (test_search leak check); it is now "window correction". color_dctl still comes second for "draw a power window".
+- Generated files brought up to date: the README table (it lagged the 21.2.1.7 catalog) and the colour cards and COVERAGE_CARDS (color_dctl routes had been written into feature_routes.json by hand).
 - Tool surface changed (1 tools: color_dctl): color_dctl: curves, RGB mixer, qualifier and window corrections as a generated DCTL
 - color_dctl (color): curves, RGB mixer, HSL qualifier corrections and static power windows, which Resolve's scripts
   cannot set, written as a DCTL from numbers only (dctl.py), installed into Resolve's LUT folder after the user's yes and put on

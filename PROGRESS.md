@@ -236,6 +236,11 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
 - self_test runs the whole live suite in one call; final live run: 287 PASS, 2 Resolve quirks, 2 N/A (memory), 3 NEEDS_PERSON;
   169 of 207 tools tried, 17 left out on purpose, 22 switched off by settings (UI, network). GAP 70-75 fixed.
 - color_dctl: curves, RGB mixer, qualifier and windows as a generated DCTL, proved live; UI-only features 18 -> 14.
-- Open: the user sends the local commits to GitHub; ship the catalog builder inside the package so other installs get keys,
-  menus and effects; a fresh menu walk and sweep on 21.2.1.7 (needs a foreground burst the person approves); the Claude Desktop
+- build_catalog: the catalog builder ships in the package (catalogkit); proved live on 21.2.1.7 (24683 entries, 0 problems, 14 s).
+  Also tried from the built wheel in a clean venv without the checkout (built, wrote only into its own data folder).
+- 2026-12-16: the person pushed b7e0f5c. GitHub run 49443556677 (self_test commit) had failed once on windows-3.10: the
+  work-session test helper gave up before the stand-in window answered; it now repeats for up to a minute. Pillow getdata
+  (removed in Pillow 14) replaced by tobytes. color_dctl's say phrase "power window" leaked a held-out search question (it came
+  in with 5601a63, so GitHub's run on b7e0f5c fails test_search); now "window correction". CONNECT_ANY_AGENT says how clients that read the tool list once get every tool.
+- Open: the user pushes the new local commit; a fresh menu walk and sweep on 21.2.1.7 (needs a foreground burst the person approves); the Claude Desktop
   one-chat test (docs/FULL_TEST_PROMPT.md).

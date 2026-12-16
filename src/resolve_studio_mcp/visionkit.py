@@ -64,7 +64,7 @@ def _cumulative(hist: list[int]) -> list[int]:
 def _grey_small(img: Image.Image, size: tuple[int, int]) -> list[list[float]]:
     g = img.convert("L").resize(size, Image.BILINEAR)
     w, h = g.size
-    px = list(g.getdata())
+    px = list(g.tobytes())  # mode L: one byte per pixel, the same values as getdata (removed in Pillow 14)
     return [px[y * w : (y + 1) * w] for y in range(h)]
 
 

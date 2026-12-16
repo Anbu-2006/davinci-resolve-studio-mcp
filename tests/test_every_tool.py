@@ -561,6 +561,7 @@ ELSEWHERE = {
 IN_OTHER_FILES = {
     "color_dctl",
     "self_test",
+    "build_catalog",
     "insert_ograf_or_lottie",
     "render_alpha_overlay",
     "audio_master_ffmpeg",
@@ -731,6 +732,7 @@ def test_every_action_is_tried(specs: dict[str, registry.ToolSpec]) -> None:
             "test_vision_pro.py",
             "test_pro_media.py",
             "test_selftest.py",
+            "test_catalogtool.py",
             "test_dctl.py",
         )
     )

@@ -239,7 +239,7 @@ def compare(a: Image.Image, b: Image.Image) -> dict[str, float]:
     x, y = a.convert("RGB").resize((w, h)), b.convert("RGB").resize((w, h))
     diff = ImageStat.Stat(ImageChops.difference(x, y))
     mse = sum(diff.rms[n] ** 2 for n in range(3)) / 3
-    gx, gy = list(x.convert("L").getdata()), list(y.convert("L").getdata())
+    gx, gy = list(x.convert("L").tobytes()), list(y.convert("L").tobytes())  # one byte per pixel in mode L (getdata goes in Pillow 14)
     scores = []
     for top in range(0, h - 7, 8):
         for left in range(0, w - 7, 8):

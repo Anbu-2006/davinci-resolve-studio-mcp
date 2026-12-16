@@ -144,7 +144,7 @@ Live means: tried on DaVinci Resolve Studio 21.2.0.6 on Windows, in the project 
 
 ## What works
 <!-- made by tools/catalog/readme.py -->
-Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-04.
+Tried on a real DaVinci Resolve Studio 21.2.1.7, 2026-12-04.
 
 | What | In all | Worked | Failed | Not tried |
 |---|---|---|---|---|
@@ -157,13 +157,13 @@ Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-04.
 | Fusion tools | 536 | 536 | 0 | 0 |
 | Render codecs | 343 | 301 | 32 | 10 |
 | Keyboard commands (can be given a key) | 506 | 504 | 2 | 0 |
-| API methods (only calls that change something are logged; Resolve took them) | 530 | 100 | 0 | 430 |
+| API methods (only calls that change something are logged; Resolve took them) | 539 | 107 | 0 | 432 |
 
 | Way to do it | Best way for | Live checks passed | Failed |
 |---|---|---|---|
-| Scripts of Resolve | 4604 | 1 | 0 |
+| Scripts of Resolve | 4628 | 1 | 0 |
 | Built from several scripts |  | 1 | 0 |
-| Fusion | 14226 | 3 | 0 |
+| Fusion | 14232 | 3 | 0 |
 | Files (grades, LUTs, macros) | 143 | 4 | 0 |
 | Keys | 536 | 3 | 0 |
 | Menus | 921 | 2 | 0 |
@@ -171,7 +171,7 @@ Tried on a real DaVinci Resolve Studio 21.2.0.6, 2026-12-04.
 | Signed job inside Resolve |  | 1 | 0 |
 | Programs outside Resolve |  | 7 | 0 |
 | Blackmagic's own AI server (not passed on) | 17 |  |  |
-| No way: do it by hand | 4219 |  |  |
+| No way: do it by hand | 4206 |  |  |
 
 "Best way for" counts entries of the catalog. Most of the Fusion ones are single settings of Fusion tools. A way does not mean that each entry was tried.
 
@@ -197,6 +197,7 @@ about these limits (`guide` topic `quirks`).
   for exactly that plan. If the timeline changed meanwhile, it is refused.
 - **Named timeline.** A change must name its timeline. The server never edits "whatever is open".
 - **Allow-list.** Only projects in `RESOLVE_STUDIO_MCP_PROJECTS` can be changed. An empty list allows no change.
+- **Catalog on every install.** `build_catalog` builds the searchable list of every effect, transition, title, generator, keyboard command, menu item, Fusion tool and manual heading of your own Resolve (reads only, about a minute, into the data folder); `capabilities` then finds them with their route. `action=status` says what is in it. Menu items need a menu walk (Resolve in front, with your approval); the manual needs `pip install resolve-studio-mcp[catalog]`.
 - **Self-test.** `self_test` runs the whole live test (every tool through a real MCP client) in an allowed project as one background job and answers with counts and every failure; `docs/FULL_TEST_PROMPT.md` is a one-chat test that starts with it.
 - **Backup and snapshots.** The project is saved and copied before the first change. Each timeline gets a snapshot before each
   change. `timeline_versions` shows what changed and can bring an old state back as a new timeline.

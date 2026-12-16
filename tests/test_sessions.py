@@ -22,9 +22,11 @@ def work(b: Any, scope: str = "variant", answer: str = "yes", **kw: Any) -> dict
     b.rt.window = window
     args = {"timelines": [b.tl()] if scope == "variant" else [], "scope": scope, **kw}
     out = b.call("begin_work_session", **args)
-    for _ in range(10):  # the answer comes after ~2 s on a slow machine (CI windows-3.10): repeat the same call, as the error says
-        if (out.get("error") or {}).get("code") != "WAITING_APPROVAL":
-            break
+    # The window answers on its own thread; on a busy CI machine (windows-3.10 on GitHub) that took longer than 10 quick repeats.
+    # Repeat the same call, as the error says, until the answer is there or a minute has passed.
+    end = time.monotonic() + 60
+    while (out.get("error") or {}).get("code") == "WAITING_APPROVAL" and time.monotonic() < end:
+        time.sleep(0.2)
         out = b.call("begin_work_session", **args)
     out["_asked"] = asked
     return out

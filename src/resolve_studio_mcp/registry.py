@@ -167,6 +167,7 @@ def load_all() -> dict[str, ToolSpec]:
         advanced,
         assets,
         background,
+        catalogtool,
         checks,
         client,
         color,

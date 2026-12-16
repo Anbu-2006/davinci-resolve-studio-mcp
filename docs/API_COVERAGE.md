@@ -9,13 +9,13 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | Covered by a tool | 534 |
 | Not covered | 5 |
 | Not supported (old methods no longer in the API file) | 23 |
-| Tools | 208 |
+| Tools | 209 |
 
 ## Resolve (45 of 50)
 
 | Method | Status | Tool | Kind | Since |
 |---|---|---|---|---|
-| GetProjectManager | covered | add_modifier, analyze, analyze_media and 133 more | safe | <=20.x |
+| GetProjectManager | covered | add_modifier, analyze, analyze_media and 134 more | safe | <=20.x |
 | GetMediaStorage | covered | asset_import, batch, browse_storage and 7 more | safe | <=20.x |
 | Fusion | covered | add_modifier, animate, bulk_set and 15 more | safe | 21.2 |
 | GetCurrentProject | not covered | a short cut; the tools use the same method of the project | safe | <=20.x |
@@ -74,7 +74,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | CreateProject | covered | project_manager | write | 20.2.2 |
 | DeleteProject | covered | project_manager | destructive | <=20.x |
 | SaveProject | covered | project_manager, resolve_app | write | <=20.x |
-| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 130 more | safe | <=20.x |
+| GetCurrentProject | covered | add_modifier, analyze, analyze_media and 131 more | safe | <=20.x |
 | CreateFolder | covered | project_manager | write | <=20.x |
 | GetProjectListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
 | GetFolderListInCurrentFolder | covered | list_projects, project_manager | safe | <=20.x |
@@ -272,7 +272,7 @@ Made by `python -m resolve_studio_mcp.coverage`; do not edit by hand. 'Covered' 
 | GetName | covered | asset_credits, certify, course and 1 more | safe | <=20.x |
 | SetName | covered | manage_timeline, timeline_versions | write | 20.2 |
 | GetIsEnabled | covered | get_timeline | safe | 21.1.2 |
-| SetIsEnabled | covered | add_modifier, animate, asset_import and 38 more | write | 21.1.2 |
+| SetIsEnabled | covered | add_modifier, animate, asset_import and 39 more | write | 21.1.2 |
 | GetStartFrame | covered | analyze_timeline, audio_view, check_guards and 22 more | safe | <=20.x |
 | GetEndFrame | covered | check_guards, critique_edit, cut_review and 12 more | safe | <=20.x |
 | GetTrackCount | covered | analyze_timeline, append_clips, arrange_items and 19 more | safe | <=20.x |

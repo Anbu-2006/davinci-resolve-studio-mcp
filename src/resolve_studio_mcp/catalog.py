@@ -1,4 +1,7 @@
-"""The local catalog (made by tools/catalog/build.py) as entries of the search. Without a catalog for this Resolve: nothing."""
+"""The local catalog (made by the build_catalog tool or tools/catalog/build.py) as entries of the search.
+
+Without a catalog for this Resolve: nothing.
+"""
 
 from __future__ import annotations
 
@@ -122,3 +125,15 @@ def catalog_entries(folder: Path, stub_sha: str, kinds: tuple[str, ...] = KINDS,
     except (sqlite3.Error, OSError, KeyError, json.JSONDecodeError):
         log.warning("the catalog %s cannot be read; searching without it", path.name, exc_info=True)
         return []
+
+
+def summary(path: Path) -> dict[str, Any]:
+    """What is in one catalog file: entries by kind and when each source was built. Read only."""
+    db = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
+    try:
+        counts = dict(db.execute("select kind, count(*) from entries group by kind order by kind"))
+        facts = dict(db.execute("select key, value from facts"))
+    finally:
+        db.close()
+    built = {k.removeprefix("built:"): v for k, v in facts.items() if k.startswith("built:")}
+    return {"entries": sum(counts.values()), "by_kind": counts, "built": built}

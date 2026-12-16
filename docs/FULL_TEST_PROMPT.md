@@ -35,6 +35,8 @@ RULES
 
 STEP 1  Look around: status, start_here, state_snapshot, capabilities (empty query: it lists the Resolve API flags),
         workbench_status. Note the Resolve version, server version, toolsets, allowed projects.
+        build_catalog action=status; if it says catalog null or names an older build, run build_catalog action=build
+        (1 to 3 minutes, reads only) so capabilities can find every effect, key and menu item.
 STEP 2  Project: if MCP_TEST is not open, create and open RSMCP_test_<date>. Then project_backup (keep the .drp path).
 STEP 3  The big run: self_test with write=true and render=true, confirm it, then call self_test again with the job_id
         (wait_seconds 20) until finished is true. Do NOTHING else to the project while it runs. Keep its answer: counts,

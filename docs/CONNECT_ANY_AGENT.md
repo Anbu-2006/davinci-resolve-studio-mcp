@@ -11,6 +11,9 @@ in the setup output). Without installing: `uvx --python 3.12 --from git+https://
 - The first call is `start_here`: rules, limits, a map of the toolsets, and ONE next call. The server also sends short instructions.
 - Search before guessing: `capabilities` with the user's words names the tool, how to call it and what to load first
   (`activate_toolset`). About 40 tools are loaded at the start; the rest load on demand.
+- Some clients read the tool list only once (many SDK adapters, or a cached tool list). For those, start the server with
+  `RESOLVE_STUDIO_MCP_TOOLSETS=all` in its `env` (or only the groups you need, such as `core,edit,vision,render`): every tool
+  is then there from the first call. `activate_toolset` says the same when the new tools do not show up.
 - Every change is two calls: `dry_run=true` gives a plan and a `confirm_token`; the same call with that token does it. Deleting,
   overwriting, rendering and uploading show the plan to the person first.
 - Only projects on `RESOLVE_STUDIO_MCP_PROJECTS` change; a `.drp` backup is made before the first change of a session.

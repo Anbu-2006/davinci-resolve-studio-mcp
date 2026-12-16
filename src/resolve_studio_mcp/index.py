@@ -231,6 +231,10 @@ class CapabilityIndex:
             answers, how = self._examples.answers(self._examples.by_words(query), 4, self.skip), examples.BY_WORDS
         return examples.mix(by_words, answers, how, self._at, kinds, limit)
 
+    def reload_catalog(self) -> None:
+        """A new catalog was built: search it from the next call on."""
+        self._search, self._more, self._examples, self._at = None, None, None, {}
+
     def more(self) -> Search:
         """Kinds that are only searched when asked for: every Fusion input, setting key, codec, ..."""
         if self._more is None:
