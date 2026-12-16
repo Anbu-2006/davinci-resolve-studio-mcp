@@ -758,7 +758,7 @@ class ResolveServer(FastMCP):
                     "name": p.GetName(),
                     "timelines": [c.ref(p.GetTimelineByIndex(i), "Timeline") for i in range(1, int(p.GetTimelineCount() or 0) + 1)],
                     "settings": {k: settings.get(k) for k in keys},
-                    "may_be_changed": self.config.project_allowed(p.GetName()) and not self.config.readonly,
+                    "may_be_changed": self.config.project_allowed(p.GetName()) and instance.writable(self.config.readonly),
                 }
 
             return await self._read(look)
@@ -871,10 +871,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.toolsets:
         os.environ["RESOLVE_STUDIO_MCP_TOOLSETS"] = args.toolsets
     config = Config.from_env()
-    role = instance.claim(config.data_dir)
-    if role["role"] == "reader":  # 2.3: a second server (desktop app and Claude Code at once) changes nothing
-        config = dataclasses.replace(config, readonly=True)
-        os.environ["RESOLVE_STUDIO_MCP_SECOND_INSTANCE"] = str(role.get("writer_pid") or "")
+    instance.use(config.data_dir)  # 2.3: one writer; the lock is taken at the first change (instance.take), not here
     log_file = bootstrap.setup_logging(config.data_dir / "logs")
     bootstrap.setup_environment()
     problem = bootstrap.python_problem()

@@ -28,3 +28,6 @@ tests/evals/model_results/
 tests/evals/real_ai_results/
 # local CI and smoke logs
 *.log
+
+# private notes for AIs working in this folder (never pushed)
+*.local.md

@@ -431,3 +431,16 @@ def test_look_library(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 def test_fusion_folder_is_the_documented_one() -> None:
     assert str(fusion.template_folder()).replace("\\", "/").endswith("Fusion/Templates/Edit")
+
+
+def test_a_timeline_cdl_reaches_every_clip_and_is_never_skipped(box: Any, tmp_path: Path) -> None:
+    # Live 2026-12-16: a plan's {"scope": "timeline", "cdl": {"saturation": 1.15}} was skipped without a word.
+    b = box()
+    plan = ten_clips(tmp_path)
+    plan["color"] = [{"scope": "timeline", "cdl": {"saturation": 1.15}}]
+    r = apply(b, plan)["result"]
+    assert r["steps_not_ok"] == [], r["steps_not_ok"]
+    made = b.app.project.current
+    clips = [it for track in made.tracks["video"] for it in track if hasattr(it, "GetCDL")]
+    placed = [it for it in clips if it.GetCDL(1)["Saturation"] == 1.15]
+    assert len(placed) >= 9, [it.GetCDL(1) for it in clips]

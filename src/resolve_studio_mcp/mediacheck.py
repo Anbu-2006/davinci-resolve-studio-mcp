@@ -26,6 +26,21 @@ def run(args: list[str], timeout: float = 900) -> subprocess.CompletedProcess[st
     )
 
 
+HDR_TRANSFERS = {"arib-std-b67": "HLG", "smpte2084": "PQ"}
+
+
+def hdr_transfer(path: Path) -> str | None:
+    """'HLG' or 'PQ' when the first video stream is HDR, else None (also when ffprobe is missing or the file cannot be read)."""
+    if not shutil.which("ffprobe"):
+        return None
+    try:
+        res = run([program("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer", "-of", "csv=p=0",
+                   str(path)], 20)  # fmt: skip
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return HDR_TRANSFERS.get(res.stdout.strip().split(",")[0].strip())
+
+
 def length(path: Path) -> float:
     res = run([program("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], 60)
     try:

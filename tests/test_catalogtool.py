@@ -94,3 +94,17 @@ def test_the_builder_is_in_the_package_and_the_old_script_names_are_the_same_mod
     assert old_base is base and old_more is more  # a test that changes the old name changes the shipped module
     assert root == base.ROOT and base.inventory_dir() == root / ".inventory"  # a source checkout keeps its raw lists where they were
     assert base.inventory_dir(None).name == ".inventory"
+
+
+def test_status_answers_while_resolve_is_closed_and_build_says_why_not(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Found on the installed server (2026-12-16): status read only files but answered RESOLVE_NOT_RUNNING.
+    from resolve_studio_mcp import indexer
+
+    b = box()
+    monkeypatch.setattr(indexer, "stub_sha", lambda: "abcdef1234567890")
+    b.rt.index.catalog_dir = tmp_path / "catalog"
+    b.app = None  # Resolve is closed
+    out = b.call("build_catalog", timeline="")
+    assert out["ok"] and out["catalog"] is None and "build_catalog action=build" in out["next"]
+    assert b.code("build_catalog", action="build", timeline="") in ("RESOLVE_NOT_RUNNING", "SCRIPTING_UNAVAILABLE")
+    assert not [j for j in b.rt.media.all.values() if j.kind == "catalog"]

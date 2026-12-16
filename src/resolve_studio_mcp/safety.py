@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import instance
 from .config import Config
 from .errors import ResolveError
 from .handles import is_remote_object
@@ -53,6 +54,7 @@ class Safety:
     def check_readonly(self) -> None:
         if self.config.readonly:
             raise ResolveError("READONLY", "The server is in read-only mode.")
+        instance.take()  # one writer: the first server that changes something holds the lock
 
     def check_write_path(self, path: str | os.PathLike) -> Path:
         resolved = Path(path).expanduser().resolve()

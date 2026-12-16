@@ -72,7 +72,7 @@ def next_call(state: dict[str, Any]) -> dict[str, Any]:
         return {"tool": "jobs", "args": {"action": "wait", "job": state["jobs_running"][0]}, "why": "a job is running"}
     if not state.get("connected"):
         return {"tool": "status", "args": {}, "why": "Resolve is not connected yet"}
-    if (state.get("certified") or "none") == "none":
+    if (state.get("certified") or "none") == "none" and state.get("certification_required", True):
         return {"tool": "course", "args": {"action": "next"}, "why": "this server version holds no certification yet: start the course"}
     return {"tool": "learn", "args": {"topic": "approach"}, "why": "how to approach any edit, then brief -> footage -> plan"}
 
@@ -83,7 +83,7 @@ def build(state: dict[str, Any]) -> dict[str, Any]:
         "chat_limits": list(LIMITS),
         "map": {k: v for k, v in MAP},
         "contract": "learn topic='contract' (12 lines, each with its check)",
-        "certification": {"level": state.get("certified") or "none", "unlocks": UNLOCKS.get(state.get("certified") or "none", "")},
+        "certification": certification(state),
         "memory": state.get("memory") or ["nothing remembered yet: memory action=note scope=user to keep the person's style"],
         "open": {
             "jobs": state.get("jobs_running", []),
@@ -94,11 +94,22 @@ def build(state: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def certification(state: dict[str, Any]) -> dict[str, Any]:
+    level = state.get("certified") or "none"
+    if not state.get("certification_required", True):
+        return {"level": level, "unlocks": "the person turned the certification gate off: work sessions run on every allowed project too"}
+    return {"level": level, "unlocks": UNLOCKS.get(level, ""), "always": ALWAYS}
+
+
+# What the level gates is work sessions (one-call changes) on the person's projects; ordinary changes (dry run + confirm) work
+# on every allowed project at every level. The old wording ("scratch project only") made a chat believe it could not change an
+# allowed project at all (live, 2026-12-16).
+ALWAYS = "Changes with a dry run work on every allowed project (RESOLVE_STUDIO_MCP_PROJECTS) at every level."
 UNLOCKS = {
-    "none": "scratch project only (MCP_TEST, RSMCP_ names); the person's projects need L2",
-    "L0": "scratch project only",
-    "L1": "scratch project only",
-    "L2": "work sessions and changes on the person's projects (after this chat's preflight)",
+    "none": "work sessions on scratch projects only (MCP_TEST, RSMCP_ names); on the person's projects they need L2",
+    "L0": "work sessions on scratch projects only",
+    "L1": "work sessions on scratch projects only",
+    "L2": "work sessions on the person's allowed projects too (after this chat's preflight)",
     "L3": "+ motion features on the person's projects after one passed exercise in this chat",
     "L4": "+ advanced features (tracking, speed ramps, reframe, mastering, colour management)",
     "L5": "everything; taste is judged by the person",

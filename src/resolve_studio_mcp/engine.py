@@ -37,6 +37,7 @@ from .worker import JobQueue
 
 log = logging.getLogger(__name__)
 UNTITLED = "Untitled Project"
+SETTLE_READS, SETTLE_SECONDS = 5, 0.2  # put(): a value that is not there at once is read again for up to a second
 # methods of Resolve, ProjectManager and MediaStorage that change the open project
 PROJECT_LEVEL = {"AddItemListToMediaPool", "AddClipMattesToMediaPool", "AddTimelineMattesToMediaPool", "SaveProject", "SetKeyframeMode"}
 
@@ -638,5 +639,15 @@ class Ctx:
             return {"status": "verified" if same(want, before) else "contradiction", "now": self.json(after)}
         if same(want, after):
             return {"status": "verified"}
+        # Some changes land a moment later (a clip's speed, live on 21.2.1.7, 2026-12-16: the first read-back still had the old
+        # value and the call was reported as silent_failure although it had worked): look again before calling it a failure.
+        for _ in range(SETTLE_READS):
+            time.sleep(SETTLE_SECONDS)
+            try:
+                after = get()
+            except Exception:  # noqa: BLE001
+                break
+            if same(want, after):
+                return {"status": "verified", "settled": True}
         shown = {k: after.get(k) for k in want} if isinstance(want, dict) and isinstance(after, dict) else after
         return {"status": "silent_failure" if same(before, after) else "mismatch", "now": self.json(shown)}

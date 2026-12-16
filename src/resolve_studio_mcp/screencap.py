@@ -1,5 +1,5 @@
 """Pictures of Resolve's GPU-drawn window (pro upgrade M2): DXGI Desktop Duplication through dxcam, with Windows Graphics Capture (dxcam's
-winrt backend) as the second engine for hybrid-GPU laptops. Never GDI BitBlt or PrintWindow: they give black frames for Resolve's
+winrt backend) as the second engine for hybrid-GPU laptops. Never GDI BitBlt here (wincap.behind reads the window with PrintWindow when Resolve is behind other windows): they give black frames for Resolve's
 OpenGL/DirectX viewer.
 
 Desktop duplication reads the screen, so it is only allowed on Resolve's own window (R18): the window must already be the foreground

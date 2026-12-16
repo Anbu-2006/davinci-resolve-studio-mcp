@@ -1,0 +1,11 @@
+id: volume_curve
+title: A copy of a sound file with a volume curve built in (keyframes as [seconds, dB] points). Resolve's scripts cannot write volume keyframes; import the copy instead of the original.
+runner: ffmpeg
+class: io
+needs: {ram_mb: 300, disk_mb: 2000}
+timeout_s: 3600
+params:
+  in: {type: path_in}
+  points: {type: points, min_points: 2, max_points: 300, seconds_max: 36000, db_min: -60, db_max: 24}
+  out: {type: path_out, default: "work:audio/{stem}_curve.wav", suffix: [.wav]}
+argv: [-protocol_whitelist, "file,pipe", -i, "{in}", -vn, -af, "volume=volume='{points}':eval=frame", -ar, "48000", -c:a, pcm_s24le, "{out}"]

@@ -20,7 +20,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import paths
+from .. import instance, paths
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..plans import PlanStop
@@ -31,6 +31,13 @@ TEXT_TYPES = (".txt", ".srt", ".vtt", ".md", ".json", ".csv", ".yaml", ".yml", "
 MAX_ENTRIES = 2000
 WALK_SECONDS = 8.0
 MAX_COPY = 2 * 2**30  # bigger copies are jobs (W.2)
+
+
+def folder_there(roots: Any, raw: str) -> bool:
+    try:
+        return roots.read(raw).is_dir()
+    except ResolveError:
+        return False
 
 
 def step(c: Ctx, what: str, **details: Any) -> None:
@@ -139,14 +146,15 @@ def files(
 @tool("workbench", write=True, offline=True)
 def files_change(
     c: Ctx,
-    action: Literal["copy", "move", "rename", "mkdir", "write_text", "trash"],
+    action: Literal["copy", "move", "rename", "mkdir", "write_text", "append_text", "trash"],
     path: Annotated[str, Field(description="root:relative/path of the file or folder")],
     to: Annotated[str, Field(description="copy, move: root:relative/path of the new file; rename: the new name only")] = "",
-    text: Annotated[str, Field(max_length=1_000_000, description="write_text: the content (UTF-8)")] = "",
+    text: Annotated[str, Field(max_length=1_000_000, description="write_text, append_text: the content (UTF-8)")] = "",
     on_conflict: Literal["rename", "refuse"] = "rename",
 ) -> dict[str, Any]:
     """Change files in the work, outputs, scratch or delivery roots: copy (also from footage), move, rename, make a folder, write a text
-    file, or move a file to the trash. Footage is never changed, nothing is overwritten, and nothing is deleted."""
+    file, add text to the end of an existing text file (append_text, e.g. more sections of a report), or move a file to the trash.
+    Footage is never changed, nothing is overwritten, and nothing is deleted."""
     roots = c.rt.config.roots()
 
     def dest(raw: str) -> Path:
@@ -176,6 +184,10 @@ def files_change(
         return {"path": path, "made": made, "verify": "verified" if roots.read(path).is_dir() else "mismatch"}
     if action == "write_text":
         need(Path(path).suffix.lower() in TEXT_TYPES, "BAD_ARGUMENTS", "write_text writes text files only.", f"Use one of: {', '.join(TEXT_TYPES)}.")
+        folder_raw = path.rsplit("/", 1)[0] if "/" in path.split(":", 1)[-1] else ""
+        if folder_raw and not folder_there(roots, folder_raw):  # live 2026-12-16: outputs:access_report/... failed, the folder was new
+            step(c, "files_change write_text", path=path, chars=len(text), makes_folder=folder_raw)  # a dry run stops here
+            mediarecipes.make_folders(folder_raw, roots)
         target = dest(path)
         step(c, "files_change write_text", path=path, chars=len(text))
         paths.write_bytes(target, text.encode("utf-8"))
@@ -183,6 +195,25 @@ def files_change(
             "file": str(target),
             "bytes": target.stat().st_size,
             "verify": "verified" if target.read_text(encoding="utf-8") == text else "mismatch",
+        }
+    if action == "append_text":  # live 2026-12-16: a report could not get more sections and was split into _part2, _part3
+        need(
+            Path(path).suffix.lower() in TEXT_TYPES, "BAD_ARGUMENTS", "append_text adds to text files only.", f"Use one of: {', '.join(TEXT_TYPES)}."
+        )
+        need(text, "BAD_ARGUMENTS", "append_text needs text.")
+        target, _ = roots.write(path, overwrite=True)
+        need(target.is_file(), "NOT_FOUND", f"There is no file {path} to add to.", "Make it first with action=write_text.")
+        old = target.read_bytes()
+        step(c, "files_change append_text", path=path, chars=len(text), bytes_before=len(old))
+        tmp = target.with_name(target.name + ".tmp")
+        tmp.write_bytes(old + text.encode("utf-8"))
+        os.replace(tmp, target)  # the old text stays first, word for word: checked below
+        now = target.read_bytes()
+        return {
+            "file": str(target),
+            "bytes": len(now),
+            "added_bytes": len(now) - len(old),
+            "verify": "verified" if now == old + text.encode("utf-8") else "mismatch",
         }
     source = roots.read(path)
     if action == "copy":
@@ -289,7 +320,8 @@ def media_tool(
     ] = {},  # noqa: B006
 ) -> dict[str, Any]:
     """Run a shipped media recipe as a background job: proxies (H.264, ProRes, DNxHR), constant frame rate copies, 48 kHz WAV,
-    HDR-to-SDR previews, contact sheets, silence, scene and beat detection, two-pass loudness. Returns a job id at once."""
+    HDR-to-SDR previews, contact sheets, silence, scene and beat detection, two-pass loudness, and volume curves built into a copy of a
+    sound file (volume_curve, points [[seconds, dB], ...]: Resolve's scripts cannot write volume keyframes). Returns a job id at once."""
     recipe_ = mediarecipes.load()[recipe]
     mediarecipes.check(recipe_, params, c.rt.config.roots())  # wrong parameters fail in the dry run already
     step(c, f"media_tool {recipe}", params=params, runs="in the background worker")
@@ -583,7 +615,7 @@ async def workbench_status(a: AsyncCtx, detail: Literal["brief", "full"] = "brie
         "client": a.client.get("key"),
         "protocol": a.client.get("protocol"),
         "linked_or_desktop_chat": str(a.client.get("name", "")).startswith("local-agent-mode"),
-        "read_only": cfg.readonly,
+        "read_only": not instance.writable(cfg.readonly),
         "kill_switch": stop or "armed (not stopped)",
         "resolve_running": resolve_on,
         **gpu,
@@ -591,7 +623,8 @@ async def workbench_status(a: AsyncCtx, detail: Literal["brief", "full"] = "brie
         "free_disk_gb": disks,
         "jobs": {"active": len(active), "waiting_for_resources": [j["id"] for j in active if j["state"] == "waiting_resources"]},
         "pending_approvals": 0,
-        "can_do_now": ["files", "media_tool", "transcribe", "deliver"] + (["edit in Resolve"] if resolve_on and not cfg.readonly else []),
+        "can_do_now": ["files", "media_tool", "transcribe", "deliver"]
+        + (["edit in Resolve"] if resolve_on and instance.writable(cfg.readonly) else []),
         "needs_user": needs_user,
         "next": needs_user[0] if needs_user else "Ready: start with the job the person asked for.",
     }

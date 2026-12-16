@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import mediacheck
 from ..engine import Ctx
 from ..errors import need
 from ..registry import tool
@@ -127,13 +128,22 @@ def import_media(
                 if p is not None:
                     there.append(x)
                     skipped.remove(p)
-    return {
+    out = {
         "imported": c.refs(got, "MediaPoolItem")[:200],
         "already_there": c.refs(there, "MediaPoolItem")[:200],
         "count": len(got),
         "not_imported": skipped,
         "bin": c.ref(c.folder("current"), "Folder"),
     }
+    hdr = [{"file": Path(p).name, "hdr": kind} for p in files[:40] if (kind := mediacheck.hdr_transfer(Path(p).expanduser()))]
+    if hdr:  # live 2026-12-16: iPhone HLG clips came out blown out in a Rec.709 timeline and nothing said why
+        out["hdr_footage"] = hdr
+        out["hdr_advice"] = (
+            "These files are HDR. In a Rec.709 (SDR) timeline Resolve shows them too bright and clips the highlights. Either give each "
+            "clip set_clip properties {'Input Color Space': 'Rec.709', 'Input Gamma': 'Gamma 2.4'} (the SDR look phone apps and CapCut "
+            "give; measured live), or use a colour-managed timeline with input 'Rec.2100 HLG' and tone mapping to Rec.709. Check with scopes."
+        )
+    return out
 
 
 def _same(path: str) -> str:

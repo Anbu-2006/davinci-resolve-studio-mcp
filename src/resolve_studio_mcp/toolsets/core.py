@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -10,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import __version__, apiflags, cards, docpages, knowledge, motion_intent
+from .. import __version__, apiflags, cards, docpages, instance, knowledge, motion_intent
 from ..connection import resolve_process_running
 from ..engine import UNTITLED, Ctx
 from ..errors import ResolveError, need
@@ -52,7 +51,7 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
             "page": c.api(c.app, "Resolve.GetCurrentPage"),
             "project": name,
             "timeline": c.ref(tl, "Timeline"),
-            "project_may_be_changed": bool(name) and cfg.project_allowed(name) and not cfg.readonly,
+            "project_may_be_changed": bool(name) and cfg.project_allowed(name) and instance.writable(cfg.readonly),
         }
 
     out: dict[str, Any] = {
@@ -70,7 +69,8 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         out["resolve_process_running"] = resolve_process_running()
     out["settings"] = {
         "allowed_projects": cfg.projects or "none: set RESOLVE_STUDIO_MCP_PROJECTS to allow changes",
-        "readonly": cfg.readonly,
+        "readonly": not instance.writable(cfg.readonly),
+        "writer": instance.writer_state(),
         "toolsets": list(cfg.toolsets),
         "fusion_scripts": cfg.enable_script,
         "network": cfg.enable_network,
@@ -81,10 +81,11 @@ async def status(a: AsyncCtx) -> dict[str, Any]:
         "foreground_burst": cfg.foreground_burst,
         "midi": cfg.midi,
     }
-    if os.environ.get("RESOLVE_STUDIO_MCP_SECOND_INSTANCE") is not None:  # 2.3, MCP09
+    other = instance.other_writer()
+    if other is not None:  # 2.3, MCP09
         out["second_instance"] = (
-            "Another resolve-studio server is already running on this PC (process "
-            f"{os.environ['RESOLVE_STUDIO_MCP_SECOND_INSTANCE'] or '?'}); this one is read-only. Close the other app's connection to change things here."
+            f"Another resolve-studio server (process {other['pid']}) holds the writer lock; this one only reads until it is closed. "
+            "Close the other app's connection (or its chat) to change things here."
         )
     out["metrics"] = call_metrics(list(rt.traces))  # 2.3: per tool count, p50/p95 ms and failures since the server started
     out["protocol"] = a.client.get("protocol")
@@ -492,6 +493,7 @@ async def start_here(a: AsyncCtx) -> dict[str, Any]:
         except ResolveError:
             state["connected"] = False
     state["certified"] = certify.level(cfg.data_dir, __version__)
+    state["certification_required"] = cfg.require_certification
     state["memory"] = memory.summary(cfg.data_dir, project)
     state["needs_you"] = (["the kill switch is on: the person re-arms it at the PC"] if state["stopped"] else []) + (
         [f"{state['approvals_waiting']} approval(s) wait for the person"] if state["approvals_waiting"] else []

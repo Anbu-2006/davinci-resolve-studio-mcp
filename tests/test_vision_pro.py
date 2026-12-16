@@ -322,3 +322,14 @@ def test_cloud_watch_refuses_big_or_odd_files(tmp_path: Path) -> None:
     assert cloudwatch.check_file(ok, 5) == "video/quicktime"
     with pytest.raises(ResolveError):
         cloudwatch.check_file(ok, cloudwatch.MAX_SECONDS + 1)
+
+
+def test_the_viewport_tool_reads_resolve_behind_other_windows(box: Any, screen: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    # Live 2026-12-16: the person kept other windows in front and the chat could not see Resolve at all (UI_NOT_FOREGROUND).
+    screen["front"] = 12  # another program is in front
+    b = box()
+    out = b.call("vision_capture_viewport", region="viewer", return_base64=False)
+    assert out["ok"] and out["engine"] == "PrintWindow (in the background)" and Path(out["file"]).is_file(), out
+    monkeypatch.setattr("resolve_studio_mcp.wincap.capture", lambda h: Image.new("RGB", (1600, 900), (0, 0, 0)))
+    err = b.call("vision_capture_viewport", region="viewer", return_base64=False)["error"]
+    assert err["code"] == "UI_NOT_FOREGROUND" and "black" in err["message"] and "click on Resolve" in err["fix"]

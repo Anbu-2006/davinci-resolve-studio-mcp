@@ -121,6 +121,18 @@ def minimised(handle: int) -> bool:
     return bool(user.IsIconic(handle))
 
 
+def behind(handle: int) -> Image.Image:
+    """Resolve's own window while other windows are in front of it (PrintWindow): measured live on 21.2.1.7 (2026-12-16) with
+    Edge in front, the viewer, timeline and media pool all came through. Black means the GPU picture cannot be read this way here."""
+    img = capture(handle)
+    if is_black(img):
+        raise ResolveError(
+            "UI_NOT_FOREGROUND", "Resolve is behind other windows and its picture came back black on this graphics card.",
+            "Ask the person to click on Resolve once (then the front-window capture is used), or use export_frame for the viewer.",
+        )  # fmt: skip
+    return img
+
+
 def is_black(img: Image.Image) -> bool:
     return max(ImageStat.Stat(img.convert("L").resize((64, 36))).extrema[0]) < 8
 

@@ -168,22 +168,15 @@ def ui_look(
     max_edge: Annotated[int, Field(ge=0, le=2576, description="Longest side in pixels; 0 = what the eye test found")] = 0,
 ) -> Any:
     """Look at the screen of Resolve: the node graph, the Inspector values, keyframes, spline editor, scopes, viewer or timeline, as a picture of
-    Resolve's own window. Only looks: no click, no key, no page change. For what is SET; use preview_animation or export_frame for how it LOOKS. Refuses
-    if another window is in front. Off unless RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1."""
+    Resolve's own window. Only looks: no click, no key, no page change. For what is SET; use preview_animation or export_frame for how it LOOKS. Works
+    while the person has other windows in front (Resolve's own window is read in the background). Off unless RESOLVE_STUDIO_MCP_ENABLE_UI_LOOK=1."""
     from PIL import Image
 
     from .eyes import edge_for, evidence
 
     need(c.rt.config.enable_ui_look or c.rt.config.enable_ui, "FEATURE_DISABLED", "Looking at Resolve's window is turned off.", LOOK_OFF)
     w = screen.Window()
-    need(w.front(), "UI_NOT_FOREGROUND", "Another window is in front of Resolve, or the screen is locked.", "Click on Resolve once, then try again.")
-    over = w.covered_by()
-    need(
-        not over,
-        "UI_NOT_FOREGROUND",
-        f"Another window lies over Resolve: {', '.join(over[:3])}.",
-        "Move it away or close it, then try again. Nothing was taken.",
-    )
+    in_front = w.front() and not w.covered_by()
     page = str(c.api(c.app, "Resolve.GetCurrentPage"))
     place = (0.0, 0.0, 1.0, 1.0) if region == "full" else PANELS.get(page, {}).get(region)
     need(
@@ -192,13 +185,24 @@ def ui_look(
         f"The page {page} has no panel '{region}'.",
         f"Panels here: {', '.join(['full', *PANELS.get(page, {})])}. Other pages: open_page.",
     )
-    path = w.shot(screen_file(c).with_suffix(".png"))
-    with Image.open(path) as img:
-        full = img.convert("RGB").copy()
-    path.unlink(missing_ok=True)
+    if in_front:
+        path = w.shot(screen_file(c).with_suffix(".png"))
+        with Image.open(path) as img:
+            full = img.convert("RGB").copy()
+        path.unlink(missing_ok=True)
+    else:  # the person works in another window: read Resolve's own window in the background, never bring it to the front
+        from .. import wincap
+
+        full = wincap.behind(w.handle).convert("RGB")
     x0, y0, x1, y1 = place or (0.0, 0.0, 1.0, 1.0)
     part = full.crop((int(x0 * full.width), int(y0 * full.height), int(x1 * full.width), int(y1 * full.height)))
-    facts: dict[str, Any] = {"region": region, "page": page, "place_in_window": [x0, y0, x1, y1], "dialogs": [t for _, t in w.dialogs()]}
+    facts: dict[str, Any] = {
+        "region": region,
+        "page": page,
+        "place_in_window": [x0, y0, x1, y1],
+        "dialogs": [t for _, t in w.dialogs()],
+        "captured": "front window" if in_front else "in the background (other windows are in front of Resolve)",
+    }
     if region == "full":
         facts["note"] = "For ui_screen: x = pixel / width, y = pixel / height."
     return evidence(c, None, "screen", f"{page}_{region}", part, edge_for(c, max_edge), False, **facts)

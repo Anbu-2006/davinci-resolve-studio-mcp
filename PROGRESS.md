@@ -242,5 +242,25 @@ Notes for the next session (read docs/BUILD_PROMPT_v0.5.0.md, then docs/BUILD_PR
   work-session test helper gave up before the stand-in window answered; it now repeats for up to a minute. Pillow getdata
   (removed in Pillow 14) replaced by tobytes. color_dctl's say phrase "power window" leaked a held-out search question (it came
   in with 5601a63, so GitHub's run on b7e0f5c fails test_search); now "window correction". CONNECT_ANY_AGENT says how clients that read the tool list once get every tool.
+- 2026-12-16 (after the person pushed 966ea62; GitHub run 49785122450 green on all 9 runners + packages): Claude Desktop now
+  starts the uv tool install (`uv tool install .[ui,capture]`, the old entry pointed at the checkout's .venv; config backed
+  up next to it), env PROJECTS=MCP_TEST,RSMCP_*, TOOLSETS=all, DIAG=1, ENABLE_UI_LOOK=1: 189 tools over stdio. Found there:
+  build_catalog status said RESOLVE_NOT_RUNNING while it reads only files; now offline (test added).
+  docs/ACCESS_REPORT_PROMPT.md: the one-chat access report for any install.
+- 2026-12-16 Desktop test: the chat said read-only. Cause (GAP 76): Desktop starts two server copies and the chat used the
+  second; the lock is now taken at the first change. Proved with two real copies (second used -> writer; first -> READONLY
+  naming the writer; takes over after the second closed). Desktop restarted on the new build (both copies 189 tools).
+  Resolve had been closed normally at 17:50 (not a crash); the person started it again.
+- 2026-12-16 evening: the Desktop chat rebuilt the person's CapCut edit in the project 'rich interiro 46' (allowed by the
+  person; also in SESSION_PROJECTS). Structure exact (4126 frames), SSIM 0.91-0.93 on most shots after fixes; differences:
+  CapCut-only transitions, captions (font, gold words), music curve, grade. Fixed from it (GAP 79-83): late read-back
+  (speed), timeline CDL in plans, files_change append_text, HDR named at import, media_tool volume_curve. Open: GAP 84
+  (per-word caption highlight), CapCut draft reader, font check, true-peak flag in the gate. Research:
+  ~/Documents/RSMCP_out/research/DEEP_RESEARCH_RESOLVE_GAPS.md. Resolve 21.2.2 build 9 is out; its download needs the
+  person's click on Blackmagic's page (a scripted download without the form was refused), then the installer's UAC click.
+- 2026-12-16 night: Desktop settings at the person's word: REQUIRE_CERTIFICATION=0, ENABLE_UI=1, ENABLE_SCRIPT=1,
+  ENABLE_NETWORK=1 (206 tools). Seeing in the background (GAP 86): ui_look and vision_capture_viewport read Resolve's own
+  window with PrintWindow when other windows are in front; measured live. Keys and menus still need Resolve in front (GAP 87,
+  research: reports/Seeing Resolve in the background.md). GAP 88-90 fixed. Desktop updated itself to 19.28495.
 - Open: the user pushes the new local commit; a fresh menu walk and sweep on 21.2.1.7 (needs a foreground burst the person approves); the Claude Desktop
   one-chat test (docs/FULL_TEST_PROMPT.md).

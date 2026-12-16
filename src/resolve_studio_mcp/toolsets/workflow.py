@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .. import opsrun, versions, watchdogs
+from .. import instance, opsrun, versions, watchdogs
 from ..config import TOOLSETS
 from ..engine import Ctx
 from ..errors import ResolveError, need
@@ -33,7 +33,7 @@ def state_snapshot(c: Ctx, items: Annotated[bool, Field(description="Also list t
         "page": c.api(c.app, "Resolve.GetCurrentPage"),
         "project": {
             "name": p.GetName(),
-            "may_be_changed": c.rt.config.project_allowed(p.GetName()) and not c.rt.config.readonly,
+            "may_be_changed": c.rt.config.project_allowed(p.GetName()) and instance.writable(c.rt.config.readonly),
             **{k: settings.get(k) for k in ("timelineFrameRate", "timelineResolutionWidth", "timelineResolutionHeight")},
         },
         "timelines": [c.ref(t, "Timeline") for t in timelines(p)][:100],

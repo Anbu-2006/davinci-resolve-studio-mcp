@@ -99,6 +99,8 @@ def check(recipe: dict[str, Any], given: dict[str, Any], roots: paths.Roots) -> 
                 raise ResolveError("BAD_ARGUMENTS", f"{name} must be a number.") from e
             need(p["min"] <= num <= p["max"], "BAD_ARGUMENTS", f"{name} must be from {p['min']} to {p['max']}.")
             out[name] = str(num)
+        elif t == "points":
+            out[name] = curve(name, v, p)
         else:
             raise ResolveError("INTERNAL", f"unknown parameter type {t} in {recipe['id']}")
     for name, p in spec.items():
@@ -119,6 +121,36 @@ def check(recipe: dict[str, Any], given: dict[str, Any], roots: paths.Roots) -> 
         target = paths.free_name(target)
         out[name], out["_out"] = str(target), target
     return out
+
+
+def curve(name: str, given: Any, p: dict[str, Any]) -> str:
+    """[[seconds, dB], ...] -> an ffmpeg gain expression built here from checked numbers only (the AI never writes ffmpeg).
+    Straight lines in dB between the points; the first and last level hold before and after."""
+    pts = given if isinstance(given, list) else []
+    need(
+        p["min_points"] <= len(pts) <= p["max_points"], "BAD_ARGUMENTS", f"{name} needs {p['min_points']} to {p['max_points']} points [seconds, dB]."
+    )
+    rows: list[tuple[float, float]] = []
+    for pt in pts:
+        need(isinstance(pt, (list, tuple)) and len(pt) == 2, "BAD_ARGUMENTS", f"Each point of {name} is [seconds, dB].")
+        try:
+            sec, db = float(pt[0]), float(pt[1])
+        except (TypeError, ValueError) as e:
+            raise ResolveError("BAD_ARGUMENTS", f"Each point of {name} is two numbers [seconds, dB].") from e
+        need(0 <= sec <= p["seconds_max"], "BAD_ARGUMENTS", f"Seconds in {name} must be from 0 to {p['seconds_max']}.")
+        need(p["db_min"] <= db <= p["db_max"], "BAD_ARGUMENTS", f"dB in {name} must be from {p['db_min']} to {p['db_max']}.")
+        need(not rows or sec > rows[-1][0], "BAD_ARGUMENTS", f"The seconds in {name} must go up from point to point.")
+        rows.append((sec, db))
+
+    def n(x: float) -> str:
+        return f"{x:.4f}"
+
+    (t0, d0), (tn, dn) = rows[0], rows[-1]
+    terms = [f"lt(t,{n(t0)})*({n(d0)})"]
+    for (ta, da), (tb, db) in zip(rows, rows[1:]):
+        terms.append(f"gte(t,{n(ta)})*lt(t,{n(tb)})*(({n(da)})+(({n(db)})-({n(da)}))*(t-{n(ta)})/({n(tb - ta)}))")
+    terms.append(f"gte(t,{n(tn)})*({n(dn)})")
+    return f"pow(10,({'+'.join(terms)})/20)"
 
 
 def make_folders(raw: str, roots: paths.Roots) -> None:

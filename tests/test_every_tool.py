@@ -1315,6 +1315,21 @@ def test_a_file_that_is_in_the_pool_already_is_found_again(box: Any, tmp_path: P
     assert again["imported"] == [] and again["not_imported"] == [] and again["already_there"][0]["handle"] == one["imported"][0]["handle"]
 
 
+def test_hdr_files_are_named_at_import_with_the_fix(box: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Live 2026-12-16: iPhone HLG clips came out blown out in a Rec.709 timeline and nothing said why.
+    from resolve_studio_mcp import mediacheck
+
+    b, phone, plain = box(), tmp_path / "IMG_2182.mov", tmp_path / "intro.mp4"
+    phone.write_text("x")
+    plain.write_text("x")
+    monkeypatch.setattr(mediacheck, "hdr_transfer", lambda p: "HLG" if p.name == "IMG_2182.mov" else None)
+    out = b.call("import_media", paths=[str(phone), str(plain)])
+    assert out["hdr_footage"] == [{"file": "IMG_2182.mov", "hdr": "HLG"}]
+    assert "Input Color Space" in out["hdr_advice"] and "Rec.2100 HLG" in out["hdr_advice"]
+    monkeypatch.setattr(mediacheck, "hdr_transfer", lambda p: None)
+    assert "hdr_footage" not in b.call("import_media", paths=[str(plain)])
+
+
 def test_a_fusion_script_that_runs_late_is_waited_for(box: Any) -> None:
     b = box()
     item = b.item()
@@ -1348,3 +1363,23 @@ def test_resolve_21_2_1_bin_rename_decompose_and_remote_render(box: Any) -> None
     out = b.call("render_jobs", action="set_workstation", job_ids=[job], workstation="render-node-1", confirm=True)
     assert out["set"][job]["status"] == "verified", out
     assert b.call("render_jobs", action="workstations")["jobs"][job] == "render-node-1"
+
+
+def test_ui_look_sees_resolve_while_other_windows_are_in_front(box: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Live 2026-12-16: ui_look refused with UI_NOT_FOREGROUND whenever the person worked in another window.
+    from PIL import Image
+
+    from .fake_resolve import FakeWindow
+
+    b = box()
+    FakeWindow.in_front = False
+    out = b.call("ui_look", region="timeline")
+    assert out["ok"] and "background" in out["captured"], out
+    FakeWindow.in_front, FakeWindow.over = True, ["Microsoft Edge"]
+    assert "background" in b.call("ui_look")["captured"]
+    FakeWindow.over = []
+    assert b.call("ui_look")["captured"] == "front window"
+    FakeWindow.in_front = False
+    monkeypatch.setattr("resolve_studio_mcp.wincap.capture", lambda h: Image.new("RGB", (1600, 900), (0, 0, 0)))
+    assert b.code("ui_look") == "UI_NOT_FOREGROUND"
+    FakeWindow.in_front = True

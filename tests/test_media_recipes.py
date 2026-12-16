@@ -25,7 +25,7 @@ def test_every_manifest_is_typed_and_safe() -> None:
     for r in recipes.values():
         assert r["runner"] in ("ffmpeg", "ffprobe", "worker", "helper") and r["class"] in worker.LIMITS
         for p in r["params"].values():
-            assert p["type"] in ("path_in", "path_out", "enum", "int", "float")
+            assert p["type"] in ("path_in", "path_out", "enum", "int", "float", "points")
         if r["runner"] == "ffmpeg":
             argv = r["argv"]
             assert argv[:2] == ["-protocol_whitelist", "file,pipe"], r["id"]
@@ -112,3 +112,34 @@ def test_transcribe_dry_run_makes_no_job(box: Any, tmp_path: Path) -> None:
     plan = b.envelope("transcribe", input="work:RSMCP_speech.wav", language="ta")
     assert plan.get("confirm_token") or (plan.get("result") or {}).get("confirm_token")
     assert b.rt.jobq.list() == []
+
+
+def test_volume_curve_checks_its_points_and_builds_the_gain_itself(roots: paths.Roots) -> None:
+    # Live 2026-12-16: a 46-point music fade could only become 30 fixed levels; Resolve's scripts cannot write volume keyframes.
+    r = mediarecipes.load()["volume_curve"]
+    v = mediarecipes.check(r, {"in": "footage:RSMCP_a.mov", "points": [[0, -6], [1.5, 0], [3, -20]]}, roots)
+    assert v["out"].endswith("RSMCP_a_curve.wav") and v["points"].startswith("pow(10,(")
+    assert set(v["points"]) <= set("pow(10,lgte*+-/)0123456789.t ")  # numbers and fixed functions only
+    for bad in ([[0, 0]], [[0, 0], [0, 3]], [[1, 0], [0, 3]], [[0, 0], [1, 99]], [[0, 0], ["x", 1]], "0,0;1,3", [[0, 0, 1], [1, 3]]):
+        with pytest.raises(ResolveError):
+            mediarecipes.check(r, {"in": "footage:RSMCP_a.mov", "points": bad}, roots)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_the_volume_curve_really_changes_the_level(roots: paths.Roots, tmp_path: Path) -> None:
+    import subprocess
+
+    tone = tmp_path / "footage" / "RSMCP_tone.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=4", str(tone)], check=True)
+    r = mediarecipes.load()["volume_curve"]
+    v = mediarecipes.check(r, {"in": "footage:RSMCP_tone.wav", "points": [[0, 0], [2, 0], [2.5, -20], [4, -20]]}, roots)
+    out = Path(v["out"])
+    filt = next(a for a in r["argv"] if "volume=" in str(a)).replace("{points}", v["points"])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tone), "-af", filt, str(out)], check=True)
+
+    def level(start: float) -> float:
+        res = subprocess.run(["ffmpeg", "-v", "info", "-ss", str(start), "-t", "1", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+                             capture_output=True, text=True)  # fmt: skip
+        return float(re.search(r"mean_volume: (-?[\d.]+) dB", res.stderr).group(1))
+
+    assert abs((level(0.5) - level(3.0)) - 20) < 1.0  # 0 dB before the ramp, -20 dB after it

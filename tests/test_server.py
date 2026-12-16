@@ -792,3 +792,26 @@ def test_resolve_subtitles_that_loop_fail_the_caption_gate(box: Any) -> None:
     out = b.call("analyze_timeline", op="subtitles", language="auto", extended_languages=True, wait_seconds=1)
     assert out["finished"] and out["caption_gate"]["passed"] is False and out["captions_usable"] is False
     assert out["caption_gate"]["bad"] >= 2 and "manage_tracks" in out["next"]
+
+
+def test_a_change_that_lands_a_moment_later_is_verified_not_silent_failure(box: Any) -> None:
+    # Live 2026-12-16 (21.2.1.7): SetSpeed worked, but the first GetSpeed still had the old value, so set_item said silent_failure.
+    b = box()
+    it = b.app.project.current.tracks["video"][0][0]
+    stale = {"reads": 0}
+    real_get, real_set = it.GetSpeed, it.SetSpeed
+
+    def set_speed(value: Any) -> Any:
+        stale["reads"] = 2  # the next two reads still show the old speed, as Resolve did
+        return real_set(value)
+
+    def get_speed() -> Any:
+        if stale["reads"]:
+            stale["reads"] -= 1
+            return {"Percentage": 100.0}
+        return real_get()
+
+    it.SetSpeed, it.GetSpeed = set_speed, get_speed
+    out = b.call("set_item", items=[f"ti:{it.uid}"], speed_percent=160)
+    assert out["ok"], out
+    assert out["items"][0]["results"]["speed"] == {"status": "verified", "settled": True}, out["items"][0]

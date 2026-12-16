@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from .. import instance
 from ..engine import Ctx
 from ..errors import ResolveError, need
 from ..handles import timelines as all_timelines
@@ -45,6 +46,7 @@ async def begin_work_session(
     ('<name> AI v<N>') of the test project. Deleting, rendering, settings, installs, keys and clicks still need a dry run."""
     cfg = a.config
     need(not cfg.readonly, "READONLY", "The server is in read-only mode.")
+    instance.take()  # one writer: a work session changes things
     need(timelines or scope == "scratch", "BAD_ARGUMENTS", "scope=variant needs the handles of the timelines to copy.")
 
     def look(c: Ctx) -> dict[str, Any]:

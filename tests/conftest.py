@@ -7,13 +7,15 @@ from typing import Any
 
 import pytest
 
-from resolve_studio_mcp import registry, server
+from resolve_studio_mcp import engine, registry, server
 from resolve_studio_mcp.config import TOOLSETS, Config
 from resolve_studio_mcp.engine import Runtime
 from resolve_studio_mcp.index import CapabilityIndex
 from resolve_studio_mcp.indexer import source_stamp
 
 from .fake_resolve import SHAPE, App
+
+engine.SETTLE_SECONDS = 0.0  # the stand-in has no late values unless a test makes one: read again without waiting
 
 
 @pytest.fixture(scope="session")

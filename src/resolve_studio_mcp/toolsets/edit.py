@@ -189,7 +189,8 @@ def manage_timeline(
     confirm: Confirm = False,
 ) -> dict[str, Any]:
     """Create, duplicate, rename, delete, open, enable or disable a timeline; change its settings, start timecode, blanking or in/out
-    marks. Deleting and convert_to_stereo need the user's agreement. A duplicate becomes the open timeline."""
+    marks. Deleting and convert_to_stereo need the user's agreement. After a duplicate the original stays the open timeline; open the
+    copy with action=switch."""
     if action in ("create", "create_from_clips"):
         missing(name=name)
         need(all(t.GetName() != name for t in timelines(c.project)), "BAD_ARGUMENTS", f"A timeline named '{name}' already exists.")

@@ -67,6 +67,28 @@ def test_files_change_never_overwrites_and_never_touches_footage(wb: Any, tmp_pa
     assert wb.code("files_change", action="write_text", path="work:run.bat", text="x") == "BAD_ARGUMENTS"  # text files only
 
 
+def test_append_text_adds_to_a_report_and_keeps_what_was_there(wb: Any, tmp_path: Path) -> None:
+    # Live 2026-12-16: a chat could not add sections to its report and wrote REPORT_part2.md and _part3.md instead.
+    first = wb.call("files_change", action="write_text", path="work:REPORT.md", text="# Report\n1. Verdict\n")
+    assert first["verify"] == "verified"
+    more = wb.call("files_change", action="append_text", path="work:REPORT.md", text="2. Render: 68.78 s\n")
+    assert more["verify"] == "verified" and more["added_bytes"] == len("2. Render: 68.78 s\n")
+    assert (tmp_path / "work" / "REPORT.md").read_text(encoding="utf-8") == "# Report\n1. Verdict\n2. Render: 68.78 s\n"
+    assert wb.code("files_change", action="append_text", path="work:none.md", text="x") == "NOT_FOUND"
+    assert wb.code("files_change", action="append_text", path="footage:notes.srt", text="x") == "PATH_NOT_ALLOWED"
+    assert wb.code("files_change", action="append_text", path="work:REPORT.md", text="") == "BAD_ARGUMENTS"
+    assert not list((tmp_path / "work").glob("*.tmp"))
+
+
+def test_write_text_makes_a_new_folder_but_not_in_a_dry_run(wb: Any, tmp_path: Path) -> None:
+    # Live 2026-12-16: a report to outputs:access_report/... failed because the folder did not exist yet.
+    plan = wb.envelope("files_change", action="write_text", path="work:access_report/R.md", text="hi")
+    assert plan.get("confirm_token") and not (tmp_path / "work" / "access_report").exists()
+    made = wb.call("files_change", action="write_text", path="work:access_report/R.md", text="hi")
+    assert made["verify"] == "verified" and (tmp_path / "work" / "access_report" / "R.md").read_text(encoding="utf-8") == "hi"
+    assert wb.code("files_change", action="write_text", path="work:../outside/R.md", text="x") == "PATH_NOT_ALLOWED"
+
+
 def test_readonly_jobs_allow_queries_but_block_cancel_and_retry(box: Any) -> None:
     """Read-only mode must expose job status without granting worker control."""
     import sys

@@ -198,7 +198,7 @@ about these limits (`guide` topic `quirks`).
 - **Named timeline.** A change must name its timeline. The server never edits "whatever is open".
 - **Allow-list.** Only projects in `RESOLVE_STUDIO_MCP_PROJECTS` can be changed. An empty list allows no change.
 - **Catalog on every install.** `build_catalog` builds the searchable list of every effect, transition, title, generator, keyboard command, menu item, Fusion tool and manual heading of your own Resolve (reads only, about a minute, into the data folder); `capabilities` then finds them with their route. `action=status` says what is in it. Menu items need a menu walk (Resolve in front, with your approval); the manual needs `pip install resolve-studio-mcp[catalog]`.
-- **Self-test.** `self_test` runs the whole live test (every tool through a real MCP client) in an allowed project as one background job and answers with counts and every failure; `docs/FULL_TEST_PROMPT.md` is a one-chat test that starts with it.
+- **Self-test.** `self_test` runs the whole live test (every tool through a real MCP client) in an allowed project as one background job and answers with counts and every failure; `docs/FULL_TEST_PROMPT.md` is a one-chat test that starts with it. On any install (no checkout needed), `docs/ACCESS_REPORT_PROMPT.md` has the AI check what it can reach, see and change, and write a report.
 - **Backup and snapshots.** The project is saved and copied before the first change. Each timeline gets a snapshot before each
   change. `timeline_versions` shows what changed and can bring an old state back as a new timeline.
 - **New timeline for whole edits.** `edit_plan` always builds a new timeline and leaves yours alone.

@@ -376,12 +376,18 @@ def vision_capture_viewport(
     out_path: Annotated[str | None, Field(description="Also save the picture here (an allowed folder)")] = None,
 ) -> Any:
     """Resolve's own window as drawn by the GPU (scopes, viewer, inspector, dialogs) with DXGI Desktop Duplication, else Windows Graphics
-    Capture: only while Resolve is already the front window and nothing covers it (it is never brought to the front). Never GDI.
-    Needs the capture extra (dxcam)."""
+    Capture, while Resolve is the front window; while other windows are in front, Resolve's own window is read in the background
+    with PrintWindow (it is never brought to the front). Never a GDI screen copy (BitBlt). The front-window engines need the
+    capture extra (dxcam)."""
     from .. import screen, screencap, wincap
 
     hwnd = screen.Window().handle
-    img, engine = screencap.capture(hwnd)
+    try:
+        img, engine = screencap.capture(hwnd)
+    except ResolveError as exc:
+        if exc.code not in ("UI_NOT_FOREGROUND", "DEPENDENCY_MISSING"):
+            raise
+        img, engine = wincap.behind(hwnd), "PrintWindow (in the background)"
     page = str(c.api(c.app, "Resolve.GetCurrentPage") or "edit") if c.app is not None else "edit"
     panel = {"full_window": "full_resolve", "scopes": "scopes", "viewer": "viewer", "inspector": "inspector"}[region]
     part, note = wincap.crop(img, page, panel)

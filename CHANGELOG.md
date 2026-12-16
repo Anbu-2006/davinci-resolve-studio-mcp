@@ -1,7 +1,26 @@
 # Changelog
 ## 0.5.0 (in progress)
+- Tool surface changed (1 tools: vision_capture_viewport): vision_capture_viewport: the description names the background capture exactly
+- Tool surface changed (3 tools: manage_timeline, ui_look, vision_capture_viewport): ui_look and vision_capture_viewport read Resolve's own window in the background while the person keeps other windows in front (measured live); manage_timeline says the original stays open after a duplicate
+- Tool surface changed (2 tools: files_change, media_tool): files_change append_text adds sections to a report without overwriting; media_tool volume_curve builds a volume curve into a copy of a sound file (Resolve's scripts cannot write volume keyframes)
 - Tool surface changed (1 tools: build_catalog): build_catalog: the catalog builder ships with the server, so every install can build its keys, menus and effects
 - build_catalog (workbench): the catalog builder moved from tools/catalog into the package (resolve_studio_mcp.catalogkit), so every install, not only the source checkout, builds the catalog of its own Resolve as a background job; the old script names stay as the same modules. A build without pypdf or without a menu walk keeps what an earlier build found and says what it skipped. Proved live on 21.2.1.7: 24683 entries, 0 problems, 14 s.
+- Seeing Resolve while the person works in other windows (GAP 86): ui_look and vision_capture_viewport read Resolve's own window
+  in the background (PrintWindow) instead of refusing; measured live with other windows in front. start_here says what the
+  certification level really gates (GAP 88); write_text makes a new folder (GAP 89); manage_timeline's description is right
+  about which timeline stays open after a duplicate (GAP 90). Research: reports/Seeing Resolve in the background.md.
+- From a real Claude Desktop test (rebuilding a CapCut edit in Resolve, GAP 79-85): a change Resolve applies a moment later
+  (clip speed) is read again for up to a second before it is called silent_failure; a plan's timeline CDL goes on every placed
+  clip instead of being skipped without a word; files_change append_text adds to a report; import_media names HDR (HLG/PQ)
+  files with the measured fix; media_tool volume_curve builds a volume curve into a copy of a sound file (Resolve's scripts
+  cannot write volume keyframes). Feature cards: colour management (clip input colour space) and mix automation (volume curve).
+- One writer, taken at the first change: the writer lock is no longer taken when a server starts but by the first one that
+  changes something (a dry run counts); another server gets READONLY naming the process that holds it and takes over when that
+  process is gone. Found live: Claude Desktop on Windows starts two copies of the server, the second came up read-only with 70
+  tools, and the chat talked to it, so it could never edit. Every server now lists every tool; status shows settings.writer.
+- build_catalog status answers while Resolve is closed (it reads only files; found on the installed server: it said
+  RESOLVE_NOT_RUNNING); build still says Resolve is closed. docs/ACCESS_REPORT_PROMPT.md: a one-chat report of what the AI
+  can reach, see and change, for any install (self_test needs the checkout).
 - docs/CONNECT_ANY_AGENT.md: clients that read the tool list only once (many SDK adapters) start the server with
   RESOLVE_STUDIO_MCP_TOOLSETS=all, so every tool is there from the first call. The installed wheel's catalog builder was tried in
   a clean environment without the source checkout (it built and wrote only into its own data folder).

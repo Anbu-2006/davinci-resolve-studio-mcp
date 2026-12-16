@@ -1,6 +1,10 @@
-"""One writer at a time (v0.5.0 2.3, OWASP MCP09): when the Claude desktop app and Claude Code both start this server, the first one
-may change things and every later one runs read-only and says so in status. The lock is a file with the writer's process id; a
-lock whose process is gone is taken over.
+"""One writer at a time (v0.5.0 2.3, OWASP MCP09): when two apps (or one app twice) run this server, only one changes Resolve.
+
+The lock is taken by the first server that tries to change something (a dry run counts), not by the first one that starts: the
+Claude desktop app on Windows starts two copies of a server and its chat may talk to the second one (found live 2026-12-16; with
+the lock taken at start-up that chat could never change anything). A server that finds another live writer refuses changes and
+says which process holds the lock; it takes over by itself when that process is gone. The lock is a file with the writer's
+process id.
 """
 
 from __future__ import annotations
@@ -10,6 +14,10 @@ import os
 import time
 from pathlib import Path
 from typing import Any
+
+from .errors import ResolveError
+
+FOLDER: Path | None = None  # set by the real server (use); without it (tests, other programs) nothing is locked
 
 
 def alive(pid: int) -> bool:
@@ -55,6 +63,63 @@ def claim(folder: Path) -> dict[str, Any]:
             json.dump(me, f)
         return {"role": "writer"}
     return {"role": "reader", "writer_pid": None, "since": None}
+
+
+def use(folder: Path | None) -> None:
+    """The data folder whose lock this server takes at its first change."""
+    global FOLDER
+    FOLDER = folder
+
+
+def other_writer() -> dict[str, Any] | None:
+    """The other live server that holds the lock ({'pid', 'since'}), or None: free, its process gone, or this server."""
+    if FOLDER is None:
+        return None
+    try:
+        other = json.loads((FOLDER / "writer.lock").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    pid = int(other.get("pid") or 0)
+    if pid == os.getpid() or not alive(pid):
+        return None
+    return {"pid": pid, "since": other.get("since")}
+
+
+def holds() -> bool:
+    """This server holds the lock."""
+    try:
+        return FOLDER is not None and json.loads((FOLDER / "writer.lock").read_text(encoding="utf-8")).get("pid") == os.getpid()
+    except (OSError, ValueError):
+        return False
+
+
+def take() -> None:
+    """Before a change: become the writer, or refuse and say which server is."""
+    if FOLDER is None:
+        return
+    role = claim(FOLDER)
+    if role["role"] != "writer":
+        raise ResolveError(
+            "READONLY",
+            f"Another resolve-studio server (process {role.get('writer_pid') or '?'}, since {role.get('since') or '?'}) is changing "
+            "Resolve; this one only reads.",
+            "Close the other app's connection (or its chat), then repeat the same call.",
+        )
+
+
+def writable(readonly_setting: bool) -> bool:
+    """Changes are possible: read-only is not set and no other live server holds the lock."""
+    return not readonly_setting and other_writer() is None
+
+
+def writer_state() -> str:
+    """For status: who may change Resolve."""
+    if holds():
+        return "this server"
+    other = other_writer()
+    if other is None:
+        return "free: the first change takes it"
+    return f"another server (process {other['pid']}, since {other['since']})"
 
 
 def release(folder: Path) -> None:

@@ -486,6 +486,8 @@ def titles(c: Ctx, b: Built, plan: dict[str, Any], tl: Any, start: int) -> None:
 
 def color(c: Ctx, b: Built, plan: dict[str, Any], placed: dict[str, Any], tl: Any) -> None:
     for g in plan.get("color", []):
+        if g["scope"] == "timeline" and g.get("cdl"):
+            timeline_cdl(c, b, g["cdl"], placed)
         if g["scope"] == "timeline":
             graphs = [("timeline", c.api(tl, "Timeline.GetNodeGraph"), None)]
         else:
@@ -506,6 +508,22 @@ def color(c: Ctx, b: Built, plan: dict[str, Any], placed: dict[str, Any], tl: An
                     b.note("cdl", label, set_cdl(c, item, "TimelineItem", 1, g["cdl"])["status"])
             except ResolveError as exc:
                 b.note("color", label, "mismatch", exc.message)
+
+
+def timeline_cdl(c: Ctx, b: Built, cdl: dict[str, Any], placed: dict[str, Any]) -> None:
+    """Resolve's timeline grade takes no CDL (only TimelineItem.SetCDL exists): the same numbers go on every video clip this build
+    placed, each read back. Before this, a timeline CDL was skipped without a word (live, 2026-12-16: saturation 1.15 never
+    reached the picture and nothing said so)."""
+    from .toolsets.color import set_cdl
+
+    video = [(i, it) for i, it in placed.items() if str((c.api(it, "TimelineItem.GetTrackTypeAndIndex") or ["video"])[0]) == "video"]
+    if not video:
+        b.note("cdl", "timeline", "unverifiable", "No video clips were placed, so the timeline CDL went nowhere.")
+    for label, item in video:
+        try:
+            b.note("cdl", f"{label} (timeline CDL, per clip)", set_cdl(c, item, "TimelineItem", 1, cdl)["status"])
+        except ResolveError as exc:
+            b.note("cdl", f"{label} (timeline CDL, per clip)", "mismatch", exc.message)
 
 
 def audio(c: Ctx, b: Built, plan: dict[str, Any], placed: dict[str, Any]) -> None:

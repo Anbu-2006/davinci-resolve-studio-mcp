@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from .. import catalog, indexer
+from ..connection import Absent
 from ..engine import Ctx
 from ..errors import need
 from ..registry import tool
@@ -81,7 +82,7 @@ def wait_for(c: Ctx, job_id: str, wait_seconds: float) -> dict[str, Any]:
     return {"finished": True, "job_id": job.id, **answer}
 
 
-@tool("workbench", write=True, timeout=60)
+@tool("workbench", write=True, offline=True, timeout=60)  # status reads only files: it answers while Resolve is closed
 def build_catalog(
     c: Ctx,
     action: Literal["status", "build"] = "status",
@@ -100,6 +101,8 @@ def build_catalog(
     running = [j for j in c.rt.media.all.values() if j.kind == KIND and not j.done()]
     if running:
         return wait_for(c, running[0].id, wait_seconds)
+    if isinstance(c.app, Absent):  # the build asks the running Resolve: say that it is closed, not 'no project'
+        raise c.app.error
     project = c.project_name()
     need(project, "NO_PROJECT", "No project is open in Resolve.", "Open MCP_TEST or another allowed project first.")
     out = c.rt.config.data_subdir("catalog_builds") / f"{time.strftime('%Y%m%d_%H%M%S')}.json"
